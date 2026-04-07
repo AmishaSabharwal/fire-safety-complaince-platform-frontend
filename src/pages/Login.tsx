@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,12 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { refreshAuth } = useAuth();
+  const { user, loading: authLoading, refreshAuth } = useAuth();
+
+  // If already logged in, redirect to dashboard
+  if (!authLoading && user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,16 +34,20 @@ const Login = () => {
         description: error.message,
         variant: "destructive",
       });
-    } else {
-      await refreshAuth();
-      toast({
-        title: "Welcome back",
-        description: "Successfully signed in.",
-      });
-      navigate("/");
+      setLoading(false);
+      return;
     }
 
-    setLoading(false);
+    await refreshAuth();
+
+    toast({
+      title: "Welcome back",
+      description: "Successfully signed in.",
+    });
+
+    // Use window.location for a full page transition to ensure
+    // auth state is picked up by ProtectedRoute
+    window.location.href = "/";
   };
 
   return (

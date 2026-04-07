@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface WorkOrder {
   id: string;
@@ -80,7 +80,7 @@ export interface WorkOrderStats {
 
 export async function listWorkOrders(params?: Record<string, any>): Promise<WorkOrder[]> {
   const res = await api.get<{ count: number; results: WorkOrder[] }>('/api/work-orders/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getWorkOrder(id: string): Promise<WorkOrderDetail> {
@@ -115,7 +115,7 @@ export async function getWorkOrderCalendar(month: string): Promise<any[]> {
 
 export async function getWorkOrderApprovals(): Promise<WorkOrder[]> {
   const res = await api.get<{ count: number; results: WorkOrder[] }>('/api/work-orders/approvals/');
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 // Defects

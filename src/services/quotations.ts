@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Quotation {
   id: string;
@@ -38,7 +38,7 @@ export interface QuotationDetail extends Quotation {
 
 export async function listQuotations(params?: Record<string, any>): Promise<Quotation[]> {
   const res = await api.get<{ count: number; results: Quotation[] }>('/api/quotations/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getQuotation(id: string): Promise<QuotationDetail> {

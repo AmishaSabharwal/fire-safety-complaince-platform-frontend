@@ -37,7 +37,7 @@ const Users = () => {
   });
 
   const getUserRole = (user: any): AppRole | undefined => {
-    return user.roles?.[0];
+    return user.role || user.roles?.[0];
   };
 
   const handleChangeRole = async (userId: string, newRole: AppRole) => {

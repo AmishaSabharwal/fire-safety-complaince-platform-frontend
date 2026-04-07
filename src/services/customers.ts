@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Customer {
   id: string;
@@ -27,7 +27,7 @@ export interface CustomerDetail extends Customer {
 
 export async function listCustomers(params?: Record<string, any>): Promise<Customer[]> {
   const res = await api.get<{ count: number; results: Customer[] }>('/api/customers/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getCustomer(id: string): Promise<CustomerDetail> {

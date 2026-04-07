@@ -2,7 +2,6 @@ import { useState, useEffect, createContext, useContext, ReactNode, useCallback 
 import { getTokens, clearTokens } from "@/lib/api";
 import { getProfile, signOut as authSignOut } from "@/lib/auth";
 import type { AuthProfile } from "@/lib/auth";
-import { api } from "@/lib/api";
 
 type AppRole = "admin" | "management" | "surveyor" | "compliance_officer" | "operations" | "site_team";
 
@@ -25,9 +24,24 @@ interface AuthContextType {
   isOperations: boolean;
   isSiteTeam: boolean;
   refreshAuth: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/**
+ * Decode JWT payload without verification (just to read claims).
+ */
+function decodeTokenPayload(token: string): Record<string, any> | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload;
+  } catch {
+    return null;
+  }
+}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -36,51 +50,64 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   const fetchUserData = useCallback(async () => {
-    try {
-      // Fetch profile (which includes user info)
-      const { data: profileData } = await getProfile();
-      if (profileData) {
-        setProfile(profileData);
-        setUser({
-          id: profileData.user_id || profileData.id,
-          email: profileData.email,
-        });
-      }
+    const tokens = getTokens();
+    if (!tokens?.access) {
+      setUser(null);
+      setProfile(null);
+      setRoles([]);
+      return;
+    }
 
-      // Fetch roles
-      try {
-        const rolesRes = await api.get<{ status: string; data: { roles: string[] } }>('/api/auth/profile/');
-        const userRoles = rolesRes.data?.roles || [];
-        setRoles(userRoles as AppRole[]);
-      } catch {
-        // If roles endpoint fails, try extracting from profile response
-        setRoles([]);
-      }
-    } catch {
-      // Token might be invalid
+    // Extract user info from the JWT token directly
+    const payload = decodeTokenPayload(tokens.access);
+    if (!payload) {
       clearTokens();
       setUser(null);
       setProfile(null);
       setRoles([]);
+      return;
+    }
+
+    // Set user info from token claims immediately
+    setUser({
+      id: String(payload.user_id || payload.sub || ''),
+      email: payload.email || '',
+    });
+
+    // Set roles from token claims
+    if (payload.roles && Array.isArray(payload.roles)) {
+      setRoles(payload.roles as AppRole[]);
+    }
+
+    // Try to fetch full profile from API (non-blocking)
+    // Note: user.id always comes from JWT (the actual User PK),
+    // never from the profile (which has its own UUID PK).
+    try {
+      const { data: profileData } = await getProfile();
+      if (profileData) {
+        setProfile(profileData);
+      }
+    } catch {
+      // Profile fetch failed — that's OK, we have token data
     }
   }, []);
 
   const refreshAuth = useCallback(async () => {
-    const tokens = getTokens();
-    if (tokens?.access) {
-      await fetchUserData();
-    }
+    await fetchUserData();
   }, [fetchUserData]);
+
+  const handleSignOut = useCallback(async () => {
+    await authSignOut();
+    setUser(null);
+    setProfile(null);
+    setRoles([]);
+  }, []);
 
   useEffect(() => {
     const initAuth = async () => {
-      const tokens = getTokens();
-      if (tokens?.access) {
-        await fetchUserData();
-      }
+      await fetchUserData();
       setLoading(false);
     };
-
     initAuth();
   }, [fetchUserData]);
 
@@ -120,6 +147,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isOperations: hasRole("operations"),
     isSiteTeam: hasRole("site_team"),
     refreshAuth,
+    signOut: handleSignOut,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

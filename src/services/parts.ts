@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Part {
   id: string;
@@ -58,7 +58,7 @@ export interface PartVersion {
 
 export async function listParts(params?: Record<string, any>): Promise<Part[]> {
   const res = await api.get<{ count: number; results: Part[] }>('/api/parts/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getPart(id: string): Promise<PartDetail> {

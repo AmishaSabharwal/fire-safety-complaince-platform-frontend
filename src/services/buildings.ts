@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Building {
   id: string;
@@ -33,7 +33,7 @@ export interface BuildingDetail extends Building {
 export async function listBuildings(params?: Record<string, any>): Promise<Building[]> {
   const res = await api.get<{ count: number; results: Building[] }>('/api/buildings/', params);
   // Map customer_name to nested customers.name for frontend compatibility
-  const buildings = res.results || res as any;
+  const buildings = extractResults(res);
   return buildings.map((b: any) => ({
     ...b,
     customers: b.customer_name ? { name: b.customer_name } : b.customers,

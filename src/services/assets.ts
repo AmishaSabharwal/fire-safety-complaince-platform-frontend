@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Asset {
   id: string;
@@ -40,7 +40,7 @@ export interface AssetStats {
 
 export async function listAssets(params?: Record<string, any>): Promise<Asset[]> {
   const res = await api.get<{ count: number; results: Asset[] }>('/api/assets/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getAsset(id: string): Promise<AssetDetail> {

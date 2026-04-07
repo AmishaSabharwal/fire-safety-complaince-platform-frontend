@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface BuildingSurvey {
   id: string;
@@ -67,7 +67,7 @@ export interface SurveyPhoto {
 // Building Surveys
 export async function listBuildingSurveys(params?: Record<string, any>): Promise<BuildingSurvey[]> {
   const res = await api.get<{ count: number; results: BuildingSurvey[] }>('/api/building-surveys/list/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getBuildingSurvey(id: string): Promise<BuildingSurveyDetail> {

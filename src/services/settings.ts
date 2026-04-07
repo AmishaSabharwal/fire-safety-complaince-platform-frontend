@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface CompanyProfile {
   id: string;
@@ -97,7 +97,7 @@ export async function uploadCompanyLogo(file: File): Promise<CompanyProfile> {
 // Defect Library
 export async function listDefectLibrary(params?: Record<string, any>): Promise<DefectLibraryItem[]> {
   const res = await api.get<{ count: number; results: DefectLibraryItem[] }>('/api/settings/defect-library/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createDefectLibraryItem(data: Partial<DefectLibraryItem>): Promise<DefectLibraryItem> {
@@ -117,7 +117,7 @@ export async function deleteDefectLibraryItem(id: string): Promise<void> {
 // Inspection Checklists
 export async function listChecklists(): Promise<InspectionChecklist[]> {
   const res = await api.get<{ count: number; results: InspectionChecklist[] }>('/api/settings/checklists/');
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function updateChecklist(id: string, data: Partial<InspectionChecklist>): Promise<InspectionChecklist> {
@@ -128,7 +128,7 @@ export async function updateChecklist(id: string, data: Partial<InspectionCheckl
 // Custom Checklist Items
 export async function listCustomChecklistItems(params?: Record<string, any>): Promise<CustomChecklistItem[]> {
   const res = await api.get<{ count: number; results: CustomChecklistItem[] }>('/api/settings/custom-checklist-items/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createCustomChecklistItem(data: Partial<CustomChecklistItem>): Promise<CustomChecklistItem> {
@@ -148,7 +148,7 @@ export async function deleteCustomChecklistItem(id: string): Promise<void> {
 // Custom Statuses
 export async function listCustomStatuses(params?: Record<string, any>): Promise<CustomStatus[]> {
   const res = await api.get<{ count: number; results: CustomStatus[] }>('/api/settings/custom-statuses/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createCustomStatus(data: Partial<CustomStatus>): Promise<CustomStatus> {
@@ -163,7 +163,7 @@ export async function deleteCustomStatus(id: string): Promise<void> {
 // Survey Form Fields
 export async function listSurveyFormFields(params?: Record<string, any>): Promise<SurveyFormField[]> {
   const res = await api.get<{ count: number; results: SurveyFormField[] }>('/api/settings/survey-form-fields/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createSurveyFormField(data: Partial<SurveyFormField>): Promise<SurveyFormField> {
@@ -178,7 +178,7 @@ export async function deleteSurveyFormField(id: string): Promise<void> {
 // Approval Workflows
 export async function listApprovalWorkflows(): Promise<ApprovalWorkflow[]> {
   const res = await api.get<{ count: number; results: ApprovalWorkflow[] }>('/api/settings/approval-workflows/');
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createApprovalWorkflow(data: Partial<ApprovalWorkflow>): Promise<ApprovalWorkflow> {

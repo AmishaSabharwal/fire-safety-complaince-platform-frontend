@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Floor {
   id: string;
@@ -28,7 +28,7 @@ export interface FloorDetail extends Floor {
 
 export async function listFloors(params?: Record<string, any>): Promise<Floor[]> {
   const res = await api.get<{ count: number; results: Floor[] }>('/api/floors/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getFloor(id: string): Promise<FloorDetail> {

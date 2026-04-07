@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Timesheet {
   id: string;
@@ -28,7 +28,7 @@ export interface TimesheetSummary {
 
 export async function listTimesheets(params?: Record<string, any>): Promise<Timesheet[]> {
   const res = await api.get<{ count: number; results: Timesheet[] }>('/api/timesheets/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createTimesheet(data: Partial<Timesheet>): Promise<Timesheet> {

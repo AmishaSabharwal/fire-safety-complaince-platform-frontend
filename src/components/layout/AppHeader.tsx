@@ -10,18 +10,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/useAuth";
-import { signOut } from "@/lib/auth";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
 export const AppHeader = () => {
-  const { user, profile, roles } = useAuth();
+  const { user, profile, roles, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/login");
+    window.location.href = "/login";
   };
 
   const getInitials = (name: string | null | undefined, email: string | undefined) => {
