@@ -1,0 +1,144 @@
+import { api } from '@/lib/api';
+
+export interface BuildingSurvey {
+  id: string;
+  building: string;
+  building_name?: string;
+  customer_name?: string;
+  surveyor_id: string | null;
+  surveyor_name?: string | null;
+  survey_date: string;
+  status: string;
+  notes: string | null;
+  progress_percentage?: number;
+  total_assets?: number;
+  surveyed_assets?: number;
+  defect_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BuildingSurveyDetail extends BuildingSurvey {
+  floors?: any[];
+  defect_stats?: any;
+}
+
+export interface Survey {
+  id: string;
+  building_survey: string;
+  asset: string;
+  asset_name?: string;
+  asset_type?: string;
+  status: string;
+  surveyor: string | null;
+  inspection_data: any;
+  gap_measurements: any;
+  checklist_data: any;
+  overall_condition: string | null;
+  notes: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SurveyDefect {
+  id: string;
+  survey: string;
+  defect_library_id: string;
+  defect_name?: string;
+  severity?: string;
+  component: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface SurveyPhoto {
+  id: string;
+  survey: string;
+  photo_url: string;
+  caption: string | null;
+  component: string | null;
+  taken_at: string | null;
+  created_at: string;
+}
+
+// Building Surveys
+export async function listBuildingSurveys(params?: Record<string, any>): Promise<BuildingSurvey[]> {
+  const res = await api.get<{ count: number; results: BuildingSurvey[] }>('/api/building-surveys/list/', params);
+  return res.results || res as any;
+}
+
+export async function getBuildingSurvey(id: string): Promise<BuildingSurveyDetail> {
+  const res = await api.get<{ data: BuildingSurveyDetail }>(`/api/building-surveys/${id}/`);
+  return res.data;
+}
+
+export async function createBuildingSurvey(data: any): Promise<BuildingSurvey> {
+  const res = await api.post<{ data: BuildingSurvey }>('/api/building-surveys/', data);
+  return res.data;
+}
+
+export async function updateBuildingSurveyStatus(id: string, statusValue: string): Promise<BuildingSurvey> {
+  const res = await api.patch<{ data: BuildingSurvey }>(`/api/building-surveys/${id}/status/`, { status: statusValue });
+  return res.data;
+}
+
+export async function getBuildingSurveyReport(id: string): Promise<any> {
+  const res = await api.get<{ data: any }>(`/api/building-surveys/${id}/report/`);
+  return res.data;
+}
+
+export async function generateQuotationFromSurvey(buildingSurveyId: string): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/building-surveys/${buildingSurveyId}/generate-quotation/`);
+  return res.data;
+}
+
+// Asset Surveys
+export async function getSurvey(id: string): Promise<Survey> {
+  const res = await api.get<{ data: Survey }>(`/api/surveys/${id}/`);
+  return res.data;
+}
+
+export async function submitSurvey(id: string, data: any): Promise<Survey> {
+  const res = await api.put<{ data: Survey }>(`/api/surveys/${id}/submit/`, data);
+  return res.data;
+}
+
+export async function reviewSurvey(id: string, data: { status: string; review_notes?: string }): Promise<Survey> {
+  const res = await api.patch<{ data: Survey }>(`/api/surveys/${id}/review/`, data);
+  return res.data;
+}
+
+export async function autoFillSurvey(id: string): Promise<any> {
+  const res = await api.get<{ data: any }>(`/api/surveys/${id}/auto-fill/`);
+  return res.data;
+}
+
+// Survey Defects
+export async function addSurveyDefects(surveyId: string, defectIds: string[]): Promise<SurveyDefect[]> {
+  const res = await api.post<{ data: SurveyDefect[] }>(`/api/surveys/${surveyId}/defects/`, {
+    defect_library_ids: defectIds,
+  });
+  return res.data;
+}
+
+export async function removeSurveyDefect(surveyId: string, defectId: string): Promise<void> {
+  await api.delete(`/api/surveys/${surveyId}/defects/${defectId}/`);
+}
+
+// Survey Photos
+export async function uploadSurveyPhoto(surveyId: string, data: Partial<SurveyPhoto>): Promise<SurveyPhoto> {
+  const res = await api.post<{ data: SurveyPhoto }>(`/api/surveys/${surveyId}/photos/`, data);
+  return res.data;
+}
+
+export async function listSurveyPhotos(surveyId: string): Promise<SurveyPhoto[]> {
+  const res = await api.get<{ data: SurveyPhoto[] }>(`/api/surveys/${surveyId}/photos/list/`);
+  return res.data;
+}
+
+export async function deleteSurveyPhoto(photoId: string): Promise<void> {
+  await api.delete(`/api/surveys/photos/${photoId}/`);
+}

@@ -1,0 +1,198 @@
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { getBuilding } from "@/services/buildings";
+import { listFloors } from "@/services/floors";
+import { listAssets } from "@/services/assets";
+import { ArrowLeft, Loader2, Layers, Box } from "lucide-react";
+import { DigitalTwinViewer } from "@/components/floorplan/DigitalTwinViewer";
+
+const BuildingDigitalTwin = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [exploded, setExploded] = useState(false);
+  const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
+
+  const { data: building, isLoading: buildingLoading } = useQuery({
+    queryKey: ["building", id],
+    queryFn: () => getBuilding(id!),
+    enabled: !!id,
+  });
+
+  const { data: floors = [] } = useQuery({
+    queryKey: ["building-floors", id],
+    queryFn: () => listFloors({ building: id }),
+    enabled: !!id,
+  });
+
+  const { data: assets = [] } = useQuery({
+    queryKey: ["building-assets-twin", id],
+    queryFn: async () => {
+      const floorIds = floors.map((f) => f.id);
+      if (floorIds.length === 0) return [];
+      // Fetch assets for all floors in this building
+      const allAssets = await listAssets({ building: id });
+      return allAssets;
+    },
+    enabled: floors.length > 0,
+  });
+
+  if (buildingLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!building) {
+    return (
+      <AppLayout>
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">Building not found</p>
+          <Button variant="link" onClick={() => navigate("/buildings")}>Back to buildings</Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const floorsWithBlueprints = floors.filter((f) => f.floor_plan_url);
+
+  return (
+    <AppLayout>
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(`/buildings/${id}`)}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <Box className="h-5 w-5" />
+              Digital Twin — {building.name}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Interactive 2.5D view • {floors.length} floors • {assets.length} assets
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
+          {/* Sidebar */}
+          <div className="space-y-4">
+            {/* Controls */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">View Controls</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="explode" className="text-sm">Explode Floors</Label>
+                  <Switch id="explode" checked={exploded} onCheckedChange={setExploded} />
+                </div>
+                {selectedFloorId && (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedFloorId(null)}>
+                    Show All Floors
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Floor list */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Layers className="h-4 w-4" /> Floors
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1">
+                {floors.map((floor) => {
+                  const floorAssets = assets.filter((a: any) => (a.floor_id || a.floor) === floor.id);
+                  const isSelected = selectedFloorId === floor.id;
+                  return (
+                    <button
+                      key={floor.id}
+                      onClick={() => setSelectedFloorId(isSelected ? null : floor.id)}
+                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span>{floor.name}</span>
+                        <div className="flex items-center gap-1">
+                          {floor.floor_plan_url && (
+                            <Badge variant="outline" className="text-[10px] px-1">BP</Badge>
+                          )}
+                          <Badge variant="secondary" className="text-[10px] px-1">
+                            {floorAssets.length}
+                          </Badge>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            {/* Legend */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Legend</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 text-xs">
+                {[
+                  { label: "Compliant", color: "#22c55e" },
+                  { label: "Non-Compliant", color: "#ef4444" },
+                  { label: "Requires Inspection", color: "#f59e0b" },
+                  { label: "Not Inspected", color: "#94a3b8" },
+                  { label: "Work in Progress", color: "#3b82f6" },
+                ].map(({ label, color }) => (
+                  <div key={label} className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* 3D Viewer */}
+          <div className="h-[600px]">
+            {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
+              <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
+                <Layers className="h-12 w-12 text-muted-foreground mb-3" />
+                <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
+                <p className="text-muted-foreground text-xs mb-4">
+                  Upload floor plans in the building form to see them here in 3D
+                </p>
+                <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
+                  Upload Blueprints
+                </Button>
+              </div>
+            ) : (
+              <DigitalTwinViewer
+                floors={floors}
+                assets={assets}
+                exploded={exploded}
+                selectedFloorId={selectedFloorId}
+                onAssetClick={(assetId) => navigate(`/assets/${assetId}`)}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+};
+
+export default BuildingDigitalTwin;

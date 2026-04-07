@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { getComplianceReport } from "@/services/reports";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Download, ShieldCheck, AlertTriangle, Eye } from "lucide-react";
+import { exportToCsv } from "@/lib/exportCsv";
+import { format } from "date-fns";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+
+const statusColors: Record<string, string> = {
+  compliant: "default",
+  non_compliant: "destructive",
+  requires_inspection: "secondary",
+  not_inspected: "secondary",
+  work_in_progress: "default",
+};
+
+const DONUT_COLORS: Record<string, string> = {
+  compliant: "hsl(var(--chart-3))",
+  non_compliant: "hsl(var(--destructive))",
+  requires_inspection: "hsl(var(--chart-4))",
+  not_inspected: "hsl(var(--muted-foreground))",
+  work_in_progress: "hsl(var(--chart-2))",
+};
+
+export function ComplianceReport() {
+  const [assets, setAssets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true);
+      try {
+        const data = await getComplianceReport();
+        setAssets(data?.assets || data || []);
+      } catch {
+        setAssets([]);
+      }
+      setLoading(false);
+    }
+    load();
+  }, []);
+
+  const total = assets.length;
+  const compliant = assets.filter(a => a.compliance_status === "compliant").length;
+  const nonCompliant = assets.filter(a => a.compliance_status === "non_compliant").length;
+  const overdue = assets.filter(a => a.next_inspection_due && new Date(a.next_inspection_due) < new Date()).length;
+  const pct = total > 0 ? Math.round((compliant / total) * 100) : 0;
+
+  const byStatus = assets.reduce((acc, a) => {
+    acc[a.compliance_status] = (acc[a.compliance_status] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const donutData = Object.entries(byStatus).map(([status, count]) => ({
+    name: status.replace(/_/g, " "),
+    value: count,
+    key: status,
+  }));
+
+  const handleExport = () => {
+    exportToCsv("compliance-report", assets.map(a => ({
+      asset: a.asset_reference,
+      type: a.asset_type,
+      building: a.floors?.buildings?.name || "—",
+      status: a.compliance_status,
+      last_inspection: a.last_service_date || "—",
+      next_due: a.next_inspection_due || "—",
+    })), [
+      { key: "asset", label: "Asset" },
+      { key: "type", label: "Type" },
+      { key: "building", label: "Building" },
+      { key: "status", label: "Status" },
+      { key: "last_inspection", label: "Last Inspection" },
+      { key: "next_due", label: "Next Due" },
+    ]);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Compliance Rate</CardTitle></CardHeader>
+          <CardContent><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-green-600" /><span className="text-2xl font-bold">{pct}%</span></div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Non-Compliant</CardTitle></CardHeader>
+          <CardContent><div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" /><span className="text-2xl font-bold">{nonCompliant}</span></div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Overdue</CardTitle></CardHeader>
+          <CardContent><div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-500" /><span className="text-2xl font-bold">{overdue}</span></div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Assets</CardTitle></CardHeader>
+          <CardContent><div className="flex items-center gap-2"><Eye className="h-5 w-5 text-muted-foreground" /><span className="text-2xl font-bold">{total}</span></div></CardContent>
+        </Card>
+      </div>
+
+      {donutData.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Compliance Breakdown</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie data={donutData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={90} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                  {donutData.map((entry, i) => (
+                    <Cell key={i} fill={DONUT_COLORS[entry.key] || "hsl(var(--primary))"} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={handleExport}><Download className="h-4 w-4 mr-1" />Export CSV</Button>
+      </div>
+
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Asset</TableHead>
+              <TableHead>Building</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Last Inspection</TableHead>
+              <TableHead>Next Due</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+            ) : assets.length === 0 ? (
+              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No assets found</TableCell></TableRow>
+            ) : assets.map(a => (
+              <TableRow key={a.id}>
+                <TableCell className="font-medium">{a.asset_reference}</TableCell>
+                <TableCell>{a.floors?.buildings?.name || "—"}</TableCell>
+                <TableCell><Badge variant={statusColors[a.compliance_status] as any}>{a.compliance_status.replace(/_/g, " ")}</Badge></TableCell>
+                <TableCell>{a.last_service_date ? format(new Date(a.last_service_date), "dd MMM yyyy") : "—"}</TableCell>
+                <TableCell className={a.next_inspection_due && new Date(a.next_inspection_due) < new Date() ? "text-destructive font-medium" : ""}>
+                  {a.next_inspection_due ? format(new Date(a.next_inspection_due), "dd MMM yyyy") : "—"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+}

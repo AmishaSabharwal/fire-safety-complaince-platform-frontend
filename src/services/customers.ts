@@ -1,0 +1,55 @@
+import { api } from '@/lib/api';
+
+export interface Customer {
+  id: string;
+  name: string;
+  account_reference: string | null;
+  primary_contact_name: string | null;
+  primary_contact_email: string | null;
+  primary_contact_phone: string | null;
+  address: string | null;
+  city: string | null;
+  postcode: string | null;
+  contract_status: string;
+  service_tier: string | null;
+  industry_sector: string | null;
+  notes: string | null;
+  building_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomerDetail extends Customer {
+  survey_count?: number;
+  quotation_count?: number;
+  work_order_count?: number;
+}
+
+export async function listCustomers(params?: Record<string, any>): Promise<Customer[]> {
+  const res = await api.get<{ count: number; results: Customer[] }>('/api/customers/', params);
+  return res.results || res as any;
+}
+
+export async function getCustomer(id: string): Promise<CustomerDetail> {
+  const res = await api.get<{ data: CustomerDetail }>(`/api/customers/${id}/`);
+  return res.data;
+}
+
+export async function createCustomer(data: Partial<Customer>): Promise<Customer> {
+  const res = await api.post<{ data: Customer }>('/api/customers/create/', data);
+  return res.data;
+}
+
+export async function updateCustomer(id: string, data: Partial<Customer>): Promise<Customer> {
+  const res = await api.patch<{ data: Customer }>(`/api/customers/${id}/update/`, data);
+  return res.data;
+}
+
+export async function deleteCustomer(id: string): Promise<void> {
+  await api.delete(`/api/customers/${id}/delete/`);
+}
+
+export async function getCustomerActivity(id: string): Promise<any[]> {
+  const res = await api.get<{ data: any[] }>(`/api/customers/${id}/activity/`);
+  return res.data;
+}

@@ -1,0 +1,225 @@
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation } from "@/services/quotations";
+import { listWorkOrders } from "@/services/workOrders";
+import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  ArrowLeft, Building2, Calendar, CheckCircle, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
+} from "lucide-react";
+
+import { format } from "date-fns";
+import { toast } from "sonner";
+
+// Types are imported from services/quotations
+
+const statusColors: Record<string, string> = {
+  draft: "bg-muted text-muted-foreground",
+  sent: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+  accepted: "bg-accent/20 text-accent-foreground",
+  rejected: "bg-destructive/20 text-destructive",
+  expired: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+};
+
+const severityColors: Record<string, string> = {
+  critical: "bg-destructive/20 text-destructive",
+  major: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+  minor: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+};
+
+export default function QuotationDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  // Check if work orders already exist for this quotation
+  const { data: existingWorkOrders } = useQuery({
+    queryKey: ["quotation-work-orders", id],
+    queryFn: async () => {
+      try {
+        const orders = await listWorkOrders({ quotation: id });
+        return orders || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!id,
+  });
+
+  const generateWorkOrdersMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error("No quotation ID");
+      await generateWorkOrdersFromQuotation(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
+      toast.success("Work order created for this quotation");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
+  });
+
+  const { data: quotation, isLoading } = useQuery({
+    queryKey: ["quotation", id],
+    queryFn: async () => {
+      const data = await getQuotation(id!);
+      return data as any as QuotationDetailType;
+    },
+    enabled: !!id,
+  });
+
+  const { data: items } = useQuery({
+    queryKey: ["quotation-items", id],
+    queryFn: async () => {
+      const data = await getQuotation(id!);
+      return (data.items || []) as any as QuotationItem[];
+    },
+    enabled: !!id,
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async (newStatus: string) => {
+      await updateQuotationStatus(id!, newStatus);
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["quotation", id] }); toast.success("Quotation status updated"); },
+    onError: () => { toast.error("Failed to update status"); },
+  });
+
+  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(amount);
+
+  if (isLoading) return <AppLayout><div className="flex items-center justify-center min-h-[400px]"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div></AppLayout>;
+  if (!quotation) return <AppLayout><div className="text-center py-12"><p className="text-muted-foreground">Quotation not found</p><Button variant="link" asChild><Link to="/quotations">Back to Quotations</Link></Button></div></AppLayout>;
+
+  return (
+    <AppLayout>
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
+          <div className="flex-1">
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
+              <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
+            </div>
+            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} • {(quotation as any).building_name || ""}</p>
+          </div>
+          <div className="flex gap-2">
+            {quotation.status === "draft" && (
+              <>
+                <Button variant="outline" asChild><Link to={`/quotations/edit/${id}`}><Edit className="h-4 w-4 mr-2" />Edit</Link></Button>
+                <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Mark as Sent</Button>
+              </>
+            )}
+            {quotation.status === "sent" && (
+              <>
+                <Button variant="outline" onClick={() => updateStatusMutation.mutate("rejected")}><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
+                <Button onClick={() => updateStatusMutation.mutate("accepted")}><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+              </>
+            )}
+            {quotation.status === "accepted" && (
+              <Button
+                variant="default"
+                onClick={() => generateWorkOrdersMutation.mutate()}
+                disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+              >
+                <Wrench className="h-4 w-4 mr-2" />
+                {existingWorkOrders && existingWorkOrders.length > 0
+                  ? "Work Order Created"
+                  : generateWorkOrdersMutation.isPending
+                    ? "Generating..."
+                    : "Generate Work Order"}
+              </Button>
+            )}
+            <Button variant="outline"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card>
+            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Customer Details</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="font-medium">{(quotation as any).customer_name || ""}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="h-4 w-4" />Survey Details</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="font-medium">{(quotation as any).building_name || ""}</p>
+              {(quotation as any).building_survey && <Button variant="link" className="p-0 h-auto" asChild><Link to={`/surveys/building/${(quotation as any).building_survey}`}>View Survey</Link></Button>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Calendar className="h-4 w-4" />Timeline</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p><span className="text-muted-foreground">Created: </span>{format(new Date(quotation.created_at), "dd MMM yyyy")}</p>
+              {(quotation as any).sent_at && <p><span className="text-muted-foreground">Sent: </span>{format(new Date((quotation as any).sent_at), "dd MMM yyyy")}</p>}
+              {(quotation as any).accepted_at && <p><span className="text-muted-foreground">Accepted: </span>{format(new Date((quotation as any).accepted_at), "dd MMM yyyy")}</p>}
+              {quotation.valid_until && <p><span className="text-muted-foreground">Valid Until: </span>{format(new Date(quotation.valid_until), "dd MMM yyyy")}</p>}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader><CardTitle>Quotation Items</CardTitle></CardHeader>
+          <CardContent>
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Asset</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Component</TableHead>
+                    <TableHead>Severity</TableHead>
+                    <TableHead className="text-right">Unit Price</TableHead>
+                    <TableHead className="text-center">Qty</TableHead>
+                    <TableHead className="text-right">Line Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items?.map((item: any) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
+                      <TableCell>{item.description}</TableCell>
+                      <TableCell>{item.component || "—"}</TableCell>
+                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
+                      <TableCell className="text-center">{item.quantity}</TableCell>
+                      <TableCell className="text-right font-medium">{formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <div className="w-72 space-y-2">
+                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(parseFloat((quotation as any).subtotal || "0"))}</span></div>
+                {parseFloat((quotation as any).discount_percentage || "0") > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({(quotation as any).discount_percentage}%)</span><span className="text-destructive">-{formatCurrency(parseFloat((quotation as any).discount_amount || "0"))}</span></div>)}
+                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(parseFloat((quotation as any).tax_amount || "0"))}</span></div>
+                <Separator />
+                <div className="flex justify-between font-medium text-lg"><span>Total</span><span>{formatCurrency(parseFloat((quotation as any).total_amount || "0"))}</span></div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {(quotation.notes || quotation.terms_and_conditions) && (
+          <Card>
+            <CardHeader><CardTitle>Notes & Terms</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              {quotation.notes && <div><h4 className="font-medium mb-1">Notes</h4><p className="text-sm text-muted-foreground whitespace-pre-line">{quotation.notes}</p></div>}
+              {quotation.terms_and_conditions && <div><h4 className="font-medium mb-1">Terms & Conditions</h4><p className="text-sm text-muted-foreground whitespace-pre-line">{quotation.terms_and_conditions}</p></div>}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </AppLayout>
+  );
+}

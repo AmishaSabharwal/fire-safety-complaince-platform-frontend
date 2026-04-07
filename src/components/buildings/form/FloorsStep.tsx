@@ -1,0 +1,147 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Plus, Trash2, Upload, Image, Loader2 } from "lucide-react";
+import { uploadAndGetUrl } from "@/services/files";
+import { useToast } from "@/hooks/use-toast";
+
+export interface FloorEntry {
+  name: string;
+  floor_number: number;
+  block: string;
+  notes: string;
+  floor_plan_url?: string;
+}
+
+interface FloorsStepProps {
+  floors: FloorEntry[];
+  onFloorsChange: (floors: FloorEntry[]) => void;
+}
+
+export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
+  const { toast } = useToast();
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+
+  const addFloor = () => {
+    const nextNumber = floors.length > 0
+      ? Math.max(...floors.map(f => f.floor_number)) + 1
+      : 0;
+    onFloorsChange([...floors, { name: `Floor ${nextNumber}`, floor_number: nextNumber, block: "", notes: "" }]);
+  };
+
+  const removeFloor = (index: number) => {
+    onFloorsChange(floors.filter((_, i) => i !== index));
+  };
+
+  const updateFloor = (index: number, field: keyof FloorEntry, value: string | number) => {
+    const updated = [...floors];
+    updated[index] = { ...updated[index], [field]: value };
+    onFloorsChange(updated);
+  };
+
+  const handleUploadBlueprint = async (index: number, file: File) => {
+    setUploadingIndex(index);
+    try {
+      const url = await uploadAndGetUrl(file, "floor-plans");
+      updateFloor(index, "floor_plan_url", url);
+      toast({ title: "Blueprint uploaded" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploadingIndex(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          Add the floors for this building. You can upload blueprints per floor.
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={addFloor}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Floor
+        </Button>
+      </div>
+
+      {floors.length === 0 ? (
+        <div className="text-center py-8 border border-dashed rounded-lg">
+          <p className="text-muted-foreground text-sm mb-2">No floors added yet</p>
+          <Button type="button" variant="link" size="sm" onClick={addFloor}>
+            Add your first floor
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 text-xs font-medium text-muted-foreground px-1">
+            <span>Number</span>
+            <span>Name</span>
+            <span>Block</span>
+            <span>Blueprint</span>
+            <span className="w-9" />
+          </div>
+          {floors.map((floor, index) => (
+            <div key={index} className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 items-center">
+              <Input
+                type="number"
+                value={floor.floor_number}
+                onChange={(e) => updateFloor(index, "floor_number", parseInt(e.target.value) || 0)}
+                className="text-center"
+              />
+              <Input
+                value={floor.name}
+                onChange={(e) => updateFloor(index, "name", e.target.value)}
+                placeholder="Floor name"
+              />
+              <Input
+                value={floor.block}
+                onChange={(e) => updateFloor(index, "block", e.target.value)}
+                placeholder="e.g. Block A"
+              />
+              <div className="flex items-center gap-1">
+                {floor.floor_plan_url ? (
+                  <a href={floor.floor_plan_url} target="_blank" rel="noopener noreferrer"
+                    className="text-primary hover:underline">
+                    <Image className="h-4 w-4" />
+                  </a>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9"
+                  disabled={uploadingIndex === index}
+                  onClick={() => {
+                    const input = document.createElement("input");
+                    input.type = "file";
+                    input.accept = "image/*,.pdf";
+                    input.onchange = (e) => {
+                      const file = (e.target as HTMLInputElement).files?.[0];
+                      if (file) handleUploadBlueprint(index, file);
+                    };
+                    input.click();
+                  }}
+                >
+                  {uploadingIndex === index ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Upload className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive"
+                onClick={() => removeFloor(index)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

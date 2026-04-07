@@ -1,0 +1,66 @@
+import { api } from '@/lib/api';
+
+export interface Quotation {
+  id: string;
+  quotation_number: string;
+  building_survey: string | null;
+  customer: string;
+  customer_name?: string;
+  building: string;
+  building_name?: string;
+  status: string;
+  subtotal: string;
+  tax_amount: string;
+  total_amount: string;
+  discount_percentage: string | null;
+  notes: string | null;
+  valid_until: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuotationItem {
+  id: string;
+  quotation: string;
+  asset: string | null;
+  asset_name?: string;
+  description: string;
+  quantity: number;
+  unit_cost: string;
+  total_cost: string;
+  defect_reference: string | null;
+  created_at: string;
+}
+
+export interface QuotationDetail extends Quotation {
+  items?: QuotationItem[];
+}
+
+export async function listQuotations(params?: Record<string, any>): Promise<Quotation[]> {
+  const res = await api.get<{ count: number; results: Quotation[] }>('/api/quotations/', params);
+  return res.results || res as any;
+}
+
+export async function getQuotation(id: string): Promise<QuotationDetail> {
+  const res = await api.get<{ data: QuotationDetail }>(`/api/quotations/${id}/`);
+  return res.data;
+}
+
+export async function updateQuotation(id: string, data: any): Promise<Quotation> {
+  const res = await api.patch<{ data: Quotation }>(`/api/quotations/${id}/update/`, data);
+  return res.data;
+}
+
+export async function updateQuotationStatus(id: string, statusValue: string): Promise<Quotation> {
+  const res = await api.patch<{ data: Quotation }>(`/api/quotations/${id}/status/`, { status: statusValue });
+  return res.data;
+}
+
+export async function deleteQuotation(id: string): Promise<void> {
+  await api.delete(`/api/quotations/${id}/delete/`);
+}
+
+export async function generateWorkOrdersFromQuotation(quotationId: string): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`);
+  return res.data;
+}

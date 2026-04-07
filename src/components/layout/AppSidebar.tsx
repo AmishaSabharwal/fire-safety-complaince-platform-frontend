@@ -1,0 +1,203 @@
+import {
+  Package,
+  ClipboardCheck,
+  BookOpen,
+  FileText,
+  History,
+  Home,
+  Settings,
+  Users,
+  UserCog,
+  Wrench,
+  Shield,
+  BarChart3,
+  Receipt,
+  Clock,
+  
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import { NavLink } from "@/components/NavLink";
+import { useAuth } from "@/hooks/useAuth";
+
+export const AppSidebar = () => {
+  const { isAdmin, isManagement, isSurveyor, isComplianceOfficer, isOperations, roles } = useAuth();
+
+  const mainNavItems = [
+    {
+      title: "Dashboard",
+      url: "/",
+      icon: Home,
+      show: roles.length > 0,
+    },
+    {
+      title: "Customers",
+      url: "/customers",
+      icon: Users,
+      show: isAdmin || isManagement,
+    },
+    {
+      title: "Asset Registry",
+      url: "/assets",
+      icon: Package,
+      show: roles.length > 0,
+    },
+    {
+      title: "Materials & Components",
+      url: "/parts",
+      icon: BookOpen,
+      show: roles.length > 0,
+    },
+  ];
+
+  const surveyItems = [
+    {
+      title: "Surveys",
+      url: "/surveys",
+      icon: ClipboardCheck,
+      show: isSurveyor || isComplianceOfficer || isAdmin || isManagement,
+    },
+    {
+      title: "Quotations",
+      url: "/quotations",
+      icon: Receipt,
+      show: isAdmin || isManagement,
+    },
+    {
+      title: "Work Orders",
+      url: "/work-orders",
+      icon: Wrench,
+      show: isOperations || isAdmin || isManagement,
+    },
+    {
+      title: "Timesheets",
+      url: "/timesheets",
+      icon: Clock,
+      show: roles.length > 0,
+    },
+  ];
+
+  const reportItems = [
+    {
+      title: "Reports",
+      url: "/reports",
+      icon: FileText,
+      show: isAdmin || isManagement || isComplianceOfficer,
+    },
+    {
+      title: "Compliance",
+      url: "/compliance",
+      icon: Shield,
+      show: isAdmin || isManagement || isComplianceOfficer,
+    },
+    {
+      title: "Analytics",
+      url: "/analytics",
+      icon: BarChart3,
+      show: isAdmin || isManagement,
+    },
+    {
+      title: "Audit Trail",
+      url: "/audit-trail",
+      icon: History,
+      show: isAdmin || isManagement || isComplianceOfficer,
+    },
+  ];
+
+  const settingsItems = [
+    {
+      title: "Teams",
+      url: "/teams",
+      icon: Users,
+      show: isAdmin || isManagement,
+    },
+    {
+      title: "Users",
+      url: "/users",
+      icon: UserCog,
+      show: isAdmin,
+    },
+    {
+      title: "Settings",
+      url: "/settings",
+      icon: Settings,
+      show: isAdmin,
+    },
+  ];
+
+  const renderMenuItems = (items: typeof mainNavItems) =>
+    items
+      .filter((item) => item.show)
+      .map((item) => (
+        <SidebarMenuItem key={item.title}>
+          <SidebarMenuButton asChild>
+            <NavLink
+              to={item.url}
+              className="flex items-center gap-3"
+              activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+            >
+              <item.icon className="h-4 w-4" />
+              <span>{item.title}</span>
+            </NavLink>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ));
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="border-b border-sidebar-border p-4">
+        <div className="flex items-center gap-2">
+          <Shield className="h-6 w-6" />
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold">Fire Safety</span>
+            <span className="text-xs text-muted-foreground">Compliance Platform</span>
+          </div>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Main</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderMenuItems(mainNavItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {surveyItems.some((item) => item.show) && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Surveys & Work</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{renderMenuItems(surveyItems)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {reportItems.some((item) => item.show) && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Reports & Analytics</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{renderMenuItems(reportItems)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {settingsItems.some((item) => item.show) && (
+          <SidebarGroup>
+            <SidebarGroupLabel>System</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{renderMenuItems(settingsItems)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+    </Sidebar>
+  );
+};

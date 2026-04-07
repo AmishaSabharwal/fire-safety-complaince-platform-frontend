@@ -1,0 +1,366 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getBuildingSurvey, updateBuildingSurveyStatus } from "@/services/surveys";
+import { listFloors } from "@/services/floors";
+import { listAssets } from "@/services/assets";
+import { useAuth } from "@/hooks/useAuth";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Progress } from "@/components/ui/progress";
+import { SurveyFloorPlanViewer } from "@/components/floorplan/SurveyFloorPlanViewer";
+import { AssetSurveyPanel } from "@/components/surveys/AssetSurveyPanel";
+import {
+  Building2,
+  MapPin,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  Layers,
+  Send,
+  Receipt,
+  Package,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Link } from "react-router-dom";
+import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
+import { api } from "@/lib/api";
+
+type FloorWithAssets = {
+  id: string;
+  name: string;
+  floor_number: number;
+  floor_plan_url: string | null;
+  [key: string]: any;
+  assets: (any & { surveys: any[] })[];
+};
+
+export default function BuildingSurveySession() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  const { data: buildingSurvey, isLoading: loadingSurvey } = useQuery({
+    queryKey: ["building-survey", id],
+    queryFn: async () => {
+      const data = await getBuildingSurvey(id!);
+      // Adapt to expected shape with nested buildings
+      return {
+        ...data,
+        buildings: {
+          id: data.building,
+          name: data.building_name || "",
+          address: "",
+          customers: data.customer_name ? { name: data.customer_name } : null,
+        },
+      };
+    },
+    enabled: !!id,
+  });
+
+  const { data: floors, isLoading: loadingFloors } = useQuery({
+    queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
+    queryFn: async () => {
+      const buildingId = buildingSurvey!.buildings.id;
+      const floorsData = await listFloors({ building: buildingId });
+
+      const floorsWithAssets: FloorWithAssets[] = await Promise.all(
+        floorsData.map(async (floor) => {
+          const floorAssets = await listAssets({ floor: floor.id });
+
+          const assetsWithSurveys = await Promise.all(
+            floorAssets.map(async (asset) => {
+              // Fetch surveys for this asset in this building survey
+              try {
+                const res = await api.get<{ count: number; results: any[] }>('/api/surveys/', {
+                  asset: asset.id,
+                  building_survey: id,
+                });
+                const surveys = res.results || [];
+                return { ...asset, surveys };
+              } catch {
+                return { ...asset, surveys: [] };
+              }
+            })
+          );
+          return { ...floor, assets: assetsWithSurveys } as FloorWithAssets;
+        })
+      );
+      return floorsWithAssets;
+    },
+    enabled: !!buildingSurvey?.buildings?.id,
+  });
+
+  useEffect(() => {
+    if (floors && floors.length > 0 && !selectedFloorId) {
+      setSelectedFloorId(floors[0].id);
+    }
+  }, [floors, selectedFloorId]);
+
+  const currentFloor = floors?.find((f) => f.id === selectedFloorId);
+  const selectedAsset = currentFloor?.assets.find((a) => a.id === selectedAssetId);
+  const currentAssetSurvey = selectedAsset?.surveys[0];
+
+  const totalAssets = floors?.reduce((acc, f) => acc + f.assets.length, 0) || 0;
+  const completedAssets =
+    floors?.reduce(
+      (acc, f) =>
+        acc + f.assets.filter((a) => a.surveys.length > 0 && a.surveys[0].status !== "draft").length,
+      0
+    ) || 0;
+  const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
+
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      await updateBuildingSurveyStatus(id!, "submitted");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+      toast.success("Building survey submitted for review");
+      navigate("/surveys");
+    },
+    onError: (error) => {
+      toast.error("Failed to submit: " + error.message);
+    },
+  });
+
+  const handleAssetClick = (assetId: string) => {
+    setSelectedAssetId(assetId);
+    setIsPanelOpen(true);
+  };
+
+  const handlePanelClose = () => {
+    setIsPanelOpen(false);
+    setSelectedAssetId(null);
+    queryClient.invalidateQueries({
+      queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
+    });
+  };
+
+  const getAssetSurveyStatus = (asset: Asset & { surveys: Survey[] }) => {
+    if (asset.surveys.length === 0) return "not_started" as const;
+    const survey = asset.surveys[0];
+    if (survey.status === "draft") return "in_progress" as const;
+    return "completed" as const;
+  };
+
+  const getFloorProgress = (floor: FloorWithAssets) => {
+    const total = floor.assets.length;
+    const completed = floor.assets.filter(
+      (a) => a.surveys.length > 0 && a.surveys[0].status !== "draft"
+    ).length;
+    return { total, completed };
+  };
+
+  if (loadingSurvey || loadingFloors) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!buildingSurvey) {
+    return (
+      <AppLayout>
+        <div className="text-center py-12">
+          <h2 className="text-xl font-semibold">Survey not found</h2>
+          <Button onClick={() => navigate("/surveys")} className="mt-4">Back to Surveys</Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="space-y-4">
+        <div className="flex items-start justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => navigate("/surveys")}>
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <h1 className="text-2xl font-bold">{buildingSurvey.buildings.name}</h1>
+              <Badge
+                variant={
+                  buildingSurvey.status === "submitted" ? "default"
+                    : buildingSurvey.status === "completed" ? "secondary"
+                    : "outline"
+                }
+              >
+                {buildingSurvey.status.replace("_", " ")}
+              </Badge>
+            </div>
+            <p className="text-muted-foreground flex items-center gap-1 ml-10">
+              <MapPin className="h-4 w-4" />
+              {buildingSurvey.buildings.address}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {(buildingSurvey.status === "submitted" || buildingSurvey.status === "completed") && (
+              <Button variant="outline" asChild>
+                <Link to={`/quotations/generate/${id}`}>
+                  <Receipt className="h-4 w-4 mr-2" />
+                  Generate Quotation
+                </Link>
+              </Button>
+            )}
+            <Button
+              onClick={() => submitMutation.mutate()}
+              disabled={completedAssets === 0 || submitMutation.isPending || buildingSurvey.status === "submitted"}
+            >
+              <Send className="h-4 w-4 mr-2" />
+              {buildingSurvey.status === "submitted" ? "Submitted" : "Submit Survey"}
+            </Button>
+          </div>
+        </div>
+
+        <Card>
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">Overall Progress</span>
+              <span className="text-sm text-muted-foreground">
+                {completedAssets} of {totalAssets} assets surveyed
+              </span>
+            </div>
+            <Progress value={progressPercentage} className="h-2" />
+          </CardContent>
+        </Card>
+
+        {floors && floors.length > 0 ? (
+          <Tabs value={selectedFloorId || ""} onValueChange={setSelectedFloorId}>
+            <TabsList className="w-full justify-start overflow-x-auto">
+              {floors.map((floor) => {
+                const { total, completed } = getFloorProgress(floor);
+                return (
+                  <TabsTrigger key={floor.id} value={floor.id} className="flex items-center gap-2">
+                    <Layers className="h-4 w-4" />
+                    {floor.name}
+                    <Badge variant={completed === total && total > 0 ? "default" : "secondary"} className="ml-1 text-xs">
+                      {completed}/{total}
+                    </Badge>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+
+            {floors.map((floor) => (
+              <TabsContent key={floor.id} value={floor.id} className="mt-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{floor.name}</CardTitle>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Package className="h-4 w-4" />
+                          {floor.assets.length} assets
+                        </span>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {floor.floor_plan_url ? (
+                      <SurveyFloorPlanViewer
+                        imageUrl={floor.floor_plan_url}
+                        assets={floor.assets}
+                        onAssetClick={handleAssetClick}
+                        getAssetStatus={getAssetSurveyStatus}
+                        selectedAssetId={selectedAssetId}
+                      />
+                    ) : (
+                      <div className="border-2 border-dashed rounded-lg p-8 text-center">
+                        <Layers className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                        <h3 className="font-medium mb-2">No Floor Plan Available</h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Select assets from the list below to survey them
+                        </p>
+                        <div className="grid gap-2 max-w-md mx-auto">
+                          {floor.assets.map((asset) => {
+                            const status = getAssetSurveyStatus(asset);
+                            return (
+                              <Button
+                                key={asset.id}
+                                variant="outline"
+                                className="justify-between"
+                                onClick={() => handleAssetClick(asset.id)}
+                              >
+                                <span>{asset.asset_reference}</span>
+                                <Badge
+                                  variant={
+                                    status === "completed" ? "default"
+                                      : status === "in_progress" ? "secondary"
+                                      : "outline"
+                                  }
+                                >
+                                  {status === "completed" && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                                  {status === "in_progress" && <Clock className="h-3 w-3 mr-1" />}
+                                  {status.replace("_", " ")}
+                                </Badge>
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-6 mt-4 text-sm justify-center">
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 rounded-full bg-muted border-2 border-muted-foreground/50" />
+                        <span>Not Started</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 rounded-full bg-primary" />
+                        <span>In Progress</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 rounded-full bg-accent" />
+                        <span>Completed</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            ))}
+          </Tabs>
+        ) : (
+          <Card className="p-8 text-center">
+            <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium">No floors found</h3>
+            <p className="text-muted-foreground">This building doesn't have any floors configured</p>
+          </Card>
+        )}
+      </div>
+
+      <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
+        <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5" />
+              {selectedAsset?.asset_reference || "Asset Survey"}
+            </SheetTitle>
+          </SheetHeader>
+          {selectedAssetId && (
+            <AssetSurveyPanel
+              assetId={selectedAssetId}
+              buildingSurveyId={id!}
+              existingSurveyId={currentAssetSurvey?.id}
+              onComplete={handlePanelClose}
+              onClose={handlePanelClose}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
+    </AppLayout>
+  );
+}

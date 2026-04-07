@@ -1,0 +1,180 @@
+import { api } from '@/lib/api';
+
+export interface WorkOrder {
+  id: string;
+  work_order_number: string;
+  status: string;
+  priority: string | null;
+  customer: string;
+  customer_name?: string;
+  building: string;
+  building_name?: string;
+  quotation: string | null;
+  assigned_to: string | null;
+  assigned_to_name?: string;
+  team: string | null;
+  team_name?: string;
+  description: string | null;
+  due_date: string | null;
+  completed_at: string | null;
+  estimated_cost: string | null;
+  actual_cost: string | null;
+  notes: string | null;
+  defect_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkOrderDefect {
+  id: string;
+  work_order: string;
+  asset: string | null;
+  description: string;
+  component: string | null;
+  severity: string;
+  status: string;
+  before_photo_url: string | null;
+  after_photo_url: string | null;
+  notes: string | null;
+  quotation_item: string | null;
+  created_at: string;
+}
+
+export interface WorkOrderMaterial {
+  id: string;
+  work_order: string;
+  name: string;
+  quantity: number;
+  unit_cost: string;
+  total_cost: string;
+  part: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface WorkOrderDocument {
+  id: string;
+  work_order: string;
+  document_type: string;
+  file_url: string;
+  name: string;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+export interface WorkOrderDetail extends WorkOrder {
+  defects?: WorkOrderDefect[];
+  materials?: WorkOrderMaterial[];
+  documents?: WorkOrderDocument[];
+  declarations?: any[];
+}
+
+export interface WorkOrderStats {
+  total_count: number;
+  status_counts: Record<string, number>;
+  priority_counts: Record<string, number>;
+  total_estimated_cost: string;
+  total_actual_cost: string;
+  overdue_count: number;
+}
+
+export async function listWorkOrders(params?: Record<string, any>): Promise<WorkOrder[]> {
+  const res = await api.get<{ count: number; results: WorkOrder[] }>('/api/work-orders/', params);
+  return res.results || res as any;
+}
+
+export async function getWorkOrder(id: string): Promise<WorkOrderDetail> {
+  const res = await api.get<{ data: WorkOrderDetail }>(`/api/work-orders/${id}/`);
+  return res.data;
+}
+
+export async function updateWorkOrder(id: string, data: Partial<WorkOrder>): Promise<WorkOrder> {
+  const res = await api.patch<{ data: WorkOrder }>(`/api/work-orders/${id}/update/`, data);
+  return res.data;
+}
+
+export async function assignWorkOrder(id: string, data: { assigned_to?: string; team?: string }): Promise<WorkOrder> {
+  const res = await api.patch<{ data: WorkOrder }>(`/api/work-orders/${id}/assign/`, data);
+  return res.data;
+}
+
+export async function approveWorkOrder(id: string, data: { action: string; notes?: string }): Promise<WorkOrder> {
+  const res = await api.post<{ data: WorkOrder }>(`/api/work-orders/${id}/approve/`, data);
+  return res.data;
+}
+
+export async function getWorkOrderStats(): Promise<WorkOrderStats> {
+  const res = await api.get<{ data: WorkOrderStats }>('/api/work-orders/stats/');
+  return res.data;
+}
+
+export async function getWorkOrderCalendar(month: string): Promise<any[]> {
+  const res = await api.get<{ data: any[] }>('/api/work-orders/calendar/', { month });
+  return res.data;
+}
+
+export async function getWorkOrderApprovals(): Promise<WorkOrder[]> {
+  const res = await api.get<{ count: number; results: WorkOrder[] }>('/api/work-orders/approvals/');
+  return res.results || res as any;
+}
+
+// Defects
+export async function listWorkOrderDefects(woId: string): Promise<WorkOrderDefect[]> {
+  const res = await api.get<{ data: WorkOrderDefect[] }>(`/api/work-orders/${woId}/defects/`);
+  return res.data;
+}
+
+export async function addWorkOrderDefect(woId: string, data: Partial<WorkOrderDefect>): Promise<WorkOrderDefect> {
+  const res = await api.post<{ data: WorkOrderDefect }>(`/api/work-orders/${woId}/defects/`, data);
+  return res.data;
+}
+
+export async function updateWorkOrderDefect(woId: string, defectId: string, data: Partial<WorkOrderDefect>): Promise<WorkOrderDefect> {
+  const res = await api.patch<{ data: WorkOrderDefect }>(`/api/work-orders/${woId}/defects/${defectId}/`, data);
+  return res.data;
+}
+
+export async function declareDefect(woId: string, defectId: string, data: any): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/work-orders/${woId}/defects/${defectId}/declare/`, data);
+  return res.data;
+}
+
+// Materials
+export async function listWorkOrderMaterials(woId: string): Promise<WorkOrderMaterial[]> {
+  const res = await api.get<{ data: WorkOrderMaterial[] }>(`/api/work-orders/${woId}/materials/`);
+  return res.data;
+}
+
+export async function addWorkOrderMaterial(woId: string, data: Partial<WorkOrderMaterial>): Promise<WorkOrderMaterial> {
+  const res = await api.post<{ data: WorkOrderMaterial }>(`/api/work-orders/${woId}/materials/`, data);
+  return res.data;
+}
+
+export async function updateWorkOrderMaterial(woId: string, materialId: string, data: Partial<WorkOrderMaterial>): Promise<WorkOrderMaterial> {
+  const res = await api.patch<{ data: WorkOrderMaterial }>(`/api/work-orders/${woId}/materials/${materialId}/`, data);
+  return res.data;
+}
+
+export async function deleteWorkOrderMaterial(woId: string, materialId: string): Promise<void> {
+  await api.delete(`/api/work-orders/${woId}/materials/${materialId}/delete/`);
+}
+
+// Documents
+export async function listWorkOrderDocuments(woId: string): Promise<WorkOrderDocument[]> {
+  const res = await api.get<{ data: WorkOrderDocument[] }>(`/api/work-orders/${woId}/documents/`);
+  return res.data;
+}
+
+export async function addWorkOrderDocument(woId: string, data: Partial<WorkOrderDocument>): Promise<WorkOrderDocument> {
+  const res = await api.post<{ data: WorkOrderDocument }>(`/api/work-orders/${woId}/documents/`, data);
+  return res.data;
+}
+
+export async function deleteWorkOrderDocument(woId: string, docId: string): Promise<void> {
+  await api.delete(`/api/work-orders/${woId}/documents/${docId}/delete/`);
+}
+
+export async function signDocument(documentId: string, data: { signature_text: string }): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/documents/${documentId}/sign/`, data);
+  return res.data;
+}

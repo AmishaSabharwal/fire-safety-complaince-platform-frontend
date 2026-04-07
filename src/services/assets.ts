@@ -1,0 +1,90 @@
+import { api } from '@/lib/api';
+
+export interface Asset {
+  id: string;
+  floor: string;
+  floor_name?: string;
+  building_name?: string;
+  customer_name?: string;
+  name: string;
+  asset_reference: string;
+  asset_type: string;
+  manufacturer: string | null;
+  model: string | null;
+  serial_number: string | null;
+  installation_date: string | null;
+  last_inspection_date: string | null;
+  next_inspection_due: string | null;
+  compliance_status: string;
+  position_x: number | null;
+  position_y: number | null;
+  notes: string | null;
+  model_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssetDetail extends Asset {
+  parts?: any[];
+  survey_count?: number;
+  work_order_count?: number;
+}
+
+export interface AssetStats {
+  compliant: number;
+  non_compliant: number;
+  requires_inspection: number;
+  not_inspected: number;
+  work_in_progress: number;
+}
+
+export async function listAssets(params?: Record<string, any>): Promise<Asset[]> {
+  const res = await api.get<{ count: number; results: Asset[] }>('/api/assets/', params);
+  return res.results || res as any;
+}
+
+export async function getAsset(id: string): Promise<AssetDetail> {
+  const res = await api.get<{ data: AssetDetail }>(`/api/assets/${id}/`);
+  return res.data;
+}
+
+export async function createAsset(data: Partial<Asset>): Promise<Asset> {
+  const res = await api.post<{ data: Asset }>('/api/assets/', data);
+  return res.data;
+}
+
+export async function updateAsset(id: string, data: Partial<Asset>): Promise<Asset> {
+  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/`, data);
+  return res.data;
+}
+
+export async function deleteAsset(id: string): Promise<void> {
+  await api.delete(`/api/assets/${id}/`);
+}
+
+export async function getAssetStats(): Promise<AssetStats> {
+  const res = await api.get<{ data: AssetStats }>('/api/assets/stats/');
+  return res.data;
+}
+
+export async function linkPartToAsset(assetId: string, partId: string): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part_id: partId });
+  return res.data;
+}
+
+export async function removePartFromAsset(assetId: string, partId: string): Promise<void> {
+  await api.delete(`/api/assets/${assetId}/parts/${partId}/`);
+}
+
+export async function getAssetSurveyHistory(assetId: string): Promise<any[]> {
+  const res = await api.get<{ data: any[] }>(`/api/assets/${assetId}/surveys/`);
+  return res.data;
+}
+
+export async function updateAssetPosition(assetId: string, positionX: number, positionY: number): Promise<Asset> {
+  const res = await api.patch<{ data: Asset }>(`/api/assets/${assetId}/position/`, {
+    position_x: positionX,
+    position_y: positionY,
+  });
+  return res.data;
+}
