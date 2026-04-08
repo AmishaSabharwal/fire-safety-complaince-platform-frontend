@@ -201,7 +201,7 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
           {/* Asset type for assemblies */}
           {form.is_assembly && (
             <div>
-              <Label>Asset Type <span className="text-destructive">*</span></Label>
+              <Label>Asset Type <span>*</span></Label>
               <Select value={form.asset_type} onValueChange={(v) => set("asset_type", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -213,18 +213,18 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
           )}
 
           <div>
-            <Label>Part Name <span className="text-destructive">*</span></Label>
+            <Label>Part Name <span>*</span></Label>
             <Input value={form.part_name} onChange={(e) => set("part_name", e.target.value)} />
             {errors.part_name && <p className="text-sm text-destructive mt-1">{errors.part_name}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Part Number <span className="text-destructive">*</span></Label>
+              <Label>Part Number <span>*</span></Label>
               <Input value={form.part_number} onChange={(e) => set("part_number", e.target.value)} />
               {errors.part_number && <p className="text-sm text-destructive mt-1">{errors.part_number}</p>}
             </div>
             <div>
-              <Label>Category <span className="text-destructive">*</span></Label>
+              <Label>Category <span>*</span></Label>
               <Select value={form.category} onValueChange={(v) => set("category", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
@@ -234,7 +234,7 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Manufacturer <span className="text-destructive">*</span></Label>
+              <Label>Manufacturer <span>*</span></Label>
               <Input value={form.manufacturer} onChange={(e) => set("manufacturer", e.target.value)} />
               {errors.manufacturer && <p className="text-sm text-destructive mt-1">{errors.manufacturer}</p>}
             </div>
@@ -253,12 +253,12 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Fire Rating <span className="text-destructive">*</span></Label>
+              <Label>Fire Rating <span>*</span></Label>
               <Input value={form.fire_rating} onChange={(e) => set("fire_rating", e.target.value)} />
               {errors.fire_rating && <p className="text-sm text-destructive mt-1">{errors.fire_rating}</p>}
             </div>
             <div>
-              <Label>Certification Number <span className="text-destructive">*</span></Label>
+              <Label>Certification Number <span>*</span></Label>
               <Input value={form.certification_number} onChange={(e) => set("certification_number", e.target.value)} />
               {errors.certification_number && <p className="text-sm text-destructive mt-1">{errors.certification_number}</p>}
             </div>
