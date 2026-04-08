@@ -81,8 +81,8 @@ export async function deletePart(id: string): Promise<void> {
 }
 
 export async function listPartComponents(partId: string): Promise<PartComponent[]> {
-  const res = await api.get<{ data: PartComponent[] }>(`/api/parts/${partId}/components/`);
-  return res.data;
+  const res = await api.get(`/api/parts/${partId}/components/`);
+  return extractResults<PartComponent>(res);
 }
 
 export async function addPartComponent(partId: string, childPartId: string): Promise<PartComponent> {
@@ -98,8 +98,8 @@ export async function removePartComponent(partId: string, componentId: string): 
 }
 
 export async function listPartVersions(partId: string): Promise<PartVersion[]> {
-  const res = await api.get<{ data: PartVersion[] }>(`/api/parts/${partId}/versions/`);
-  return res.data;
+  const res = await api.get(`/api/parts/${partId}/versions/`);
+  return extractResults<PartVersion>(res);
 }
 
 export async function createPartVersion(partId: string, data: Partial<PartVersion>): Promise<PartVersion> {
@@ -108,8 +108,8 @@ export async function createPartVersion(partId: string, data: Partial<PartVersio
 }
 
 export async function listPartImages(partId: string): Promise<PartImage[]> {
-  const res = await api.get<{ data: PartImage[] }>(`/api/parts/${partId}/images/`);
-  return res.data;
+  const res = await api.get(`/api/parts/${partId}/images/`);
+  return extractResults<PartImage>(res);
 }
 
 export async function addPartImage(partId: string, data: Partial<PartImage>): Promise<PartImage> {
