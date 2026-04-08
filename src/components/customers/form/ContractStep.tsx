@@ -14,7 +14,7 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField control={form.control} name="service_tier" render={({ field }) => (
           <FormItem>
-            <FormLabel>Service Tier</FormLabel>
+            <FormLabel>Service Tier *</FormLabel>
             <Select onValueChange={field.onChange} value={field.value}>
               <FormControl><SelectTrigger><SelectValue placeholder="Select tier" /></SelectTrigger></FormControl>
               <SelectContent>
@@ -28,7 +28,7 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
         )} />
         <FormField control={form.control} name="renewal_type" render={({ field }) => (
           <FormItem>
-            <FormLabel>Renewal Type</FormLabel>
+            <FormLabel>Renewal Type *</FormLabel>
             <Select onValueChange={field.onChange} value={field.value}>
               <FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl>
               <SelectContent>
@@ -43,14 +43,14 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField control={form.control} name="contract_start_date" render={({ field }) => (
           <FormItem>
-            <FormLabel>Contract Start</FormLabel>
+            <FormLabel>Contract Start *</FormLabel>
             <FormControl><Input type="date" {...field} /></FormControl>
             <FormMessage />
           </FormItem>
         )} />
         <FormField control={form.control} name="contract_end_date" render={({ field }) => (
           <FormItem>
-            <FormLabel>Contract End</FormLabel>
+            <FormLabel>Contract End *</FormLabel>
             <FormControl><Input type="date" {...field} /></FormControl>
             <FormMessage />
           </FormItem>
@@ -58,7 +58,7 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
       </div>
       <FormField control={form.control} name="contract_value" render={({ field }) => (
         <FormItem>
-          <FormLabel>Annual Contract Value (£)</FormLabel>
+          <FormLabel>Annual Contract Value (£) *</FormLabel>
           <FormControl><Input type="number" placeholder="50000" {...field} value={field.value ?? ""} /></FormControl>
           <FormMessage />
         </FormItem>

@@ -24,14 +24,14 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="account_reference" render={({ field }) => (
         <FormItem>
-          <FormLabel>Account Reference</FormLabel>
+          <FormLabel>Account Reference *</FormLabel>
           <FormControl><Input placeholder="ACC-001" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
       <FormField control={form.control} name="contract_status" render={({ field }) => (
         <FormItem>
-          <FormLabel>Status</FormLabel>
+          <FormLabel>Status *</FormLabel>
           <Select onValueChange={field.onChange} value={field.value}>
             <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
             <SelectContent>
@@ -47,7 +47,7 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="industry_sector" render={({ field }) => (
         <FormItem>
-          <FormLabel>Industry Sector</FormLabel>
+          <FormLabel>Industry Sector *</FormLabel>
           <Select onValueChange={field.onChange} value={field.value}>
             <FormControl><SelectTrigger><SelectValue placeholder="Select sector" /></SelectTrigger></FormControl>
             <SelectContent>
@@ -61,7 +61,7 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
       )} />
       <FormField control={form.control} name="website" render={({ field }) => (
         <FormItem>
-          <FormLabel>Website</FormLabel>
+          <FormLabel>Website *</FormLabel>
           <FormControl><Input placeholder="https://example.com" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
@@ -70,14 +70,14 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="company_reg_number" render={({ field }) => (
         <FormItem>
-          <FormLabel>Company Reg. Number</FormLabel>
+          <FormLabel>Company Reg. Number *</FormLabel>
           <FormControl><Input placeholder="12345678" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
       <FormField control={form.control} name="vat_number" render={({ field }) => (
         <FormItem>
-          <FormLabel>VAT Number</FormLabel>
+          <FormLabel>VAT Number *</FormLabel>
           <FormControl><Input placeholder="GB123456789" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
