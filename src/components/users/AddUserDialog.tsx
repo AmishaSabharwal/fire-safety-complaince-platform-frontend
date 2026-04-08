@@ -32,18 +32,9 @@ import { Loader2 } from "lucide-react";
 
 type AppRole = "admin" | "management" | "surveyor" | "compliance_officer" | "operations" | "site_team";
 
-const nameNoSpaceNoNumberNoSpecial = /^[A-Za-z]+$/;
-
 const userSchema = z.object({
   email: z.string().email("Valid email required"),
-  first_name: z
-    .string()
-    .min(1, "First name is required")
-    .regex(nameNoSpaceNoNumberNoSpecial, "Only letters allowed (no spaces, numbers, or special characters)"),
-  last_name: z
-    .string()
-    .min(1, "Last name is required")
-    .regex(nameNoSpaceNoNumberNoSpecial, "Only letters allowed (no spaces, numbers, or special characters)"),
+  full_name: z.string().min(1, "Name is required"),
   role: z.enum(["admin", "management", "surveyor", "compliance_officer", "operations", "site_team"]),
 });
 
@@ -61,12 +52,9 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
-    mode: "onChange",
-    reValidateMode: "onChange",
     defaultValues: {
       email: "",
-      first_name: "",
-      last_name: "",
+      full_name: "",
       role: "surveyor",
     },
   });
@@ -74,10 +62,13 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
   const onSubmit = async (data: UserFormValues) => {
     setLoading(true);
     try {
+      const [firstName, ...rest] = data.full_name.trim().split(" ");
+      const lastName = rest.join(" ");
+
       await createUser({
         email: data.email,
-        first_name: data.first_name,
-        last_name: data.last_name,
+        first_name: firstName,
+        last_name: lastName,
         role: data.role,
       });
 
@@ -115,26 +106,12 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="first_name"
+              name="full_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name *</FormLabel>
+                  <FormLabel>Full Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="John" autoComplete="given-name" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="last_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Last Name *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Smith" autoComplete="family-name" {...field} />
+                    <Input placeholder="John Smith" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

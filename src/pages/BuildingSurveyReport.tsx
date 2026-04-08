@@ -1,6 +1,6 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { downloadBuildingSurveyReportXlsx, getBuildingSurveyReport } from "@/services/surveys";
+import { getBuildingSurveyReport } from "@/services/surveys";
 import { getCompanyProfile } from "@/services/settings";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
+import { exportToXlsx } from "@/lib/exportXlsx";
 import { exportToCsv } from "@/lib/exportCsv";
 
 type AssetSurveyResult = {
@@ -107,9 +108,36 @@ export default function BuildingSurveyReport() {
     enabled: !!id,
   });
 
-  const handleExportExcel = async () => {
-    if (!id) return;
-    await downloadBuildingSurveyReportXlsx(id);
+  const handleExportExcel = () => {
+    if (!report) return;
+    const columns = [
+      { key: "asset_reference", label: "Asset Ref" },
+      { key: "asset_type", label: "Type" },
+      { key: "floor_name", label: "Floor" },
+      { key: "zone", label: "Zone" },
+      { key: "fire_rating", label: "Fire Rating" },
+      { key: "survey_status", label: "Status" },
+      { key: "door_leaf_condition", label: "Door Leaf" },
+      { key: "frame_assembly_condition", label: "Frame" },
+      { key: "hinges_condition", label: "Hinges" },
+      { key: "smoke_seals_condition", label: "Smoke Seals" },
+      { key: "glass_panel_condition", label: "Glass Panel" },
+      { key: "gap_head_mm", label: "Gap Head (mm)" },
+      { key: "gap_left_mm", label: "Gap Left (mm)" },
+      { key: "gap_right_mm", label: "Gap Right (mm)" },
+      { key: "gap_bottom_mm", label: "Gap Bottom (mm)" },
+      { key: "defect_count", label: "Defects" },
+      { key: "defect_details", label: "Defect Details" },
+      { key: "overall_notes", label: "Notes" },
+    ];
+    const rows = report.assetResults.map(a => ({
+      ...a,
+      asset_type: getAssetTypeLabel(a.asset_type),
+      defect_count: a.defects.length,
+      defect_details: a.defects.map(d => `${d.defect_name} (${d.severity})`).join("; "),
+    }));
+    const buildingName = report.survey.buildings.name.replace(/\s+/g, "_");
+    exportToXlsx(`Survey_Report_${buildingName}_${format(new Date(), "yyyy-MM-dd")}`, rows, columns);
   };
 
   const handlePrintPDF = () => {

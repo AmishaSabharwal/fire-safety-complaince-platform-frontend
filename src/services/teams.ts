@@ -17,7 +17,7 @@ export interface TeamMember {
   user: string;
   user_name?: string;
   user_email?: string;
-  role: "member" | "leader" | (string & {});
+  role_in_team: string | null;
   joined_at: string;
   created_at: string;
 }
@@ -35,7 +35,7 @@ export interface SiteVisit {
   created_at: string;
 }
 
-export async function listTeams(params?: Record<string, unknown>): Promise<Team[]> {
+export async function listTeams(params?: Record<string, any>): Promise<Team[]> {
   const res = await api.get<{ count: number; results: Team[] }>('/api/teams/', params);
   return extractResults(res);
 }
@@ -61,14 +61,11 @@ export async function deleteTeam(id: string): Promise<void> {
 
 // Members
 export async function listTeamMembers(teamId: string): Promise<TeamMember[]> {
-  const res = await api.get<any>(`/api/teams/${teamId}/members/`);
-  return extractResults<TeamMember>(res);
+  const res = await api.get<{ data: TeamMember[] }>(`/api/teams/${teamId}/members/`);
+  return res.data;
 }
 
-export async function addTeamMember(
-  teamId: string,
-  data: { user: string; role?: TeamMember["role"] },
-): Promise<TeamMember> {
+export async function addTeamMember(teamId: string, data: { user: string; role_in_team?: string }): Promise<TeamMember> {
   const res = await api.post<{ data: TeamMember }>(`/api/teams/${teamId}/members/`, data);
   return res.data;
 }
@@ -78,8 +75,12 @@ export async function updateTeamMember(teamId: string, memberId: string, data: P
   return res.data;
 }
 
+export async function removeTeamMember(teamId: string, memberId: string): Promise<void> {
+  await api.delete(`/api/teams/${teamId}/members/${memberId}/`);
+}
+
 // Site Visits
-export async function listSiteVisits(params?: Record<string, unknown>): Promise<SiteVisit[]> {
+export async function listSiteVisits(params?: Record<string, any>): Promise<SiteVisit[]> {
   const res = await api.get<{ count: number; results: SiteVisit[] }>('/api/site-visits/', params);
   return extractResults(res);
 }
