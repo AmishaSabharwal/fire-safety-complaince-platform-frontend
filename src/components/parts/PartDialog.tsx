@@ -112,28 +112,8 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
     }
   }, [existingChildren]);
 
-  const validateForm = () => {
-    const nextErrors: Record<string, string> = {};
-
-    if (!form.part_name.trim()) nextErrors.part_name = "Part name is required";
-    if (!form.part_number.trim()) nextErrors.part_number = "Part number is required";
-    if (!form.category) nextErrors.category = "Category is required";
-    if (!form.manufacturer.trim()) nextErrors.manufacturer = "Manufacturer is required";
-    if (!form.status) nextErrors.status = "Status is required";
-    if (!form.fire_rating.trim()) nextErrors.fire_rating = "Fire rating is required";
-    if (!form.certification_number.trim()) nextErrors.certification_number = "Certification number is required";
-    if (form.is_assembly && !form.asset_type) nextErrors.asset_type = "Asset type is required";
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!validateForm()) {
-        throw new Error("Please fill in all required fields.");
-      }
-
       const urls: Record<string, string> = {};
       if (specFile) urls.spec_doc_url = await uploadAndGetUrl(specFile, "specs");
       if (guideFile) urls.installation_guide_url = await uploadAndGetUrl(guideFile, "guides");
@@ -179,10 +159,23 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
       }
     },
     onSuccess: () => {
+      setErrors({});
       toast({ title: isEdit ? "Part updated" : "Part added" });
       onSuccess();
     },
     onError: (err: any) => {
+      const backendErrors = err?.data && typeof err.data === "object" ? err.data : {};
+      const nextErrors: Record<string, string> = {};
+
+      Object.entries(backendErrors).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          nextErrors[key] = value[0];
+        } else if (typeof value === "string") {
+          nextErrors[key] = value;
+        }
+      });
+
+      setErrors(nextErrors);
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });

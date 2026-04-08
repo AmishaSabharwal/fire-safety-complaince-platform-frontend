@@ -67,12 +67,12 @@ export async function getPart(id: string): Promise<PartDetail> {
 }
 
 export async function createPart(data: Partial<Part>): Promise<Part> {
-  const res = await api.post<{ data: Part }>('/api/parts/', data);
+  const res = await api.post<{ data: Part }>('/api/parts/create/', data);
   return res.data;
 }
 
 export async function updatePart(id: string, data: Partial<Part>): Promise<Part> {
-  const res = await api.patch<{ data: Part }>(`/api/parts/${id}/`, data);
+  const res = await api.patch<{ data: Part }>(`/api/parts/${id}/update/`, data);
   return res.data;
 }
 
