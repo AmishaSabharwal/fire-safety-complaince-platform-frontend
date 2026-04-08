@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listParts } from "@/services/parts";
+import { api } from "@/lib/api";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,35 @@ const PartsLibrary = () => {
   const { data: parts, isLoading, refetch } = useQuery({
     queryKey: ["parts-library"],
     queryFn: () => listParts(),
+  });
+
+  // Fetch first image per part for thumbnails
+  const { data: partImages } = useQuery({
+    queryKey: ["part-thumbnails"],
+    queryFn: async () => {
+      const res = await api.get<{ data: any[] }>('/api/parts/images/');
+      const items = res.data || res as any;
+      const map: Record<string, string> = {};
+      (Array.isArray(items) ? items : []).forEach((r: any) => {
+        const partId = r.part_id || r.part;
+        if (partId && !map[partId]) map[partId] = r.image_url;
+      });
+      return map;
+    },
+  });
+
+  const { data: childCounts } = useQuery({
+    queryKey: ["part-components-counts"],
+    queryFn: async () => {
+      const res = await api.get<{ data: any[] }>('/api/parts/components/');
+      const items = res.data || res as any;
+      const counts: Record<string, number> = {};
+      (Array.isArray(items) ? items : []).forEach((r: any) => {
+        const parentId = r.parent_part_id || r.parent_part;
+        counts[parentId] = (counts[parentId] || 0) + 1;
+      });
+      return counts;
+    },
   });
 
   const sortedFiltered = useMemo(() => {
@@ -169,18 +199,23 @@ const PartsLibrary = () => {
                 </TableHeader>
                 <TableBody>
                   {paginatedItems.map((part: any) => {
+                    const thumb = partImages?.[part.id];
                     return (
                       <TableRow key={part.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/parts/${part.id}`)}>
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2.5">
-                            <span className="h-8 w-8 rounded bg-muted flex items-center justify-center text-sm flex-shrink-0">
-                              {CATEGORY_ICONS[part.category] || "📦"}
-                            </span>
+                            {thumb ? (
+                              <img src={thumb} alt="" className="h-8 w-8 rounded object-cover flex-shrink-0" />
+                            ) : (
+                              <span className="h-8 w-8 rounded bg-muted flex items-center justify-center text-sm flex-shrink-0">
+                                {CATEGORY_ICONS[part.category] || "📦"}
+                              </span>
+                            )}
                             <span>
                               {part.part_name}
                               {part.is_assembly && (
                                 <Badge variant="outline" className="ml-2 text-xs">
-                                  Assembly
+                                  {childCounts?.[part.id] || 0} parts
                                 </Badge>
                               )}
                             </span>
