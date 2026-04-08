@@ -32,7 +32,7 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
       const data = await listTeamMembers(teamId);
       return data.map((m: any) => ({
         user_id: m.user,
-        role: m.role,
+        role: m.role_in_team,
         full_name: m.user_name,
         email: m.user_email,
       }));
@@ -98,7 +98,7 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
                   </div>
                 </div>
                 <Badge variant="outline" className="text-[10px]">
-                  {m.role === "leader" ? "Team Lead" : "Member"}
+                  {m.role === "lead" ? "Team Lead" : "Member"}
                 </Badge>
               </div>
             ))}

@@ -18,12 +18,6 @@ interface PaginatedResponse<T = any> {
   results: T[];
 }
 
-type BlobResponse = {
-  blob: Blob;
-  filename: string | null;
-  contentType: string | null;
-};
-
 // Token storage
 const TOKEN_KEY = 'fire_safety_tokens';
 
@@ -145,78 +139,6 @@ async function request<T = any>(
   return res.json();
 }
 
-function getFilenameFromContentDisposition(contentDisposition: string | null): string | null {
-  if (!contentDisposition) return null;
-
-  // RFC 5987 style: filename*=UTF-8''encoded.ext
-  const filenameStarMatch = contentDisposition.match(/filename\*\s*=\s*([^;]+)/i);
-  if (filenameStarMatch?.[1]) {
-    const raw = filenameStarMatch[1].trim().replace(/^UTF-8''/i, '').replace(/^"|"$/g, '');
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return raw;
-    }
-  }
-
-  const filenameMatch = contentDisposition.match(/filename\s*=\s*([^;]+)/i);
-  if (filenameMatch?.[1]) {
-    return filenameMatch[1].trim().replace(/^"|"$/g, '');
-  }
-
-  return null;
-}
-
-async function requestBlob(
-  endpoint: string,
-  options: RequestInit = {},
-  retry = true,
-): Promise<BlobResponse> {
-  const tokens = getTokens();
-  const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string> || {}),
-  };
-
-  if (tokens?.access) {
-    headers['Authorization'] = `Bearer ${tokens.access}`;
-  }
-
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
-
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (res.status === 401 && retry && tokens?.refresh) {
-    const newAccess = await refreshAccessToken();
-    if (newAccess) {
-      return requestBlob(endpoint, options, false);
-    }
-    clearTokens();
-    window.location.href = '/login';
-    throw new Error('Session expired');
-  }
-
-  if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    const message = errorBody.message || errorBody.detail || `Request failed (${res.status})`;
-    const error = new Error(message) as any;
-    error.status = res.status;
-    error.data = errorBody.data || errorBody;
-    throw error;
-  }
-
-  const blob = await res.blob();
-  const filename = getFilenameFromContentDisposition(res.headers.get('Content-Disposition'));
-
-  return {
-    blob,
-    filename,
-    contentType: res.headers.get('Content-Type'),
-  };
-}
-
 // Public API methods
 export const api = {
   get<T = any>(endpoint: string, params?: Record<string, any>): Promise<T> {
@@ -232,21 +154,6 @@ export const api = {
       if (qs) url += (url.includes('?') ? '&' : '?') + qs;
     }
     return request<T>(url, { method: 'GET' });
-  },
-
-  getBlob(endpoint: string, params?: Record<string, any>): Promise<BlobResponse> {
-    let url = endpoint;
-    if (params) {
-      const searchParams = new URLSearchParams();
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          searchParams.append(key, String(value));
-        }
-      });
-      const qs = searchParams.toString();
-      if (qs) url += (url.includes('?') ? '&' : '?') + qs;
-    }
-    return requestBlob(url, { method: 'GET' });
   },
 
   post<T = any>(endpoint: string, data?: any): Promise<T> {
@@ -313,4 +220,4 @@ export function extractData<T = any>(res: any): T {
   return res;
 }
 
-export type { ApiResponse, PaginatedResponse, TokenPair, BlobResponse };
+export type { ApiResponse, PaginatedResponse, TokenPair };

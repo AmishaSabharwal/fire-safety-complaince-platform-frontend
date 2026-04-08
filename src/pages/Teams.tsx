@@ -8,14 +8,13 @@ import { listTeams, deleteTeam } from "@/services/teams";
 import { Users, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { TeamDialog } from "@/components/teams/TeamDialog";
-import { TeamMembersDialog } from "@/components/teams/TeamMembersDialog";
+import { TeamMembersPanel } from "@/components/teams/TeamMembersPanel";
 
 export default function Teams() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<any>(null);
-  const [membersDialogOpen, setMembersDialogOpen] = useState(false);
-  const [membersTeam, setMembersTeam] = useState<any>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const { data: teams, isLoading } = useQuery({
     queryKey: ["teams"],
@@ -26,8 +25,7 @@ export default function Teams() {
     mutationFn: (teamId: string) => deleteTeam(teamId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teams"] });
-      setMembersDialogOpen(false);
-      setMembersTeam(null);
+      setSelectedTeamId(null);
       toast.success("Team deleted");
     },
     onError: (err: any) => toast.error(err.message),
@@ -58,11 +56,8 @@ export default function Teams() {
             {teams?.map((team: any) => (
               <Card
                 key={team.id}
-                className="cursor-pointer transition-colors hover:border-primary"
-                onClick={() => {
-                  setMembersTeam(team);
-                  setMembersDialogOpen(true);
-                }}
+                className={`cursor-pointer transition-colors hover:border-primary ${selectedTeamId === team.id ? "border-primary" : ""}`}
+                onClick={() => setSelectedTeamId(team.id === selectedTeamId ? null : team.id)}
               >
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
@@ -78,11 +73,11 @@ export default function Teams() {
                     <Button
                       variant="outline"
                       size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingTeam(team);
-                          setDialogOpen(true);
-                        }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingTeam(team);
+                        setDialogOpen(true);
+                      }}
                     >
                       Edit
                     </Button>
@@ -90,10 +85,10 @@ export default function Teams() {
                       variant="ghost"
                       size="sm"
                       className="text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm("Delete this team?")) deleteMutation.mutate(team.id);
-                        }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Delete this team?")) deleteMutation.mutate(team.id);
+                      }}
                     >
                       Delete
                     </Button>
@@ -110,14 +105,9 @@ export default function Teams() {
           </div>
         )}
 
-        <TeamMembersDialog
-          open={membersDialogOpen}
-          onOpenChange={(open) => {
-            setMembersDialogOpen(open);
-            if (!open) setMembersTeam(null);
-          }}
-          team={membersTeam}
-        />
+        {selectedTeamId && (
+          <TeamMembersPanel teamId={selectedTeamId} />
+        )}
 
         <TeamDialog
           open={dialogOpen}
