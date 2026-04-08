@@ -167,8 +167,12 @@ const PartDetail = () => {
   }
 
   // ── Derived data ──
-  const displayImages = (images && images.length > 0)
-    ? images.map((img: any) => ({ id: img.id, src: img.image_url, caption: img.caption, isUploaded: true }))
+  const safeImages = Array.isArray(images) ? images : [];
+  const safeVersions = Array.isArray(versions) ? versions : [];
+  const safeChildParts = Array.isArray(childParts) ? childParts : [];
+
+  const displayImages = (safeImages.length > 0)
+    ? safeImages.map((img: any) => ({ id: img.id, src: img.image_url, caption: img.caption, isUploaded: true }))
     : (SAMPLE_IMAGES[part.category] || [{ src: sampleFireDoor, caption: "Product image" }]).map((img, i) => ({ id: `sample-${i}`, src: img.src, caption: img.caption, isUploaded: false }));
 
   const docSlots = [
@@ -270,22 +274,24 @@ const PartDetail = () => {
                 )}
               </CardHeader>
               <CardContent>
-                {(!versions || versions.length === 0) ? (
+                {(safeVersions.length === 0) ? (
                   <p className="text-sm text-muted-foreground py-2">No versions recorded</p>
                 ) : (
                   <div className="relative pl-6 space-y-3">
                     <div className="absolute left-2 top-1 bottom-1 w-0.5 bg-border" />
-                    {versions.slice(0, 5).map((v: any) => (
+                    {safeVersions.slice(0, 5).map((v: any) => (
                       <div key={v.id} className="relative">
                         <div className="absolute -left-[17px] top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium">{v.version_label}</span>
-                          <span className="text-xs text-muted-foreground">{format(new Date(v.effective_date), "d MMM yyyy")}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {v.effective_date ? format(new Date(v.effective_date), "d MMM yyyy") : "No date"}
+                          </span>
                         </div>
                         {v.change_summary && <p className="text-xs text-muted-foreground mt-0.5">{v.change_summary}</p>}
                       </div>
                     ))}
-                    {versions.length > 5 && <p className="text-xs text-muted-foreground">+{versions.length - 5} more</p>}
+                    {safeVersions.length > 5 && <p className="text-xs text-muted-foreground">+{safeVersions.length - 5} more</p>}
                   </div>
                 )}
               </CardContent>
@@ -355,11 +361,11 @@ const PartDetail = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {(!childParts || childParts.length === 0) ? (
+              {(safeChildParts.length === 0) ? (
                 <p className="text-sm text-muted-foreground py-4 text-center">No sub-components linked</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {childParts.map((cp: any) => {
+                  {safeChildParts.map((cp: any) => {
                     const child = cp.parts_library || cp;
                     const childId = cp.child_part_id || cp.child_part;
                     const childName = child.part_name || cp.child_part_name;

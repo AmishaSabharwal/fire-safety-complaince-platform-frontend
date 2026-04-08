@@ -63,6 +63,7 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
   const [specFile, setSpecFile] = useState<File | null>(null);
   const [guideFile, setGuideFile] = useState<File | null>(null);
   const [datasheetFile, setDatasheetFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Fetch available child parts (non-assembly, active)
   const { data: availableParts } = useQuery({
@@ -102,6 +103,7 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
     setSpecFile(null);
     setGuideFile(null);
     setDatasheetFile(null);
+    setErrors({});
   }, [part, open]);
 
   useEffect(() => {
@@ -118,14 +120,14 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
       if (datasheetFile) urls.datasheet_url = await uploadAndGetUrl(datasheetFile, "datasheets");
 
       const payload: any = {
-        part_name: form.part_name,
-        part_number: form.part_number || null,
+        part_name: form.part_name.trim(),
+        part_number: form.part_number.trim(),
         category: form.category,
-        manufacturer: form.manufacturer || null,
+        manufacturer: form.manufacturer.trim(),
         description: form.description || null,
         status: form.status,
-        fire_rating: form.fire_rating || null,
-        certification_number: form.certification_number || null,
+        fire_rating: form.fire_rating.trim(),
+        certification_number: form.certification_number.trim(),
         is_assembly: form.is_assembly,
         asset_type: form.is_assembly ? form.asset_type : null,
         ...urls,
@@ -157,15 +159,29 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
       }
     },
     onSuccess: () => {
+      setErrors({});
       toast({ title: isEdit ? "Part updated" : "Part added" });
       onSuccess();
     },
     onError: (err: any) => {
+      const backendErrors = err?.data && typeof err.data === "object" ? err.data : {};
+      const nextErrors: Record<string, string> = {};
+
+      Object.entries(backendErrors).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          nextErrors[key] = value[0];
+        } else if (typeof value === "string") {
+          nextErrors[key] = value;
+        }
+      });
+
+      setErrors(nextErrors);
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
-  const set = (key: string, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: string, value: string | boolean) => (setForm(f => ({ ...f, [key]: value })), setErrors(prev => { if (!prev[key]) return prev; const next = { ...prev }; delete next[key]; return next; }));
+
   const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
@@ -185,29 +201,43 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
           {/* Asset type for assemblies */}
           {form.is_assembly && (
             <div>
-              <Label>Asset Type</Label>
+              <Label>Asset Type <span className="text-destructive">*</span></Label>
               <Select value={form.asset_type} onValueChange={(v) => set("asset_type", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ASSET_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {errors.asset_type && <p className="text-sm text-destructive mt-1">{errors.asset_type}</p>}
             </div>
           )}
 
-          <div><Label>Part Name *</Label><Input value={form.part_name} onChange={(e) => set("part_name", e.target.value)} /></div>
+          <div>
+            <Label>Part Name <span className="text-destructive">*</span></Label>
+            <Input value={form.part_name} onChange={(e) => set("part_name", e.target.value)} />
+            {errors.part_name && <p className="text-sm text-destructive mt-1">{errors.part_name}</p>}
+          </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Part Number</Label><Input value={form.part_number} onChange={(e) => set("part_number", e.target.value)} /></div>
             <div>
-              <Label>Category</Label>
+              <Label>Part Number <span className="text-destructive">*</span></Label>
+              <Input value={form.part_number} onChange={(e) => set("part_number", e.target.value)} />
+              {errors.part_number && <p className="text-sm text-destructive mt-1">{errors.part_number}</p>}
+            </div>
+            <div>
+              <Label>Category <span className="text-destructive">*</span></Label>
               <Select value={form.category} onValueChange={(v) => set("category", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
               </Select>
+              {errors.category && <p className="text-sm text-destructive mt-1">{errors.category}</p>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Manufacturer</Label><Input value={form.manufacturer} onChange={(e) => set("manufacturer", e.target.value)} /></div>
+            <div>
+              <Label>Manufacturer <span className="text-destructive">*</span></Label>
+              <Input value={form.manufacturer} onChange={(e) => set("manufacturer", e.target.value)} />
+              {errors.manufacturer && <p className="text-sm text-destructive mt-1">{errors.manufacturer}</p>}
+            </div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => set("status", v)}>
@@ -218,11 +248,20 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
                   <SelectItem value="superseded">Superseded</SelectItem>
                 </SelectContent>
               </Select>
+              {errors.status && <p className="text-sm text-destructive mt-1">{errors.status}</p>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Fire Rating</Label><Input value={form.fire_rating} onChange={(e) => set("fire_rating", e.target.value)} /></div>
-            <div><Label>Certification Number</Label><Input value={form.certification_number} onChange={(e) => set("certification_number", e.target.value)} /></div>
+            <div>
+              <Label>Fire Rating <span className="text-destructive">*</span></Label>
+              <Input value={form.fire_rating} onChange={(e) => set("fire_rating", e.target.value)} />
+              {errors.fire_rating && <p className="text-sm text-destructive mt-1">{errors.fire_rating}</p>}
+            </div>
+            <div>
+              <Label>Certification Number <span className="text-destructive">*</span></Label>
+              <Input value={form.certification_number} onChange={(e) => set("certification_number", e.target.value)} />
+              {errors.certification_number && <p className="text-sm text-destructive mt-1">{errors.certification_number}</p>}
+            </div>
           </div>
           <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => set("description", e.target.value)} /></div>
 
