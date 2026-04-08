@@ -13,7 +13,7 @@ export const BillingStep = ({ form }: { form: UseFormReturn<any> }) => (
   <div className="space-y-4">
     <FormField control={form.control} name="billing_address" render={({ field }) => (
       <FormItem>
-        <FormLabel>Billing Address</FormLabel>
+        <FormLabel>Billing Address *</FormLabel>
         <FormControl><Textarea placeholder="123 Main Street, London, UK" {...field} /></FormControl>
         <FormMessage />
       </FormItem>
@@ -21,14 +21,14 @@ export const BillingStep = ({ form }: { form: UseFormReturn<any> }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="invoice_email" render={({ field }) => (
         <FormItem>
-          <FormLabel>Invoice Email</FormLabel>
+          <FormLabel>Invoice Email *</FormLabel>
           <FormControl><Input type="email" placeholder="accounts@acme.com" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
       <FormField control={form.control} name="payment_terms" render={({ field }) => (
         <FormItem>
-          <FormLabel>Payment Terms</FormLabel>
+          <FormLabel>Payment Terms *</FormLabel>
           <Select onValueChange={field.onChange} value={field.value}>
             <FormControl><SelectTrigger><SelectValue placeholder="Select terms" /></SelectTrigger></FormControl>
             <SelectContent>
@@ -47,7 +47,7 @@ export const BillingStep = ({ form }: { form: UseFormReturn<any> }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="credit_limit" render={({ field }) => (
         <FormItem>
-          <FormLabel>Credit Limit (£)</FormLabel>
+          <FormLabel>Credit Limit (£) *</FormLabel>
           <FormControl><Input type="number" placeholder="10000" {...field} value={field.value ?? ""} /></FormControl>
           <FormMessage />
         </FormItem>
