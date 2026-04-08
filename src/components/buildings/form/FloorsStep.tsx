@@ -42,7 +42,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
   const handleUploadBlueprint = async (index: number, file: File) => {
     setUploadingIndex(index);
     try {
-      const url = await uploadAndGetUrl(file, "floor-plans");
+      const url = await uploadAndGetUrl(file, "floor_plan");
       updateFloor(index, "floor_plan_url", url);
       toast({ title: "Blueprint uploaded" });
     } catch (err: any) {
@@ -74,10 +74,10 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
       ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 text-xs font-medium text-muted-foreground px-1">
-            <span>Number</span>
-            <span>Name</span>
-            <span>Block</span>
-            <span>Blueprint</span>
+            <span>Number *</span>
+            <span>Name *</span>
+            <span>Block *</span>
+            <span>Blueprint *</span>
             <span className="w-9" />
           </div>
           {floors.map((floor, index) => (
