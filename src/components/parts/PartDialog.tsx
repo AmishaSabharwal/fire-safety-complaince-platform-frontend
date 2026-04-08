@@ -180,15 +180,8 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
     },
   });
 
-  const set = (key: string, value: string | boolean) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    setErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  };
+  const set = (key: string, value: string | boolean) => (setForm(f => ({ ...f, [key]: value })), setErrors(prev => { if (!prev[key]) return prev; const next = { ...prev }; delete next[key]; return next; }));
+
   const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
