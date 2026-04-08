@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface Team {
   id: string;
@@ -37,7 +37,7 @@ export interface SiteVisit {
 
 export async function listTeams(params?: Record<string, any>): Promise<Team[]> {
   const res = await api.get<{ count: number; results: Team[] }>('/api/teams/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getTeam(id: string): Promise<Team> {
@@ -82,7 +82,7 @@ export async function removeTeamMember(teamId: string, memberId: string): Promis
 // Site Visits
 export async function listSiteVisits(params?: Record<string, any>): Promise<SiteVisit[]> {
   const res = await api.get<{ count: number; results: SiteVisit[] }>('/api/site-visits/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createSiteVisit(data: Partial<SiteVisit>): Promise<SiteVisit> {

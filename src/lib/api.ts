@@ -198,4 +198,26 @@ export function unwrapList<T>(response: PaginatedResponse<T>): T[] {
   return response.results;
 }
 
+/**
+ * Extract an array of results from any API response shape.
+ * Handles: { results: [...] }, { data: { results: [...] } }, { data: [...] }, or [...]
+ */
+export function extractResults<T = any>(res: any): T[] {
+  if (Array.isArray(res)) return res;
+  if (res?.results && Array.isArray(res.results)) return res.results;
+  if (res?.data?.results && Array.isArray(res.data.results)) return res.data.results;
+  if (res?.data && Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+/**
+ * Extract a single data object from any API response shape.
+ * Handles: { data: {...} }, { data: { data: {...} } }, or {...} directly.
+ */
+export function extractData<T = any>(res: any): T {
+  if (res?.data?.data) return res.data.data;
+  if (res?.data) return res.data;
+  return res;
+}
+
 export type { ApiResponse, PaginatedResponse, TokenPair };

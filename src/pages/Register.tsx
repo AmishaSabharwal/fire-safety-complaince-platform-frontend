@@ -1,14 +1,21 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { registerCompany } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { Shield, Loader2, Building2 } from "lucide-react";
 
 const Register = () => {
+  const { user, loading: authLoading } = useAuth();
+
+  // If already logged in, redirect to dashboard
+  if (!authLoading && user) {
+    return <Navigate to="/" replace />;
+  }
   const [companyName, setCompanyName] = useState("");
   const [companyRegNumber, setCompanyRegNumber] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -56,7 +63,7 @@ const Register = () => {
 
     toast({
       title: "Company Registered",
-      description: data?.message || "Your company has been registered successfully. Please wait for admin approval.",
+      description: data?.message || "Your company has been registered successfully. You can now sign in.",
     });
     navigate("/login");
 

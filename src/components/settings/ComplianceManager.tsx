@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getCompanyProfile } from "@/services/settings";
 import {
   listComplianceProfiles,
   listOrganisationCompliance,
-  createComplianceProfile as createComplianceProfileApi,
   createOrganisationCompliance,
   updateOrganisationCompliance,
 } from "@/services/compliance";
-import { COMPLIANCE_PROFILES, type ComplianceProfile } from "@/lib/complianceProfiles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -21,83 +18,55 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Loader2, Globe, AlertTriangle, ChevronRight, Ruler, Clock, ShieldCheck, FileText } from "lucide-react";
+import { Loader2, Globe, ChevronRight, Ruler, Clock, AlertTriangle, ShieldCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { ChecklistManager } from "./ChecklistManager";
 import { DefectLibraryManager } from "./DefectLibraryManager";
 
+const COUNTRY_FLAGS: Record<string, string> = {
+  GB: "\u{1F1EC}\u{1F1E7}", AU: "\u{1F1E6}\u{1F1FA}", US: "\u{1F1FA}\u{1F1F8}",
+  EU: "\u{1F1EA}\u{1F1FA}", CA: "\u{1F1E8}\u{1F1E6}", AE: "\u{1F1E6}\u{1F1EA}",
+  IN: "\u{1F1EE}\u{1F1F3}", SG: "\u{1F1F8}\u{1F1EC}",
+};
+
+interface DbProfile {
+  id: string;
+  country_code: string;
+  country_name: string;
+  standards: any;
+  gap_tolerances: any;
+  inspection_frequencies: any;
+  compliance_rules: any;
+  report_config: any;
+}
+
+interface OrgCompliance {
+  id: string;
+  compliance_profile: string;
+  enabled: boolean;
+}
+
 export function ComplianceManager() {
   const queryClient = useQueryClient();
-  const [seeding, setSeeding] = useState(false);
-  const [detailProfile, setDetailProfile] = useState<ComplianceProfile | null>(null);
+  const [detailProfile, setDetailProfile] = useState<DbProfile | null>(null);
 
-  const { data: companyProfile } = useQuery({
-    queryKey: ["company-profile"],
-    queryFn: async () => {
-      try {
-        const data = await getCompanyProfile();
-        return data as any;
-      } catch {
-        return null;
-      }
-    },
-  });
-
-  const companyCountry = companyProfile?.country_code;
-
-  const { data: dbProfiles, isLoading: loadingProfiles } = useQuery({
+  const { data: profiles = [], isLoading: loadingProfiles } = useQuery({
     queryKey: ["compliance-profiles"],
-    queryFn: async () => {
-      const data = await listComplianceProfiles();
-      return data as any[];
-    },
+    queryFn: listComplianceProfiles,
   });
 
-  const { data: orgCompliance, isLoading: loadingOrg } = useQuery({
+  const { data: orgCompliance = [], isLoading: loadingOrg } = useQuery({
     queryKey: ["organisation-compliance"],
-    queryFn: async () => {
-      const data = await listOrganisationCompliance();
-      return data as any[];
-    },
+    queryFn: listOrganisationCompliance,
   });
-
-  const seedProfiles = async () => {
-    setSeeding(true);
-    try {
-      for (const profile of COMPLIANCE_PROFILES) {
-        const exists = dbProfiles?.find(
-          (p: any) => p.country_code === profile.country_code
-        );
-        if (!exists) {
-          await createComplianceProfileApi({
-            name: profile.country_name,
-            country: profile.country_code,
-            description: profile.country_name + " compliance standards",
-          } as any);
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: ["compliance-profiles"] });
-      toast.success("Compliance profiles synced");
-    } catch (error: any) {
-      toast.error("Failed to sync profiles: " + error.message);
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const toggleMutation = useMutation({
-    mutationFn: async ({
-      profileId,
-      enabled,
-    }: {
-      profileId: string;
-      enabled: boolean;
-    }) => {
-      const existing = orgCompliance?.find(
-        (oc: any) => oc.compliance_profile_id === profileId || oc.compliance_profile === profileId
+    mutationFn: async ({ profileId, enabled }: { profileId: string; enabled: boolean }) => {
+      const existing = (orgCompliance as OrgCompliance[]).find(
+        (oc) => oc.compliance_profile === profileId
       );
       if (existing) {
-        await updateOrganisationCompliance((existing as any).id, { is_active: enabled } as any);
+        await updateOrganisationCompliance(existing.id, { enabled } as any);
       } else {
         await createOrganisationCompliance({ compliance_profile: profileId });
       }
@@ -111,40 +80,45 @@ export function ComplianceManager() {
     },
   });
 
-  const isProfileEnabled = (countryCode: string): boolean => {
-    const dbProfile = dbProfiles?.find(
-      (p: any) => p.country_code === countryCode
+  const isProfileEnabled = (profileId: string): boolean => {
+    const oc = (orgCompliance as OrgCompliance[]).find(
+      (o) => o.compliance_profile === profileId
     );
-    if (!dbProfile) return false;
-    const oc = orgCompliance?.find(
-      (o: any) => o.compliance_profile_id === dbProfile.id
-    );
-    return oc ? (oc as any).enabled : false;
-  };
-
-  const getDbProfileId = (countryCode: string): string | null => {
-    const dbProfile = dbProfiles?.find(
-      (p: any) => p.country_code === countryCode
-    );
-    return dbProfile ? dbProfile.id : null;
-  };
-
-  const handleToggle = (profile: ComplianceProfile, checked: boolean) => {
-    const dbId = getDbProfileId(profile.country_code);
-    if (!dbId) {
-      toast.error("Profile not synced. Click 'Sync Profiles' first.");
-      return;
-    }
-    toggleMutation.mutate({ profileId: dbId, enabled: checked });
+    return oc?.enabled ?? false;
   };
 
   const isLoading = loadingProfiles || loadingOrg;
 
-  const needsSync =
-    !loadingProfiles &&
-    COMPLIANCE_PROFILES.some(
-      (p) => !dbProfiles?.find((d: any) => d.country_code === p.country_code)
-    );
+  // Parse JSON fields safely
+  const getStandards = (p: DbProfile): any[] => {
+    if (Array.isArray(p.standards)) return p.standards;
+    if (typeof p.standards === "string") try { return JSON.parse(p.standards); } catch { return []; }
+    return [];
+  };
+
+  const getGapTolerances = (p: DbProfile): Record<string, any> => {
+    if (typeof p.gap_tolerances === "object" && p.gap_tolerances !== null) return p.gap_tolerances;
+    if (typeof p.gap_tolerances === "string") try { return JSON.parse(p.gap_tolerances); } catch { return {}; }
+    return {};
+  };
+
+  const getFrequencies = (p: DbProfile): any[] => {
+    if (Array.isArray(p.inspection_frequencies)) return p.inspection_frequencies;
+    if (typeof p.inspection_frequencies === "string") try { return JSON.parse(p.inspection_frequencies); } catch { return []; }
+    return [];
+  };
+
+  const getRules = (p: DbProfile): any => {
+    if (typeof p.compliance_rules === "object" && p.compliance_rules !== null) return p.compliance_rules;
+    if (typeof p.compliance_rules === "string") try { return JSON.parse(p.compliance_rules); } catch { return {}; }
+    return {};
+  };
+
+  const getReportConfig = (p: DbProfile): any => {
+    if (typeof p.report_config === "object" && p.report_config !== null) return p.report_config;
+    if (typeof p.report_config === "string") try { return JSON.parse(p.report_config); } catch { return {}; }
+    return {};
+  };
 
   return (
     <div className="space-y-6">
@@ -163,133 +137,92 @@ export function ComplianceManager() {
         </TabsList>
 
         <TabsContent value="profiles" className="space-y-6">
-      {companyCountry && (
-        <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="flex items-center gap-3 py-3">
-            <Globe className="h-4 w-4 text-primary shrink-0" />
-            <p className="text-sm text-muted-foreground flex-1">
-              Compliance is driven by your Company Profile country setting. Go to <span className="font-medium text-foreground">Company Profile</span> to change.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : (profiles as DbProfile[]).length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                No compliance profiles found. Run the compliance seed SQL to populate.
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(profiles as DbProfile[]).map((profile) => {
+                const enabled = isProfileEnabled(profile.id);
+                const standards = getStandards(profile);
+                const gaps = getGapTolerances(profile);
+                const frequencies = getFrequencies(profile);
+                const flag = COUNTRY_FLAGS[profile.country_code] || "";
 
-      {needsSync && (
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/30">
-          <CardContent className="flex items-center gap-3 py-3">
-            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <p className="text-sm text-amber-800 dark:text-amber-200 flex-1">
-              New compliance profiles are available. Sync to add them to the
-              database.
-            </p>
-            <button
-              onClick={seedProfiles}
-              disabled={seeding}
-              className="text-sm font-medium text-amber-700 dark:text-amber-300 hover:underline disabled:opacity-50"
-            >
-              {seeding ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                "Sync Profiles"
-              )}
-            </button>
-          </CardContent>
-        </Card>
-      )}
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin" />
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {COMPLIANCE_PROFILES.map((profile) => {
-            const enabled = isProfileEnabled(profile.country_code);
-            const dbId = getDbProfileId(profile.country_code);
-
-            return (
-              <Card
-                key={profile.country_code}
-                className={
-                  enabled
-                    ? "border-primary/30 bg-primary/5"
-                    : "opacity-75"
-                }
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-2xl">{profile.flag}</span>
-                      <div>
-                        <CardTitle className="text-sm font-medium">
-                          {profile.country_name}
-                        </CardTitle>
-                        <CardDescription className="text-xs">
-                          {profile.standards.length} standard
-                          {profile.standards.length !== 1 ? "s" : ""}
-                        </CardDescription>
+                return (
+                  <Card
+                    key={profile.id}
+                    className={enabled ? "border-primary/30 bg-primary/5" : "opacity-75"}
+                  >
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl">{flag}</span>
+                          <div>
+                            <CardTitle className="text-sm font-medium">
+                              {profile.country_name}
+                            </CardTitle>
+                            <CardDescription className="text-xs">
+                              {standards.length} standard{standards.length !== 1 ? "s" : ""}
+                            </CardDescription>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={enabled}
+                          onCheckedChange={(checked) =>
+                            toggleMutation.mutate({ profileId: profile.id, enabled: checked })
+                          }
+                          disabled={toggleMutation.isPending}
+                        />
                       </div>
-                    </div>
-                    <Switch
-                      checked={companyCountry ? profile.country_code === companyCountry : enabled}
-                      onCheckedChange={(checked) =>
-                        handleToggle(profile, checked)
-                      }
-                      disabled={!!companyCountry || !dbId || toggleMutation.isPending}
-                    />
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex flex-wrap gap-1">
-                    {profile.standards.map((s) => (
-                      <Badge
-                        key={s.code}
-                        variant="secondary"
-                        className="text-xs"
-                      >
-                        {s.code}
-                      </Badge>
-                    ))}
-                  </div>
-
-                  {enabled && (
-                    <div className="space-y-2 border-t pt-2">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Globe className="h-3 w-3" />
-                        <span>
-                          Door gaps: {profile.gap_tolerances.fire_door.head_mm}mm
-                          head / {profile.gap_tolerances.fire_door.jamb_mm}mm
-                          jambs / {profile.gap_tolerances.fire_door.threshold_mm}
-                          mm threshold
-                        </span>
-                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
                       <div className="flex flex-wrap gap-1">
-                        {profile.inspection_frequencies.map((f) => (
-                          <Badge
-                            key={f.asset_type}
-                            variant="outline"
-                            className="text-xs"
-                          >
-                            {f.asset_type.replace(/_/g, " ")}: {f.label}
+                        {standards.map((s: any) => (
+                          <Badge key={s.code} variant="secondary" className="text-xs">
+                            {s.code}
                           </Badge>
                         ))}
                       </div>
-                    </div>
-                  )}
 
-                  <button
-                    onClick={() => setDetailProfile(profile)}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-1"
-                  >
-                    View full details
-                    <ChevronRight className="h-3 w-3" />
-                  </button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                      {enabled && gaps.fire_door && (
+                        <div className="space-y-2 border-t pt-2">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Globe className="h-3 w-3" />
+                            <span>
+                              Door gaps: {gaps.fire_door.head_mm}mm head / {gaps.fire_door.jamb_mm}mm jambs / {gaps.fire_door.threshold_mm}mm threshold
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {frequencies.map((f: any) => (
+                              <Badge key={f.asset_type} variant="outline" className="text-xs">
+                                {f.asset_type.replace(/_/g, " ")}: {f.label}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        onClick={() => setDetailProfile(profile)}
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-1"
+                      >
+                        View full details
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="checklists">
@@ -307,7 +240,7 @@ export function ComplianceManager() {
           <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <span className="text-2xl">{detailProfile.flag}</span>
+                <span className="text-2xl">{COUNTRY_FLAGS[detailProfile.country_code] || ""}</span>
                 {detailProfile.country_name} Compliance Profile
               </DialogTitle>
               <DialogDescription>
@@ -323,22 +256,22 @@ export function ComplianceManager() {
                   Applicable Standards
                 </div>
                 <div className="space-y-2">
-                  {detailProfile.standards.map((s) => (
+                  {getStandards(detailProfile).map((s: any) => (
                     <div key={s.code} className="rounded-md border p-3 space-y-1">
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="text-xs font-mono">
-                          {s.code}
-                        </Badge>
+                        <Badge variant="secondary" className="text-xs font-mono">{s.code}</Badge>
                         <span className="text-sm font-medium">{s.name}</span>
                       </div>
                       <p className="text-xs text-muted-foreground">{s.description}</p>
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {s.asset_types.map((at) => (
-                          <Badge key={at} variant="outline" className="text-xs">
-                            {at.replace(/_/g, " ")}
-                          </Badge>
-                        ))}
-                      </div>
+                      {s.asset_types && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {s.asset_types.map((at: string) => (
+                            <Badge key={at} variant="outline" className="text-xs">
+                              {at.replace(/_/g, " ")}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -363,7 +296,7 @@ export function ComplianceManager() {
                       </tr>
                     </thead>
                     <tbody>
-                      {Object.entries(detailProfile.gap_tolerances).map(([assetType, tol]) => (
+                      {Object.entries(getGapTolerances(detailProfile)).map(([assetType, tol]: [string, any]) => (
                         <tr key={assetType} className="border-b last:border-0">
                           <td className="p-2 text-xs">{assetType.replace(/_/g, " ")}</td>
                           <td className="p-2 text-xs text-right font-mono">{tol.head_mm}</td>
@@ -394,7 +327,7 @@ export function ComplianceManager() {
                       </tr>
                     </thead>
                     <tbody>
-                      {detailProfile.inspection_frequencies.map((f) => (
+                      {getFrequencies(detailProfile).map((f: any) => (
                         <tr key={f.asset_type} className="border-b last:border-0">
                           <td className="p-2 text-xs">{f.asset_type.replace(/_/g, " ")}</td>
                           <td className="p-2 text-xs text-right">{f.label}</td>
@@ -414,24 +347,29 @@ export function ComplianceManager() {
                   <AlertTriangle className="h-4 w-4 text-primary" />
                   Compliance Rules
                 </div>
-                <div className="rounded-md border p-3 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Auto-flag gap violations</span>
-                    <Badge variant={detailProfile.compliance_rules.auto_flag_gaps ? "default" : "secondary"} className="text-xs">
-                      {detailProfile.compliance_rules.auto_flag_gaps ? "Active" : "Disabled"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Auto-flag overdue inspections</span>
-                    <Badge variant={detailProfile.compliance_rules.auto_flag_overdue ? "default" : "secondary"} className="text-xs">
-                      {detailProfile.compliance_rules.auto_flag_overdue ? "Active" : "Disabled"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Grace period for overdue</span>
-                    <span className="font-mono">{detailProfile.compliance_rules.overdue_grace_days} days</span>
-                  </div>
-                </div>
+                {(() => {
+                  const rules = getRules(detailProfile);
+                  return (
+                    <div className="rounded-md border p-3 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Auto-flag gap violations</span>
+                        <Badge variant={rules.auto_flag_gaps ? "default" : "secondary"} className="text-xs">
+                          {rules.auto_flag_gaps ? "Active" : "Disabled"}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Auto-flag overdue inspections</span>
+                        <Badge variant={rules.auto_flag_overdue ? "default" : "secondary"} className="text-xs">
+                          {rules.auto_flag_overdue ? "Active" : "Disabled"}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Grace period for overdue</span>
+                        <span className="font-mono">{rules.overdue_grace_days} days</span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
 
               <Separator />
@@ -442,31 +380,42 @@ export function ComplianceManager() {
                   <FileText className="h-4 w-4 text-primary" />
                   Report Configuration
                 </div>
-                <div className="rounded-md border p-3 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Report title</span>
-                    <span className="font-medium">{detailProfile.report_config.terminology.report_title}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Door terminology</span>
-                    <span className="font-medium">{detailProfile.report_config.terminology.door_label}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Compliance authority</span>
-                    <span className="font-medium">{detailProfile.report_config.terminology.compliance_authority}</span>
-                  </div>
-                  <Separator className="my-2" />
-                  <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground font-medium">Regulatory References</p>
-                    <ul className="space-y-0.5">
-                      {detailProfile.report_config.regulatory_references.map((ref, i) => (
-                        <li key={i} className="text-xs text-muted-foreground pl-3 relative before:content-['•'] before:absolute before:left-0 before:text-muted-foreground/50">
-                          {ref}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                {(() => {
+                  const rc = getReportConfig(detailProfile);
+                  const terminology = rc.terminology || {};
+                  const refs = rc.regulatory_references || [];
+                  return (
+                    <div className="rounded-md border p-3 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Report title</span>
+                        <span className="font-medium">{terminology.report_title || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Door terminology</span>
+                        <span className="font-medium">{terminology.door_label || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Compliance authority</span>
+                        <span className="font-medium">{terminology.compliance_authority || "N/A"}</span>
+                      </div>
+                      {refs.length > 0 && (
+                        <>
+                          <Separator className="my-2" />
+                          <div className="space-y-1">
+                            <p className="text-xs text-muted-foreground font-medium">Regulatory References</p>
+                            <ul className="space-y-0.5">
+                              {refs.map((ref: string, i: number) => (
+                                <li key={i} className="text-xs text-muted-foreground pl-3 relative before:content-['\2022'] before:absolute before:left-0 before:text-muted-foreground/50">
+                                  {ref}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
               </section>
             </div>
           </DialogContent>

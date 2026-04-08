@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface UserProfile {
   id: string;
@@ -20,7 +20,7 @@ export interface UserProfile {
 
 export async function listUsers(params?: Record<string, any>): Promise<UserProfile[]> {
   const res = await api.get<{ count: number; results: UserProfile[] }>('/api/users/', params);
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function getUser(id: string): Promise<UserProfile> {

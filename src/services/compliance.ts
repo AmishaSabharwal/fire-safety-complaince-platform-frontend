@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, extractResults } from '@/lib/api';
 
 export interface ComplianceProfile {
   id: string;
@@ -42,7 +42,7 @@ export async function getComplianceDashboard(): Promise<ComplianceDashboardData>
 
 export async function listComplianceProfiles(): Promise<ComplianceProfile[]> {
   const res = await api.get<{ count: number; results: ComplianceProfile[] }>('/api/compliance/profiles/');
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createComplianceProfile(data: Partial<ComplianceProfile>): Promise<ComplianceProfile> {
@@ -61,7 +61,7 @@ export async function deleteComplianceProfile(id: string): Promise<void> {
 
 export async function listOrganisationCompliance(): Promise<OrganisationCompliance[]> {
   const res = await api.get<{ count: number; results: OrganisationCompliance[] }>('/api/compliance/organisation/');
-  return res.results || res as any;
+  return extractResults(res);
 }
 
 export async function createOrganisationCompliance(data: { compliance_profile: string }): Promise<OrganisationCompliance> {

@@ -102,7 +102,7 @@ export async function registerCompany(
 ): Promise<{ data: RegisterCompanyResponse | null; error: Error | null }> {
   try {
     const res = await api.post<{ status: string; message: string; data: RegisterCompanyResponse }>(
-      '/api/tenants/register/',
+      '/api/companies/register/',
       {
         name: payload.company_name,
         company_reg_number: payload.company_reg_number || '',
