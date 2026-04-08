@@ -98,7 +98,7 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
                   </div>
                 </div>
                 <Badge variant="outline" className="text-[10px]">
-                  {m.role === "lead" ? "Team Lead" : "Member"}
+                  {m.role === "leader" ? "Team Lead" : "Member"}
                 </Badge>
               </div>
             ))}

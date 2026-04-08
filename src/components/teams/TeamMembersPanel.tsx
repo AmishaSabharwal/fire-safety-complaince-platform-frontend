@@ -8,25 +8,32 @@ import {
 } from "@/components/ui/select";
 import { listTeamMembers, addTeamMember, removeTeamMember, updateTeamMember } from "@/services/teams";
 import { listUsers } from "@/services/users";
+import { AddUserDialog } from "@/components/users/AddUserDialog";
 import { toast } from "sonner";
 import { UserPlus, Trash2, Shield, Users } from "lucide-react";
 
 export function TeamMembersPanel({ teamId }: { teamId: string }) {
   const queryClient = useQueryClient();
   const [selectedUser, setSelectedUser] = useState("");
-  const [selectedRole, setSelectedRole] = useState("member");
+  const [selectedRole, setSelectedRole] = useState<"member" | "leader">("member");
+  const [addUserOpen, setAddUserOpen] = useState(false);
 
   const { data: members, isLoading } = useQuery({
     queryKey: ["team-members", teamId],
     queryFn: () => listTeamMembers(teamId),
   });
 
+  const memberUserIdsKey = (members || [])
+    .map((m: any) => m.user)
+    .sort()
+    .join(",");
+
   const { data: availableUsers } = useQuery({
-    queryKey: ["available-operations-users", teamId, members],
+    queryKey: ["available-team-users", teamId, memberUserIdsKey],
     queryFn: async () => {
-      const allUsers = await listUsers({ role: "operations" });
+      const allUsers = await listUsers();
       const memberUserIds = new Set((members || []).map((m: any) => m.user));
-      return allUsers.filter((u) => !memberUserIds.has(u.id));
+      return allUsers.filter((u: any) => !memberUserIds.has(u.id));
     },
     enabled: !!members,
   });
@@ -59,7 +66,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
   const toggleLead = useMutation({
     mutationFn: async ({ memberId, currentRole }: { memberId: string; currentRole: string }) => {
       await updateTeamMember(teamId, memberId, {
-        role_in_team: currentRole === "lead" ? "member" : "lead",
+        role_in_team: currentRole === "leader" ? "member" : "leader",
       });
     },
     onSuccess: () => {
@@ -81,7 +88,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
         <div className="flex gap-2">
           <Select value={selectedUser} onValueChange={setSelectedUser}>
             <SelectTrigger className="flex-1">
-              <SelectValue placeholder="Select operations user" />
+            <SelectValue placeholder="Select user" />
             </SelectTrigger>
             <SelectContent>
               {availableUsers?.map((u: any) => (
@@ -91,13 +98,16 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
               ))}
             </SelectContent>
           </Select>
-          <Select value={selectedRole} onValueChange={setSelectedRole}>
+          <Select
+            value={selectedRole}
+            onValueChange={(v) => setSelectedRole(v as "member" | "leader")}
+          >
             <SelectTrigger className="w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="member">Member</SelectItem>
-              <SelectItem value="lead">Lead</SelectItem>
+              <SelectItem value="leader">Lead</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -108,6 +118,17 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
             <UserPlus className="h-4 w-4" />
           </Button>
         </div>
+
+        {(availableUsers?.length || 0) === 0 && (
+          <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2">
+            <p className="text-sm text-muted-foreground">
+              No Operations/Site Team users available. Create one to add them to this team.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setAddUserOpen(true)}>
+              Create User
+            </Button>
+          </div>
+        )}
 
         {/* Members list */}
         {isLoading ? (
@@ -120,7 +141,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
               <div key={m.id} className="flex items-center justify-between py-2 px-3 rounded-md bg-muted/50">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium">{m.user_name || m.user_email}</span>
-                  {m.role_in_team === "lead" && (
+                  {m.role_in_team === "leader" && (
                     <Badge variant="default" className="text-[10px]">
                       <Shield className="h-3 w-3 mr-1" />Lead
                     </Badge>
@@ -130,9 +151,14 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => toggleLead.mutate({ memberId: m.id, currentRole: m.role_in_team || "member" })}
+                    onClick={() =>
+                      toggleLead.mutate({
+                        memberId: m.id,
+                        currentRole: m.role_in_team || "member",
+                      })
+                    }
                   >
-                    {m.role_in_team === "lead" ? "Demote" : "Make Lead"}
+                    {m.role_in_team === "leader" ? "Demote" : "Make Lead"}
                   </Button>
                   <Button
                     variant="ghost"
@@ -147,6 +173,18 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
             ))}
           </div>
         )}
+
+        <AddUserDialog
+          open={addUserOpen}
+          onOpenChange={setAddUserOpen}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ["available-team-users", teamId] });
+            queryClient.invalidateQueries({ queryKey: ["all-users"] });
+            queryClient.invalidateQueries({ queryKey: ["operations-users"] });
+            toast.success("User created");
+            setAddUserOpen(false);
+          }}
+        />
       </CardContent>
     </Card>
   );
