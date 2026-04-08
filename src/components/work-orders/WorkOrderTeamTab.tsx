@@ -32,7 +32,7 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
       const data = await listTeamMembers(teamId);
       return data.map((m: any) => ({
         user_id: m.user,
-        role: m.role_in_team,
+        role: m.role,
         full_name: m.user_name,
         email: m.user_email,
       }));

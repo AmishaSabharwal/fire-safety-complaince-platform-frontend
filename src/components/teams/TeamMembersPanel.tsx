@@ -6,11 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { listTeamMembers, addTeamMember, removeTeamMember, updateTeamMember } from "@/services/teams";
+import { listTeamMembers, addTeamMember, updateTeamMember } from "@/services/teams";
 import { listUsers } from "@/services/users";
 import { AddUserDialog } from "@/components/users/AddUserDialog";
 import { toast } from "sonner";
-import { UserPlus, Trash2, Shield, Users } from "lucide-react";
+import { UserPlus, Shield, Users } from "lucide-react";
 
 export function TeamMembersPanel({ teamId }: { teamId: string }) {
   const queryClient = useQueryClient();
@@ -40,7 +40,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      await addTeamMember(teamId, { user: selectedUser, role_in_team: selectedRole });
+      await addTeamMember(teamId, { user: selectedUser, role: selectedRole });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["team-members", teamId] });
@@ -51,22 +51,10 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
     onError: (err: any) => toast.error(err.message),
   });
 
-  const removeMutation = useMutation({
-    mutationFn: async (memberId: string) => {
-      await removeTeamMember(teamId, memberId);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["team-members", teamId] });
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
-      toast.success("Member removed");
-    },
-    onError: (err: any) => toast.error(err.message),
-  });
-
   const toggleLead = useMutation({
     mutationFn: async ({ memberId, currentRole }: { memberId: string; currentRole: string }) => {
       await updateTeamMember(teamId, memberId, {
-        role_in_team: currentRole === "leader" ? "member" : "leader",
+        role: currentRole === "leader" ? "member" : "leader",
       });
     },
     onSuccess: () => {
@@ -141,7 +129,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
               <div key={m.id} className="flex items-center justify-between py-2 px-3 rounded-md bg-muted/50">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium">{m.user_name || m.user_email}</span>
-                  {m.role_in_team === "leader" && (
+                  {m.role === "leader" && (
                     <Badge variant="default" className="text-[10px]">
                       <Shield className="h-3 w-3 mr-1" />Lead
                     </Badge>
@@ -154,19 +142,11 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
                     onClick={() =>
                       toggleLead.mutate({
                         memberId: m.id,
-                        currentRole: m.role_in_team || "member",
+                        currentRole: m.role || "member",
                       })
                     }
                   >
-                    {m.role_in_team === "leader" ? "Demote" : "Make Lead"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive h-8 w-8"
-                    onClick={() => removeMutation.mutate(m.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
+                    {m.role === "leader" ? "Demote" : "Make Lead"}
                   </Button>
                 </div>
               </div>
