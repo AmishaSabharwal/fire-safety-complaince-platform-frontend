@@ -26,7 +26,7 @@ const DONUT_COLORS: Record<string, string> = {
 };
 
 export function ComplianceReport() {
-  const [reportData, setReportData] = useState<any>(null);
+  const [assets, setAssets] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,9 +34,9 @@ export function ComplianceReport() {
       setLoading(true);
       try {
         const data = await getComplianceReport();
-        setReportData(data);
+        setAssets(data);
       } catch {
-        setReportData(null);
+        setAssets(null);
       }
       setLoading(false);
     }
@@ -44,14 +44,14 @@ export function ComplianceReport() {
   }, []);
 
   // Use the aggregated data from backend
-  const total = reportData?.overall_compliance?.total_assets || 0;
-  const compliant = reportData?.overall_compliance?.compliant_count || 0;
-  const pct = reportData?.overall_compliance?.compliance_rate || 0;
+  const total = assets?.overall_compliance?.total_assets || 0;
+  const compliant = assets?.overall_compliance?.compliant_count || 0;
+  const pct = assets?.overall_compliance?.compliance_rate || 0;
   const nonCompliant = total - compliant;
-  const overdue = reportData?.overdue_inspections || 0;
+  const overdue = assets?.overdue_inspections || 0;
 
   // Convert by_building to asset-like records for table display
-  const assets = (reportData?.by_building || []).map((building: any) => ({
+  const buildingAssets = (assets?.by_building || []).map((building: any) => ({
     id: building.floor__building__id,
     asset_reference: building.floor__building__name,
     asset_type: 'Building',
@@ -67,7 +67,7 @@ export function ComplianceReport() {
     compliant_count: building.compliant,
   })) || [];
 
-  const byStatus = assets.reduce((acc, a) => {
+  const byStatus = buildingAssets.reduce((acc, a) => {
     acc[a.compliance_status] = (acc[a.compliance_status] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -78,16 +78,15 @@ export function ComplianceReport() {
     key: status,
   }));
 
-    const handleExport = () => {
-    const exportAssets = assets.map(a => ({
+  const handleExport = () => {
+    exportToCsv("compliance-report", buildingAssets.map(a => ({
       asset: a.asset_reference,
       type: a.asset_type,
       building: a.floors?.buildings?.name || "—",
       status: a.compliance_status,
       last_inspection: a.last_service_date || "—",
       next_due: a.next_inspection_due || "—",
-    }));
-    exportToCsv("compliance-report", exportAssets, [
+    })), [
       { key: "asset", label: "Asset" },
       { key: "type", label: "Type" },
       { key: "building", label: "Building" },
@@ -154,9 +153,9 @@ export function ComplianceReport() {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : assets.length === 0 ? (
+            ) : buildingAssets.length === 0 ? (
               <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No assets found</TableCell></TableRow>
-            ) : assets.map(a => (
+            ) : buildingAssets.map(a => (
               <TableRow key={a.id}>
                 <TableCell className="font-medium">{a.asset_reference}</TableCell>
                 <TableCell>{a.floors?.buildings?.name || "—"}</TableCell>
