@@ -26,7 +26,7 @@ const DONUT_COLORS: Record<string, string> = {
 };
 
 export function ComplianceReport() {
-  const [assets, setAssets] = useState<any[]>([]);
+  const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,20 +34,38 @@ export function ComplianceReport() {
       setLoading(true);
       try {
         const data = await getComplianceReport();
-        setAssets(data?.assets || data || []);
+        setReportData(data);
       } catch {
-        setAssets([]);
+        setReportData(null);
       }
       setLoading(false);
     }
     load();
   }, []);
 
-  const total = assets.length;
-  const compliant = assets.filter(a => a.compliance_status === "compliant").length;
-  const nonCompliant = assets.filter(a => a.compliance_status === "non_compliant").length;
-  const overdue = assets.filter(a => a.next_inspection_due && new Date(a.next_inspection_due) < new Date()).length;
-  const pct = total > 0 ? Math.round((compliant / total) * 100) : 0;
+  // Use the aggregated data from backend
+  const total = reportData?.overall_compliance?.total_assets || 0;
+  const compliant = reportData?.overall_compliance?.compliant_count || 0;
+  const pct = reportData?.overall_compliance?.compliance_rate || 0;
+  const nonCompliant = total - compliant;
+  const overdue = reportData?.overdue_inspections || 0;
+
+  // Convert by_building to asset-like records for table display
+  const assets = (reportData?.by_building || []).map((building: any) => ({
+    id: building.floor__building__id,
+    asset_reference: building.floor__building__name,
+    asset_type: 'Building',
+    compliance_status: building.compliant > 0 ? 'compliant' : building.non_compliant > 0 ? 'non_compliant' : 'requires_inspection',
+    last_service_date: '—',
+    next_inspection_due: null,
+    floors: {
+      buildings: {
+        name: building.floor__building__name,
+      },
+    },
+    total_assets: building.total_assets,
+    compliant_count: building.compliant,
+  })) || [];
 
   const byStatus = assets.reduce((acc, a) => {
     acc[a.compliance_status] = (acc[a.compliance_status] || 0) + 1;
@@ -60,15 +78,16 @@ export function ComplianceReport() {
     key: status,
   }));
 
-  const handleExport = () => {
-    exportToCsv("compliance-report", assets.map(a => ({
+    const handleExport = () => {
+    const exportAssets = assets.map(a => ({
       asset: a.asset_reference,
       type: a.asset_type,
       building: a.floors?.buildings?.name || "—",
       status: a.compliance_status,
       last_inspection: a.last_service_date || "—",
       next_due: a.next_inspection_due || "—",
-    })), [
+    }));
+    exportToCsv("compliance-report", exportAssets, [
       { key: "asset", label: "Asset" },
       { key: "type", label: "Type" },
       { key: "building", label: "Building" },
