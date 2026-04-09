@@ -9,7 +9,7 @@ export const ResponsiblePersonStep = ({ form }: { form: UseFormReturn<any> }) =>
   <div className="space-y-4">
     <FormField control={form.control} name="responsible_person_name" render={({ field }) => (
       <FormItem>
-        <FormLabel>Responsible Person</FormLabel>
+        <FormLabel>Responsible Person *</FormLabel>
         <FormControl><Input placeholder="Building Manager Name" {...field} /></FormControl>
         <FormMessage />
       </FormItem>
@@ -18,14 +18,14 @@ export const ResponsiblePersonStep = ({ form }: { form: UseFormReturn<any> }) =>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="responsible_person_email" render={({ field }) => (
         <FormItem>
-          <FormLabel>Email</FormLabel>
+          <FormLabel>Email *</FormLabel>
           <FormControl><Input type="email" placeholder="manager@building.com" {...field} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
       <FormField control={form.control} name="responsible_person_phone" render={({ field }) => (
         <FormItem>
-          <FormLabel>Phone</FormLabel>
+          <FormLabel>Phone *</FormLabel>
           <FormControl><Input placeholder="+44 20 1234 5678" {...field} /></FormControl>
           <FormMessage />
         </FormItem>

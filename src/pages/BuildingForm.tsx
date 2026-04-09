@@ -18,17 +18,17 @@ import { ResponsiblePersonStep } from "@/components/buildings/form/ResponsiblePe
 import { FloorsStep, type FloorEntry } from "@/components/buildings/form/FloorsStep";
 import { BuildingNotesStep } from "@/components/buildings/form/BuildingNotesStep";
 
-const buildingSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  address: z.string().min(1, "Address is required"),
-  reference_code: z.string().optional(),
-  building_type: z.string().optional(),
-  total_floors: z.coerce.number().min(1, "Must have at least 1 floor"),
-  responsible_person_name: z.string().optional(),
-  responsible_person_email: z.string().email().optional().or(z.literal("")),
-  responsible_person_phone: z.string().optional(),
-  access_instructions: z.string().optional(),
-  notes: z.string().optional(),
+const buildingSchema = z?.object({
+  name: z?.string()?.optional(),
+  address: z?.string()?.optional(),
+  reference_code: z?.string()?.optional(),
+  building_type: z?.string()?.optional(),
+  total_floors: z?.coerce.number()?.optional(),
+  responsible_person_name: z?.string()?.optional(),
+  responsible_person_email: z?.string()?.optional(),
+  responsible_person_phone: z?.string()?.optional(),
+  access_instructions: z?.string()?.optional(),
+  notes: z?.string()?.optional(),
 });
 
 type BuildingFormValues = z.infer<typeof buildingSchema>;
@@ -37,7 +37,7 @@ const STEPS = [
   { label: "Building", description: "Building information", icon: Building2, fields: ["name", "address", "reference_code", "building_type", "total_floors"] },
   { label: "Contact", description: "Responsible person", icon: User, fields: ["responsible_person_name", "responsible_person_email", "responsible_person_phone", "access_instructions"] },
   { label: "Floors", description: "Configure floors", icon: Layers, fields: [] },
-  { label: "Notes", description: "Additional notes", icon: FileText, fields: ["notes"] },
+  { label: "Notes", description: "Additional notes", icon: FileText, fields: ["notes", "customer"] },
 ];
 
 const BuildingForm = () => {
@@ -67,7 +67,6 @@ const BuildingForm = () => {
   const resolvedCustomerId = isEditing ? building?.customer : customerId;
 
   const form = useForm<BuildingFormValues>({
-    resolver: zodResolver(buildingSchema),
     defaultValues: {
       name: "", address: "", reference_code: "", building_type: "",
       total_floors: 1, responsible_person_name: "", responsible_person_email: "",
@@ -77,35 +76,35 @@ const BuildingForm = () => {
 
   useEffect(() => {
     if (building) {
-      form.reset({
-        name: building.name || "",
-        address: building.address || "",
-        reference_code: building.reference_code || "",
-        building_type: building.building_type || "",
-        total_floors: building.total_floors || 1,
-        responsible_person_name: building.responsible_person_name || "",
-        responsible_person_email: building.responsible_person_email || "",
-        responsible_person_phone: building.responsible_person_phone || "",
-        access_instructions: building.access_instructions || "",
-        notes: building.notes || "",
+      form?.reset({
+        name: building?.name || "",
+        address: building?.address || "",
+        reference_code: building?.reference_code || "",
+        building_type: building?.building_type || "",
+        total_floors: building?.total_floors || 1,
+        responsible_person_name: building?.responsible_person_name || "",
+        responsible_person_email: building?.responsible_person_email || "",
+        responsible_person_phone: building?.responsible_person_phone || "",
+        access_instructions: building?.access_instructions || "",
+        notes: building?.notes || "",
       });
     }
   }, [building, form]);
 
   useEffect(() => {
-    if (existingFloors && existingFloors.length > 0) {
-      setFloors(existingFloors.map(f => ({
-        name: f.name,
-        floor_number: f.floor_number,
+    if (existingFloors && existingFloors?.length > 0) {
+      setFloors(existingFloors?.map(f => ({
+        name: f?.name,
+        floor_number: f?.floor_number,
         block: (f as any).block || "",
-        notes: f.notes || "",
-        floor_plan_url: f.floor_plan_url || undefined,
+        notes: f?.notes || "",
+        floor_plan_url: f?.floor_plan_url || undefined,
       })));
     }
   }, [existingFloors]);
 
   // Auto-generate default floors when total_floors changes (new building only)
-  const totalFloors = form.watch("total_floors");
+  const totalFloors = form?.watch("total_floors");
   useEffect(() => {
     if (!isEditing && totalFloors > 0 && floors.length === 0) {
       const defaultFloors: FloorEntry[] = [];
@@ -119,15 +118,74 @@ const BuildingForm = () => {
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep].fields as (keyof BuildingFormValues)[];
     if (fields.length === 0) return true; // Floors step has no form fields
-    return await form.trigger(fields);
+    return await form?.trigger(fields);
   };
 
-  const handleNext = async () => {
-    const isValid = await validateCurrentStep();
-    if (isValid && currentStep < STEPS.length - 1) {
-      setCurrentStep(currentStep + 1);
+ const handleNext = async () => {
+  const isValid = await validateCurrentStep();
+
+  // stop if frontend validation fails
+  if (!isValid) return;
+
+  try {
+    const data = form?.getValues();
+    let buildingId: string;
+
+    if (isEditing) {
+      await updateBuilding(id!, data);
+      buildingId = id!;
+    } else {
+      const newBuilding = await createBuilding(data);
+      buildingId = newBuilding?.id;
     }
-  };
+    
+    //  clear only current step errors (optional)
+    form?.clearErrors();
+
+    // move ONLY if everything is fine
+    if (currentStep < STEPS.length - 1) {
+      setCurrentStep((prev) => prev + 1);
+    }
+
+  } catch (err: any) {
+    const fieldErrors = err?.data;
+
+    if (fieldErrors) {
+      form?.clearErrors();
+
+      Object.entries(fieldErrors).forEach(([field, messages]) => {
+        form?.setError(field as any, {
+          type: "server",
+          message: (messages as string[])[0],
+        });
+      });
+
+        // move to step with error
+      const errorFields = Object.keys(fieldErrors);
+
+      //  check if error belongs to CURRENT STEP
+      const currentStepFields = STEPS[currentStep].fields;
+
+      const hasErrorInCurrentStep = currentStepFields.some((f) =>
+        errorFields.includes(f)
+      );
+
+      // if current step has error → DO NOTHING (stay here)
+      if (hasErrorInCurrentStep) {
+        return;
+      }
+
+      //  OPTIONAL: if no error in current step → still allow next
+      if (currentStep < STEPS.length - 1) {
+        setCurrentStep((prev) => prev + 1);
+      }
+    }
+  }
+};
+
+  useEffect(() => {
+    form?.clearErrors();       // remove old errors
+  }, [currentStep]);
 
   const handleBack = () => {
     if (currentStep > 0) setCurrentStep(currentStep - 1);
@@ -150,17 +208,17 @@ const BuildingForm = () => {
     setLoading(true);
     try {
       const payload = {
-        name: data.name,
-        address: data.address,
+        name: data?.name,
+        address: data?.address,
         customer: resolvedCustomerId,
-        reference_code: data.reference_code || null,
-        building_type: data.building_type || null,
-        total_floors: data.total_floors,
-        responsible_person_name: data.responsible_person_name || null,
-        responsible_person_email: data.responsible_person_email || null,
-        responsible_person_phone: data.responsible_person_phone || null,
-        access_instructions: data.access_instructions || null,
-        notes: data.notes || null,
+        reference_code: data?.reference_code || null,
+        building_type: data?.building_type || null,
+        total_floors: data?.total_floors,
+        responsible_person_name: data?.responsible_person_name || null,
+        responsible_person_email: data?.responsible_person_email || null,
+        responsible_person_phone: data?.responsible_person_phone || null,
+        access_instructions: data?.access_instructions || null,
+        notes: data?.notes || null,
       };
 
       let buildingId: string;
@@ -170,7 +228,7 @@ const BuildingForm = () => {
         buildingId = id!;
       } else {
         const newBuilding = await createBuilding(payload);
-        buildingId = newBuilding.id;
+        buildingId = newBuilding?.id;
       }
 
       // Insert floors
@@ -178,11 +236,11 @@ const BuildingForm = () => {
         for (const f of floors) {
           await createFloor({
             building: buildingId,
-            name: f.name,
-            floor_number: f.floor_number,
-            block: f.block || null,
-            notes: f.notes || null,
-            floor_plan_url: f.floor_plan_url || null,
+            name: f?.name,
+            floor_number: f?.floor_number,
+            block: f?.block,
+            notes: f?.notes,
+            floor_plan_url: f?.floor_plan_url,
           });
         }
       }
@@ -207,8 +265,8 @@ const BuildingForm = () => {
   }
 
   const step = STEPS[currentStep];
-  const StepIcon = step.icon;
-  const isLastStep = currentStep === STEPS.length - 1;
+  const StepIcon = step?.icon;
+  const isLastStep = currentStep === STEPS?.length - 1;
 
   return (
     <AppLayout>
@@ -234,7 +292,7 @@ const BuildingForm = () => {
         />
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form?.handleSubmit(onSubmit)}>
             <Card>
               <CardHeader className="pb-4">
                 <CardTitle className="text-base flex items-center gap-2">
