@@ -4,7 +4,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { listTeams, deleteTeam } from "@/services/teams";
+import { listTeams } from "@/services/teams";
 import { Users, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { TeamDialog } from "@/components/teams/TeamDialog";
@@ -20,17 +20,6 @@ export default function Teams() {
   const { data: teams, isLoading } = useQuery({
     queryKey: ["teams"],
     queryFn: () => listTeams(),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (teamId: string) => deleteTeam(teamId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
-      setMembersDialogOpen(false);
-      setMembersTeam(null);
-      toast.success("Team deleted");
-    },
-    onError: (err: any) => toast.error(err.message),
   });
 
   return (
@@ -85,17 +74,6 @@ export default function Teams() {
                         }}
                     >
                       Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm("Delete this team?")) deleteMutation.mutate(team.id);
-                        }}
-                    >
-                      Delete
                     </Button>
                   </div>
                 </CardContent>
