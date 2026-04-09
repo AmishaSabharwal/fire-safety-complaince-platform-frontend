@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -44,6 +44,7 @@ const BuildingForm = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -115,6 +116,41 @@ const BuildingForm = () => {
     }
   }, [totalFloors, isEditing]);
 
+  // Mutation for updating building data
+  const updateMutation = useMutation({
+    mutationFn: async (data: BuildingFormValues) => {
+      const payload = {
+        name: data?.name,
+        address: data?.address,
+        reference_code: data?.reference_code || null,
+        building_type: data?.building_type || null,
+        total_floors: data?.total_floors,
+        responsible_person_name: data?.responsible_person_name || null,
+        responsible_person_email: data?.responsible_person_email || null,
+        responsible_person_phone: data?.responsible_person_phone || null,
+        access_instructions: data?.access_instructions || null,
+        notes: data?.notes || null,
+      };
+      await updateBuilding(id!, payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["building", id] });
+      form?.clearErrors();
+    },
+    onError: (err: any) => {
+      const fieldErrors = err?.data;
+      if (fieldErrors) {
+        form?.clearErrors();
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+      }
+    },
+  });
+
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep].fields as (keyof BuildingFormValues)[];
     if (fields.length === 0) return true; // Floors step has no form fields
@@ -132,7 +168,7 @@ const BuildingForm = () => {
     let buildingId: string;
 
     if (isEditing) {
-      await updateBuilding(id!, data);
+      await updateMutation.mutateAsync(data);
       buildingId = id!;
     } else {
       const newBuilding = await createBuilding(data);
@@ -244,6 +280,12 @@ const BuildingForm = () => {
           });
         }
       }
+
+      // Invalidate all related queries to ensure fresh data on navigation
+      await queryClient.invalidateQueries({ queryKey: ["building", buildingId] });
+      await queryClient.invalidateQueries({ queryKey: ["building-floors", buildingId] });
+      await queryClient.invalidateQueries({ queryKey: ["buildings"] });
+      await queryClient.invalidateQueries({ queryKey: ["customer-buildings"] });
 
       toast({ title: isEditing ? "Building updated successfully" : "Building created successfully" });
       navigate(`/buildings/${buildingId}`);

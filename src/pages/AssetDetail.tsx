@@ -68,8 +68,13 @@ const AssetDetail = () => {
       });
       return res.data;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["asset-surveys", id] });
+    onSuccess: async (data) => {
+      // Invalidate all related queries
+      await queryClient.invalidateQueries({ queryKey: ["asset-surveys", id] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["asset-detail", id] });
+      await queryClient.invalidateQueries({ queryKey: ["assets"] });
+      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
       navigate(`/surveys/${data.id}`);
     },
     onError: (error: any) => {

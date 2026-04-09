@@ -180,8 +180,12 @@ export default function WorkOrderDetail() {
     mutationFn: async (updates: Record<string, any>) => {
       await updateWorkOrder(id!, updates);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["work-order-detail", id] });
+    onSuccess: async () => {
+      // Invalidate all related queries
+      await queryClient.invalidateQueries({ queryKey: ["work-order-detail", id] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       toast.success("Work order updated");
     },
     onError: (err: any) => toast.error(err.message),
@@ -192,8 +196,11 @@ export default function WorkOrderDetail() {
     const assignData: { assigned_to?: string; team?: string } = {};
     if (selectedUser) assignData.assigned_to = selectedUser;
     if (selectedTeam) assignData.team = selectedTeam;
-    assignWorkOrder(id!, assignData).then(() => {
-      queryClient.invalidateQueries({ queryKey: ["work-order-detail", id] });
+    assignWorkOrder(id!, assignData).then(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["work-order-detail", id] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["teams"] });
+      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
       toast.success("Work order assigned");
     }).catch((err: any) => toast.error(err.message));
   };

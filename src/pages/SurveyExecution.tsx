@@ -185,8 +185,13 @@ const SurveyExecution = () => {
       }
       await submitSurvey(id!, updateData);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey", id] });
+    onSuccess: async () => {
+      // Invalidate all survey-related queries to reflect changes everywhere
+      await queryClient.invalidateQueries({ queryKey: ["survey", id] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["asset-detail"] });
+      await queryClient.invalidateQueries({ queryKey: ["assets"] });
       setHasChanges(false);
       toast({ title: "Survey saved successfully" });
     },
@@ -258,8 +263,14 @@ const SurveyExecution = () => {
         status: "submitted",
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey", id] });
+    onSuccess: async () => {
+      // Invalidate all survey-related queries when submitted
+      await queryClient.invalidateQueries({ queryKey: ["survey", id] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["asset-detail"] });
+      await queryClient.invalidateQueries({ queryKey: ["assets"] });
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       toast({ title: "Survey submitted for review" });
       navigate(`/assets/${survey?.asset}`);
     },

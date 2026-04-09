@@ -85,8 +85,14 @@ export default function BuildingSurvey() {
         status: "in_progress",
       });
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+    onSuccess: async (data) => {
+      // Invalidate all related queries when survey is created
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      await queryClient.invalidateQueries({ queryKey: ["buildings"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-detail"] });
       toast.success("Building survey started");
       setDialogOpen(false);
       setSelectedBuilding(null);
