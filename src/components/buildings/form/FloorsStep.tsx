@@ -64,7 +64,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
         </Button>
       </div>
 
-      {floors.length === 0 ? (
+      {floors?.length === 0 ? (
         <div className="text-center py-8 border border-dashed rounded-lg">
           <p className="text-muted-foreground text-sm mb-2">No floors added yet</p>
           <Button type="button" variant="link" size="sm" onClick={addFloor}>
@@ -80,27 +80,27 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
             <span>Blueprint *</span>
             <span className="w-9" />
           </div>
-          {floors.map((floor, index) => (
+          {floors?.map((floor, index) => (
             <div key={index} className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 items-center">
               <Input
                 type="number"
-                value={floor.floor_number}
+                value={floor?.floor_number}
                 onChange={(e) => updateFloor(index, "floor_number", parseInt(e.target.value) || 0)}
                 className="text-center"
               />
               <Input
-                value={floor.name}
+                value={floor?.name}
                 onChange={(e) => updateFloor(index, "name", e.target.value)}
                 placeholder="Floor name"
               />
               <Input
-                value={floor.block}
+                value={floor?.block}
                 onChange={(e) => updateFloor(index, "block", e.target.value)}
                 placeholder="e.g. Block A"
               />
               <div className="flex items-center gap-1">
-                {floor.floor_plan_url ? (
-                  <a href={floor.floor_plan_url} target="_blank" rel="noopener noreferrer"
+                {floor?.floor_plan_url ? (
+                  <a href={floor?.floor_plan_url} target="_blank" rel="noopener noreferrer"
                     className="text-primary hover:underline">
                     <Image className="h-4 w-4" />
                   </a>

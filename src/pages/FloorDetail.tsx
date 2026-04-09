@@ -48,14 +48,14 @@ const FloorDetail = () => {
     enabled: !!id,
   });
 
-  const selectedAsset = assets?.find((a) => a.id === selectedAssetId) || null;
+  const selectedAsset = assets?.find((a) => a?.id === selectedAssetId) || null;
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !floor) return;
     setUploading(true);
     try {
-      await uploadFloorPlan(floor.id, file);
+      await uploadFloorPlan(floor?.id, file);
       toast({ title: "Floor plan uploaded successfully" });
       queryClient.invalidateQueries({ queryKey: ["floor", id] });
     } catch (error: any) {
@@ -114,7 +114,7 @@ const FloorDetail = () => {
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to={`/customers/${building?.customer_id}`}>{customer.name}</Link>
+                    <Link to={`/customers/${building?.customer_id}`}>{customer?.name}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
               </>
@@ -124,14 +124,14 @@ const FloorDetail = () => {
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to={`/buildings/${building.id}`}>{building.name}</Link>
+                    <Link to={`/buildings/${building?.id}`}>{building?.name}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
               </>
             )}
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{floor.name}</BreadcrumbPage>
+              <BreadcrumbPage>{floor?.name}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -139,16 +139,16 @@ const FloorDetail = () => {
         {/* Header */}
         <div className="flex items-center gap-4">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold">{floor.name} (Floor {floor.floor_number})</h1>
+            <h1 className="text-2xl font-bold">{floor?.name} (Floor {floor?.floor_number})</h1>
             <p className="text-muted-foreground">{building?.name} • {customer?.name}</p>
           </div>
           <div className="flex gap-2">
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            <Button variant="outline" onClick={() => fileInputRef?.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {floor.floor_plan_url ? "Replace Plan" : "Upload Plan"}
+              {floor?.floor_plan_url ? "Replace Plan" : "Upload Plan"}
             </Button>
-            {floor.floor_plan_url && (
+            {floor?.floor_plan_url && (
               <Button variant={placingAsset ? "secondary" : "default"} onClick={() => setPlacingAsset(!placingAsset)}>
                 <Plus className="mr-2 h-4 w-4" />
                 {placingAsset ? "Cancel Placement" : "Tag Asset"}
@@ -166,9 +166,9 @@ const FloorDetail = () => {
         {/* Floor Plan - full width */}
         <Card className="p-0 overflow-hidden">
           <CardContent className="p-2">
-            {floor.floor_plan_url ? (
+            {floor?.floor_plan_url ? (
               <FloorPlanViewer
-                imageUrl={floor.floor_plan_url}
+                imageUrl={floor?.floor_plan_url}
                 assets={assets || []}
                 onFloorPlanClick={handleFloorPlanClick}
                 onAssetDrag={handleAssetDrag}
@@ -180,7 +180,12 @@ const FloorDetail = () => {
               <div className="flex flex-col items-center justify-center py-16 border-2 border-dashed rounded-lg">
                 <Upload className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground mb-2">No floor plan uploaded</p>
-                <Button variant="outline" onClick={() => fileInputRef.current?.click()}>Upload Floor Plan</Button>
+                <Button variant="outline" onClick={() => fileInputRef?.current?.click()}>Upload Floor Plan</Button>
+              </div>
+            )}
+            {uploading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-white/60 backdrop-blur-sm z-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             )}
           </CardContent>
@@ -195,7 +200,7 @@ const FloorDetail = () => {
             {(assets?.length || 0) === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-8 px-4">
                 No assets registered on this floor yet.
-                {floor.floor_plan_url && " Click 'Tag Asset' and place it on the floor plan."}
+                {floor?.floor_plan_url && " Click 'Tag Asset' and place it on the floor plan."}
               </p>
             ) : (
               <Table>
@@ -211,23 +216,23 @@ const FloorDetail = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {assets?.map((asset) => {
-                    const complianceLabel = asset.compliance_status?.replace(/_/g, " ") || "Not inspected";
+                  {assets?.map((asset: any) => {
+                    const complianceLabel = asset?.compliance_status?.replace(/_/g, " ") || "Not inspected";
                     return (
                       <TableRow
-                        key={asset.id}
-                        className={`cursor-pointer transition-colors ${selectedAssetId === asset.id ? "bg-primary/5" : ""}`}
-                        onClick={() => setSelectedAssetId(asset.id)}
+                        key={asset?.id}
+                        className={`cursor-pointer transition-colors ${selectedAssetId === asset?.id ? "bg-primary/5" : ""}`}
+                        onClick={() => setSelectedAssetId(asset?.id)}
                       >
-                        <TableCell className="px-3"><StatusDot status={asset.compliance_status} /></TableCell>
-                        <TableCell className="font-medium text-sm">{asset.asset_reference}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{getAssetTypeLabel(asset.asset_type)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">{asset.fire_rating || "—"}</TableCell>
+                        <TableCell className="px-3"><StatusDot status={asset?.compliance_status} /></TableCell>
+                        <TableCell className="font-medium text-sm">{asset?.asset_reference}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{getAssetTypeLabel(asset?.asset_type)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">{asset?.fire_rating || "—"}</TableCell>
                         <TableCell><Badge variant="outline" className="text-[10px] capitalize">{complianceLabel}</Badge></TableCell>
                         <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
-                          {asset.last_service_date ? format(new Date(asset.last_service_date), "dd MMM yyyy") : "—"}
+                          {asset?.last_service_date ? format(new Date(asset?.last_service_date), "dd MMM yyyy") : "—"}
                         </TableCell>
-                        <TableCell className="px-3">{asset.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                        <TableCell className="px-3">{asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}</TableCell>
                       </TableRow>
                     );
                   })}
@@ -243,14 +248,14 @@ const FloorDetail = () => {
         asset={selectedAsset}
         open={!!selectedAssetId && !!selectedAsset}
         onOpenChange={(open) => { if (!open) setSelectedAssetId(null); }}
-        floorName={floor.name}
+        floorName={floor?.name}
         buildingName={building?.name}
       />
 
       <AssetDialog
         open={assetDialogOpen}
         onOpenChange={setAssetDialogOpen}
-        floorId={floor.id}
+        floorId={floor?.id}
         initialPosition={pendingPosition}
         onSuccess={handleAssetSuccess}
       />

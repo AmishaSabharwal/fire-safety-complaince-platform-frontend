@@ -82,8 +82,8 @@ const getRelevantPartCategories = (assetType: string): string[] => {
 };
 
 const assetSchema = z.object({
-  asset_reference: z.string().min(1, "Reference is required"),
-  asset_type: z.string().min(1, "Asset type is required"),
+  asset_reference: z.string().optional(),
+  asset_type: z.string().optional(),
   asset_category: z.string().optional(),
   fire_rating: z.string().optional(),
   origin: z.enum(["existing", "new_installation"]),
@@ -137,7 +137,7 @@ export const AssetDialog = ({
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {
-      try { await scannerRef.current.stop(); } catch {}
+      try { await scannerRef.current.stop(); } catch { }
       scannerRef.current = null;
     }
     setScanning(false);
@@ -165,7 +165,7 @@ export const AssetDialog = ({
             toast({ title: "QR scanned", description: "Reference populated from QR code" });
           }
         },
-        () => {}
+        () => { }
       );
       setScanning(true);
     } catch (err: any) {
@@ -354,7 +354,7 @@ export const AssetDialog = ({
         // Remove existing linked parts then re-add
         if (existingLinkedParts) {
           for (const partId of existingLinkedParts) {
-            try { await removePartFromAsset(asset.id, partId); } catch {}
+            try { await removePartFromAsset(asset.id, partId); } catch { }
           }
         }
         for (const partId of selectedPartIds) {
@@ -373,12 +373,26 @@ export const AssetDialog = ({
         for (const partId of selectedPartIds) {
           await linkPartToAsset(assetId, partId);
         }
-
+        navigate(`/assets/${asset.id}`);
         toast({ title: "Asset created successfully" });
       }
+      
+
       onSuccess();
       form.reset();
     } catch (error: any) {
+
+      const fieldErrors = error?.data;
+
+      if (fieldErrors && typeof fieldErrors === "object") {
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form.setError(field as keyof AssetFormValues, {
+            type: "server",
+            message: Array.isArray(messages) ? messages[0] : messages,
+          });
+        });
+        return;
+      }
       toast({
         title: "Error",
         description: error.message,
@@ -491,7 +505,7 @@ export const AssetDialog = ({
               name="origin"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Asset Origin</FormLabel>
+                  <FormLabel>Asset Origin *</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -516,7 +530,7 @@ export const AssetDialog = ({
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Installed Components</span>
+                  <span className="text-sm font-medium">Installed Components *</span>
                   {selectedPartIds.length > 0 && (
                     <span className="text-xs text-muted-foreground">
                       ({selectedPartIds.length} selected)
@@ -571,7 +585,7 @@ export const AssetDialog = ({
               name="compliance_status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Compliance Status</FormLabel>
+                  <FormLabel>Compliance Status *</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -598,7 +612,7 @@ export const AssetDialog = ({
                 name="installation_date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{origin === "existing" ? "Installation Date (approx.)" : "Installation Date"}</FormLabel>
+                    <FormLabel>{origin === "existing" ? "Installation Date (approx.)" : "Installation Date"}  *</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -611,7 +625,7 @@ export const AssetDialog = ({
                 name="warranty_expiry"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Warranty Expiry</FormLabel>
+                    <FormLabel>Warranty Expiry *</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -627,7 +641,7 @@ export const AssetDialog = ({
                 name="service_interval_months"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Service Interval (months)</FormLabel>
+                    <FormLabel>Service Interval (months) *</FormLabel>
                     <FormControl>
                       <Input type="number" placeholder="12" {...field} />
                     </FormControl>
@@ -640,7 +654,7 @@ export const AssetDialog = ({
                 name="last_service_date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Service Date</FormLabel>
+                    <FormLabel>Last Service Date *</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>

@@ -45,7 +45,7 @@ const BuildingDetail = () => {
       await deleteBuilding(id);
       toast({ title: "Building deleted" });
       queryClient.invalidateQueries({ queryKey: ["customer-buildings"] });
-      navigate(building?.customer ? `/customers/${building.customer}` : "/buildings");
+      navigate(building?.customer ? `/customers/${building?.customer}` : "/buildings");
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
@@ -76,7 +76,7 @@ const BuildingDetail = () => {
     );
   }
 
-  const customerName = building.customers?.name || building.customer_name;
+  const customerName = building?.customers?.name || building?.customer_name;
 
   return (
     <AppLayout>
@@ -85,20 +85,20 @@ const BuildingDetail = () => {
         <nav className="flex items-center gap-1 text-sm text-muted-foreground">
           <button onClick={() => navigate("/customers")} className="hover:underline">Customers</button>
           <span>/</span>
-          <button onClick={() => navigate(`/customers/${building.customer}`)} className="hover:underline">
+          <button onClick={() => navigate(`/customers/${building?.customer}`)} className="hover:underline">
             {customerName || "Customer"}
           </button>
           <span>/</span>
-          <span className="text-foreground font-medium">{building.name}</span>
+          <span className="text-foreground font-medium">{building?.name}</span>
         </nav>
 
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/customers/${building.customer}`)}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(`/customers/${building?.customer}`)}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold">{building.name}</h1>
+            <h1 className="text-2xl font-bold">{building?.name}</h1>
             <p className="text-muted-foreground">{customerName}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ const BuildingDetail = () => {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Building</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete {building.name} and all associated floors, doors, and surveys. This action cannot be undone.
+                    This will permanently delete {building?.name} and all associated floors, doors, and surveys. This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -143,23 +143,23 @@ const BuildingDetail = () => {
             <CardContent className="space-y-2 text-sm">
               <div className="flex items-start gap-2 text-muted-foreground">
                 <MapPin className="h-4 w-4 mt-0.5" />
-                <span>{building.address}</span>
+                <span>{building?.address}</span>
               </div>
-              {building.reference_code && (
+              {building?.reference_code && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Reference</span>
-                  <span>{building.reference_code}</span>
+                  <span>{building?.reference_code}</span>
                 </div>
               )}
-              {building.building_type && (
+              {building?.building_type && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Type</span>
-                  <span>{building.building_type}</span>
+                  <span>{building?.building_type}</span>
                 </div>
               )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Floors</span>
-                <span>{building.total_floors}</span>
+                <span>{building?.total_floors}</span>
               </div>
             </CardContent>
           </Card>
@@ -169,48 +169,48 @@ const BuildingDetail = () => {
               <CardTitle className="text-sm font-medium">Responsible Person</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              {building.responsible_person_name && (
-                <p className="font-medium">{building.responsible_person_name}</p>
+              {building?.responsible_person_name && (
+                <p className="font-medium">{building?.responsible_person_name}</p>
               )}
-              {building.responsible_person_email && (
+              {building?.responsible_person_email && (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Mail className="h-4 w-4" />
-                  <a href={`mailto:${building.responsible_person_email}`} className="hover:underline">
-                    {building.responsible_person_email}
+                  <a href={`mailto:${building?.responsible_person_email}`} className="hover:underline">
+                    {building?.responsible_person_email}
                   </a>
                 </div>
               )}
-              {building.responsible_person_phone && (
+              {building?.responsible_person_phone && (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Phone className="h-4 w-4" />
-                  <a href={`tel:${building.responsible_person_phone}`} className="hover:underline">
-                    {building.responsible_person_phone}
+                  <a href={`tel:${building?.responsible_person_phone}`} className="hover:underline">
+                    {building?.responsible_person_phone}
                   </a>
                 </div>
               )}
-              {!building.responsible_person_name && !building.responsible_person_email && (
+              {!building?.responsible_person_name && !building?.responsible_person_email && (
                 <p className="text-muted-foreground">No contact assigned</p>
               )}
             </CardContent>
           </Card>
 
-          <BuildingComplianceCard buildingId={building.id} />
+          <BuildingComplianceCard buildingId={building?.id} />
         </div>
 
         {/* Access & Notes (collapsed into smaller section) */}
-        {(building.access_instructions || building.notes) && (
+        {(building?.access_instructions || building?.notes) && (
           <Card>
             <CardContent className="pt-6 grid gap-4 md:grid-cols-2">
-              {building.access_instructions && (
+              {building?.access_instructions && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">Access Instructions</p>
-                  <p className="text-sm">{building.access_instructions}</p>
+                  <p className="text-sm">{building?.access_instructions}</p>
                 </div>
               )}
-              {building.notes && (
+              {building?.notes && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">Notes</p>
-                  <p className="text-sm">{building.notes}</p>
+                  <p className="text-sm">{building?.notes}</p>
                 </div>
               )}
             </CardContent>
@@ -238,16 +238,16 @@ const BuildingDetail = () => {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="floors" className="mt-4">
-            <FloorsList buildingId={building.id} floors={floors || []} />
+            <FloorsList buildingId={building?.id} floors={floors || []} />
           </TabsContent>
           <TabsContent value="surveys" className="mt-4">
-            <BuildingSurveysTab buildingId={building.id} />
+            <BuildingSurveysTab buildingId={building?.id} />
           </TabsContent>
           <TabsContent value="quotations" className="mt-4">
-            <BuildingQuotationsTab buildingId={building.id} />
+            <BuildingQuotationsTab buildingId={building?.id} />
           </TabsContent>
           <TabsContent value="work-orders" className="mt-4">
-            <BuildingWorkOrdersTab buildingId={building.id} />
+            <BuildingWorkOrdersTab buildingId={building?.id} />
           </TabsContent>
         </Tabs>
       </div>

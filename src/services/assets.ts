@@ -55,12 +55,12 @@ export async function getAsset(id: string): Promise<AssetDetail> {
 }
 
 export async function createAsset(data: Partial<Asset>): Promise<Asset> {
-  const res = await api.post<{ data: Asset }>('/api/assets/', data);
+  const res = await api.post<{ data: Asset }>('/api/assets/create/', data);
   return res.data;
 }
 
 export async function updateAsset(id: string, data: Partial<Asset>): Promise<Asset> {
-  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/`, data);
+  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/update/`, data);
   return res.data;
 }
 

@@ -25,8 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 const floorSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  floor_number: z.coerce.number().int("Must be a whole number"),
+  name: z.string().optional(),
+  floor_number: z.coerce.number().optional(),
   block: z.string().optional(),
   zone: z.string().optional(),
   notes: z.string().optional(),
@@ -86,6 +86,19 @@ export const FloorDialog = ({
       onSuccess();
       form.reset();
     } catch (error: any) {
+      const fieldErrors = error?.data;
+
+      if (fieldErrors) {
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form.setError(field as keyof FloorFormValues, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+        return;
+      }
+
+      // fallback generic error
       toast({
         title: "Error",
         description: error.message,
