@@ -28,6 +28,12 @@ export interface AssetDetail extends Asset {
   parts?: any[];
   survey_count?: number;
   work_order_count?: number;
+  fire_rating?: string | null;
+  asset_category?: string | null;
+  certification_number?: string | null;
+  warranty_expiry?: string | null;
+  last_service_date?: string | null;
+  service_interval_months?: number | null;
 }
 
 export interface AssetStats {

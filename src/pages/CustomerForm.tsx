@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -55,6 +55,7 @@ const STEPS = [
 const CustomerForm = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -105,6 +106,29 @@ const CustomerForm = () => {
     }
   }, [customer, form]);
 
+  // Mutation for updating customer data
+  const updateMutation = useMutation({
+    mutationFn: async (data: CustomerFormValues) => {
+      await updateCustomer(id!, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customer", id] });
+      form?.clearErrors();
+    },
+    onError: (err: any) => {
+      const fieldErrors = err?.data;
+      if (fieldErrors) {
+        form?.clearErrors();
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+      }
+    },
+  });
+
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep]?.fields as (keyof CustomerFormValues)[];
     const result = await form?.trigger(fields);
@@ -119,7 +143,7 @@ const CustomerForm = () => {
       const data = form?.getValues();
 
       if (isEditing) {
-        const editCustomer = await updateCustomer(id!, data);
+        await updateMutation.mutateAsync(data);
       } else {
         const newCustomer = await createCustomer(data);
 
@@ -210,10 +234,15 @@ const CustomerForm = () => {
 
       if (isEditing) {
         await updateCustomer(id!, payload);
+        // Invalidate all related queries to ensure fresh data on navigation
+        await queryClient.invalidateQueries({ queryKey: ["customer", id] });
+        await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer updated successfully" });
         navigate(`/customers/${id}`);
       } else {
         const newCustomer = await createCustomer(payload);
+        // Invalidate customer list after creating new customer
+        await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer created successfully" });
         navigate(`/customers/${newCustomer?.id}`);
       }

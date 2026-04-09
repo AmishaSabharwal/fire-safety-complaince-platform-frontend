@@ -58,8 +58,12 @@ export default function QuotationDetail() {
       if (!id) throw new Error("No quotation ID");
       await generateWorkOrdersFromQuotation(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
+    onSuccess: async () => {
+      // Invalidate all related queries
+      await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
+      await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
       toast.success("Work order created for this quotation");
     },
     onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
@@ -87,7 +91,12 @@ export default function QuotationDetail() {
     mutationFn: async (newStatus: string) => {
       await updateQuotationStatus(id!, newStatus);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["quotation", id] }); toast.success("Quotation status updated"); },
+    onSuccess: async () => { 
+      await queryClient.invalidateQueries({ queryKey: ["quotation", id] }); 
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
+      toast.success("Quotation status updated"); 
+    },
     onError: () => { toast.error("Failed to update status"); },
   });
 
