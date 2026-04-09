@@ -1,0 +1,31 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TeamMembersPanel } from "@/components/teams/TeamMembersPanel";
+
+type TeamLike = {
+  id: string;
+  name: string;
+};
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  team: TeamLike | null;
+};
+
+export function TeamMembersDialog({ open, onOpenChange, team }: Props) {
+  if (!team) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Add Team Members — {team.name}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[75vh] overflow-y-auto">
+          <TeamMembersPanel teamId={team.id} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+

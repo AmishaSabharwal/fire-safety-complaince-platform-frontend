@@ -90,6 +90,21 @@ export async function getBuildingSurveyReport(id: string): Promise<any> {
   return res.data;
 }
 
+export async function downloadBuildingSurveyReportXlsx(id: string): Promise<void> {
+  const { blob, filename } = await api.getBlob(`/api/building-surveys/${id}/report/xlsx/`);
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || `Survey_Report_${id}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  // Delay revocation to avoid interrupting the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function generateQuotationFromSurvey(buildingSurveyId: string): Promise<any> {
   const res = await api.post<{ data: any }>(`/api/building-surveys/${buildingSurveyId}/generate-quotation/`);
   return res.data;
