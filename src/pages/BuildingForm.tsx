@@ -25,7 +25,7 @@ const buildingSchema = z?.object({
   building_type: z?.string()?.optional(),
   total_floors: z?.coerce.number()?.optional(),
   responsible_person_name: z?.string()?.optional(),
-  responsible_person_email: z?.string().email()?.optional().or(z?.literal("")),
+  responsible_person_email: z?.string()?.optional(),
   responsible_person_phone: z?.string()?.optional(),
   access_instructions: z?.string()?.optional(),
   notes: z?.string()?.optional(),
@@ -37,7 +37,7 @@ const STEPS = [
   { label: "Building", description: "Building information", icon: Building2, fields: ["name", "address", "reference_code", "building_type", "total_floors"] },
   { label: "Contact", description: "Responsible person", icon: User, fields: ["responsible_person_name", "responsible_person_email", "responsible_person_phone", "access_instructions"] },
   { label: "Floors", description: "Configure floors", icon: Layers, fields: [] },
-  { label: "Notes", description: "Additional notes", icon: FileText, fields: ["notes"] },
+  { label: "Notes", description: "Additional notes", icon: FileText, fields: ["notes", "customer"] },
 ];
 
 const BuildingForm = () => {
@@ -67,7 +67,6 @@ const BuildingForm = () => {
   const resolvedCustomerId = isEditing ? building?.customer : customerId;
 
   const form = useForm<BuildingFormValues>({
-    resolver: zodResolver(buildingSchema),
     defaultValues: {
       name: "", address: "", reference_code: "", building_type: "",
       total_floors: 1, responsible_person_name: "", responsible_person_email: "",
@@ -122,55 +121,67 @@ const BuildingForm = () => {
     return await form?.trigger(fields);
   };
 
-  const handleNext = async () => {
-    const isValid = await validateCurrentStep();
-    if (!isValid) return;
+ const handleNext = async () => {
+  const isValid = await validateCurrentStep();
 
-    try {
-      const data = form?.getValues();
+  // stop if frontend validation fails
+  if (!isValid) return;
 
-      if (isEditing) {
-        const editBuilding = await updateBuilding(id!, data);
-      } else {
-        const newBuilding = await createBuilding(data);
+  try {
+    const data = form?.getValues();
+    let buildingId: string;
 
-        if (!id) {
-          navigate(`/buildings/${newBuilding?.id}`);
-        }
-      }
+    if (isEditing) {
+      await updateBuilding(id!, data);
+      buildingId = id!;
+    } else {
+      const newBuilding = await createBuilding(data);
+      buildingId = newBuilding?.id;
+    }
+    
+    //  clear only current step errors (optional)
+    form?.clearErrors();
 
-      // move step
+    // move ONLY if everything is fine
+    if (currentStep < STEPS.length - 1) {
       setCurrentStep((prev) => prev + 1);
+    }
 
-      // reset error visibility for next step
+  } catch (err: any) {
+    const fieldErrors = err?.data;
+
+    if (fieldErrors) {
       form?.clearErrors();
 
-    } catch (err: any) {
-      const fieldErrors = err?.data;
-
-      if (fieldErrors) {
-        form?.clearErrors();
-
-        Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as any, {
-            type: "server",
-            message: (messages as string[])[0],
-          });
+      Object.entries(fieldErrors).forEach(([field, messages]) => {
+        form?.setError(field as any, {
+          type: "server",
+          message: (messages as string[])[0],
         });
+      });
 
         // move to step with error
-        const errorFields = Object.keys(fieldErrors);
+      const errorFields = Object.keys(fieldErrors);
 
-        const stepWithError = STEPS?.findIndex((step) =>
-          step?.fields.some((f) => errorFields?.includes(f))
-        );
+      //  check if error belongs to CURRENT STEP
+      const currentStepFields = STEPS[currentStep].fields;
 
-        if (stepWithError !== -1) {
-          setCurrentStep(stepWithError);
-        }
+      const hasErrorInCurrentStep = currentStepFields.some((f) =>
+        errorFields.includes(f)
+      );
+
+      // if current step has error → DO NOTHING (stay here)
+      if (hasErrorInCurrentStep) {
+        return;
+      }
+
+      //  OPTIONAL: if no error in current step → still allow next
+      if (currentStep < STEPS.length - 1) {
+        setCurrentStep((prev) => prev + 1);
       }
     }
-  };
+  }
+};
 
   useEffect(() => {
     form?.clearErrors();       // remove old errors
@@ -227,9 +238,9 @@ const BuildingForm = () => {
             building: buildingId,
             name: f?.name,
             floor_number: f?.floor_number,
-            block: f?.block || null,
-            notes: f?.notes || null,
-            floor_plan_url: f?.floor_plan_url || null,
+            block: f?.block,
+            notes: f?.notes,
+            floor_plan_url: f?.floor_plan_url,
           });
         }
       }
