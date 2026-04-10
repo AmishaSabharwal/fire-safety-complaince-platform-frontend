@@ -29,14 +29,14 @@ export async function getPresignedUrl(filename: string, contentType: string, cat
 }
 
 export async function deleteFile(id: string): Promise<void> {
-  await api.delete(`/api/files/${id}/delete/`);
+  await api.patch(`/api/files/${id}/delete/`);
 }
 
 /**
  * Upload a file and return its public URL.
  * Upload a file and return its public URL for use in data fields.
  */
-export async function uploadAndGetUrl(file: File, category?: string): Promise<string> {
+export async function uploadAndGetUrl(file: File, category?: string): Promise<any> {
   const uploaded = await uploadFile(file, category);
-  return uploaded.file_url;
+  return uploaded;
 }

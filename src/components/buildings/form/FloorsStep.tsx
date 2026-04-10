@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Upload, Image, Loader2 } from "lucide-react";
-import { uploadAndGetUrl } from "@/services/files";
+import { Plus, Trash2, Upload, Loader2 } from "lucide-react";
+import { deleteFile, uploadAndGetUrl } from "@/services/files";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export interface FloorEntry {
+  id?: string;
   name: string;
   floor_number: number;
   block: string;
@@ -42,13 +44,40 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
   const handleUploadBlueprint = async (index: number, file: File) => {
     setUploadingIndex(index);
     try {
-      const url = await uploadAndGetUrl(file, "floor_plan");
-      updateFloor(index, "floor_plan_url", url);
+      const res = await uploadAndGetUrl(file, "floor_plan");
+      updateFloor(index, "floor_plan_url", res.file_url);
       toast({ title: "Blueprint uploaded" });
     } catch (err: any) {
       toast({ title: "Upload failed", description: err.message, variant: "destructive" });
     } finally {
       setUploadingIndex(null);
+    }
+  };
+
+  const handleDeleteBlueprint = async (index: number) => {
+    try {
+      const floor = floors[index];
+      const floorId = floor?.id;
+
+      console.log("Deleting floor:", floor);
+
+      // Call API only if exists in DB
+      if (floorId) {
+        await deleteFile(floorId); // or your removeFloorBlueprint
+      }
+
+      // Update UI
+      updateFloor(index, "floor_plan_url", "");
+
+      toast({ title: "Blueprint removed" });
+
+    } catch (err: any) {
+      console.error(err);
+      toast({
+        title: "Delete failed",
+        description: err.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -98,38 +127,75 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                 onChange={(e) => updateFloor(index, "block", e.target.value)}
                 placeholder="e.g. Block A"
               />
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 {floor?.floor_plan_url ? (
-                  <a href={floor?.floor_plan_url} target="_blank" rel="noopener noreferrer"
-                    className="text-primary hover:underline">
-                    <Image className="h-4 w-4" />
-                  </a>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9"
-                  disabled={uploadingIndex === index}
-                  onClick={() => {
-                    const input = document.createElement("input");
-                    input.type = "file";
-                    input.accept = "image/*,.pdf";
-                    input.onchange = (e) => {
-                      const file = (e.target as HTMLInputElement).files?.[0];
-                      if (file) handleUploadBlueprint(index, file);
-                    };
-                    input.click();
-                  }}
-                >
-                  {uploadingIndex === index ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Upload className="h-4 w-4" />
-                  )}
-                </Button>
+                  <>
+                    <img
+                      src={floor?.floor_plan_url}
+                      alt="Blueprint"
+                      className="h-10 w-10 object-cover rounded border cursor-pointer"
+                      onClick={() => window.open(floor.floor_plan_url, "_blank")}
+                    />
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                        >
+                          ✕
+                        </Button>
+                      </AlertDialogTrigger>
+
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Remove Blueprint?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will remove the uploaded blueprint for this floor. You can upload it again later.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+                          <AlertDialogAction
+                            onClick={() => handleDeleteBlueprint(index)}
+                            className="bg-black text-white hover:bg-black/90"
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9"
+                    disabled={uploadingIndex === index}
+                    onClick={() => {
+                      const input = document.createElement("input");
+                      input.type = "file";
+                      input.accept = "image/*,.pdf";
+                      input.onchange = (e) => {
+                        const file = (e.target as HTMLInputElement).files?.[0];
+                        if (file) handleUploadBlueprint(index, file);
+                      };
+                      input.click();
+                    }}
+                  >
+                    {uploadingIndex === index ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Upload className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
               </div>
-              <Button
+              {/* <Button
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -137,7 +203,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                 onClick={() => removeFloor(index)}
               >
                 <Trash2 className="h-4 w-4" />
-              </Button>
+              </Button> */}
             </div>
           ))}
         </div>
