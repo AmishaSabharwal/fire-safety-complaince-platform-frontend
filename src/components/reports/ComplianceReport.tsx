@@ -56,7 +56,8 @@ export function ComplianceReport() {
     asset_reference: building.floor__building__name,
     asset_type: 'Building',
     compliance_status: building.compliant > 0 ? 'compliant' : building.non_compliant > 0 ? 'non_compliant' : 'requires_inspection',
-    last_service_date: '—',
+    last_service_date: null,
+
     next_inspection_due: null,
     floors: {
       buildings: {
@@ -160,7 +161,12 @@ export function ComplianceReport() {
                 <TableCell className="font-medium">{a.asset_reference}</TableCell>
                 <TableCell>{a.floors?.buildings?.name || "—"}</TableCell>
                 <TableCell><Badge variant={statusColors[a.compliance_status] as any}>{a.compliance_status.replace(/_/g, " ")}</Badge></TableCell>
-                <TableCell>{a.last_service_date ? format(new Date(a.last_service_date), "dd MMM yyyy") : "—"}</TableCell>
+                <TableCell>
+  {a.last_service_date && !Number.isNaN(new Date(a.last_service_date).getTime())
+    ? format(new Date(a.last_service_date), "dd MMM yyyy")
+    : "—"}
+</TableCell>
+
                 <TableCell className={a.next_inspection_due && new Date(a.next_inspection_due) < new Date() ? "text-destructive font-medium" : ""}>
                   {a.next_inspection_due ? format(new Date(a.next_inspection_due), "dd MMM yyyy") : "—"}
                 </TableCell>
