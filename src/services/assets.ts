@@ -74,7 +74,7 @@ export async function getAssetStats(): Promise<AssetStats> {
 }
 
 export async function linkPartToAsset(assetId: string, partId: string): Promise<any> {
-  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part_id: partId });
+  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part: partId });
   return res.data;
 }
 

@@ -684,18 +684,9 @@ export const AssetDialog = ({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Fire Rating</FormLabel>
-                            <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select rating" />
-                                </SelectTrigger>
+                                <Input placeholder="Fire rating" {...field} />
                               </FormControl>
-                              <SelectContent>
-                                {FIRE_RATINGS?.map((r) => (
-                                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
                             <FormMessage />
                           </FormItem>
                         )}
