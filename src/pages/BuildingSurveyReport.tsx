@@ -1,6 +1,6 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { getBuildingSurveyReport } from "@/services/surveys";
+import { downloadBuildingSurveyReportXlsx, getBuildingSurveyReport } from "@/services/surveys";
 import { getCompanyProfile } from "@/services/settings";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
-import { exportToXlsx } from "@/lib/exportXlsx";
 import { exportToCsv } from "@/lib/exportCsv";
 
 type AssetSurveyResult = {
@@ -77,12 +76,50 @@ export default function BuildingSurveyReport() {
     queryFn: async () => {
       const data = await getBuildingSurveyReport(id!);
 
-      // The backend report endpoint returns the full report data.
-      // Map to the expected shape if needed.
-      const survey = data.survey || data;
-      const surveyor = data.surveyor || null;
-      const floors = data.floors || [];
-      const assetResults: AssetSurveyResult[] = data.asset_results || data.assetResults || [];
+      // Normalize backend response to the shape this page expects.
+      const survey = {
+        ...(data.survey || data),
+        survey_date: data.survey_date || data.survey?.survey_date || data?.survey?.date || null,
+        status: data.status || data.survey?.status || "draft",
+        buildings: {
+          name: data.building_name || data.survey?.buildings?.name || "",
+          address: data.building_address || data.survey?.buildings?.address || "",
+          customers: {
+            name: data.customer_name || data.survey?.buildings?.customers?.name || null,
+          },
+        },
+      };
+
+      const surveyor = data.surveyor || (
+        data.surveyor_name
+          ? { full_name: data.surveyor_name, email: null }
+          : null
+      );
+
+      const rawAssetResults: any[] =
+        data.asset_results || data.assetResults || data.survey_results || [];
+
+      const assetResults: AssetSurveyResult[] = rawAssetResults.map((a: any) => ({
+        ...a,
+        survey_status: a.survey_status ?? a.status ?? null,
+        defects: Array.isArray(a.defects) ? a.defects : [],
+        photos: Array.isArray(a.photos) ? a.photos : [],
+      }));
+
+      const floors = Array.isArray(data.floors) && data.floors.length > 0
+        ? data.floors
+        : Array.from(
+            new Map(
+              assetResults.map((a) => [
+                `${a.floor_number}-${a.floor_name}`,
+                {
+                  id: `${a.floor_number}-${a.floor_name}`,
+                  name: a.floor_name || "Unknown Floor",
+                  floor_number: a.floor_number ?? 0,
+                },
+              ])
+            ).values()
+          );
 
       // Sort asset results
       assetResults.sort((a: AssetSurveyResult, b: AssetSurveyResult) => {
@@ -102,42 +139,22 @@ export default function BuildingSurveyReport() {
         surveyor,
         floors,
         assetResults,
-        stats: data.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
+        stats: data.stats || {
+          totalAssets,
+          surveyedAssets,
+          totalDefects,
+          criticalDefects,
+          majorDefects,
+          minorDefects,
+        },
       };
     },
     enabled: !!id,
   });
 
-  const handleExportExcel = () => {
-    if (!report) return;
-    const columns = [
-      { key: "asset_reference", label: "Asset Ref" },
-      { key: "asset_type", label: "Type" },
-      { key: "floor_name", label: "Floor" },
-      { key: "zone", label: "Zone" },
-      { key: "fire_rating", label: "Fire Rating" },
-      { key: "survey_status", label: "Status" },
-      { key: "door_leaf_condition", label: "Door Leaf" },
-      { key: "frame_assembly_condition", label: "Frame" },
-      { key: "hinges_condition", label: "Hinges" },
-      { key: "smoke_seals_condition", label: "Smoke Seals" },
-      { key: "glass_panel_condition", label: "Glass Panel" },
-      { key: "gap_head_mm", label: "Gap Head (mm)" },
-      { key: "gap_left_mm", label: "Gap Left (mm)" },
-      { key: "gap_right_mm", label: "Gap Right (mm)" },
-      { key: "gap_bottom_mm", label: "Gap Bottom (mm)" },
-      { key: "defect_count", label: "Defects" },
-      { key: "defect_details", label: "Defect Details" },
-      { key: "overall_notes", label: "Notes" },
-    ];
-    const rows = report.assetResults.map(a => ({
-      ...a,
-      asset_type: getAssetTypeLabel(a.asset_type),
-      defect_count: a.defects.length,
-      defect_details: a.defects.map(d => `${d.defect_name} (${d.severity})`).join("; "),
-    }));
-    const buildingName = report.survey.buildings.name.replace(/\s+/g, "_");
-    exportToXlsx(`Survey_Report_${buildingName}_${format(new Date(), "yyyy-MM-dd")}`, rows, columns);
+  const handleExportExcel = async () => {
+    if (!id) return;
+    await downloadBuildingSurveyReportXlsx(id);
   };
 
   const handlePrintPDF = () => {

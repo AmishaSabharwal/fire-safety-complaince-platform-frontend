@@ -28,6 +28,12 @@ export interface AssetDetail extends Asset {
   parts?: any[];
   survey_count?: number;
   work_order_count?: number;
+  fire_rating?: string | null;
+  asset_category?: string | null;
+  certification_number?: string | null;
+  warranty_expiry?: string | null;
+  last_service_date?: string | null;
+  service_interval_months?: number | null;
 }
 
 export interface AssetStats {
@@ -49,12 +55,12 @@ export async function getAsset(id: string): Promise<AssetDetail> {
 }
 
 export async function createAsset(data: Partial<Asset>): Promise<Asset> {
-  const res = await api.post<{ data: Asset }>('/api/assets/', data);
+  const res = await api.post<{ data: Asset }>('/api/assets/create/', data);
   return res.data;
 }
 
 export async function updateAsset(id: string, data: Partial<Asset>): Promise<Asset> {
-  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/`, data);
+  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/update/`, data);
   return res.data;
 }
 
@@ -68,7 +74,7 @@ export async function getAssetStats(): Promise<AssetStats> {
 }
 
 export async function linkPartToAsset(assetId: string, partId: string): Promise<any> {
-  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part_id: partId });
+  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part: partId });
   return res.data;
 }
 
@@ -77,14 +83,14 @@ export async function removePartFromAsset(assetId: string, partId: string): Prom
 }
 
 export async function getAssetSurveyHistory(assetId: string): Promise<any[]> {
-  const res = await api.get<{ data: any[] }>(`/api/assets/${assetId}/surveys/`);
-  return res.data;
+  const res = await api.get(`/api/assets/${assetId}/surveys/`);
+  return extractResults(res);
 }
 
 export async function updateAssetPosition(assetId: string, positionX: number, positionY: number): Promise<Asset> {
   const res = await api.patch<{ data: Asset }>(`/api/assets/${assetId}/position/`, {
-    position_x: positionX,
-    position_y: positionY,
+    floor_plan_x: positionX,
+    floor_plan_y: positionY,
   });
   return res.data;
 }

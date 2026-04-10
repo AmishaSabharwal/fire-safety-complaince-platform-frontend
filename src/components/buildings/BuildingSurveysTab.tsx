@@ -8,7 +8,13 @@ import {
 } from "@/components/ui/table";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { listBuildingSurveys } from "@/services/surveys";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
+
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  return isValid(d) ? format(d, fmt) : fallback;
+}
 
 interface BuildingSurveysTabProps {
   buildingId: string;
@@ -61,7 +67,7 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
             <TableBody>
               {surveys.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell>{format(new Date(s.survey_date), "dd MMM yyyy")}</TableCell>
+                  <TableCell>{safeFormat(s.survey_date, "dd MMM yyyy")}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant(s.status)}>{s.status.replace("_", " ")}</Badge>
                   </TableCell>

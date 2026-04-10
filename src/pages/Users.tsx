@@ -44,7 +44,18 @@ const Users = () => {
     try {
       await updateUserRole(userId, newRole);
       toast({ title: "Role updated" });
-      queryClient.invalidateQueries({ queryKey: ["all-users"] });
+      // Invalidate all queries that depend on user data to reflect changes everywhere
+      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      await queryClient.invalidateQueries({ queryKey: ["surveyors"] });
+      await queryClient.invalidateQueries({ queryKey: ["operations-users"] });
+      await queryClient.invalidateQueries({ queryKey: ["available-team-users"], exact: false });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      await queryClient.invalidateQueries({ queryKey: ["teams"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     }
@@ -141,6 +152,10 @@ const Users = () => {
         onOpenChange={setDialogOpen}
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["all-users"] });
+          queryClient.invalidateQueries({ queryKey: ["users"] });
+          queryClient.invalidateQueries({ queryKey: ["surveyors"] });
+          queryClient.invalidateQueries({ queryKey: ["operations-users"] });
+          queryClient.invalidateQueries({ queryKey: ["available-team-users"], exact: false });
           setDialogOpen(false);
         }}
       />

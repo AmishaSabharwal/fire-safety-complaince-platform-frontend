@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -17,31 +16,31 @@ import { ContactsStep } from "@/components/customers/form/ContactsStep";
 import { BillingStep } from "@/components/customers/form/BillingStep";
 import { ContractStep } from "@/components/customers/form/ContractStep";
 
-const customerSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  account_reference: z.string().optional(),
-  contract_status: z.enum(["active", "pending", "inactive"]),
-  industry_sector: z.string().optional(),
-  company_reg_number: z.string().optional(),
-  vat_number: z.string().optional(),
-  website: z.string().optional(),
-  primary_contact_name: z.string().optional(),
-  primary_contact_email: z.string().email().optional().or(z.literal("")),
-  primary_contact_phone: z.string().optional(),
-  secondary_contact_name: z.string().optional(),
-  secondary_contact_email: z.string().email().optional().or(z.literal("")),
-  secondary_contact_phone: z.string().optional(),
-  billing_address: z.string().optional(),
-  invoice_email: z.string().email().optional().or(z.literal("")),
-  payment_terms: z.string().optional(),
-  purchase_order_required: z.boolean().optional(),
-  credit_limit: z.coerce.number().optional(),
-  service_tier: z.string().optional(),
-  contract_start_date: z.string().optional(),
-  contract_end_date: z.string().optional(),
-  contract_value: z.coerce.number().optional(),
-  renewal_type: z.string().optional(),
-  notes: z.string().optional(),
+const customerSchema = z?.object({
+  name: z?.string().min(1, "Name is required"),
+  account_reference: z?.string()?.optional(),
+  contract_status: z?.enum(["active", "pending", "inactive"]),
+  industry_sector: z?.string()?.optional(),
+  company_reg_number: z?.string()?.optional(),
+  vat_number: z?.string()?.optional(),
+  website: z?.string()?.optional(),
+  primary_contact_name: z?.string()?.optional(),
+  primary_contact_email: z?.string().email()?.optional().or(z?.literal("")),
+  primary_contact_phone: z?.string()?.optional(),
+  secondary_contact_name: z?.string()?.optional(),
+  secondary_contact_email: z?.string().email()?.optional().or(z?.literal("")),
+  secondary_contact_phone: z?.string()?.optional(),
+  billing_address: z?.string()?.optional(),
+  invoice_email: z?.string().email()?.optional().or(z?.literal("")),
+  payment_terms: z?.string()?.optional(),
+  purchase_order_required: z?.boolean()?.optional(),
+  credit_limit: z?.coerce.number()?.optional(),
+  service_tier: z?.string()?.optional(),
+  contract_start_date: z?.string()?.optional(),
+  contract_end_date: z?.string()?.optional(),
+  contract_value: z?.coerce.number()?.optional(),
+  renewal_type: z?.string()?.optional(),
+  notes: z?.string()?.optional(),
 });
 
 type CustomerFormValues = z.infer<typeof customerSchema>;
@@ -56,6 +55,7 @@ const STEPS = [
 const CustomerForm = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -70,7 +70,6 @@ const CustomerForm = () => {
   });
 
   const form = useForm<CustomerFormValues>({
-    resolver: zodResolver(customerSchema),
     defaultValues: {
       name: "", account_reference: "", contract_status: "pending",
       industry_sector: "", company_reg_number: "", vat_number: "", website: "",
@@ -86,39 +85,124 @@ const CustomerForm = () => {
   useEffect(() => {
     if (customer) {
       const c = customer as any;
-      form.reset({
-        name: c.name || "", account_reference: c.account_reference || "",
-        contract_status: c.contract_status || "pending",
-        industry_sector: c.industry_sector || "", company_reg_number: c.company_reg_number || "",
-        vat_number: c.vat_number || "", website: c.website || "",
-        primary_contact_name: c.primary_contact_name || "",
-        primary_contact_email: c.primary_contact_email || "",
-        primary_contact_phone: c.primary_contact_phone || "",
-        secondary_contact_name: c.secondary_contact_name || "",
-        secondary_contact_email: c.secondary_contact_email || "",
-        secondary_contact_phone: c.secondary_contact_phone || "",
-        billing_address: c.billing_address || "", invoice_email: c.invoice_email || "",
-        payment_terms: c.payment_terms || "", purchase_order_required: c.purchase_order_required || false,
-        credit_limit: c.credit_limit || undefined, service_tier: c.service_tier || "",
-        contract_start_date: c.contract_start_date || "", contract_end_date: c.contract_end_date || "",
-        contract_value: c.contract_value || undefined, renewal_type: c.renewal_type || "",
-        notes: c.notes || "",
+      form?.reset({
+        name: c?.name || "", account_reference: c?.account_reference || "",
+        contract_status: c?.contract_status || "pending",
+        industry_sector: c?.industry_sector || "", company_reg_number: c?.company_reg_number || "",
+        vat_number: c?.vat_number || "", website: c?.website || "",
+        primary_contact_name: c?.primary_contact_name || "",
+        primary_contact_email: c?.primary_contact_email || "",
+        primary_contact_phone: c?.primary_contact_phone || "",
+        secondary_contact_name: c?.secondary_contact_name || "",
+        secondary_contact_email: c?.secondary_contact_email || "",
+        secondary_contact_phone: c?.secondary_contact_phone || "",
+        billing_address: c?.billing_address || "", invoice_email: c?.invoice_email || "",
+        payment_terms: c?.payment_terms || "", purchase_order_required: c?.purchase_order_required || false,
+        credit_limit: c?.credit_limit || undefined, service_tier: c?.service_tier || "",
+        contract_start_date: c?.contract_start_date || "", contract_end_date: c?.contract_end_date || "",
+        contract_value: c?.contract_value || undefined, renewal_type: c?.renewal_type || "",
+        notes: c?.notes || "",
       });
     }
   }, [customer, form]);
 
+  // Mutation for updating customer data
+  const updateMutation = useMutation({
+    mutationFn: async (data: CustomerFormValues) => {
+      await updateCustomer(id!, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customer", id] });
+      form?.clearErrors();
+    },
+    onError: (err: any) => {
+      const fieldErrors = err?.data;
+      if (fieldErrors) {
+        form?.clearErrors();
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+      }
+    },
+  });
+
   const validateCurrentStep = async () => {
-    const fields = STEPS[currentStep].fields as (keyof CustomerFormValues)[];
-    const result = await form.trigger(fields);
+    const fields = STEPS[currentStep]?.fields as (keyof CustomerFormValues)[];
+    const result = await form?.trigger(fields);
     return result;
   };
 
-  const handleNext = async () => {
+  const processStep = async () => {
     const isValid = await validateCurrentStep();
-    if (isValid && currentStep < STEPS.length - 1) {
-      setCurrentStep(currentStep + 1);
+    if (!isValid) return false;
+
+    try {
+      const data = form?.getValues();
+
+      if (isEditing) {
+        await updateMutation.mutateAsync(data);
+      } else {
+        const newCustomer = await createCustomer(data);
+
+        if (!id) {
+          navigate(`/customers/${newCustomer.id}`);
+        }
+      }
+
+      form?.clearErrors();
+      return true;
+
+    } catch (err: any) {
+      const fieldErrors = err?.data;
+
+      if (fieldErrors) {
+        form?.clearErrors();
+
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+
+        // move to step with error
+        const errorFields = Object.keys(fieldErrors);
+
+        //  check if error belongs to CURRENT STEP
+        const currentStepFields = STEPS[currentStep].fields;
+
+        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
+          errorFields?.includes(f)
+        );
+
+        // if current step has error → DO NOTHING (stay here)
+        if (hasErrorInCurrentStep) {
+          return;
+        }
+
+        // if no error in current step → still allow next
+        if (currentStep < STEPS.length - 1) {
+          setCurrentStep((prev) => prev + 1);
+        }
+      }
+
+      return false;
     }
   };
+
+  const handleNext = async () => {
+    const success = await processStep();
+    if (success) {
+      setCurrentStep((prev) => prev + 1);
+    }
+  };
+
+  useEffect(() => {
+    form?.clearErrors();       // remove old errors
+  }, [currentStep]);
 
   const handleBack = () => {
     if (currentStep > 0) setCurrentStep(currentStep - 1);
@@ -128,8 +212,10 @@ const CustomerForm = () => {
     if (step < currentStep) {
       setCurrentStep(step);
     } else if (step > currentStep) {
-      const isValid = await validateCurrentStep();
-      if (isValid) setCurrentStep(step);
+      const success = await processStep();
+      if (success) {
+        setCurrentStep(step);
+      }
     }
   };
 
@@ -137,43 +223,60 @@ const CustomerForm = () => {
     setLoading(true);
     try {
       const payload: any = {
-        name: data.name,
-        account_reference: data.account_reference || null,
-        contract_status: data.contract_status,
-        industry_sector: data.industry_sector || null,
-        company_reg_number: data.company_reg_number || null,
-        vat_number: data.vat_number || null,
-        website: data.website || null,
-        primary_contact_name: data.primary_contact_name || null,
-        primary_contact_email: data.primary_contact_email || null,
-        primary_contact_phone: data.primary_contact_phone || null,
-        secondary_contact_name: data.secondary_contact_name || null,
-        secondary_contact_email: data.secondary_contact_email || null,
-        secondary_contact_phone: data.secondary_contact_phone || null,
-        billing_address: data.billing_address || null,
-        invoice_email: data.invoice_email || null,
-        payment_terms: data.payment_terms || null,
-        purchase_order_required: data.purchase_order_required || false,
-        credit_limit: data.credit_limit || null,
-        service_tier: data.service_tier || null,
-        contract_start_date: data.contract_start_date || null,
-        contract_end_date: data.contract_end_date || null,
-        contract_value: data.contract_value || null,
-        renewal_type: data.renewal_type || null,
-        notes: data.notes || null,
+        name: data?.name,
+        account_reference: data?.account_reference || null,
+        contract_status: data?.contract_status,
+        industry_sector: data?.industry_sector || null,
+        company_reg_number: data?.company_reg_number || null,
+        vat_number: data?.vat_number || null,
+        website: data?.website || null,
+        primary_contact_name: data?.primary_contact_name || null,
+        primary_contact_email: data?.primary_contact_email || null,
+        primary_contact_phone: data?.primary_contact_phone || null,
+        secondary_contact_name: data?.secondary_contact_name || null,
+        secondary_contact_email: data?.secondary_contact_email || null,
+        secondary_contact_phone: data?.secondary_contact_phone || null,
+        billing_address: data?.billing_address || null,
+        invoice_email: data?.invoice_email || null,
+        payment_terms: data?.payment_terms || null,
+        purchase_order_required: data?.purchase_order_required || false,
+        credit_limit: data?.credit_limit || null,
+        service_tier: data?.service_tier || null,
+        contract_start_date: data?.contract_start_date || null,
+        contract_end_date: data?.contract_end_date || null,
+        contract_value: data?.contract_value || null,
+        renewal_type: data?.renewal_type || null,
+        notes: data?.notes || null,
       };
 
       if (isEditing) {
         await updateCustomer(id!, payload);
+        // Invalidate all related queries to ensure fresh data on navigation
+        await queryClient.invalidateQueries({ queryKey: ["customer", id] });
+        await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer updated successfully" });
         navigate(`/customers/${id}`);
       } else {
         const newCustomer = await createCustomer(payload);
+        // Invalidate customer list after creating new customer
+        await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer created successfully" });
-        navigate(`/customers/${newCustomer.id}`);
+        navigate(`/customers/${newCustomer?.id}`);
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
+      const fieldErrors = error?.data;
+
+      if (fieldErrors) {
+        form?.clearErrors();
+
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -190,8 +293,8 @@ const CustomerForm = () => {
   }
 
   const step = STEPS[currentStep];
-  const StepIcon = step.icon;
-  const isLastStep = currentStep === STEPS.length - 1;
+  const StepIcon = step?.icon;
+  const isLastStep = currentStep === STEPS?.length - 1;
 
   return (
     <AppLayout>
@@ -219,13 +322,13 @@ const CustomerForm = () => {
         />
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form?.handleSubmit(onSubmit)}>
             <Card>
               <CardHeader className="pb-4">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <StepIcon className="h-4 w-4" /> {step.label}
+                  <StepIcon className="h-4 w-4" /> {step?.label}
                 </CardTitle>
-                <CardDescription>{step.description}</CardDescription>
+                <CardDescription>{step?.description}</CardDescription>
               </CardHeader>
               <CardContent>
                 {currentStep === 0 && <CompanyInfoStep form={form} />}

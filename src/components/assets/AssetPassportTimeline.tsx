@@ -2,12 +2,19 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAssetSurveyHistory } from "@/services/assets";
 import { listParts, listPartVersions } from "@/services/parts";
-import { api } from "@/lib/api";
-import { format } from "date-fns";
+import { api, extractResults } from "@/lib/api";
+import { format, isValid } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Wrench, ClipboardCheck, AlertTriangle, PackageOpen, ChevronRight, RefreshCw, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+/** Returns formatted date string, or a fallback if the value is missing / invalid */
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "Unknown date"): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  return isValid(d) ? format(d, fmt) : fallback;
+}
 
 interface TimelineEvent {
   id: string;
@@ -52,7 +59,7 @@ const getRelevantPartCategories = (assetType: string): string[] => {
   return mapping[assetType] || Object.values(mapping).flat();
 };
 
-const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const categoryLabel = (cat: string) => cat?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; asset: any }) => {
   const navigate = useNavigate();
@@ -66,9 +73,9 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
   const { data: defects } = useQuery({
     queryKey: ["asset-passport-defects", assetId],
     queryFn: async () => {
-      const surveyIds = (surveys || []).map((s: any) => s.id).join(",");
-      const res = await api.get<{ data: any[] }>('/api/survey-defects/', { survey_id__in: surveyIds });
-      return res.data || res as any;
+      const surveyIds = (surveys || []).map((s: any) => s?.id).join(",");
+      const res = await api.get('/api/survey-defects/', { survey_id__in: surveyIds });
+      return extractResults(res);
     },
     enabled: !!surveys && surveys.length > 0,
   });
@@ -76,8 +83,8 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
   const { data: workOrders } = useQuery({
     queryKey: ["asset-passport-work-orders", assetId],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>('/api/work-orders/', { asset_id: assetId });
-      return res.data || res as any;
+      const res = await api.get('/api/work-orders/', { asset_id: assetId });
+      return extractResults(res);
     },
   });
 
@@ -90,34 +97,34 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
     },
   });
 
-  const hasLinkedParts = linkedParts && linkedParts.length > 0;
+  const hasLinkedParts = linkedParts && linkedParts?.length > 0;
 
   // Fallback: category-based parts if no specific links exist
   const relevantCategories = getRelevantPartCategories(asset?.asset_type || "");
   const { data: categoryParts } = useQuery({
     queryKey: ["asset-passport-materials", relevantCategories],
-    queryFn: () => listParts({ category__in: relevantCategories.join(",") }),
+    queryFn: () => listParts({ category__in: relevantCategories?.join(",") }),
     enabled: !hasLinkedParts,
   });
 
   // Use linked parts if available, otherwise fall back to category-based
   const materials = hasLinkedParts
-    ? linkedParts.map((lp: any) => lp.parts_library || lp.part || lp).filter(Boolean)
+    ? linkedParts?.map((lp: any) => lp?.parts_library || lp?.part || lp).filter(Boolean)
     : categoryParts;
 
   const { data: specChanges } = useQuery({
-    queryKey: ["asset-passport-spec-changes", materials?.map((m: any) => m.id)],
+    queryKey: ["asset-passport-spec-changes", materials?.map((m: any) => m?.id)],
     queryFn: async () => {
-      const partIds = (materials || []).map((m: any) => m.id);
+      const partIds = (materials || [])?.map((m: any) => m?.id);
       const allVersions: any[] = [];
       for (const partId of partIds) {
         try {
           const versions = await listPartVersions(partId);
           allVersions.push(...versions.map((v: any) => ({ ...v, part_id: partId })));
-        } catch {}
+        } catch { }
       }
       return allVersions.sort((a: any, b: any) =>
-        new Date(b.effective_date || b.created_at).getTime() - new Date(a.effective_date || a.created_at).getTime()
+        new Date(b?.effective_date || b?.created_at).getTime() - new Date(a?.effective_date || a?.created_at).getTime()
       );
     },
     enabled: !!materials && materials.length > 0,
@@ -127,35 +134,35 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
 
   // Build timeline events
   const events: TimelineEvent[] = [];
-  const hasMaterials = materials && materials.length > 0;
+  const hasMaterials = materials && materials?.length > 0;
 
   const isExisting = asset?.origin === "existing" || (!asset?.origin && !asset?.installation_date);
   const isNewInstall = asset?.origin === "new_installation";
 
   if (isNewInstall && asset?.installation_date) {
     // New installation — show "Asset Installed"
-    events.push({
+    events?.push({
       id: "installation",
-      date: asset.installation_date,
+      date: asset?.installation_date,
       type: "installation",
       title: "Asset Installed",
       description: [
-        asset.manufacturer && `Manufacturer: ${asset.manufacturer}`,
-        asset.model && `Model: ${asset.model}`,
-        asset.certification_number && `Cert: ${asset.certification_number}`,
+        asset?.manufacturer && `Manufacturer: ${asset?.manufacturer}`,
+        asset?.model && `Model: ${asset?.model}`,
+        asset?.certification_number && `Cert: ${asset?.certification_number}`,
       ].filter(Boolean).join(" • "),
       materialsCount: materials?.length || 0,
     });
   } else {
     // Existing asset or no installation date — show "Asset Registered"
-    const regDate = asset?.registered_at || asset?.created_at;
+    const regDate = asset?.registered_at || asset?.created_at || new Date().toISOString();
     const desc = [
       "Pre-existing asset",
-      asset?.installation_date && `est. installed ${format(new Date(asset.installation_date), "d MMM yyyy")}`,
-      asset?.manufacturer && `Manufacturer: ${asset.manufacturer}`,
+      asset?.installation_date && `est. installed ${safeFormat(asset?.installation_date, "d MMM yyyy")}`,
+      asset?.manufacturer && `Manufacturer: ${asset?.manufacturer}`,
     ].filter(Boolean).join(" • ");
 
-    events.push({
+    events?.push({
       id: "installation",
       date: regDate,
       type: isExisting ? "materials_summary" : "installation",
@@ -167,30 +174,30 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
 
   // Spec change events (kept as individual entries)
   specChanges?.forEach((sc: any) => {
-    events.push({
-      id: `spec-${sc.id}`,
-      date: sc.effective_date || sc.created_at,
+    events?.push({
+      id: `spec-${sc?.id}`,
+      date: sc?.effective_date || sc?.created_at,
       type: "spec_change",
-      title: `${sc.parts_library?.part_name || "Part"} updated to ${sc.version_label}`,
-      description: sc.change_summary || undefined,
-      linkTo: `/parts/${sc.part_id}`,
+      title: `${sc?.parts_library?.part_name || "Part"} updated to ${sc?.version_label}`,
+      description: sc?.change_summary || undefined,
+      linkTo: `/parts/${sc?.part_id}`,
     });
   });
 
   surveys?.forEach((s) => {
-    events.push({
-      id: `survey-${s.id}`,
-      date: s.survey_date,
+    events?.push({
+      id: `survey-${s?.id}`,
+      date: s?.survey_date,
       type: "survey",
       title: "Inspection Survey",
-      status: s.status,
-      linkTo: `/surveys/${s.id}`,
+      status: s?.status,
+      linkTo: `/surveys/${s?.id}`,
     });
   });
 
   defects?.forEach((d: any) => {
     const lib = d.defect_library;
-    events.push({
+    events?.push({
       id: `defect-${d.id}`,
       date: d.created_at,
       type: "defect",
@@ -201,17 +208,22 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
   });
 
   workOrders?.forEach((wo) => {
-    events.push({
-      id: `wo-${wo.id}`,
-      date: wo.created_at,
+    events?.push({
+      id: `wo-${wo?.id}`,
+      date: wo?.created_at,
       type: "work_order",
-      title: wo.description || "Work Order",
-      status: wo.status,
-      description: wo.estimated_cost ? `Est. £${Number(wo.estimated_cost).toFixed(2)}` : undefined,
+      title: wo?.description || "Work Order",
+      status: wo?.status,
+      description: wo?.estimated_cost ? `Est. £${Number(wo?.estimated_cost).toFixed(2)}` : undefined,
     });
   });
 
-  events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  // Filter out events with invalid dates before sorting to avoid crashes
+  const validEvents = events?.filter((e) => e.date && isValid(new Date(e.date)));
+  validEvents.sort((a, b) => new Date(b?.date).getTime() - new Date(a?.date).getTime());
+  // Replace events array contents with validated+sorted list
+  events.length = 0;
+  events?.push(...validEvents);
 
   if (isLoading) {
     return (
@@ -221,7 +233,7 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
     );
   }
 
-  if (events.length === 0) {
+  if (events?.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
         <PackageOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
@@ -235,23 +247,22 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
       <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-border" />
 
       <div className="space-y-1">
-        {events.map((event) => {
-          const config = typeConfig[event.type];
-          const Icon = config.icon;
-          const isInstallOrMaterials = event.type === "installation" || event.type === "materials_summary";
-          const clickable = isInstallOrMaterials ? (event.materialsCount || 0) > 0 : !!event.linkTo;
+        {events?.map((event) => {
+          const config = typeConfig[event?.type];
+          const Icon = config?.icon;
+          const isInstallOrMaterials = event?.type === "installation" || event?.type === "materials_summary";
+          const clickable = isInstallOrMaterials ? (event?.materialsCount || 0) > 0 : !!event?.linkTo;
 
           return (
             <div
-              key={event.id}
-              className={`relative flex items-start gap-4 pl-12 py-3 rounded-lg transition-colors ${
-                clickable ? "cursor-pointer hover:bg-muted/50" : ""
-              }`}
+              key={event?.id}
+              className={`relative flex items-start gap-4 pl-12 py-3 rounded-lg transition-colors ${clickable ? "cursor-pointer hover:bg-muted/50" : ""
+                }`}
               onClick={() => {
-                if (isInstallOrMaterials && (event.materialsCount || 0) > 0) {
+                if (isInstallOrMaterials && (event?.materialsCount || 0) > 0) {
                   setMaterialsOpen(true);
-                } else if (event.linkTo) {
-                  navigate(event.linkTo);
+                } else if (event?.linkTo) {
+                  navigate(event?.linkTo);
                 }
               }}
             >
@@ -260,33 +271,33 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <span className="font-medium text-sm">{event.title}</span>
+                  <span className="font-medium text-sm">{event?.title}</span>
                   <Badge variant="outline" className="text-xs">
                     {config.label}
                   </Badge>
-                  {event.status && (
+                  {event?.status && (
                     <Badge variant="secondary" className="text-xs capitalize">
-                      {event.status.split("_").join(" ")}
+                      {event?.status.split("_").join(" ")}
                     </Badge>
                   )}
-                  {event.severity && (
-                    <Badge variant={severityBadge(event.severity)} className="text-xs capitalize">
-                      {event.severity}
+                  {event?.severity && (
+                    <Badge variant={severityBadge(event?.severity)} className="text-xs capitalize">
+                      {event?.severity}
                     </Badge>
                   )}
-                  {isInstallOrMaterials && (event.materialsCount || 0) > 0 && (
+                  {isInstallOrMaterials && (event?.materialsCount || 0) > 0 && (
                     <Badge variant="secondary" className="text-xs gap-1">
                       <Package className="h-3 w-3" />
-                      {event.materialsCount} component{event.materialsCount !== 1 ? "s" : ""}
+                      {event?.materialsCount} component{event?.materialsCount !== 1 ? "s" : ""}
                     </Badge>
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-muted-foreground">
-                    {format(new Date(event.date), "d MMM yyyy, h:mm a")}
+                    {safeFormat(event?.date, "d MMM yyyy, h:mm a")}
                   </span>
-                  {event.description && (
-                    <span className="text-xs text-muted-foreground">• {event.description}</span>
+                  {event?.description && (
+                    <span className="text-xs text-muted-foreground">• {event?.description}</span>
                   )}
                 </div>
               </div>
@@ -306,23 +317,23 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {materials?.map((m) => (
               <div
-                key={m.id}
+                key={m?.id}
                 className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
                 onClick={() => {
                   setMaterialsOpen(false);
-                  navigate(`/parts/${m.id}`);
+                  navigate(`/parts/${m?.id}`);
                 }}
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-sm truncate">{m.part_name}</p>
+                  <p className="font-medium text-sm truncate">{m?.part_name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {[categoryLabel(m.category), m.manufacturer, m.current_version && `v${m.current_version.replace(/^v/i, "")}`, m.fire_rating].filter(Boolean).join(" • ")}
+                    {[categoryLabel(m?.category), m?.manufacturer, m?.current_version && `v${m?.current_version.replace(/^v/i, "")}`, m?.fire_rating].filter(Boolean).join(" • ")}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
               </div>
             ))}
-            {(!materials || materials.length === 0) && (
+            {(!materials || materials?.length === 0) && (
               <p className="text-sm text-muted-foreground text-center py-4">No components found</p>
             )}
           </div>

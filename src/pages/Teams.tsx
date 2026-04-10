@@ -4,31 +4,22 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { listTeams, deleteTeam } from "@/services/teams";
+import { listTeams } from "@/services/teams";
 import { Users, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { TeamDialog } from "@/components/teams/TeamDialog";
-import { TeamMembersPanel } from "@/components/teams/TeamMembersPanel";
+import { TeamMembersDialog } from "@/components/teams/TeamMembersDialog";
 
 export default function Teams() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<any>(null);
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [membersDialogOpen, setMembersDialogOpen] = useState(false);
+  const [membersTeam, setMembersTeam] = useState<any>(null);
 
   const { data: teams, isLoading } = useQuery({
     queryKey: ["teams"],
     queryFn: () => listTeams(),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (teamId: string) => deleteTeam(teamId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teams"] });
-      setSelectedTeamId(null);
-      toast.success("Team deleted");
-    },
-    onError: (err: any) => toast.error(err.message),
   });
 
   return (
@@ -56,8 +47,11 @@ export default function Teams() {
             {teams?.map((team: any) => (
               <Card
                 key={team.id}
-                className={`cursor-pointer transition-colors hover:border-primary ${selectedTeamId === team.id ? "border-primary" : ""}`}
-                onClick={() => setSelectedTeamId(team.id === selectedTeamId ? null : team.id)}
+                className="cursor-pointer transition-colors hover:border-primary"
+                onClick={() => {
+                  setMembersTeam(team);
+                  setMembersDialogOpen(true);
+                }}
               >
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
@@ -73,24 +67,13 @@ export default function Teams() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingTeam(team);
-                        setDialogOpen(true);
-                      }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTeam(team);
+                          setDialogOpen(true);
+                        }}
                     >
                       Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (confirm("Delete this team?")) deleteMutation.mutate(team.id);
-                      }}
-                    >
-                      Delete
                     </Button>
                   </div>
                 </CardContent>
@@ -105,9 +88,14 @@ export default function Teams() {
           </div>
         )}
 
-        {selectedTeamId && (
-          <TeamMembersPanel teamId={selectedTeamId} />
-        )}
+        <TeamMembersDialog
+          open={membersDialogOpen}
+          onOpenChange={(open) => {
+            setMembersDialogOpen(open);
+            if (!open) setMembersTeam(null);
+          }}
+          team={membersTeam}
+        />
 
         <TeamDialog
           open={dialogOpen}

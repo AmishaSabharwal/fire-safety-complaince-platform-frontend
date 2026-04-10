@@ -7,7 +7,13 @@ import {
 } from "@/components/ui/table";
 import { FileText } from "lucide-react";
 import { listQuotations } from "@/services/quotations";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
+
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  return isValid(d) ? format(d, fmt) : fallback;
+}
 
 interface BuildingQuotationsTabProps {
   buildingId: string;
@@ -64,7 +70,7 @@ export const BuildingQuotationsTab = ({ buildingId }: BuildingQuotationsTabProps
                 onClick={() => navigate(`/quotations/${q.id}`)}
               >
                 <TableCell className="font-medium">{q.quotation_number}</TableCell>
-                <TableCell>{format(new Date(q.created_at), "dd MMM yyyy")}</TableCell>
+                <TableCell>{safeFormat(q.created_at, "dd MMM yyyy")}</TableCell>
                 <TableCell>
                   <Badge variant={statusVariant(q.status)}>{q.status}</Badge>
                 </TableCell>

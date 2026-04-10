@@ -10,6 +10,12 @@ interface CustomerActivityTabProps {
   buildingIds: string[];
 }
 
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? fallback : format(date, fmt);
+}
+
 export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivityTabProps) => {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["customer-activity", customerId],
@@ -54,7 +60,7 @@ export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivit
                   <span className="text-sm font-medium">{log.table_name}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {format(new Date(log.created_at), "dd MMM yyyy HH:mm")}
+                  {safeFormat(log.created_at, "dd MMM yyyy HH:mm")}
                 </p>
               </div>
             </div>

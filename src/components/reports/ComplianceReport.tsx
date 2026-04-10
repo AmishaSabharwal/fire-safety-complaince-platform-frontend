@@ -26,7 +26,7 @@ const DONUT_COLORS: Record<string, string> = {
 };
 
 export function ComplianceReport() {
-  const [assets, setAssets] = useState<any[]>([]);
+  const [assets, setAssets] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,22 +34,41 @@ export function ComplianceReport() {
       setLoading(true);
       try {
         const data = await getComplianceReport();
-        setAssets(data?.assets || data || []);
+        setAssets(data);
       } catch {
-        setAssets([]);
+        setAssets(null);
       }
       setLoading(false);
     }
     load();
   }, []);
 
-  const total = assets.length;
-  const compliant = assets.filter(a => a.compliance_status === "compliant").length;
-  const nonCompliant = assets.filter(a => a.compliance_status === "non_compliant").length;
-  const overdue = assets.filter(a => a.next_inspection_due && new Date(a.next_inspection_due) < new Date()).length;
-  const pct = total > 0 ? Math.round((compliant / total) * 100) : 0;
+  // Use the aggregated data from backend
+  const total = assets?.overall_compliance?.total_assets || 0;
+  const compliant = assets?.overall_compliance?.compliant_count || 0;
+  const pct = assets?.overall_compliance?.compliance_rate || 0;
+  const nonCompliant = total - compliant;
+  const overdue = assets?.overdue_inspections || 0;
 
-  const byStatus = assets.reduce((acc, a) => {
+  // Convert by_building to asset-like records for table display
+  const buildingAssets = (assets?.by_building || []).map((building: any) => ({
+    id: building.floor__building__id,
+    asset_reference: building.floor__building__name,
+    asset_type: 'Building',
+    compliance_status: building.compliant > 0 ? 'compliant' : building.non_compliant > 0 ? 'non_compliant' : 'requires_inspection',
+    last_service_date: null,
+
+    next_inspection_due: null,
+    floors: {
+      buildings: {
+        name: building.floor__building__name,
+      },
+    },
+    total_assets: building.total_assets,
+    compliant_count: building.compliant,
+  })) || [];
+
+  const byStatus = buildingAssets.reduce((acc, a) => {
     acc[a.compliance_status] = (acc[a.compliance_status] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -61,7 +80,7 @@ export function ComplianceReport() {
   }));
 
   const handleExport = () => {
-    exportToCsv("compliance-report", assets.map(a => ({
+    exportToCsv("compliance-report", buildingAssets.map(a => ({
       asset: a.asset_reference,
       type: a.asset_type,
       building: a.floors?.buildings?.name || "—",
@@ -135,14 +154,19 @@ export function ComplianceReport() {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : assets.length === 0 ? (
+            ) : buildingAssets.length === 0 ? (
               <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No assets found</TableCell></TableRow>
-            ) : assets.map(a => (
+            ) : buildingAssets.map(a => (
               <TableRow key={a.id}>
                 <TableCell className="font-medium">{a.asset_reference}</TableCell>
                 <TableCell>{a.floors?.buildings?.name || "—"}</TableCell>
                 <TableCell><Badge variant={statusColors[a.compliance_status] as any}>{a.compliance_status.replace(/_/g, " ")}</Badge></TableCell>
-                <TableCell>{a.last_service_date ? format(new Date(a.last_service_date), "dd MMM yyyy") : "—"}</TableCell>
+                <TableCell>
+  {a.last_service_date && !Number.isNaN(new Date(a.last_service_date).getTime())
+    ? format(new Date(a.last_service_date), "dd MMM yyyy")
+    : "—"}
+</TableCell>
+
                 <TableCell className={a.next_inspection_due && new Date(a.next_inspection_due) < new Date() ? "text-destructive font-medium" : ""}>
                   {a.next_inspection_due ? format(new Date(a.next_inspection_due), "dd MMM yyyy") : "—"}
                 </TableCell>

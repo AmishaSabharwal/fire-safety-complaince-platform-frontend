@@ -11,7 +11,7 @@ export const ContactsStep = ({ form }: { form: UseFormReturn<any> }) => (
       <div className="space-y-4">
         <FormField control={form.control} name="primary_contact_name" render={({ field }) => (
           <FormItem>
-            <FormLabel>Contact Name</FormLabel>
+            <FormLabel>Contact Name *</FormLabel>
             <FormControl><Input placeholder="John Smith" {...field} /></FormControl>
             <FormMessage />
           </FormItem>
@@ -19,14 +19,14 @@ export const ContactsStep = ({ form }: { form: UseFormReturn<any> }) => (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField control={form.control} name="primary_contact_email" render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>Email *</FormLabel>
               <FormControl><Input type="email" placeholder="john@acme.com" {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="primary_contact_phone" render={({ field }) => (
             <FormItem>
-              <FormLabel>Phone</FormLabel>
+              <FormLabel>Phone *</FormLabel>
               <FormControl><Input placeholder="+44 20 1234 5678" {...field} /></FormControl>
               <FormMessage />
             </FormItem>

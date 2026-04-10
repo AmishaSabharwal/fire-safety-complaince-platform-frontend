@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults, extractData } from '@/lib/api';
 
 export interface Building {
   id: string;
@@ -14,6 +14,8 @@ export interface Building {
   responsible_person_name: string | null;
   responsible_person_email: string | null;
   responsible_person_phone: string | null;
+  access_instructions?: string | null;
+  reference_code?: string | null;
   notes: string | null;
   floor_count?: number;
   asset_count?: number;
