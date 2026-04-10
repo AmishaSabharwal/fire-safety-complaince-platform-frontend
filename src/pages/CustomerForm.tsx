@@ -135,9 +135,9 @@ const CustomerForm = () => {
     return result;
   };
 
-  const handleNext = async () => {
+  const processStep = async () => {
     const isValid = await validateCurrentStep();
-    if (!isValid) return;
+    if (!isValid) return false;
 
     try {
       const data = form?.getValues();
@@ -152,11 +152,8 @@ const CustomerForm = () => {
         }
       }
 
-      // move step
-      setCurrentStep((prev) => prev + 1);
-
-      // reset error visibility for next step
       form?.clearErrors();
+      return true;
 
     } catch (err: any) {
       const fieldErrors = err?.data;
@@ -174,14 +171,32 @@ const CustomerForm = () => {
         // move to step with error
         const errorFields = Object.keys(fieldErrors);
 
-        const stepWithError = STEPS?.findIndex((step) =>
-          step?.fields.some((f) => errorFields?.includes(f))
+        //  check if error belongs to CURRENT STEP
+        const currentStepFields = STEPS[currentStep].fields;
+
+        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
+          errorFields?.includes(f)
         );
 
-        if (stepWithError !== -1) {
-          setCurrentStep(stepWithError);
+        // if current step has error → DO NOTHING (stay here)
+        if (hasErrorInCurrentStep) {
+          return;
+        }
+
+        // if no error in current step → still allow next
+        if (currentStep < STEPS.length - 1) {
+          setCurrentStep((prev) => prev + 1);
         }
       }
+
+      return false;
+    }
+  };
+
+  const handleNext = async () => {
+    const success = await processStep();
+    if (success) {
+      setCurrentStep((prev) => prev + 1);
     }
   };
 
@@ -197,8 +212,10 @@ const CustomerForm = () => {
     if (step < currentStep) {
       setCurrentStep(step);
     } else if (step > currentStep) {
-      const isValid = await validateCurrentStep();
-      if (isValid) setCurrentStep(step);
+      const success = await processStep();
+      if (success) {
+        setCurrentStep(step);
+      }
     }
   };
 
