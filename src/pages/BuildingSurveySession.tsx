@@ -126,9 +126,65 @@ export default function BuildingSurveySession() {
       0
     ) || 0;
   const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
+  const allAssetsCompleted = totalAssets > 0 && completedAssets === totalAssets;
+
+  const getProgressFromBreakdown = (surveyData: any) => {
+    const floorBreakdown = Array.isArray(surveyData?.floor_breakdown)
+      ? surveyData.floor_breakdown
+      : [];
+
+    const totals = floorBreakdown.reduce(
+      (acc: { total: number; completed: number }, floor: any) => {
+        const assets = Array.isArray(floor?.assets) ? floor.assets : [];
+        acc.total += assets.length;
+        acc.completed += assets.filter((a: any) => a?.status && a.status !== "draft").length;
+        return acc;
+      },
+      { total: 0, completed: 0 }
+    );
+
+    return totals;
+  };
+
+  const syncBuildingSurveyStatus = async () => {
+    if (!id) return;
+
+    const latest = await getBuildingSurvey(id);
+    const { total, completed } = getProgressFromBreakdown(latest);
+    let currentStatus = latest.status;
+
+    if (currentStatus === "draft" && completed > 0) {
+      await updateBuildingSurveyStatus(id, "in_progress");
+      currentStatus = "in_progress";
+    }
+
+    if (currentStatus === "in_progress" && total > 0 && completed === total) {
+      await updateBuildingSurveyStatus(id, "completed");
+    }
+  };
 
   const submitMutation = useMutation({
     mutationFn: async () => {
+      const latest = await getBuildingSurvey(id!);
+      const { total, completed } = getProgressFromBreakdown(latest);
+      let currentStatus = latest.status;
+
+      if (currentStatus === "draft" && completed > 0) {
+        await updateBuildingSurveyStatus(id!, "in_progress");
+        currentStatus = "in_progress";
+      }
+
+      if (currentStatus === "in_progress" && total > 0 && completed === total) {
+        await updateBuildingSurveyStatus(id!, "completed");
+        currentStatus = "completed";
+      }
+
+      if (currentStatus === "submitted") return;
+
+      if (currentStatus !== "completed") {
+        throw new Error("Complete all asset surveys before submitting the building survey.");
+      }
+
       await updateBuildingSurveyStatus(id!, "submitted");
     },
     onSuccess: () => {
@@ -146,12 +202,20 @@ export default function BuildingSurveySession() {
     setIsPanelOpen(true);
   };
 
-  const handlePanelClose = () => {
+  const handlePanelClose = async () => {
     setIsPanelOpen(false);
     setSelectedAssetId(null);
-    queryClient.invalidateQueries({
+    await queryClient.invalidateQueries({
       queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
     });
+    await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+
+    try {
+      await syncBuildingSurveyStatus();
+      await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to sync building survey status.");
+    }
   };
 
   const getAssetSurveyStatus = (asset: Asset & { surveys: Survey[] }) => {
@@ -226,7 +290,7 @@ export default function BuildingSurveySession() {
             )}
             <Button
               onClick={() => submitMutation.mutate()}
-              disabled={completedAssets === 0 || submitMutation.isPending || buildingSurvey.status === "submitted"}
+              disabled={!allAssetsCompleted || submitMutation.isPending || buildingSurvey.status === "submitted"}
             >
               <Send className="h-4 w-4 mr-2" />
               {buildingSurvey.status === "submitted" ? "Submitted" : "Submit Survey"}

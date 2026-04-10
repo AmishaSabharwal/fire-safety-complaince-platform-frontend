@@ -133,10 +133,15 @@ export async function autoFillSurvey(id: string): Promise<any> {
 
 // Survey Defects
 export async function addSurveyDefects(surveyId: string, defectIds: string[]): Promise<SurveyDefect[]> {
-  const res = await api.post<{ data: SurveyDefect[] }>(`/api/surveys/${surveyId}/defects/`, {
-    defect_library_ids: defectIds,
-  });
-  return res.data;
+  const created = await Promise.all(
+    defectIds.map(async (defectId) => {
+      const res = await api.post<{ data: SurveyDefect }>(`/api/surveys/${surveyId}/defects/`, {
+        defect: defectId,
+      });
+      return res.data;
+    })
+  );
+  return created;
 }
 
 export async function removeSurveyDefect(surveyId: string, defectId: string): Promise<void> {

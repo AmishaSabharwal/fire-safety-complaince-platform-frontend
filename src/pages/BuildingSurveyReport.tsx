@@ -76,12 +76,50 @@ export default function BuildingSurveyReport() {
     queryFn: async () => {
       const data = await getBuildingSurveyReport(id!);
 
-      // The backend report endpoint returns the full report data.
-      // Map to the expected shape if needed.
-      const survey = data.survey || data;
-      const surveyor = data.surveyor || null;
-      const floors = data.floors || [];
-      const assetResults: AssetSurveyResult[] = data.asset_results || data.assetResults || [];
+      // Normalize backend response to the shape this page expects.
+      const survey = {
+        ...(data.survey || data),
+        survey_date: data.survey_date || data.survey?.survey_date || data?.survey?.date || null,
+        status: data.status || data.survey?.status || "draft",
+        buildings: {
+          name: data.building_name || data.survey?.buildings?.name || "",
+          address: data.building_address || data.survey?.buildings?.address || "",
+          customers: {
+            name: data.customer_name || data.survey?.buildings?.customers?.name || null,
+          },
+        },
+      };
+
+      const surveyor = data.surveyor || (
+        data.surveyor_name
+          ? { full_name: data.surveyor_name, email: null }
+          : null
+      );
+
+      const rawAssetResults: any[] =
+        data.asset_results || data.assetResults || data.survey_results || [];
+
+      const assetResults: AssetSurveyResult[] = rawAssetResults.map((a: any) => ({
+        ...a,
+        survey_status: a.survey_status ?? a.status ?? null,
+        defects: Array.isArray(a.defects) ? a.defects : [],
+        photos: Array.isArray(a.photos) ? a.photos : [],
+      }));
+
+      const floors = Array.isArray(data.floors) && data.floors.length > 0
+        ? data.floors
+        : Array.from(
+            new Map(
+              assetResults.map((a) => [
+                `${a.floor_number}-${a.floor_name}`,
+                {
+                  id: `${a.floor_number}-${a.floor_name}`,
+                  name: a.floor_name || "Unknown Floor",
+                  floor_number: a.floor_number ?? 0,
+                },
+              ])
+            ).values()
+          );
 
       // Sort asset results
       assetResults.sort((a: AssetSurveyResult, b: AssetSurveyResult) => {
@@ -101,7 +139,14 @@ export default function BuildingSurveyReport() {
         surveyor,
         floors,
         assetResults,
-        stats: data.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
+        stats: data.stats || {
+          totalAssets,
+          surveyedAssets,
+          totalDefects,
+          criticalDefects,
+          majorDefects,
+          minorDefects,
+        },
       };
     },
     enabled: !!id,
