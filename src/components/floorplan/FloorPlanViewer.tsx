@@ -93,8 +93,8 @@ export const FloorPlanViewer = ({
       if (!isPlacingAsset || !containerRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
-      const x = ((e.clientX - rect.left - translate.x) / (rect.width * scale)) * 100;
-      const y = ((e.clientY - rect.top - translate.y) / (rect.height * scale)) * 100;
+      const x = ((e.clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
+      const y = ((e.clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
 
       onFloorPlanClick(x, y);
     },
@@ -116,8 +116,8 @@ export const FloorPlanViewer = ({
         clientY = e.clientY;
       }
 
-      const x = Math.max(0, Math.min(100, ((clientX - rect.left - translate.x) / (rect.width * scale)) * 100));
-      const y = Math.max(0, Math.min(100, ((clientY - rect.top - translate.y) / (rect.height * scale)) * 100));
+      const x = Math.max(0, Math.min(100, ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100));
+      const y = Math.max(0, Math.min(100, ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100));
 
       onAssetDrag(assetId, x, y);
     },
@@ -183,7 +183,7 @@ export const FloorPlanViewer = ({
       >
         <div
           style={{
-            transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
+            transform: `translate(${translate?.x}px, ${translate?.y}px) scale(${scale})`,
             transformOrigin: "0 0",
             width: "100%",
             height: "100%",
@@ -199,13 +199,13 @@ export const FloorPlanViewer = ({
           />
 
           {imageLoaded &&
-            assets.map((asset) => (
+            assets?.map((asset) => (
               <AssetMarker
-                key={asset.id}
+                key={asset?.id}
                 asset={asset}
-                onDragEnd={(e) => handleAssetDragEnd(asset.id, e)}
-                onClick={() => handleAssetClick(asset.id)}
-                isSelected={selectedAssetId === asset.id}
+                onDragEnd={(e) => handleAssetDragEnd(asset?.id, e)}
+                onClick={() => handleAssetClick(asset?.id)}
+                isSelected={selectedAssetId === asset?.id}
               />
             ))}
         </div>
