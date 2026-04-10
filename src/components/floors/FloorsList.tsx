@@ -28,19 +28,19 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
   const { data: assetCounts } = useQuery({
     queryKey: ["floor-asset-counts", buildingId],
     queryFn: async () => {
-      const floorIds = floors.map((f) => f.id);
+      const floorIds = floors?.map((f) => f?.id);
       if (floorIds.length === 0) return {};
       const assets = await listAssets({ building: buildingId });
       const counts: Record<string, number> = {};
       assets.forEach((a: any) => {
-        const fId = a.floor || a.floor_id;
+        const fId = a?.floor || a?.floor_id;
         if (fId && floorIds.includes(fId)) {
           counts[fId] = (counts[fId] || 0) + 1;
         }
       });
       return counts;
     },
-    enabled: floors.length > 0,
+    enabled: floors?.length > 0,
   });
 
   const handleSuccess = () => {
@@ -49,11 +49,11 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
     setDialogOpen(false);
   };
 
-  const sortedFloors = [...floors].sort((a, b) => a.floor_number - b.floor_number);
+  const sortedFloors = [...floors].sort((a, b) => a?.floor_number - b?.floor_number);
 
   // Group by block
   const groups: Record<string, typeof sortedFloors> = {};
-  sortedFloors.forEach((floor) => {
+  sortedFloors?.forEach((floor) => {
     const block = (floor as any).block || "General";
     if (!groups[block]) groups[block] = [];
     groups[block].push(floor);
@@ -65,28 +65,28 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
     return a.localeCompare(b);
   });
 
-  const hasMultipleGroups = groupKeys.length > 1 || (groupKeys.length === 1 && groupKeys[0] !== "General");
+  const hasMultipleGroups = groupKeys?.length > 1 || (groupKeys?.length === 1 && groupKeys[0] !== "General");
 
   const renderFloorRow = (floor: Floor) => {
-    const count = assetCounts?.[floor.id] || 0;
+    const count = assetCounts?.[floor?.id] || 0;
     return (
       <div
-        key={floor.id}
+        key={floor?.id}
         className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-        onClick={() => navigate(`/floors/${floor.id}`)}
+        onClick={() => navigate(`/floors/${floor?.id}`)}
       >
         <div className="flex items-center justify-center w-8 h-8 rounded bg-muted text-xs font-bold">
-          {floor.floor_number}
+          {floor?.floor_number}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm">{floor.name}</p>
-          {floor.notes && (
-            <p className="text-xs text-muted-foreground truncate">{floor.notes}</p>
+          <p className="font-medium text-sm">{floor?.name}</p>
+          {floor?.notes && (
+            <p className="text-xs text-muted-foreground truncate">{floor?.notes}</p>
           )}
         </div>
-        {floor.zone && (
+        {floor?.zone && (
           <Badge variant="outline" className="text-xs shrink-0">
-            {floor.zone}
+            {floor?.zone}
           </Badge>
         )}
         {count > 0 && (
@@ -94,7 +94,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
             {count} asset{count !== 1 ? "s" : ""}
           </Badge>
         )}
-        {floor.floor_plan_url && (
+        {floor?.floor_plan_url && (
           <Image className="h-4 w-4 text-muted-foreground flex-shrink-0" />
         )}
       </div>
@@ -113,7 +113,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
             </Button>
           </div>
 
-          {floors.length === 0 ? (
+          {floors?.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Layers className="h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-muted-foreground">No floors yet</p>
@@ -123,7 +123,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
             </div>
           ) : hasMultipleGroups ? (
             <div className="space-y-3">
-              {groupKeys.map((block) => (
+              {groupKeys?.map((block) => (
                 <BlockGroup
                   key={block}
                   blockName={block}
@@ -135,7 +135,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
             </div>
           ) : (
             <div className="space-y-2">
-              {sortedFloors.map(renderFloorRow)}
+              {sortedFloors?.map(renderFloorRow)}
             </div>
           )}
         </CardContent>
@@ -163,7 +163,7 @@ const BlockGroup = ({
   renderFloorRow: (floor: Floor) => React.ReactNode;
 }) => {
   const [open, setOpen] = useState(true);
-  const totalAssets = floors.reduce((sum, f) => sum + (assetCounts[f.id] || 0), 0);
+  const totalAssets = floors?.reduce((sum, f) => sum + (assetCounts[f?.id] || 0), 0);
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
@@ -171,12 +171,12 @@ const BlockGroup = ({
         <ChevronRight className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`} />
         <span className="font-semibold text-sm">{blockName}</span>
         <Badge variant="outline" className="text-xs ml-auto">
-          {floors.length} floor{floors.length !== 1 ? "s" : ""}
+          {floors?.length} floor{floors?.length !== 1 ? "s" : ""}
           {totalAssets > 0 && ` • ${totalAssets} asset${totalAssets !== 1 ? "s" : ""}`}
         </Badge>
       </CollapsibleTrigger>
       <CollapsibleContent className="pl-6 space-y-2 mt-2">
-        {floors.map(renderFloorRow)}
+        {floors?.map(renderFloorRow)}
       </CollapsibleContent>
     </Collapsible>
   );

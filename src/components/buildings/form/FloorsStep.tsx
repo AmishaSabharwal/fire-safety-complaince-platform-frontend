@@ -23,14 +23,14 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
   const addFloor = () => {
-    const nextNumber = floors.length > 0
-      ? Math.max(...floors.map(f => f.floor_number)) + 1
+    const nextNumber = floors?.length > 0
+      ? Math.max(...floors?.map(f => f.floor_number)) + 1
       : 0;
     onFloorsChange([...floors, { name: `Floor ${nextNumber}`, floor_number: nextNumber, block: "", notes: "" }]);
   };
 
   const removeFloor = (index: number) => {
-    onFloorsChange(floors.filter((_, i) => i !== index));
+    onFloorsChange(floors?.filter((_, i) => i !== index));
   };
 
   const updateFloor = (index: number, field: keyof FloorEntry, value: string | number) => {

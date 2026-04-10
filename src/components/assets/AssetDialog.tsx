@@ -48,7 +48,10 @@ const ASSET_TYPES = [
   { value: "fire_curtain", label: "Fire Curtain" },
   { value: "smoke_vent", label: "Smoke Vent" },
   { value: "dry_riser", label: "Dry Riser" },
-  { value: "emergency_lighting", label: "Emergency Lighting" },
+  { value: "fire_alarm", label: "Fire Alarm" },
+  { value: "fire_extinguisher", label: "Fire Extinguisher" },
+  { value: "smoke_detector", label: "Smoke Detector" },
+  { value: "sprinkler", label: "Sprinkler" },
   { value: "other", label: "Other" },
 ];
 
@@ -86,7 +89,7 @@ const assetSchema = z.object({
   asset_type: z.string().optional(),
   asset_category: z.string().optional(),
   fire_rating: z.string().optional(),
-  origin: z.enum(["existing", "new_installation"]),
+  origin: z.enum(["manual", "existing", "new_installation"]),
   compliance_status: z.enum([
     "compliant",
     "non_compliant",
@@ -160,7 +163,7 @@ export const AssetDialog = ({
             navigate(`/assets/${match[1]}`);
           } else {
             // Use scanned text as asset reference
-            form.setValue("asset_reference", decodedText);
+            form?.setValue("asset_reference", decodedText);
             stopScanner();
             toast({ title: "QR scanned", description: "Reference populated from QR code" });
           }
@@ -199,11 +202,11 @@ export const AssetDialog = ({
     queryKey: ["part-components-map"],
     queryFn: async () => {
       const res = await api.get<{ data: any[] }>('/api/parts/components/');
-      const items = res.data || res as any;
+      const items = res?.data || res as any;
       const map: Record<string, string[]> = {};
       (Array.isArray(items) ? items : []).forEach((r: any) => {
-        const parentId = r.parent_part_id || r.parent_part;
-        const childId = r.child_part_id || r.child_part;
+        const parentId = r?.parent_part_id || r?.parent_part;
+        const childId = r?.child_part_id || r?.child_part;
         if (!map[parentId]) map[parentId] = [];
         map[parentId].push(childId);
       });
@@ -217,11 +220,11 @@ export const AssetDialog = ({
     if (modelId === "none") {
       return;
     }
-    const model = assetModels?.find((m: any) => m.id === modelId);
+    const model = assetModels?.find((m: any) => m?.id === modelId);
     if (model) {
-      if (model.asset_type) form.setValue("asset_type", model.asset_type);
-      if (model.fire_rating) form.setValue("fire_rating", model.fire_rating);
-      if (model.manufacturer) form.setValue("manufacturer", model.manufacturer);
+      if (model?.asset_type) form?.setValue("asset_type", model?.asset_type);
+      if (model?.fire_rating) form?.setValue("fire_rating", model?.fire_rating);
+      if (model?.manufacturer) form?.setValue("manufacturer", model?.manufacturer);
       const partIds = modelPartsMap?.[modelId] || [];
       setSelectedPartIds(partIds);
     }
@@ -234,7 +237,7 @@ export const AssetDialog = ({
       asset_type: asset?.asset_type || "fire_door",
       asset_category: asset?.asset_category || "",
       fire_rating: asset?.fire_rating || "",
-      origin: asset?.origin || "existing",
+      origin: asset?.origin || "manual",
       compliance_status: asset?.compliance_status || "not_inspected",
       manufacturer: asset?.manufacturer || "",
       model: asset?.model || "",
@@ -247,9 +250,9 @@ export const AssetDialog = ({
     },
   });
 
-  const assetType = form.watch("asset_type");
-  const origin = form.watch("origin");
-  const hasComponents = selectedPartIds.length > 0;
+  const assetType = form?.watch("asset_type");
+  const origin = form?.watch("origin");
+  const hasComponents = selectedPartIds?.length > 0;
 
   const relevantCategories = getRelevantPartCategories(assetType);
 
@@ -261,21 +264,21 @@ export const AssetDialog = ({
   const { data: existingLinkedParts } = useQuery({
     queryKey: ["asset-linked-parts", asset?.id],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>(`/api/assets/${asset.id}/parts/`);
-      const items = res.data || res as any;
-      return (Array.isArray(items) ? items : []).map((ap: any) => ap.part_id || ap.part || ap.id);
+      const res = await api.get<{ data: any[] }>(`/api/assets/${asset?.id}/parts/`);
+      const items = res?.data || res as any;
+      return (Array.isArray(items) ? items : []).map((ap: any) => ap?.part_id || ap?.part || ap?.id);
     },
     enabled: !!asset?.id,
   });
 
   useEffect(() => {
     if (open && !isEditing) {
-      form.reset({
+      form?.reset({
         asset_reference: "",
         asset_type: "fire_door",
         asset_category: "",
         fire_rating: "",
-        origin: "existing",
+        origin: "manual",
         compliance_status: "not_inspected",
         manufacturer: "",
         model: "",
@@ -300,11 +303,11 @@ export const AssetDialog = ({
 
   // Compute inherited details from selected parts
   const inheritedDetails = useMemo(() => {
-    if (!availableParts || selectedPartIds.length === 0) return null;
-    const selected = availableParts.filter((p) => selectedPartIds.includes(p.id));
-    const fireRatings = [...new Set(selected.map((p) => p.fire_rating).filter(Boolean))];
-    const manufacturers = [...new Set(selected.map((p) => p.manufacturer).filter(Boolean))];
-    const certNumbers = [...new Set(selected.map((p) => p.certification_number).filter(Boolean))];
+    if (!availableParts || selectedPartIds?.length === 0) return null;
+    const selected = availableParts?.filter((p) => selectedPartIds?.includes(p?.id));
+    const fireRatings = [...new Set(selected.map((p) => p?.fire_rating).filter(Boolean))];
+    const manufacturers = [...new Set(selected.map((p) => p?.manufacturer).filter(Boolean))];
+    const certNumbers = [...new Set(selected.map((p) => p?.certification_number).filter(Boolean))];
     return { fireRatings, manufacturers, certNumbers };
   }, [availableParts, selectedPartIds]);
 
@@ -326,20 +329,20 @@ export const AssetDialog = ({
     setLoading(true);
     try {
       const payload: any = {
-        asset_reference: data.asset_reference,
-        asset_type: data.asset_type,
-        asset_category: hasComponents ? null : (data.asset_category || null),
-        fire_rating: hasComponents ? (inheritedDetails?.fireRatings?.[0] || null) : (data.fire_rating || null),
-        origin: data.origin,
-        compliance_status: data.compliance_status,
-        manufacturer: hasComponents ? (inheritedDetails?.manufacturers?.join(", ") || null) : (data.manufacturer || null),
-        model: hasComponents ? null : (data.model || null),
-        installation_date: data.installation_date || null,
-        certification_number: hasComponents ? (inheritedDetails?.certNumbers?.join(", ") || null) : (data.certification_number || null),
-        warranty_expiry: data.warranty_expiry || null,
-        last_service_date: data.last_service_date || null,
-        service_interval_months: data.service_interval_months ? parseInt(data.service_interval_months) : null,
-        notes: data.notes || null,
+        asset_reference: data?.asset_reference,
+        asset_type: data?.asset_type,
+        asset_category: hasComponents ? null : (data?.asset_category || null),
+        fire_rating: hasComponents ? (inheritedDetails?.fireRatings?.[0] || null) : (data?.fire_rating || null),
+        origin: data?.origin,
+        compliance_status: data?.compliance_status,
+        manufacturer: hasComponents ? (inheritedDetails?.manufacturers?.join(", ") || null) : (data?.manufacturer || null),
+        model: hasComponents ? null : (data?.model || null),
+        installation_date: data?.installation_date || null,
+        certification_number: hasComponents ? (inheritedDetails?.certNumbers?.join(", ") || null) : (data?.certification_number || null),
+        warranty_expiry: data?.warranty_expiry || null,
+        last_service_date: data?.last_service_date || null,
+        service_interval_months: data?.service_interval_months ? parseInt(data?.service_interval_months) : null,
+        notes: data?.notes || null,
         floor: floorId,
         position_x: initialPosition?.x ?? asset?.floor_plan_x ?? asset?.position_x ?? null,
         position_y: initialPosition?.y ?? asset?.floor_plan_y ?? asset?.position_y ?? null,
@@ -349,22 +352,22 @@ export const AssetDialog = ({
       let assetId = asset?.id;
 
       if (isEditing) {
-        await updateAsset(asset.id, payload);
+        await updateAsset(asset?.id, payload);
 
         // Remove existing linked parts then re-add
         if (existingLinkedParts) {
           for (const partId of existingLinkedParts) {
-            try { await removePartFromAsset(asset.id, partId); } catch { }
+            try { await removePartFromAsset(asset?.id, partId); } catch { }
           }
         }
         for (const partId of selectedPartIds) {
-          await linkPartToAsset(asset.id, partId);
+          await linkPartToAsset(asset?.id, partId);
         }
 
         toast({ title: "Asset updated successfully" });
       } else {
         const created = await createAsset(payload);
-        assetId = created.id;
+        assetId = created?.id;
 
         // Auto-set QR code URL
         const qrUrl = `${window.location.origin}/assets/${assetId}`;
@@ -373,20 +376,19 @@ export const AssetDialog = ({
         for (const partId of selectedPartIds) {
           await linkPartToAsset(assetId, partId);
         }
-        navigate(`/assets/${asset.id}`);
         toast({ title: "Asset created successfully" });
       }
       
 
       onSuccess();
-      form.reset();
+      form?.reset();
     } catch (error: any) {
 
       const fieldErrors = error?.data;
 
       if (fieldErrors && typeof fieldErrors === "object") {
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form.setError(field as keyof AssetFormValues, {
+          form?.setError(field as keyof AssetFormValues, {
             type: "server",
             message: Array.isArray(messages) ? messages[0] : messages,
           });
@@ -403,7 +405,7 @@ export const AssetDialog = ({
     }
   };
 
-  const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c?.toUpperCase());
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) stopScanner(); onOpenChange(v); }}>
@@ -433,9 +435,9 @@ export const AssetDialog = ({
         )}
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form?.handleSubmit(onSubmit)} className="space-y-4">
             {/* Assembly Selector */}
-            {assetModels && assetModels.length > 0 && (
+            {assetModels && assetModels?.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <Layers className="h-4 w-4 text-muted-foreground" />
@@ -447,9 +449,9 @@ export const AssetDialog = ({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">None — manual entry</SelectItem>
-                    {assetModels.map((m: any) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.part_name}{m.fire_rating ? ` • ${m.fire_rating}` : ""}
+                    {assetModels?.map((m: any) => (
+                      <SelectItem key={m?.id} value={m?.id}>
+                        {m?.part_name}{m?.fire_rating ? ` • ${m?.fire_rating}` : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -462,12 +464,12 @@ export const AssetDialog = ({
 
             {/* Asset Type */}
             <FormField
-              control={form.control}
+              control={form?.control}
               name="asset_type"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Asset Type *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />
@@ -475,7 +477,7 @@ export const AssetDialog = ({
                     </FormControl>
                     <SelectContent>
                       {ASSET_TYPES.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                        <SelectItem key={t?.value} value={t?.value}>{t?.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -486,7 +488,7 @@ export const AssetDialog = ({
 
             {/* Asset Reference */}
             <FormField
-              control={form.control}
+              control={form?.control}
               name="asset_reference"
               render={({ field }) => (
                 <FormItem>
@@ -501,24 +503,25 @@ export const AssetDialog = ({
 
             {/* Origin */}
             <FormField
-              control={form.control}
+              control={form?.control}
               name="origin"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Asset Origin *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
+                      <SelectItem value="manual">Manual</SelectItem>
                       <SelectItem value="existing">Existing Asset</SelectItem>
                       <SelectItem value="new_installation">New Installation</SelectItem>
                     </SelectContent>
                   </Select>
-                  {field.value === "existing" && (
-                    <p className="text-xs text-muted-foreground">This asset will be registered as pre-existing</p>
+                  {field?.value === "manual" && (
+                    <p className="text-xs text-muted-foreground">This asset will be registered as manual</p>
                   )}
                   <FormMessage />
                 </FormItem>
@@ -526,7 +529,7 @@ export const AssetDialog = ({
             />
 
             {/* Installed Components — moved up, prominent */}
-            {availableParts && availableParts.length > 0 && (
+            {availableParts && availableParts?.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
@@ -538,20 +541,20 @@ export const AssetDialog = ({
                   )}
                 </div>
                 <div className="border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
-                  {availableParts.map((part) => (
+                  {availableParts?.map((part) => (
                     <label
-                      key={part.id}
+                      key={part?.id}
                       className="flex items-start gap-3 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
                     >
                       <Checkbox
-                        checked={selectedPartIds.includes(part.id)}
-                        onCheckedChange={() => togglePart(part.id)}
+                        checked={selectedPartIds.includes(part?.id)}
+                        onCheckedChange={() => togglePart(part?.id)}
                         className="mt-0.5"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium leading-tight">{part.part_name}</p>
+                        <p className="text-sm font-medium leading-tight">{part?.part_name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {[categoryLabel(part.category), part.manufacturer, part.fire_rating].filter(Boolean).join(" • ")}
+                          {[categoryLabel(part?.category), part?.manufacturer, part?.fire_rating].filter(Boolean).join(" • ")}
                         </p>
                       </div>
                     </label>
@@ -564,14 +567,14 @@ export const AssetDialog = ({
                     <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="text-xs text-muted-foreground space-y-0.5">
                       <p className="font-medium text-foreground">Inherited from components:</p>
-                      {inheritedDetails.fireRatings.length > 0 && (
-                        <p>Fire Rating: {inheritedDetails.fireRatings.join(", ")}</p>
+                      {inheritedDetails?.fireRatings?.length > 0 && (
+                        <p>Fire Rating: {inheritedDetails?.fireRatings?.join(", ")}</p>
                       )}
-                      {inheritedDetails.manufacturers.length > 0 && (
-                        <p>Manufacturer: {inheritedDetails.manufacturers.join(", ")}</p>
+                      {inheritedDetails?.manufacturers?.length > 0 && (
+                        <p>Manufacturer: {inheritedDetails?.manufacturers?.join(", ")}</p>
                       )}
-                      {inheritedDetails.certNumbers.length > 0 && (
-                        <p>Certification: {inheritedDetails.certNumbers.join(", ")}</p>
+                      {inheritedDetails?.certNumbers?.length > 0 && (
+                        <p>Certification: {inheritedDetails?.certNumbers?.join(", ")}</p>
                       )}
                     </div>
                   </div>
@@ -581,12 +584,12 @@ export const AssetDialog = ({
 
             {/* Compliance Status */}
             <FormField
-              control={form.control}
+              control={form?.control}
               name="compliance_status"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Compliance Status *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />
@@ -608,7 +611,7 @@ export const AssetDialog = ({
             {/* Dates & service */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="installation_date"
                 render={({ field }) => (
                   <FormItem>
@@ -621,7 +624,7 @@ export const AssetDialog = ({
                 )}
               />
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="warranty_expiry"
                 render={({ field }) => (
                   <FormItem>
@@ -637,7 +640,7 @@ export const AssetDialog = ({
 
             <div className="grid grid-cols-2 gap-4">
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="service_interval_months"
                 render={({ field }) => (
                   <FormItem>
@@ -650,7 +653,7 @@ export const AssetDialog = ({
                 )}
               />
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="last_service_date"
                 render={({ field }) => (
                   <FormItem>
@@ -676,19 +679,19 @@ export const AssetDialog = ({
                   <div className="grid grid-cols-2 gap-4">
                     {["fire_door", "fire_damper", "fire_shutter", "fire_curtain"].includes(assetType) && (
                       <FormField
-                        control={form.control}
+                        control={form?.control}
                         name="fire_rating"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Fire Rating</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select rating" />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {FIRE_RATINGS.map((r) => (
+                                {FIRE_RATINGS?.map((r) => (
                                   <SelectItem key={r} value={r}>{r}</SelectItem>
                                 ))}
                               </SelectContent>
@@ -699,12 +702,12 @@ export const AssetDialog = ({
                       />
                     )}
                     <FormField
-                      control={form.control}
+                      control={form?.control}
                       name="asset_category"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field?.onChange} defaultValue={field?.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select category" />
@@ -712,7 +715,7 @@ export const AssetDialog = ({
                             </FormControl>
                             <SelectContent>
                               {getCategoryOptions().map((c) => (
-                                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                                <SelectItem key={c?.value} value={c?.value}>{c?.label}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
@@ -724,7 +727,7 @@ export const AssetDialog = ({
 
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
-                      control={form.control}
+                      control={form?.control}
                       name="manufacturer"
                       render={({ field }) => (
                         <FormItem>
@@ -737,7 +740,7 @@ export const AssetDialog = ({
                       )}
                     />
                     <FormField
-                      control={form.control}
+                      control={form?.control}
                       name="model"
                       render={({ field }) => (
                         <FormItem>
@@ -752,7 +755,7 @@ export const AssetDialog = ({
                   </div>
 
                   <FormField
-                    control={form.control}
+                    control={form?.control}
                     name="certification_number"
                     render={({ field }) => (
                       <FormItem>
@@ -770,7 +773,7 @@ export const AssetDialog = ({
 
             {/* Notes */}
             <FormField
-              control={form.control}
+              control={form?.control}
               name="notes"
               render={({ field }) => (
                 <FormItem>

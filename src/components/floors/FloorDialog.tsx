@@ -24,12 +24,12 @@ import type { Floor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
-const floorSchema = z.object({
-  name: z.string().optional(),
-  floor_number: z.coerce.number().optional(),
-  block: z.string().optional(),
-  zone: z.string().optional(),
-  notes: z.string().optional(),
+const floorSchema = z?.object({
+  name: z?.string()?.optional(),
+  floor_number: z?.coerce.number().optional(),
+  block: z?.string()?.optional(),
+  zone: z?.string()?.optional(),
+  notes: z?.string()?.optional(),
 });
 
 type FloorFormValues = z.infer<typeof floorSchema>;
@@ -68,11 +68,11 @@ export const FloorDialog = ({
     setLoading(true);
     try {
       const payload: any = {
-        name: data.name,
-        floor_number: data.floor_number,
-        block: data.block || null,
-        zone: data.zone || null,
-        notes: data.notes || null,
+        name: data?.name,
+        floor_number: data?.floor_number,
+        block: data?.block || null,
+        zone: data?.zone || null,
+        notes: data?.notes || null,
         building: buildingId,
       };
 
@@ -84,13 +84,13 @@ export const FloorDialog = ({
         toast({ title: "Floor created successfully" });
       }
       onSuccess();
-      form.reset();
+      form?.reset();
     } catch (error: any) {
       const fieldErrors = error?.data;
 
       if (fieldErrors) {
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form.setError(field as keyof FloorFormValues, {
+          form?.setError(field as keyof FloorFormValues, {
             type: "server",
             message: (messages as string[])[0],
           });
@@ -116,10 +116,10 @@ export const FloorDialog = ({
           <DialogTitle>{isEditing ? "Edit Floor" : "Add Floor"}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form?.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="floor_number"
                 render={({ field }) => (
                   <FormItem>
@@ -132,7 +132,7 @@ export const FloorDialog = ({
                 )}
               />
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
@@ -148,7 +148,7 @@ export const FloorDialog = ({
 
             <div className="grid grid-cols-2 gap-4">
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="block"
                 render={({ field }) => (
                   <FormItem>
@@ -161,7 +161,7 @@ export const FloorDialog = ({
                 )}
               />
               <FormField
-                control={form.control}
+                control={form?.control}
                 name="zone"
                 render={({ field }) => (
                   <FormItem>
@@ -176,7 +176,7 @@ export const FloorDialog = ({
             </div>
 
             <FormField
-              control={form.control}
+              control={form?.control}
               name="notes"
               render={({ field }) => (
                 <FormItem>
