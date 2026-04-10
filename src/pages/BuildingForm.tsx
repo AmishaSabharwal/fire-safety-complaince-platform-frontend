@@ -95,6 +95,7 @@ const BuildingForm = () => {
   useEffect(() => {
     if (existingFloors && existingFloors?.length > 0) {
       setFloors(existingFloors?.map(f => ({
+        id: f.id,
         name: f?.name,
         floor_number: f?.floor_number,
         block: (f as any).block || "",
