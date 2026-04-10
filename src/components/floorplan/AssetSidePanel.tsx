@@ -167,7 +167,7 @@ export const AssetSidePanel = ({
               <ExternalLink className="mr-2 h-4 w-4" />
               View Full Details
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => navigate(`/assets/${asset?.id}`)}>
+            <Button variant="outline" className="w-full" onClick={() => navigate(`/surveys`)}>
               <ClipboardList className="mr-2 h-4 w-4" />
               Start Survey
             </Button>
