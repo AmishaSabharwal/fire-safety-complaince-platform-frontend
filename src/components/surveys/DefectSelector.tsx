@@ -101,7 +101,9 @@ export const DefectSelector = ({
   });
 
   const components = [...new Set(defectLibrary?.map((d) => d.category || d.asset_type || "General") || [])];
-  const existingDefectIds = existingDefects.map((d) => d.defect_id || d.defect_library_id);
+  const existingDefectIds = existingDefects.map(
+    (d: any) => d.defect_id || d.defect_library_id || d.defect
+  );
 
   const filteredDefects = defectLibrary?.filter((d) => {
     const matchesSearch =

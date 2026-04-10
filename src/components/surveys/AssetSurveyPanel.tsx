@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { getAsset } from "@/services/assets";
+import { getAsset, getAssetSurveyHistory } from "@/services/assets";
 import { getSurvey, submitSurvey, listSurveyPhotos } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
-import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -86,12 +85,17 @@ export function AssetSurveyPanel({
     queryKey: ["asset-survey", assetId, buildingSurveyId],
     queryFn: async () => {
       try {
-        const res = await api.get<{ data: any }>(`/api/surveys/`, {
-          asset: assetId,
-          building_survey: buildingSurveyId,
-        });
-        const results = (res as any).results || res.data;
-        if (Array.isArray(results) && results.length > 0) return results[0];
+        if (existingSurveyId) {
+          return await getSurvey(existingSurveyId);
+        }
+
+        const history = await getAssetSurveyHistory(assetId);
+        const linkedSurvey = history.find(
+          (s: any) => String(s?.building_survey) === String(buildingSurveyId)
+        );
+        if (linkedSurvey?.id) {
+          return await getSurvey(linkedSurvey.id);
+        }
         return null;
       } catch {
         return null;
@@ -103,8 +107,8 @@ export function AssetSurveyPanel({
     queryKey: ["survey-defects", surveyId],
     queryFn: async () => {
       if (!surveyId) return [];
-      const res = await api.get<{ data: any[] }>(`/api/surveys/${surveyId}/defects/`);
-      return res.data;
+      const survey = await getSurvey(surveyId);
+      return (survey as any)?.defects || [];
     },
     enabled: !!surveyId,
   });
@@ -177,8 +181,8 @@ export function AssetSurveyPanel({
   useEffect(() => {
     if (existingSurvey) {
       setSurveyId(existingSurvey.id);
-      const inspData = existingSurvey.inspection_data || {};
-      const gapData = existingSurvey.gap_measurements || {};
+      const inspData = existingSurvey.inspection_data || existingSurvey || {};
+      const gapData = existingSurvey.gap_measurements || existingSurvey || {};
       setFormData({
         door_leaf_condition: inspData.door_leaf_condition || "",
         frame_assembly_condition: inspData.frame_assembly_condition || "",
@@ -195,7 +199,7 @@ export function AssetSurveyPanel({
         gap_left_mm: gapData.gap_left_mm || "",
         gap_right_mm: gapData.gap_right_mm || "",
         gap_bottom_mm: gapData.gap_bottom_mm || "",
-        overall_notes: existingSurvey.notes || existingSurvey.overall_notes || "",
+        overall_notes: existingSurvey.overall_notes || existingSurvey.notes || "",
       });
       // Load existing checklist data
       if (existingSurvey.checklist_data && typeof existingSurvey.checklist_data === "object") {
@@ -208,48 +212,37 @@ export function AssetSurveyPanel({
 
   const saveMutation = useMutation({
     mutationFn: async (complete: boolean) => {
-      const status = complete ? "submitted" : "draft";
-
-      const inspectionData: Record<string, any> = {};
-      const gapMeasurements: Record<string, any> = {};
-
-      // Only include door-specific fields for fire doors
-      if (isFireDoor) {
-        const inspectionFields = [
-          "door_leaf_condition", "frame_assembly_condition", "glass_panel_condition",
-          "smoke_seals_condition", "hinges_type", "hinges_condition",
-          "door_closer_type", "door_closer_operation", "locks_handles_condition",
-          "ironmongery_condition",
-        ];
-        inspectionFields.forEach(f => {
-          inspectionData[f] = formData[f] || null;
-        });
-        inspectionData.hinges_count = formData.hinges_count ? parseInt(formData.hinges_count) : null;
-
-        const gapFields = ["gap_head_mm", "gap_left_mm", "gap_right_mm", "gap_bottom_mm"];
-        gapFields.forEach(f => {
-          gapMeasurements[f] = formData[f] ? parseFloat(formData[f]) : null;
-        });
-      }
-
-      const surveyData: any = {
-        asset: assetId,
-        building_survey: buildingSurveyId,
-        surveyor: user?.id!,
-        status,
-        notes: formData.overall_notes || null,
-        inspection_data: inspectionData,
-        gap_measurements: gapMeasurements,
+      const payload: Record<string, any> = {
         checklist_data: checklistData,
+        overall_notes: formData.overall_notes || null,
       };
 
-      if (surveyId) {
-        await submitSurvey(surveyId, surveyData);
-        return surveyId;
-      } else {
-        const res = await api.post<{ data: any }>('/api/surveys/', surveyData);
-        return res.data.id;
+      if (isFireDoor) {
+        payload.door_leaf_condition = formData.door_leaf_condition || null;
+        payload.frame_assembly_condition = formData.frame_assembly_condition || null;
+        payload.glass_panel_condition = formData.glass_panel_condition || null;
+        payload.smoke_seals_condition = formData.smoke_seals_condition || null;
+        payload.hinges_type = formData.hinges_type || null;
+        payload.hinges_count = formData.hinges_count ? parseInt(formData.hinges_count, 10) : null;
+        payload.hinges_condition = formData.hinges_condition || null;
+        payload.door_closer_type = formData.door_closer_type || null;
+        payload.door_closer_operation = formData.door_closer_operation || null;
+        payload.locks_handles_condition = formData.locks_handles_condition || null;
+        payload.ironmongery_condition = formData.ironmongery_condition || null;
+        payload.gap_head_mm = formData.gap_head_mm ? parseFloat(formData.gap_head_mm) : null;
+        payload.gap_left_mm = formData.gap_left_mm ? parseFloat(formData.gap_left_mm) : null;
+        payload.gap_right_mm = formData.gap_right_mm ? parseFloat(formData.gap_right_mm) : null;
+        payload.gap_bottom_mm = formData.gap_bottom_mm ? parseFloat(formData.gap_bottom_mm) : null;
       }
+
+      if (surveyId) {
+        await submitSurvey(surveyId, payload);
+        return surveyId;
+      }
+
+      throw new Error(
+        "Survey record was not found for this asset. Please refresh the page and reopen the asset survey."
+      );
     },
     onSuccess: (newSurveyId, complete) => {
       setSurveyId(newSurveyId);
