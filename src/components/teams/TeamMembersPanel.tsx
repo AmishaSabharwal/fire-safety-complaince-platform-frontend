@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,16 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
     queryFn: () => listTeamMembers(teamId),
   });
 
+  const teamLeadMemberId = useMemo(() => {
+    return (members || []).find((m: any) => m.role === "leader")?.id || null;
+  }, [members]);
+
+  useEffect(() => {
+    if (teamLeadMemberId && selectedRole === "leader") {
+      setSelectedRole("member");
+    }
+  }, [teamLeadMemberId, selectedRole]);
+
   const memberUserIdsKey = (members || [])
     .map((m: any) => m.user)
     .sort()
@@ -40,7 +50,10 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      await addTeamMember(teamId, { user: selectedUser, role: selectedRole });
+      await addTeamMember(teamId, {
+        user: selectedUser,
+        role: teamLeadMemberId && selectedRole === "leader" ? "member" : selectedRole,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["team-members", teamId] });
@@ -52,13 +65,31 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
   });
 
   const toggleLead = useMutation({
-    mutationFn: async ({ memberId, currentRole }: { memberId: string; currentRole: string }) => {
-      await updateTeamMember(teamId, memberId, {
-        role: currentRole === "leader" ? "member" : "leader",
-      });
+    mutationFn: async ({
+      memberId,
+      currentRole,
+      existingLeaderIds,
+    }: {
+      memberId: string;
+      currentRole: string;
+      existingLeaderIds: string[];
+    }) => {
+      if (currentRole === "leader") {
+        await updateTeamMember(teamId, memberId, { role: "member" });
+        return;
+      }
+
+      // Promote this member to leader; demote any existing leader first.
+      for (const leaderId of existingLeaderIds) {
+        if (leaderId !== memberId) {
+          await updateTeamMember(teamId, leaderId, { role: "member" });
+        }
+      }
+      await updateTeamMember(teamId, memberId, { role: "leader" });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["team-members", teamId] });
+      queryClient.invalidateQueries({ queryKey: ["teams"] });
       toast.success("Role updated");
     },
     onError: (err: any) => toast.error(err.message),
@@ -95,7 +126,9 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="member">Member</SelectItem>
-              <SelectItem value="leader">Lead</SelectItem>
+              <SelectItem value="leader" disabled={!!teamLeadMemberId}>
+                Lead
+              </SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -139,10 +172,14 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={toggleLead.isPending}
                     onClick={() =>
                       toggleLead.mutate({
                         memberId: m.id,
                         currentRole: m.role || "member",
+                        existingLeaderIds: (members || [])
+                          .filter((x: any) => x.role === "leader" && x.id !== m.id)
+                          .map((x: any) => x.id),
                       })
                     }
                   >
