@@ -157,67 +157,71 @@ const BuildingForm = () => {
     return await form?.trigger(fields);
   };
 
- const handleNext = async () => {
-  const isValid = await validateCurrentStep();
+  const processStep = async () => {
+    const isValid = await validateCurrentStep();
+    if (!isValid) return false;
 
-  // stop if frontend validation fails
-  if (!isValid) return;
+    try {
+      const data = form?.getValues();
 
-  try {
-    const data = form?.getValues();
-    let buildingId: string;
+      let buildingId: string;
 
-    if (isEditing) {
-      await updateMutation.mutateAsync(data);
-      buildingId = id!;
-    } else {
-      const newBuilding = await createBuilding(data);
-      buildingId = newBuilding?.id;
-    }
-    
-    //  clear only current step errors (optional)
-    form?.clearErrors();
+      if (isEditing) {
+        await updateMutation.mutateAsync(data);
+        buildingId = id!;
+      } else {
+        const newBuilding = await createBuilding(data);
+        buildingId = newBuilding?.id;
+      }
 
-    // move ONLY if everything is fine
-    if (currentStep < STEPS.length - 1) {
-      setCurrentStep((prev) => prev + 1);
-    }
-
-  } catch (err: any) {
-    const fieldErrors = err?.data;
-
-    if (fieldErrors) {
       form?.clearErrors();
+      return true;
 
-      Object.entries(fieldErrors).forEach(([field, messages]) => {
-        form?.setError(field as any, {
-          type: "server",
-          message: (messages as string[])[0],
+    } catch (err: any) {
+      const fieldErrors = err?.data;
+
+      if (fieldErrors) {
+        form?.clearErrors();
+
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
         });
-      });
 
         // move to step with error
-      const errorFields = Object.keys(fieldErrors);
+        const errorFields = Object.keys(fieldErrors);
 
-      //  check if error belongs to CURRENT STEP
-      const currentStepFields = STEPS[currentStep].fields;
+        //  check if error belongs to CURRENT STEP
+        const currentStepFields = STEPS[currentStep].fields;
 
-      const hasErrorInCurrentStep = currentStepFields.some((f) =>
-        errorFields.includes(f)
-      );
+        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
+          errorFields?.includes(f)
+        );
 
-      // if current step has error → DO NOTHING (stay here)
-      if (hasErrorInCurrentStep) {
-        return;
+        // if current step has error → DO NOTHING (stay here)
+        if (hasErrorInCurrentStep) {
+          return;
+        }
+
+        // if no error in current step → still allow next
+        if (currentStep < STEPS.length - 1) {
+          setCurrentStep((prev) => prev + 1);
+        }
       }
 
-      //  OPTIONAL: if no error in current step → still allow next
-      if (currentStep < STEPS.length - 1) {
-        setCurrentStep((prev) => prev + 1);
-      }
+      return false;
     }
-  }
-};
+  };
+
+  const handleNext = async () => {
+    const success = await processStep();
+    if (success) {
+      setCurrentStep((prev) => prev + 1);
+    }
+  };
+
 
   useEffect(() => {
     form?.clearErrors();       // remove old errors
@@ -231,8 +235,10 @@ const BuildingForm = () => {
     if (step < currentStep) {
       setCurrentStep(step);
     } else if (step > currentStep) {
-      const isValid = await validateCurrentStep();
-      if (isValid) setCurrentStep(step);
+      const success = await processStep();
+      if (success) {
+        setCurrentStep(step);
+      }
     }
   };
 
