@@ -50,6 +50,6 @@ export async function deleteCustomer(id: string): Promise<void> {
 }
 
 export async function getCustomerActivity(id: string): Promise<any[]> {
-  const res = await api.get<{ data: any[] }>(`/api/customers/${id}/activity/`);
-  return res.data;
+  const res = await api.get(`/api/customers/${id}/activity/`);
+  return extractResults(res);
 }

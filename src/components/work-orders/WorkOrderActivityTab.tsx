@@ -50,6 +50,12 @@ function formatValue(val: any): string {
   return String(val);
 }
 
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? fallback : format(date, fmt);
+}
+
 export function WorkOrderActivityTab({ workOrderId, defectIds }: WorkOrderActivityTabProps) {
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["wo-activity", workOrderId, defectIds],
@@ -112,7 +118,7 @@ export function WorkOrderActivityTab({ workOrderId, defectIds }: WorkOrderActivi
                   </span>
                 </span>
                 <span className="text-[10px] text-muted-foreground shrink-0">
-                  {format(new Date(log.created_at), "dd MMM HH:mm")}
+                  {safeFormat(log.created_at, "dd MMM HH:mm")}
                 </span>
               </div>
               {changes.length > 0 && (

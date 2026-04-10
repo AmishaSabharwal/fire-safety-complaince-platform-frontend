@@ -30,16 +30,54 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
       const complianceData = await getBuildingCompliance(buildingId);
       if (!complianceData) return [];
 
-      // If the API returns counts by status directly
-      const counts: Record<string, number> = complianceData.status_counts || complianceData;
-      if (typeof counts !== 'object' || Object.keys(counts).length === 0) return [];
+      // Shape 1: API returns an array of per-floor objects
+      //   [{ floor_id, compliant_count, non_compliant_count, overdue_count, ... }, ...]
+      if (Array.isArray(complianceData)) {
+        const totals: Record<string, number> = {
+          compliant: 0,
+          non_compliant: 0,
+          requires_inspection: 0,
+          work_in_progress: 0,
+          not_inspected: 0,
+        };
+        for (const floor of complianceData) {
+          totals.compliant += Number(floor.compliant_count ?? 0);
+          totals.non_compliant += Number(floor.non_compliant_count ?? 0);
+          totals.requires_inspection += Number(floor.overdue_count ?? 0);
+          totals.not_inspected += Number(
+            floor.total_assets
+              ? Math.max(0, Number(floor.total_assets) -
+                Number(floor.compliant_count ?? 0) -
+                Number(floor.non_compliant_count ?? 0) -
+                Number(floor.overdue_count ?? 0) -
+                Number(floor.gap_violation_count ?? 0))
+              : 0
+          );
+        }
+        return Object.entries(totals)
+          .filter(([, v]) => v > 0)
+          .map(([status, count]) => ({
+            name: STATUS_LABELS[status] || status,
+            value: count,
+            color: STATUS_COLORS[status] || "hsl(var(--muted))",
+          }));
+      }
 
-      return Object.entries(counts).map(([status, count]) => ({
-        name: STATUS_LABELS[status] || status,
-        value: count as number,
-        color: STATUS_COLORS[status] || "hsl(var(--muted))",
-      }));
+      // Shape 2: { status_counts: { compliant: N, ... } }
+      // Shape 3: direct { compliant: N, non_compliant: N, ... }
+      const counts: Record<string, number> =
+        complianceData.status_counts ||
+        (typeof complianceData === "object" ? complianceData : {});
+
+      return Object.entries(counts)
+        .filter(([, v]) => typeof v === "number" && v > 0)
+        .map(([status, count]) => ({
+          name: STATUS_LABELS[status] || status,
+          value: count as number,
+          color: STATUS_COLORS[status] || "hsl(var(--muted))",
+        }));
     },
+
   });
 
   if (!chartData || chartData.length === 0) {

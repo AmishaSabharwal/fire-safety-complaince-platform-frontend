@@ -2,12 +2,19 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAssetSurveyHistory } from "@/services/assets";
 import { listParts, listPartVersions } from "@/services/parts";
-import { api } from "@/lib/api";
-import { format } from "date-fns";
+import { api, extractResults } from "@/lib/api";
+import { format, isValid } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Wrench, ClipboardCheck, AlertTriangle, PackageOpen, ChevronRight, RefreshCw, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+/** Returns formatted date string, or a fallback if the value is missing / invalid */
+function safeFormat(value: string | null | undefined, fmt: string, fallback = "Unknown date"): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  return isValid(d) ? format(d, fmt) : fallback;
+}
 
 interface TimelineEvent {
   id: string;
@@ -67,8 +74,8 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
     queryKey: ["asset-passport-defects", assetId],
     queryFn: async () => {
       const surveyIds = (surveys || []).map((s: any) => s.id).join(",");
-      const res = await api.get<{ data: any[] }>('/api/survey-defects/', { survey_id__in: surveyIds });
-      return res.data || res as any;
+      const res = await api.get('/api/survey-defects/', { survey_id__in: surveyIds });
+      return extractResults(res);
     },
     enabled: !!surveys && surveys.length > 0,
   });
@@ -76,8 +83,8 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
   const { data: workOrders } = useQuery({
     queryKey: ["asset-passport-work-orders", assetId],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>('/api/work-orders/', { asset_id: assetId });
-      return res.data || res as any;
+      const res = await api.get('/api/work-orders/', { asset_id: assetId });
+      return extractResults(res);
     },
   });
 
@@ -114,7 +121,7 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
         try {
           const versions = await listPartVersions(partId);
           allVersions.push(...versions.map((v: any) => ({ ...v, part_id: partId })));
-        } catch {}
+        } catch { }
       }
       return allVersions.sort((a: any, b: any) =>
         new Date(b.effective_date || b.created_at).getTime() - new Date(a.effective_date || a.created_at).getTime()
@@ -148,10 +155,10 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
     });
   } else {
     // Existing asset or no installation date — show "Asset Registered"
-    const regDate = asset?.registered_at || asset?.created_at;
+    const regDate = asset?.registered_at || asset?.created_at || new Date().toISOString();
     const desc = [
       "Pre-existing asset",
-      asset?.installation_date && `est. installed ${format(new Date(asset.installation_date), "d MMM yyyy")}`,
+      asset?.installation_date && `est. installed ${safeFormat(asset.installation_date, "d MMM yyyy")}`,
       asset?.manufacturer && `Manufacturer: ${asset.manufacturer}`,
     ].filter(Boolean).join(" • ");
 
@@ -211,7 +218,12 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
     });
   });
 
-  events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  // Filter out events with invalid dates before sorting to avoid crashes
+  const validEvents = events.filter((e) => e.date && isValid(new Date(e.date)));
+  validEvents.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  // Replace events array contents with validated+sorted list
+  events.length = 0;
+  events.push(...validEvents);
 
   if (isLoading) {
     return (
@@ -244,9 +256,8 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
           return (
             <div
               key={event.id}
-              className={`relative flex items-start gap-4 pl-12 py-3 rounded-lg transition-colors ${
-                clickable ? "cursor-pointer hover:bg-muted/50" : ""
-              }`}
+              className={`relative flex items-start gap-4 pl-12 py-3 rounded-lg transition-colors ${clickable ? "cursor-pointer hover:bg-muted/50" : ""
+                }`}
               onClick={() => {
                 if (isInstallOrMaterials && (event.materialsCount || 0) > 0) {
                   setMaterialsOpen(true);
@@ -283,7 +294,7 @@ export const AssetPassportTimeline = ({ assetId, asset }: { assetId: string; ass
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-muted-foreground">
-                    {format(new Date(event.date), "d MMM yyyy, h:mm a")}
+                    {safeFormat(event.date, "d MMM yyyy, h:mm a")}
                   </span>
                   {event.description && (
                     <span className="text-xs text-muted-foreground">• {event.description}</span>

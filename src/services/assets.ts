@@ -83,14 +83,14 @@ export async function removePartFromAsset(assetId: string, partId: string): Prom
 }
 
 export async function getAssetSurveyHistory(assetId: string): Promise<any[]> {
-  const res = await api.get<{ data: any[] }>(`/api/assets/${assetId}/surveys/`);
-  return res.data;
+  const res = await api.get(`/api/assets/${assetId}/surveys/`);
+  return extractResults(res);
 }
 
 export async function updateAssetPosition(assetId: string, positionX: number, positionY: number): Promise<Asset> {
   const res = await api.patch<{ data: Asset }>(`/api/assets/${assetId}/position/`, {
-    position_x: positionX,
-    position_y: positionY,
+    floor_plan_x: positionX,
+    floor_plan_y: positionY,
   });
   return res.data;
 }

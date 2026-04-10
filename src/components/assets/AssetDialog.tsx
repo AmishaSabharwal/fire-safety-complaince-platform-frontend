@@ -344,8 +344,8 @@ export const AssetDialog = ({
         service_interval_months: data?.service_interval_months ? parseInt(data?.service_interval_months) : null,
         notes: data?.notes || null,
         floor: floorId,
-        position_x: initialPosition?.x ?? asset?.floor_plan_x ?? asset?.position_x ?? null,
-        position_y: initialPosition?.y ?? asset?.floor_plan_y ?? asset?.position_y ?? null,
+        floor_plan_x: initialPosition?.x ?? asset?.floor_plan_x ?? asset?.position_x ?? null,
+        floor_plan_y: initialPosition?.y ?? asset?.floor_plan_y ?? asset?.position_y ?? null,
         model_id: selectedModelId && selectedModelId !== "none" ? selectedModelId : null,
       };
 
@@ -378,7 +378,7 @@ export const AssetDialog = ({
         }
         toast({ title: "Asset created successfully" });
       }
-      
+
 
       onSuccess();
       form?.reset();

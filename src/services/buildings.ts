@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults, extractData } from '@/lib/api';
 
 export interface Building {
   id: string;

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getBuildingSurvey, updateBuildingSurveyStatus } from "@/services/surveys";
 import { listFloors } from "@/services/floors";
-import { listAssets } from "@/services/assets";
+import { listAssets, Asset } from "@/services/assets";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,8 @@ type FloorWithAssets = {
   assets: (any & { surveys: any[] })[];
 };
 
+type Survey = any;
+
 export default function BuildingSurveySession() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -71,30 +73,36 @@ export default function BuildingSurveySession() {
     queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
     queryFn: async () => {
       const buildingId = buildingSurvey!.buildings.id;
+
+      // 1. Fetch all floors to get names/floor_plan_urls
       const floorsData = await listFloors({ building: buildingId });
 
-      const floorsWithAssets: FloorWithAssets[] = await Promise.all(
-        floorsData.map(async (floor) => {
-          const floorAssets = await listAssets({ floor: floor.id });
+      // 2. Fetch all assets for the building to get coordinates (position_x, position_y)
+      const allAssets = await listAssets({ floor__building: buildingId, page_size: 1000 });
 
-          const assetsWithSurveys = await Promise.all(
-            floorAssets.map(async (asset) => {
-              // Fetch surveys for this asset in this building survey
-              try {
-                const res = await api.get<{ count: number; results: any[] }>('/api/surveys/', {
-                  asset: asset.id,
-                  building_survey: id,
-                });
-                const surveys = res.results || [];
-                return { ...asset, surveys };
-              } catch {
-                return { ...asset, surveys: [] };
-              }
-            })
-          );
-          return { ...floor, assets: assetsWithSurveys } as FloorWithAssets;
-        })
-      );
+      // 3. Map the floor_breakdown from the building survey response which contains survey IDs and statuses
+      const breakdownMap = new Map();
+      if ((buildingSurvey as any)?.floor_breakdown) {
+        (buildingSurvey as any).floor_breakdown.forEach((fb: any) => {
+          breakdownMap.set(fb.floor_id, fb);
+        });
+      }
+
+      // 4. Merge them into the expected shape
+      const floorsWithAssets: FloorWithAssets[] = floorsData.map((floor) => {
+        const fbData = breakdownMap.get(floor.id) || { assets: [] };
+
+        const floorAssets = allAssets.filter((a) => a.floor === floor.id || (a.floor as any)?.id === floor.id);
+
+        const assetsWithSurveys = floorAssets.map((asset) => {
+          const surveyInfo = fbData.assets.find((sa: any) => sa.asset_id === asset.id);
+          const surveys = surveyInfo ? [{ id: surveyInfo.survey_id, status: surveyInfo.status }] : [];
+          return { ...asset, surveys };
+        });
+
+        return { ...floor, assets: assetsWithSurveys } as FloorWithAssets;
+      });
+
       return floorsWithAssets;
     },
     enabled: !!buildingSurvey?.buildings?.id,
@@ -196,7 +204,7 @@ export default function BuildingSurveySession() {
                 variant={
                   buildingSurvey.status === "submitted" ? "default"
                     : buildingSurvey.status === "completed" ? "secondary"
-                    : "outline"
+                      : "outline"
                 }
               >
                 {buildingSurvey.status.replace("_", " ")}
@@ -300,7 +308,7 @@ export default function BuildingSurveySession() {
                                   variant={
                                     status === "completed" ? "default"
                                       : status === "in_progress" ? "secondary"
-                                      : "outline"
+                                        : "outline"
                                   }
                                 >
                                   {status === "completed" && <CheckCircle2 className="h-3 w-3 mr-1" />}
