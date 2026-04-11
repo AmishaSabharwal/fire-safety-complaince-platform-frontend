@@ -109,17 +109,17 @@ export default function BuildingSurveyReport() {
       const floors = Array.isArray(data.floors) && data.floors.length > 0
         ? data.floors
         : Array.from(
-            new Map(
-              assetResults.map((a) => [
-                `${a.floor_number}-${a.floor_name}`,
-                {
-                  id: `${a.floor_number}-${a.floor_name}`,
-                  name: a.floor_name || "Unknown Floor",
-                  floor_number: a.floor_number ?? 0,
-                },
-              ])
-            ).values()
-          );
+          new Map(
+            assetResults.map((a) => [
+              `${a.floor_number}-${a.floor_name}`,
+              {
+                id: `${a.floor_number}-${a.floor_name}`,
+                name: a.floor_name || "Unknown Floor",
+                floor_number: a.floor_number ?? 0,
+              },
+            ])
+          ).values()
+        );
 
       // Sort asset results
       assetResults.sort((a: AssetSurveyResult, b: AssetSurveyResult) => {
@@ -153,8 +153,12 @@ export default function BuildingSurveyReport() {
   });
 
   const handleExportExcel = async () => {
-    if (!id) return;
-    await downloadBuildingSurveyReportXlsx(id);
+    if (!report?.survey?.building) {
+      console.error("Building ID not loaded yet");
+      return;
+    }
+    // Pass the actual building ID, not the survey ID!
+    await downloadBuildingSurveyReportXlsx(report.survey.building);
   };
 
   const handlePrintPDF = () => {

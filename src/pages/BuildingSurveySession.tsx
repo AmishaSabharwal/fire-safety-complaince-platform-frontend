@@ -122,7 +122,7 @@ export default function BuildingSurveySession() {
   const completedAssets =
     floors?.reduce(
       (acc, f) =>
-        acc + f.assets.filter((a) => a.surveys.length > 0 && a.surveys[0].status !== "draft").length,
+        acc + f.assets.filter((a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)).length,
       0
     ) || 0;
   const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
@@ -137,7 +137,7 @@ export default function BuildingSurveySession() {
       (acc: { total: number; completed: number }, floor: any) => {
         const assets = Array.isArray(floor?.assets) ? floor.assets : [];
         acc.total += assets.length;
-        acc.completed += assets.filter((a: any) => a?.status && a.status !== "draft").length;
+        acc.completed += assets.filter((a: any) => a?.status && !["draft", "in_progress"].includes(a.status)).length;
         return acc;
       },
       { total: 0, completed: 0 }
@@ -160,8 +160,16 @@ export default function BuildingSurveySession() {
 
     if (currentStatus === "in_progress" && total > 0 && completed === total) {
       await updateBuildingSurveyStatus(id, "completed");
+      currentStatus = "completed";
+    }
+
+    // ADD THIS BLOCK: Downgrade the building if an asset is reverted to draft (in_progress)
+    if ((currentStatus === "completed" || currentStatus === "submitted") && completed < total) {
+      await updateBuildingSurveyStatus(id, "in_progress");
+      currentStatus = "in_progress";
     }
   };
+
 
   const submitMutation = useMutation({
     mutationFn: async () => {
@@ -221,14 +229,14 @@ export default function BuildingSurveySession() {
   const getAssetSurveyStatus = (asset: Asset & { surveys: Survey[] }) => {
     if (asset.surveys.length === 0) return "not_started" as const;
     const survey = asset.surveys[0];
-    if (survey.status === "draft") return "in_progress" as const;
+    if (survey.status === "draft" || survey.status === "in_progress") return "in_progress" as const;
     return "completed" as const;
   };
 
   const getFloorProgress = (floor: FloorWithAssets) => {
     const total = floor.assets.length;
     const completed = floor.assets.filter(
-      (a) => a.surveys.length > 0 && a.surveys[0].status !== "draft"
+      (a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)
     ).length;
     return { total, completed };
   };
@@ -429,6 +437,14 @@ export default function BuildingSurveySession() {
               existingSurveyId={currentAssetSurvey?.id}
               onComplete={handlePanelClose}
               onClose={handlePanelClose}
+              onDraftSaved={async () => {
+                try {
+                  await syncBuildingSurveyStatus();
+                  await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+                } catch (e: any) {
+                  console.error("Failed to sync:", e);
+                }
+              }}
             />
           )}
         </SheetContent>
