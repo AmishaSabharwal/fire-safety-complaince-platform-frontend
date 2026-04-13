@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const BuildingInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
   <div className="space-y-4">
@@ -43,7 +44,19 @@ export const BuildingInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
     <FormField control={form?.control} name="building_type" render={({ field }) => (
       <FormItem>
         <FormLabel>Building Type *</FormLabel>
-        <FormControl><Input placeholder="Residential, Commercial, Mixed" {...field} /></FormControl>
+        <Select onValueChange={field?.onChange} value={field?.value}>
+          <FormControl><SelectTrigger>
+            <SelectValue placeholder="Select building type" />
+          </SelectTrigger></FormControl>
+          <SelectContent>
+            <SelectItem value="residential">Residential</SelectItem>
+            <SelectItem value="commercial">Commercial</SelectItem>
+            <SelectItem value="industrial">Industrial</SelectItem>
+            <SelectItem value="educational">Educational</SelectItem>
+            <SelectItem value="healthcare">Healthcare</SelectItem>
+            <SelectItem value="mixed">Mixed</SelectItem>
+          </SelectContent>
+        </Select>
         <FormMessage />
       </FormItem>
     )} />
