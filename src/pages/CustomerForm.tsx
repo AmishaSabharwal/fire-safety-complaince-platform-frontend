@@ -7,7 +7,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { getCustomer, createCustomer, updateCustomer } from "@/services/customers";
+import { getCustomer, createCustomer, updateCustomer, getAccountReference } from "@/services/customers";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, Loader2, Building2, User, CreditCard, FileText } from "lucide-react";
 import { CustomerFormStepper } from "@/components/customers/form/CustomerFormStepper";
@@ -81,6 +81,22 @@ const CustomerForm = () => {
       contract_value: undefined, renewal_type: "", notes: "",
     },
   });
+  
+useEffect(() => {
+  const fetchAccountReference = async () => {
+    try {
+      const accountRefData = await getAccountReference();
+      form?.setValue(
+        "account_reference",
+        accountRefData?.account_reference || ""
+      );
+    } catch (err) {
+      console.error("Failed to fetch account reference:", err);
+    }
+  };
+
+  fetchAccountReference();
+}, [form]);
 
   useEffect(() => {
     if (customer) {
