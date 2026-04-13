@@ -118,15 +118,15 @@ export default function BuildingSurveySession() {
   const selectedAsset = currentFloor?.assets.find((a) => a.id === selectedAssetId);
   const currentAssetSurvey = selectedAsset?.surveys[0];
 
-  const totalAssets = floors?.reduce((acc, f) => acc + f.assets.length, 0) || 0;
-  const completedAssets =
-    floors?.reduce(
-      (acc, f) =>
-        acc + f.assets.filter((a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)).length,
-      0
-    ) || 0;
-  const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
-  const allAssetsCompleted = totalAssets > 0 && completedAssets === totalAssets;
+  const floorTotals = {
+    total: floors?.reduce((acc, f) => acc + f.assets.length, 0) || 0,
+    completed:
+      floors?.reduce(
+        (acc, f) =>
+          acc + f.assets.filter((a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)).length,
+        0
+      ) || 0,
+  };
 
   const getProgressFromBreakdown = (surveyData: any) => {
     const floorBreakdown = Array.isArray(surveyData?.floor_breakdown)
@@ -145,6 +145,12 @@ export default function BuildingSurveySession() {
 
     return totals;
   };
+
+  const breakdownTotals = getProgressFromBreakdown(buildingSurvey);
+  const totalAssets = breakdownTotals.total > 0 ? breakdownTotals.total : floorTotals.total;
+  const completedAssets = breakdownTotals.total > 0 ? breakdownTotals.completed : floorTotals.completed;
+  const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
+  const allAssetsCompleted = totalAssets > 0 && completedAssets === totalAssets;
 
   const syncBuildingSurveyStatus = async () => {
     if (!id) return;
@@ -197,6 +203,8 @@ export default function BuildingSurveySession() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+      queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
+      queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
       toast.success("Building survey submitted for review");
       navigate("/surveys");
     },
@@ -213,14 +221,16 @@ export default function BuildingSurveySession() {
   const handlePanelClose = async () => {
     setIsPanelOpen(false);
     setSelectedAssetId(null);
-    await queryClient.invalidateQueries({
-      queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
-    });
     await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
 
     try {
       await syncBuildingSurveyStatus();
       await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
+      });
     } catch (error: any) {
       toast.error(error?.message || "Failed to sync building survey status.");
     }

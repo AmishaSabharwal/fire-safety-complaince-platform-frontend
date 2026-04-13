@@ -16,14 +16,14 @@ export interface CompanyProfile {
 
 export interface DefectLibraryItem {
   id: string;
-  name: string;
+  defect_name: string;
   description: string | null;
   severity: string;
-  category: string | null;
+  component: string | null;
   asset_type: string | null;
   estimated_cost_min: string | null;
   estimated_cost_max: string | null;
-  remediation_notes: string | null;
+  remediation_action: string | null;
   created_at: string;
   updated_at: string;
 }

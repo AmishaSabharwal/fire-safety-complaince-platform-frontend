@@ -241,11 +241,11 @@ export default function BuildingSurveyReport() {
             <Button variant="outline" onClick={handleExportExcel}>
               <Download className="h-4 w-4 mr-2" />Excel
             </Button>
-            <Button variant="outline" asChild>
+{/* <Button variant="outline" asChild>
               <Link to={`/building-survey/${id}`}>
                 <Package className="h-4 w-4 mr-2" />Edit Survey
               </Link>
-            </Button>
+            </Button> */}
             <Button asChild>
               <Link to={`/quotations/generate/${id}`}>
                 <Receipt className="h-4 w-4 mr-2" />Generate Quotation
@@ -308,13 +308,13 @@ export default function BuildingSurveyReport() {
               </div>
               <div>
                 <span className="text-muted-foreground">Status</span>
-                <p>
+                <div className="mt-1">
                   <Badge variant={
                     report.survey.status === "completed" || report.survey.status === "submitted" ? "default" : "outline"
                   }>
                     {report.survey.status.replace("_", " ")}
                   </Badge>
-                </p>
+                </div>
               </div>
             </div>
           </CardContent>

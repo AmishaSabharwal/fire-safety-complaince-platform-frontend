@@ -65,7 +65,7 @@ export const DefectSelector = ({
   const addDefectMutation = useMutation({
     mutationFn: async () => {
       if (!selectedDefect) throw new Error("No defect selected");
-      await addSurveyDefects(surveyId, [selectedDefect.id]);
+      await addSurveyDefects(surveyId, [selectedDefect.id], notes);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["survey-defects", surveyId] });
@@ -100,16 +100,16 @@ export const DefectSelector = ({
     },
   });
 
-  const components = [...new Set(defectLibrary?.map((d) => d.category || d.asset_type || "General") || [])];
+  const components = [...new Set(defectLibrary?.map((d) => d.component || d.asset_type || "General") || [])];
   const existingDefectIds = existingDefects.map(
     (d: any) => d.defect_id || d.defect_library_id || d.defect
   );
 
   const filteredDefects = defectLibrary?.filter((d) => {
     const matchesSearch =
-      d.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesComponent = componentFilter === "all" || (d.category || d.asset_type || "General") === componentFilter;
+      (d.defect_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (d.description || "").toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesComponent = componentFilter === "all" || (d.component || d.asset_type || "General") === componentFilter;
     const notAlreadyAdded = !existingDefectIds.includes(d.id);
     return matchesSearch && matchesComponent && notAlreadyAdded;
   });
@@ -254,7 +254,7 @@ export const DefectSelector = ({
                   onClick={() => setSelectedDefect(defect)}
                 >
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-sm">{defect.name}</span>
+                    <span className="font-medium text-sm">{defect.defect_name}</span>
                     <Badge
                       variant="outline"
                       className={severityColors[defect.severity]}
@@ -262,7 +262,7 @@ export const DefectSelector = ({
                       {defect.severity}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{defect.category || defect.asset_type || ""}</p>
+                  <p className="text-xs text-muted-foreground">{defect.component || defect.asset_type || ""}</p>
                   {defect.description && (
                     <p className="text-xs mt-1 line-clamp-2">{defect.description}</p>
                   )}

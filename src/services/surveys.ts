@@ -136,11 +136,12 @@ export async function autoFillSurvey(id: string): Promise<any> {
 }
 
 // Survey Defects
-export async function addSurveyDefects(surveyId: string, defectIds: string[]): Promise<SurveyDefect[]> {
+export async function addSurveyDefects(surveyId: string, defectIds: string[], notes?: string): Promise<SurveyDefect[]> {
   const created = await Promise.all(
     defectIds.map(async (defectId) => {
       const res = await api.post<{ data: SurveyDefect }>(`/api/surveys/${surveyId}/defects/`, {
         defect: defectId,
+        notes: notes || null,
       });
       return res.data;
     })
