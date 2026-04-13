@@ -35,6 +35,11 @@ export async function getCustomer(id: string): Promise<CustomerDetail> {
   return res.data;
 }
 
+export async function getAccountReference(): Promise<CustomerDetail> {
+  const res = await api.get<{ data }>(`/api/customers/generate-account-reference/`);
+  return res.data;
+}
+
 export async function createCustomer(data: Partial<Customer>): Promise<Customer> {
   const res = await api.post<{ data: Customer }>('/api/customers/create/', data);
   return res.data;
