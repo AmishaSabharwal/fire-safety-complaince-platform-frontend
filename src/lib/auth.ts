@@ -79,13 +79,13 @@ export async function signUp(
 }
 
 export interface RegisterCompanyPayload {
-  company_name: string;
+  name: string;
   company_reg_number?: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  password: string;
-  confirm_password: string;
+  owner_first_name: string;
+  owner_last_name: string;
+  owner_email: string;
+  owner_password: string;
+  owner_confirm_password: string;
 }
 
 export interface RegisterCompanyResponse {
@@ -97,22 +97,17 @@ export interface RegisterCompanyResponse {
   message: string;
 }
 
+type ApiError = {
+  message: string;
+  data?: Record<string, string[]>;
+};
+
 export async function registerCompany(
   payload: RegisterCompanyPayload,
-): Promise<{ data: RegisterCompanyResponse | null; error: Error | null }> {
+): Promise<{ data: RegisterCompanyResponse | null; error: ApiError | null }> {
   try {
     const res = await api.post<{ status: string; message: string; data: RegisterCompanyResponse }>(
-      '/api/companies/register/',
-      {
-        name: payload.company_name,
-        company_reg_number: payload.company_reg_number || '',
-        owner_email: payload.email,
-        owner_first_name: payload.first_name,
-        owner_last_name: payload.last_name,
-        owner_password: payload.password,
-        owner_confirm_password: payload.confirm_password,
-      },
-    );
+      '/api/companies/register/', payload);
     return { data: res.data, error: null };
   } catch (err: any) {
     return { data: null, error: err };
