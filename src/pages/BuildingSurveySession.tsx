@@ -134,13 +134,14 @@ export default function BuildingSurveySession() {
       : [];
 
     const totals = floorBreakdown.reduce(
-      (acc: { total: number; completed: number }, floor: any) => {
+      (acc: { total: number; completed: number; started: number }, floor: any) => {
         const assets = Array.isArray(floor?.assets) ? floor.assets : [];
         acc.total += assets.length;
         acc.completed += assets.filter((a: any) => a?.status && !["draft", "in_progress"].includes(a.status)).length;
+        acc.started += assets.filter((a: any) => a?.status && a.status !== "not_started").length;
         return acc;
       },
-      { total: 0, completed: 0 }
+      { total: 0, completed: 0, started: 0 }
     );
 
     return totals;
@@ -156,10 +157,10 @@ export default function BuildingSurveySession() {
     if (!id) return;
 
     const latest = await getBuildingSurvey(id);
-    const { total, completed } = getProgressFromBreakdown(latest);
+    const { total, completed, started } = getProgressFromBreakdown(latest);
     let currentStatus = latest.status;
 
-    if (currentStatus === "draft" && completed > 0) {
+    if (currentStatus === "draft" && started > 0) {
       await updateBuildingSurveyStatus(id, "in_progress");
       currentStatus = "in_progress";
     }
@@ -180,10 +181,10 @@ export default function BuildingSurveySession() {
   const submitMutation = useMutation({
     mutationFn: async () => {
       const latest = await getBuildingSurvey(id!);
-      const { total, completed } = getProgressFromBreakdown(latest);
+      const { total, completed, started } = getProgressFromBreakdown(latest);
       let currentStatus = latest.status;
 
-      if (currentStatus === "draft" && completed > 0) {
+      if (currentStatus === "draft" && started > 0) {
         await updateBuildingSurveyStatus(id!, "in_progress");
         currentStatus = "in_progress";
       }
