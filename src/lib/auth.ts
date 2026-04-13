@@ -40,7 +40,12 @@ export interface SignUpResponse {
   message: string;
 }
 
-export async function signIn(email: string, password: string): Promise<{ data: SignInResponse | null; error: Error | null }> {
+type ApiError = {
+  message: string;
+  data?: Record<string, string[]>;
+};
+
+export async function signIn(email: string, password: string): Promise<{ data: SignInResponse | null; error: ApiError | null }> {
   try {
     const res = await api.post<{ status: string; message: string; data: SignInResponse }>('/api/auth/signin/', { email, password });
     const data = res.data;

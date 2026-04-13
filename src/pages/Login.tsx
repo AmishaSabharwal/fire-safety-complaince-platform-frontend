@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link, Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,10 +13,9 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { user, loading: authLoading, refreshAuth } = useAuth();
-
+  const [errors, setErrors] = useState<any>([]);
   // If already logged in, redirect to dashboard
   if (!authLoading && user) {
     return <Navigate to="/" replace />;
@@ -29,11 +28,7 @@ const Login = () => {
     const { error } = await signIn(email, password);
 
     if (error) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
+      setErrors(error?.data || {});
       setLoading(false);
       return;
     }
@@ -68,6 +63,7 @@ const Login = () => {
             Enter your credentials to access your account
           </CardDescription>
         </CardHeader>
+        {errors?.detail && (<p className="text-sm text-red-500 p-4">{errors?.detail}</p>)}
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -78,8 +74,8 @@ const Login = () => {
                 placeholder="name@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
               />
+              {errors?.email && (<p className="text-sm text-red-500">{errors?.email}</p>)}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -93,8 +89,8 @@ const Login = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                required
               />
+              {errors?.password && (<p className="text-sm text-red-500">{errors?.password}</p>)}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
