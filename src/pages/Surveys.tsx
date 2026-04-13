@@ -26,7 +26,7 @@ import {
   ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText
 } from "lucide-react";
 import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -95,7 +95,7 @@ const Surveys = () => {
         case "building": cmp = (a.building_name || "").localeCompare(b.building_name || ""); break;
         case "customer": cmp = (a.customer_name || "").localeCompare(b.customer_name || ""); break;
         case "surveyor": cmp = (a.surveyor_name || "").localeCompare(b.surveyor_name || ""); break;
-        case "date": cmp = new Date(a.survey_date).getTime() - new Date(b.survey_date).getTime(); break;
+        case "date": cmp = parseISO(a.survey_date).getTime() - parseISO(b.survey_date).getTime(); break;
         case "progress": cmp = ((a.surveyed_assets || 0) / (a.total_assets || 1)) - ((b.surveyed_assets || 0) / (b.total_assets || 1)); break;
         case "status": cmp = a.status.localeCompare(b.status); break;
       }
@@ -240,7 +240,7 @@ const Surveys = () => {
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm text-muted-foreground">
                           <Calendar className="h-3 w-3" />
-                          {format(new Date(survey.survey_date), "dd MMM yyyy")}
+                          {format(parseISO(survey.survey_date), "dd MMM yyyy")}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -255,7 +255,7 @@ const Surveys = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          {(survey.status === "draft" || survey.status === "in_progress") && (
+                          {(survey.status === "draft" || survey.status === "in_progress" || survey.status === "completed") && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -265,7 +265,7 @@ const Surveys = () => {
                               <Play className="h-4 w-4" />
                             </Button>
                           )}
-                          {(survey.status === "completed" || survey.status === "submitted") && (
+                          {(survey.status === "submitted") && (
                             <Button
                               variant="ghost"
                               size="sm"
