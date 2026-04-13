@@ -95,7 +95,7 @@ const Register = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="companyRegNumber">Company Registration Number</Label>
+              <Label htmlFor="companyRegNumber">Company Registration Number *</Label>
               <Input
                 id="companyRegNumber"
                 type="text"
