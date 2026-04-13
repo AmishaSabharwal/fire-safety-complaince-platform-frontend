@@ -451,6 +451,11 @@ export default function BuildingSurveySession() {
                 try {
                   await syncBuildingSurveyStatus();
                   await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+                  await queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
+                  await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+                  await queryClient.invalidateQueries({
+                    queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
+                  });
                 } catch (e: any) {
                   console.error("Failed to sync:", e);
                 }
