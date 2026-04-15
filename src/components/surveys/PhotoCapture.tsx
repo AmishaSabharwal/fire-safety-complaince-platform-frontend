@@ -80,7 +80,8 @@ export const PhotoCapture = ({
     setUploading(true);
     try {
       // Upload the file and get its URL
-      const photoUrl = await uploadAndGetUrl(pendingFile, 'survey-photos');
+      const res = await uploadAndGetUrl(pendingFile, 'survey_photo');
+      const photoUrl = res.file_url;
 
       // Create the survey photo record
       await uploadSurveyPhoto(surveyId, {
