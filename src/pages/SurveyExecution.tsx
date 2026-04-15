@@ -315,11 +315,24 @@ const SurveyExecution = () => {
     customFields.forEach((cf: any) => {
       const section = cf.section_name || cf.asset_type || "Custom";
       if (!customSections[section]) customSections[section] = [];
+      const rawOptions = cf.options ?? cf.field_options;
+      const options = Array.isArray(rawOptions)
+        ? rawOptions.map((o: any) => String(o)).filter(Boolean)
+        : typeof rawOptions === "string"
+          ? rawOptions.split(",").map((s: string) => s.trim()).filter(Boolean)
+          : rawOptions && typeof rawOptions === "object"
+            ? Array.isArray((rawOptions as any).values)
+              ? (rawOptions as any).values.map((o: any) => String(o)).filter(Boolean)
+              : typeof (rawOptions as any).templateId === "string"
+                ? [String((rawOptions as any).templateId)]
+                : undefined
+          : undefined;
       customSections[section].push({
         name: cf.field_key || cf.field_name,
         label: cf.field_label || cf.label,
         type: (cf.field_type || "text") as any,
         required: cf.required || cf.is_required,
+        options,
       });
     });
   }

@@ -171,6 +171,11 @@ export async function createSurveyFormField(data: Partial<SurveyFormField>): Pro
   return res.data;
 }
 
+export async function updateSurveyFormField(id: string, data: Partial<SurveyFormField> & Record<string, any>): Promise<SurveyFormField> {
+  const res = await api.patch<{ data: SurveyFormField }>(`/api/settings/survey-form-fields/${id}/`, data);
+  return res.data;
+}
+
 export async function deleteSurveyFormField(id: string): Promise<void> {
   await api.delete(`/api/settings/survey-form-fields/${id}/`);
 }
