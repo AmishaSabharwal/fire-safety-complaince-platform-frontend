@@ -8,7 +8,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { getBuilding, createBuilding, updateBuilding } from "@/services/buildings";
+import { getBuilding, createBuilding, updateBuilding, getReferenceCode } from "@/services/buildings";
 import { listFloors, createFloor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, Loader2, Building2, User, Layers, FileText } from "lucide-react";
@@ -74,6 +74,22 @@ const BuildingForm = () => {
       responsible_person_phone: "", access_instructions: "", notes: "",
     },
   });
+
+  useEffect(() => {
+  const fetchReferenceCode = async () => {
+    try {
+      const referenceCodeData = await getReferenceCode();
+      form?.setValue(
+        "reference_code",
+        referenceCodeData?.reference_code || ""
+      );
+    } catch (err) {
+      console.error("Failed to fetch reference code:", err);
+    }
+  };
+
+  fetchReferenceCode();
+}, [form]);
 
   useEffect(() => {
     if (building) {
