@@ -54,8 +54,8 @@ export async function approveTimesheet(id: string): Promise<Timesheet> {
   return res.data;
 }
 
-export async function rejectTimesheet(id: string, notes?: string): Promise<Timesheet> {
-  const res = await api.post<{ data: Timesheet }>(`/api/timesheets/${id}/reject/`, { notes });
+export async function rejectTimesheet(id: string, rejection_reason?: string): Promise<Timesheet> {
+  const res = await api.post<{ data: Timesheet }>(`/api/timesheets/${id}/reject/`, { rejection_reason});
   return res.data;
 }
 
