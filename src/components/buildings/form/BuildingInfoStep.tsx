@@ -28,7 +28,7 @@ export const BuildingInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
       <FormField control={form?.control} name="reference_code" render={({ field }) => (
         <FormItem>
           <FormLabel>Reference Code *</FormLabel>
-          <FormControl><Input placeholder="BLD-001" {...field} /></FormControl>
+          <FormControl><Input placeholder="BLD-001" {...field} disabled /></FormControl>
           <FormMessage />
         </FormItem>
       )} />

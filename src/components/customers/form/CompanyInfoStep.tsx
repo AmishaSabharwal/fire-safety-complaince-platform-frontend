@@ -25,7 +25,7 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
       <FormField control={form.control} name="account_reference" render={({ field }) => (
         <FormItem>
           <FormLabel>Account Reference *</FormLabel>
-          <FormControl><Input placeholder="ACC-001" {...field} /></FormControl>
+          <FormControl><Input placeholder="ACC-001" {...field} disabled/></FormControl>
           <FormMessage />
         </FormItem>
       )} />
