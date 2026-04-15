@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { format as formatDate } from "date-fns";
 import { Building2, MapPin, Layers, Package, Search, ChevronRight, Users, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { AssignSurveyorDialog } from "@/components/surveys/AssignSurveyorDialog";
@@ -81,13 +82,15 @@ export default function BuildingSurvey() {
       return createBuildingSurvey({
         building: buildingId,
         surveyor_id: surveyorId,
-        survey_date: surveyDate.toISOString().split("T")[0],
+        // Keep selected calendar date in local time (avoid UTC day-shift from toISOString()).
+        survey_date: formatDate(surveyDate, "yyyy-MM-dd"),
         status: "in_progress",
       });
     },
     onSuccess: async (data) => {
       // Invalidate all related queries when survey is created
       await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
       await queryClient.invalidateQueries({ queryKey: ["surveys"] });
       await queryClient.invalidateQueries({ queryKey: ["all-users"] });
       await queryClient.invalidateQueries({ queryKey: ["users"] });

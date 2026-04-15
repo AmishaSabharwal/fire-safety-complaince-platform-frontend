@@ -16,47 +16,36 @@ const Register = () => {
   if (!authLoading && user) {
     return <Navigate to="/" replace />;
   }
-  const [companyName, setCompanyName] = useState("");
-  const [companyRegNumber, setCompanyRegNumber] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [name, setName] = useState("");
+  const [company_reg_number, setCompanyRegNumber] = useState("");
+  const [owner_first_name, setOwnerFirstName] = useState("");
+  const [owner_last_name, setOwnerLastName] = useState("");
+  const [owner_email, setOwnerEmail] = useState("");
+  const [owner_password, setOwnerPassword] = useState("");
+  const [owner_confirm_password, setOwnerConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [errors, setErrors] = useState<any>([]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (password !== confirmPassword) {
-      toast({
-        title: "Error",
-        description: "Passwords do not match.",
-        variant: "destructive",
-      });
-      return;
-    }
 
     setLoading(true);
 
     const { data, error } = await registerCompany({
-      company_name: companyName,
-      company_reg_number: companyRegNumber,
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      password,
-      confirm_password: confirmPassword,
+      name,
+      company_reg_number,
+      owner_first_name,
+      owner_last_name,
+      owner_email,
+      owner_password,
+      owner_confirm_password,
     });
 
     if (error) {
-      toast({
-        title: "Registration Failed",
-        description: error.message || "Something went wrong. Please try again.",
-        variant: "destructive",
-      });
+      setErrors(error?.data || {});
       setLoading(false);
       return;
     }
@@ -99,21 +88,22 @@ const Register = () => {
                 id="companyName"
                 type="text"
                 placeholder="Acme Fire Safety Ltd"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
+              {errors?.name && (<p className="text-sm text-red-500">{errors.name}</p>)}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="companyRegNumber">Company Registration Number</Label>
+              <Label htmlFor="companyRegNumber">Company Registration Number *</Label>
               <Input
                 id="companyRegNumber"
                 type="text"
-                placeholder="e.g. 12345678 (optional)"
-                value={companyRegNumber}
+                placeholder="e.g. 12345678"
+                value={company_reg_number}
                 onChange={(e) => setCompanyRegNumber(e.target.value)}
               />
+              {errors?.company_reg_number && (<p className="text-sm text-red-500">{errors.company_reg_number}</p>)}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -123,10 +113,10 @@ const Register = () => {
                   id="firstName"
                   type="text"
                   placeholder="John"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
+                  value={owner_first_name}
+                  onChange={(e) => setOwnerFirstName(e.target.value)}
                 />
+                {errors?.owner_first_name && (<p className="text-sm text-red-500">{errors.owner_first_name}</p>)}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Last Name *</Label>
@@ -134,10 +124,10 @@ const Register = () => {
                   id="lastName"
                   type="text"
                   placeholder="Smith"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
+                  value={owner_last_name}
+                  onChange={(e) => setOwnerLastName(e.target.value)}
                 />
+                {errors?.owner_last_name && (<p className="text-sm text-red-500">{errors.owner_last_name}</p>)}
               </div>
             </div>
 
@@ -147,10 +137,10 @@ const Register = () => {
                 id="email"
                 type="email"
                 placeholder="john@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                value={owner_email}
+                onChange={(e) => setOwnerEmail(e.target.value)}
               />
+              {errors?.owner_email && (<p className="text-sm text-red-500">{errors.owner_email}</p>)}
             </div>
 
             <div className="space-y-2">
@@ -159,14 +149,13 @@ const Register = () => {
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
+                value={owner_password}
+                onChange={(e) => setOwnerPassword(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
                 Must be at least 8 characters with uppercase, lowercase, number, and special character
               </p>
+              {errors?.owner_password && (<p className="text-sm text-red-500">{errors.owner_password}</p>)}
             </div>
 
             <div className="space-y-2">
@@ -175,11 +164,10 @@ const Register = () => {
                 id="confirmPassword"
                 type="password"
                 placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={8}
+                value={owner_confirm_password}
+                onChange={(e) => setOwnerConfirmPassword(e.target.value)}
               />
+              {errors?.owner_confirm_password && (<p className="text-sm text-red-500">{errors.owner_confirm_password}</p>)}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

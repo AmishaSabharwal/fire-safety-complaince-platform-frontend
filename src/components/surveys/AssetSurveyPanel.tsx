@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
-import { getSurvey, submitSurvey, listSurveyPhotos } from "@/services/surveys";
+import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,7 @@ interface AssetSurveyPanelProps {
   existingSurveyId?: string;
   onComplete: () => void;
   onClose: () => void;
+  onDraftSaved?: () => void;
 }
 
 export function AssetSurveyPanel({
@@ -68,6 +69,7 @@ export function AssetSurveyPanel({
   existingSurveyId,
   onComplete,
   onClose,
+  onDraftSaved,
 }: AssetSurveyPanelProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -154,7 +156,7 @@ export function AssetSurveyPanel({
   const activeChecklists = useMemo(() => {
     if (!asset) return [];
     const standardDefs = getChecklistsForAssetType(asset.asset_type);
-    
+
     return standardDefs
       .filter((def) => {
         // Filter by active compliance country (skip country-tagged checklists if that country isn't active)
@@ -236,9 +238,14 @@ export function AssetSurveyPanel({
       }
 
       if (surveyId) {
-        await submitSurvey(surveyId, payload);
+        if (complete) {
+          await submitSurvey(surveyId, payload);
+        } else {
+          await updateSurveyDraft(surveyId, payload);
+        }
         return surveyId;
       }
+
 
       throw new Error(
         "Survey record was not found for this asset. Please refresh the page and reopen the asset survey."
@@ -247,12 +254,14 @@ export function AssetSurveyPanel({
     onSuccess: (newSurveyId, complete) => {
       setSurveyId(newSurveyId);
       queryClient.invalidateQueries({ queryKey: ["asset-survey", assetId, buildingSurveyId] });
+      queryClient.invalidateQueries({ queryKey: ["building-survey", buildingSurveyId] });
 
       if (complete) {
         toast.success("Asset survey completed");
         onComplete();
       } else {
         toast.success("Survey saved");
+        if (onDraftSaved) onDraftSaved();
       }
     },
     onError: (error) => {
@@ -296,8 +305,8 @@ export function AssetSurveyPanel({
               asset.compliance_status === "compliant"
                 ? "default"
                 : asset.compliance_status === "non_compliant"
-                ? "destructive"
-                : "secondary"
+                  ? "destructive"
+                  : "secondary"
             }
           >
             {asset.compliance_status.replace(/_/g, " ")}

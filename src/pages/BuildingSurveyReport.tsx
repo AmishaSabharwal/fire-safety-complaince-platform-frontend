@@ -109,17 +109,17 @@ export default function BuildingSurveyReport() {
       const floors = Array.isArray(data.floors) && data.floors.length > 0
         ? data.floors
         : Array.from(
-            new Map(
-              assetResults.map((a) => [
-                `${a.floor_number}-${a.floor_name}`,
-                {
-                  id: `${a.floor_number}-${a.floor_name}`,
-                  name: a.floor_name || "Unknown Floor",
-                  floor_number: a.floor_number ?? 0,
-                },
-              ])
-            ).values()
-          );
+          new Map(
+            assetResults.map((a) => [
+              `${a.floor_number}-${a.floor_name}`,
+              {
+                id: `${a.floor_number}-${a.floor_name}`,
+                name: a.floor_name || "Unknown Floor",
+                floor_number: a.floor_number ?? 0,
+              },
+            ])
+          ).values()
+        );
 
       // Sort asset results
       assetResults.sort((a: AssetSurveyResult, b: AssetSurveyResult) => {
@@ -153,8 +153,12 @@ export default function BuildingSurveyReport() {
   });
 
   const handleExportExcel = async () => {
-    if (!id) return;
-    await downloadBuildingSurveyReportXlsx(id);
+    if (!report?.survey?.building) {
+      console.error("Building ID not loaded yet");
+      return;
+    }
+    // Pass the actual building ID, not the survey ID!
+    await downloadBuildingSurveyReportXlsx(report.survey.building);
   };
 
   const handlePrintPDF = () => {
@@ -237,11 +241,11 @@ export default function BuildingSurveyReport() {
             <Button variant="outline" onClick={handleExportExcel}>
               <Download className="h-4 w-4 mr-2" />Excel
             </Button>
-            <Button variant="outline" asChild>
+{/* <Button variant="outline" asChild>
               <Link to={`/building-survey/${id}`}>
                 <Package className="h-4 w-4 mr-2" />Edit Survey
               </Link>
-            </Button>
+            </Button> */}
             <Button asChild>
               <Link to={`/quotations/generate/${id}`}>
                 <Receipt className="h-4 w-4 mr-2" />Generate Quotation
@@ -304,13 +308,13 @@ export default function BuildingSurveyReport() {
               </div>
               <div>
                 <span className="text-muted-foreground">Status</span>
-                <p>
+                <div className="mt-1">
                   <Badge variant={
                     report.survey.status === "completed" || report.survey.status === "submitted" ? "default" : "outline"
                   }>
                     {report.survey.status.replace("_", " ")}
                   </Badge>
-                </p>
+                </div>
               </div>
             </div>
           </CardContent>

@@ -91,7 +91,7 @@ export async function getBuildingSurveyReport(id: string): Promise<any> {
 }
 
 export async function downloadBuildingSurveyReportXlsx(id: string): Promise<void> {
-  const { blob, filename } = await api.getBlob(`/api/building-surveys/${id}/report/xlsx/`);
+  const { blob, filename } = await api.getBlob(`/api/reports/surveys/?building_id=${id}&export_format=xlsx`);
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -121,6 +121,10 @@ export async function submitSurvey(id: string, data: any): Promise<Survey> {
   return res.data;
 }
 
+export async function updateSurveyDraft(id: string, data: any): Promise<Survey> {
+  const res = await api.patch<{ data: Survey }>(`/api/surveys/${id}/`, data);
+  return res.data;
+}
 export async function reviewSurvey(id: string, data: { status: string; review_notes?: string }): Promise<Survey> {
   const res = await api.patch<{ data: Survey }>(`/api/surveys/${id}/review/`, data);
   return res.data;
@@ -132,11 +136,12 @@ export async function autoFillSurvey(id: string): Promise<any> {
 }
 
 // Survey Defects
-export async function addSurveyDefects(surveyId: string, defectIds: string[]): Promise<SurveyDefect[]> {
+export async function addSurveyDefects(surveyId: string, defectIds: string[], notes?: string): Promise<SurveyDefect[]> {
   const created = await Promise.all(
     defectIds.map(async (defectId) => {
       const res = await api.post<{ data: SurveyDefect }>(`/api/surveys/${surveyId}/defects/`, {
         defect: defectId,
+        notes: notes || null,
       });
       return res.data;
     })

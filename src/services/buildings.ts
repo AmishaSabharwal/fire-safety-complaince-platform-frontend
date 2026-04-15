@@ -65,3 +65,8 @@ export async function getBuildingCompliance(id: string): Promise<any> {
   const res = await api.get<{ data: any }>(`/api/buildings/${id}/compliance/`);
   return res.data;
 }
+
+export async function getReferenceCode(): Promise<any> {
+  const res = await api.get<{ data }>(`/api/buildings/generate-reference-code/`);
+  return res.data;
+}
