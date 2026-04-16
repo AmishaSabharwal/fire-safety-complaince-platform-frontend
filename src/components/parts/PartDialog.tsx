@@ -115,9 +115,18 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
   const mutation = useMutation({
     mutationFn: async () => {
       const urls: Record<string, string> = {};
-      if (specFile) urls.spec_doc_url = await uploadAndGetUrl(specFile, "specs");
-      if (guideFile) urls.installation_guide_url = await uploadAndGetUrl(guideFile, "guides");
-      if (datasheetFile) urls.datasheet_url = await uploadAndGetUrl(datasheetFile, "datasheets");
+      if (specFile) {
+        const res = await uploadAndGetUrl(specFile, "document");
+        urls.spec_doc_url = res.file_url;
+      }
+      if (guideFile) {
+        const res = await uploadAndGetUrl(guideFile, "document");
+        urls.installation_guide_url = res.file_url;
+      }
+      if (datasheetFile) {
+        const res = await uploadAndGetUrl(datasheetFile, "document");
+        urls.datasheet_url = res.file_url;
+      }
 
       const payload: any = {
         part_name: form.part_name.trim(),

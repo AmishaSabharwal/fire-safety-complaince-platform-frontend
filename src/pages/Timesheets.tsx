@@ -250,14 +250,14 @@ const Timesheets = () => {
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </Button>
-                                <Button
+                                {/* <Button
                                   size="sm"
                                   variant="ghost"
                                   className="text-destructive"
                                   onClick={() => handleDelete(entry.id)}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
+                                </Button> */}
                               </div>
                             )}
                           </TableCell>
