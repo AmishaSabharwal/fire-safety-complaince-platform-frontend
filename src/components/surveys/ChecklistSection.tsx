@@ -2,9 +2,11 @@ import { ChecklistItem } from "@/lib/inspectionChecklists";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Check, X, Minus, Info, Camera } from "lucide-react";
+import { Check, X, Minus, Info, Loader2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { Button } from "../ui/button";
+import { getDefectAnalysis } from "@/services/surveys";
 
 type ChecklistValue = "pass" | "fail" | "na" | "";
 
@@ -16,6 +18,10 @@ interface ChecklistSectionProps {
   onChange: (itemId: string, value: ChecklistValue) => void;
   disabled?: boolean;
   isCustom?: boolean;
+  editableRectification: Record<string, string>;
+  setEditableRectification: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  editableSOR: Record<string, string>;
+  setEditableSOR: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }
 
 export function ChecklistSection({
@@ -26,6 +32,10 @@ export function ChecklistSection({
   onChange,
   disabled,
   isCustom,
+  editableRectification,
+  setEditableRectification,
+  editableSOR,
+  setEditableSOR
 }: ChecklistSectionProps) {
   const checkedCount = items.filter((item) => values[item?.id] && values[item?.id] !== "").length;
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
@@ -33,7 +43,6 @@ export function ChecklistSection({
   const [images, setImages] = useState<Record<string, File | null>>({});
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({});
   const [aiResults, setAiResults] = useState<Record<string, any>>({});
-
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
     if (disabled) return;
     const current = values[itemId] || "";
@@ -42,6 +51,27 @@ export function ChecklistSection({
 
   const updateImage = (itemId: string, file: File | null) => {
     setImages((prev) => ({ ...prev, [itemId]: file }));
+  };
+
+  const handleFileUpload = async (itemId: string, file: File, label: string) => {
+    try {
+      setLoadingItems((prev) => ({ ...prev, [itemId]: true }));
+
+      const formData = new FormData();
+      formData.append("image", file);
+      formData.append("checklist_item", label);
+
+      const data = await getDefectAnalysis(file, label);
+
+      setAiResults((prev) => ({
+        ...prev,
+        [itemId]: data,
+      }));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingItems((prev) => ({ ...prev, [itemId]: false }));
+    }
   };
 
   return (
@@ -72,129 +102,173 @@ export function ChecklistSection({
       )}
 
       <div className="space-y-1">
-        {items.map((item) => {
+        {items?.map((item) => {
           const val = values[item?.id] || "";
           return (
-            <div
-              key={item?.id}
-              className={cn(
-                "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
-                val === "pass" && "bg-emerald-50 dark:bg-emerald-950/20",
-                val === "fail" && "bg-red-50 dark:bg-red-950/20",
-                val === "na" && "bg-muted/50"
-              )}
-            >
-              <div className="flex gap-0.5 shrink-0">
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleToggle(item?.id, "pass")}
-                  className={cn(
-                    "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
-                    val === "pass"
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                      : "border-border hover:border-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-muted-foreground",
-                    disabled && "opacity-50 cursor-not-allowed"
-                  )}
-                  aria-label="Pass"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleToggle(item?.id, "fail")}
-                  className={cn(
-                    "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
-                    val === "fail"
-                      ? "bg-red-600 text-white border-red-600 shadow-sm"
-                      : "border-border hover:border-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground",
-                    disabled && "opacity-50 cursor-not-allowed"
-                  )}
-                  aria-label="Fail"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleToggle(item?.id, "na")}
-                  className={cn(
-                    "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
-                    val === "na"
-                      ? "bg-muted text-foreground border-border shadow-sm"
-                      : "border-border hover:bg-muted text-muted-foreground",
-                    disabled && "opacity-50 cursor-not-allowed"
-                  )}
-                  aria-label="N/A"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <span className="flex-1 min-w-0 text-sm leading-tight">{item?.label}</span>
-              {val === "fail" && (
-                <div className="ml-10">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    id={`upload-${item.id}`}
-                    className="hidden"
-                    onChange={(e) =>
-                      updateImage(item.id, e.target.files?.[0] || null)
-                    }
-                  />
-
-                  {/* Camera Button */}
-                  <label htmlFor={`upload-${item.id}`}>
-                    <div className="flex items-center gap-1 text-xs cursor-pointer hover:underline">
-                      <Camera className="h-4 w-4" />
-                    </div>
-                  </label>
+            <div key={item?.id} className="space-y-1">
+              <div
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+                  val === "pass" && "bg-emerald-50 dark:bg-emerald-950/20",
+                  val === "fail" && "bg-red-50 dark:bg-red-950/20",
+                  val === "na" && "bg-muted/50"
+                )}
+              >
+                <div className="flex gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleToggle(item?.id, "pass")}
+                    className={cn(
+                      "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
+                      val === "pass"
+                        ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                        : "border-border hover:border-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-muted-foreground",
+                      disabled && "opacity-50 cursor-not-allowed"
+                    )}
+                    aria-label="Pass"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleToggle(item?.id, "fail")}
+                    className={cn(
+                      "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
+                      val === "fail"
+                        ? "bg-red-600 text-white border-red-600 shadow-sm"
+                        : "border-border hover:border-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground",
+                      disabled && "opacity-50 cursor-not-allowed"
+                    )}
+                    aria-label="Fail"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleToggle(item?.id, "na")}
+                    className={cn(
+                      "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
+                      val === "na"
+                        ? "bg-muted text-foreground border-border shadow-sm"
+                        : "border-border hover:bg-muted text-muted-foreground",
+                      disabled && "opacity-50 cursor-not-allowed"
+                    )}
+                    aria-label="N/A"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              )}
-              {loadingItems[item.id] && (
-                <div className="text-xs text-blue-600 mt-1 animate-pulse">
-                  Analyzing...
-                </div>
-              )}
-              {(item?.description || item?.regulatoryRef) && (
-                <TooltipProvider delayDuration={200}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent side="left" className="max-w-xs text-xs">
-                      {item?.description && <p>{item?.description}</p>}
-                      {item?.regulatoryRef && (
-                        <p className="mt-1 font-medium text-muted-foreground">{item?.regulatoryRef}</p>
+
+                <span className="flex-1 min-w-0 text-sm leading-tight">{item?.label}</span>
+                {val === "fail" && (
+                  <div className="ml-10">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => {
+                        const input = document.createElement("input");
+                        input.type = "file";
+                        input.accept = "image/*";
+                        input.onchange = (e) => {
+                          const file = (e.target as HTMLInputElement).files?.[0];
+                          if (file) {
+                            updateImage(item?.id, file);
+                            handleFileUpload(item?.id, file, item?.label);
+                          }
+                        };
+                        input.click();
+                      }}
+                    >
+                      {loadingItems[item?.id] ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="h-4 w-4" />
                       )}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {aiResults[item.id] && (
-                <div className="mt-2 p-2 rounded-md border bg-muted text-xs space-y-1">
-                  <div className="font-medium text-xs text-primary">
-                    AI Analysis
+                    </Button>
                   </div>
+                )}
+                {loadingItems[item?.id] && (
+                  <div className="text-xs mt-1 animate-pulse">
+                    Analyzing...
+                  </div>
+                )}
+                {(item?.description || item?.regulatoryRef) && (
+                  <TooltipProvider delayDuration={200}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="left" className="max-w-xs text-xs">
+                        {item?.description && <p>{item?.description}</p>}
+                        {item?.regulatoryRef && (
+                          <p className="mt-1 font-medium text-muted-foreground">{item?.regulatoryRef}</p>
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
+              {val === "fail" && aiResults[item?.id]?.analysis_result && (
+                <div className="ml-10 mt-2 space-y-3">
 
-                  {typeof aiResults[item.id] === "object" ? (
-                    Object.entries(aiResults[item.id]).map(([key, value]) => (
-                      <div key={key}>
-                        <span className="font-medium">{key}:</span>{" "}
-                        <span>{String(value)}</span>
+                  {/* RECTIFICATION OPTIONS */}
+                  {aiResults[item?.id].analysis_result?.Rectification?.length > 0 && (
+                    <div>
+                      <div className="font-semibold text-primary mb-2">
+                        Rectification Options
                       </div>
-                    ))
-                  ) : (
-                    <div>{aiResults[item.id]}</div>
+                      <textarea
+                        className="w-full min-h-[100px] text-xs border rounded-md p-2 bg-background"
+                        value={
+                          editableRectification[item?.id] ??
+                          aiResults[item?.id]?.analysis_result?.Rectification?.join("\n")
+                        }
+                        onChange={(e) =>
+                          setEditableRectification((prev) => ({
+                            ...prev,
+                            [item?.id]: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
                   )}
+
+                  {/* SOR */}
+                  {aiResults[item?.id]?.analysis_result?.SOR?.length > 0 && (
+                    <div>
+                      <div className="font-semibold text-primary mb-1">
+                        SORs
+                      </div>
+
+                      <textarea
+                        className="w-full min-h-[80px] text-xs border rounded-md p-2 bg-background"
+                        value={
+                          editableSOR[item?.id] ??
+                          aiResults[item?.id].analysis_result?.SOR.join("\n")
+                        }
+                        onChange={(e) =>
+                          setEditableSOR((prev) => ({
+                            ...prev,
+                            [item?.id]: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+
                 </div>
               )}
+
             </div>
           );
         })}
       </div>
+
     </div>
   );
 }
