@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
-import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos, saveAiSurveyResults } from "@/services/surveys";
+import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
@@ -76,6 +76,8 @@ export function AssetSurveyPanel({
   const [activeTab, setActiveTab] = useState("inspection");
   const [editableRectification, setEditableRectification] = useState<Record<string, string>>({});
   const [editableSOR, setEditableSOR] = useState<Record<string, string>>({});
+  const [aiResultsData, setAiResultsData] = useState<Record<string, any>>({});
+  const [aiResultsByItem, setAiResultsByItem] = useState<Record<string, any>>({});
 
   const { data: asset } = useQuery({
     queryKey: ["asset", assetId],
@@ -179,27 +181,27 @@ export function AssetSurveyPanel({
       });
   }, [asset, enabledChecklists, customItems, activeCountryCodes]);
 
+  const handleAiResult = (itemId: string, result: any) => {
+    setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
+  };
+
   const buildAiPayload = () => {
     const items: any[] = [];
 
-    Object.keys(editableRectification).forEach((itemId) => {
-      const rectText = editableRectification[itemId] || "";
-      const sorText = editableSOR[itemId] || "";
+    Object.entries(aiResultsData).forEach(([itemId, data]) => {
+      const result = data?.analysis_result;
+      if (!result) return;
 
-      if (!rectText && !sorText) return;
+      // Get editable overrides if user modified the text
+      const rectification = editableRectification[itemId]
+        ? editableRectification[itemId].split("\n").filter(Boolean)
+        : result?.Rectification || [];
 
-      items.push({
-        checklist_item: itemId, // or label if you want
-        rectification: rectText
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean),
+      const sor = editableSOR[itemId]
+        ? editableSOR[itemId].split("\n").filter(Boolean)
+        : result?.SOR || [];
 
-        sor: sorText
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      });
+      items?.push({ checklist_item: data?.label || itemId, rectification, sor });
     });
 
     return { items };
@@ -267,9 +269,7 @@ export function AssetSurveyPanel({
           await submitSurvey(surveyId, payload);
           const aiPayload = buildAiPayload();
 
-          if (aiPayload) {
-            await saveAiSurveyResults(surveyId, aiPayload);
-          }
+          await saveAiSurveyResults(surveyId, aiPayload);
         } else {
           await updateSurveyDraft(surveyId, payload);
         }
@@ -294,8 +294,8 @@ export function AssetSurveyPanel({
         if (onDraftSaved) onDraftSaved();
       }
     },
-    onError: (error) => {
-      toast.error("Failed to save: " + error?.message);
+    onError: (error: any) => {
+      toast.error("Failed to save: " + error?.data?.checklist_data || error?.message);
     },
   });
 
@@ -312,6 +312,29 @@ export function AssetSurveyPanel({
       },
     }));
   };
+
+  const { data: aiSurveyResults } = useQuery({
+    queryKey: ["ai-survey-results", surveyId],
+    queryFn: () => fetchAiSurveyResults(surveyId!),
+    enabled: !!surveyId,
+  });
+
+  useEffect(() => {
+    if (!aiSurveyResults) return;
+
+    const mapped: Record<string, any> = {};
+
+    aiSurveyResults.forEach((item) => {
+      mapped[item.checklist_item] = {
+        analysis_result: {
+          Rectification: item.rectification,
+          SOR: item.sor,
+        },
+      };
+    });
+
+    setAiResultsByItem(mapped);
+  }, [aiSurveyResults]);
 
   if (loadingSurvey) {
     return (
@@ -379,6 +402,8 @@ export function AssetSurveyPanel({
                 setEditableRectification={setEditableRectification}
                 editableSOR={editableSOR}
                 setEditableSOR={setEditableSOR}
+                onAiResult={handleAiResult}
+                aiResultsFromParent={aiResultsByItem}
               />
               {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
@@ -390,6 +415,8 @@ export function AssetSurveyPanel({
                   setEditableRectification={setEditableRectification}
                   editableSOR={editableSOR}
                   setEditableSOR={setEditableSOR}
+                  onAiResult={handleAiResult}
+                  aiResultsFromParent={aiResultsByItem}
                   isCustom
                 />
               )}

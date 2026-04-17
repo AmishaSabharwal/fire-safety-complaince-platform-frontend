@@ -22,6 +22,8 @@ interface ChecklistSectionProps {
   setEditableRectification: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   editableSOR: Record<string, string>;
   setEditableSOR: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  onAiResult?: (itemId: string, result: any, label: string) => void;
+  aiResultsFromParent?: Record<string, any>;
 }
 
 export function ChecklistSection({
@@ -35,7 +37,9 @@ export function ChecklistSection({
   editableRectification,
   setEditableRectification,
   editableSOR,
-  setEditableSOR
+  setEditableSOR,
+  onAiResult,
+  aiResultsFromParent,
 }: ChecklistSectionProps) {
   const checkedCount = items.filter((item) => values[item?.id] && values[item?.id] !== "").length;
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
@@ -43,6 +47,13 @@ export function ChecklistSection({
   const [images, setImages] = useState<Record<string, File | null>>({});
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({});
   const [aiResults, setAiResults] = useState<Record<string, any>>({});
+
+  const localAiResults = aiResults;
+  const mergedAiResults = {
+    ...aiResultsFromParent,
+    ...localAiResults,
+  };
+
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
     if (disabled) return;
     const current = values[itemId] || "";
@@ -63,10 +74,8 @@ export function ChecklistSection({
 
       const data = await getDefectAnalysis(file, label);
 
-      setAiResults((prev) => ({
-        ...prev,
-        [itemId]: data,
-      }));
+      setAiResults((prev) => ({ ...prev, [itemId]: data }));
+      onAiResult?.(itemId, data, label);
     } catch (err) {
       console.error(err);
     } finally {
@@ -213,11 +222,11 @@ export function ChecklistSection({
                   </TooltipProvider>
                 )}
               </div>
-              {val === "fail" && aiResults[item?.id]?.analysis_result && (
+              {val === "fail" && mergedAiResults[item?.id]?.analysis_result && (
                 <div className="ml-10 mt-2 space-y-3">
 
                   {/* RECTIFICATION OPTIONS */}
-                  {aiResults[item?.id].analysis_result?.Rectification?.length > 0 && (
+                  {mergedAiResults[item?.id].analysis_result?.Rectification?.length > 0 && (
                     <div>
                       <div className="font-semibold text-primary mb-2">
                         Rectification Options
@@ -226,7 +235,7 @@ export function ChecklistSection({
                         className="w-full min-h-[100px] text-xs border rounded-md p-2 bg-background"
                         value={
                           editableRectification[item?.id] ??
-                          aiResults[item?.id]?.analysis_result?.Rectification?.join("\n")
+                          mergedAiResults[item?.id]?.analysis_result?.Rectification?.join("\n")
                         }
                         onChange={(e) =>
                           setEditableRectification((prev) => ({
@@ -239,7 +248,7 @@ export function ChecklistSection({
                   )}
 
                   {/* SOR */}
-                  {aiResults[item?.id]?.analysis_result?.SOR?.length > 0 && (
+                  {mergedAiResults[item?.id]?.analysis_result?.SOR?.length > 0 && (
                     <div>
                       <div className="font-semibold text-primary mb-1">
                         SORs
@@ -249,7 +258,7 @@ export function ChecklistSection({
                         className="w-full min-h-[80px] text-xs border rounded-md p-2 bg-background"
                         value={
                           editableSOR[item?.id] ??
-                          aiResults[item?.id].analysis_result?.SOR.join("\n")
+                          mergedAiResults[item?.id]?.analysis_result?.SOR.join("\n")
                         }
                         onChange={(e) =>
                           setEditableSOR((prev) => ({

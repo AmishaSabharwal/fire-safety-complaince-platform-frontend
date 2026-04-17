@@ -65,6 +65,14 @@ export interface SurveyPhoto {
   created_at: string;
 }
 
+export interface AiSurveyResult {
+  id: number;
+  checklist_item: string;
+  rectification: string[];
+  sor: string[];
+  created_at: string;
+}
+
 // Building Surveys
 export async function listBuildingSurveys(params?: Record<string, any>): Promise<BuildingSurvey[]> {
   const res = await api.get<{ count: number; results: BuildingSurvey[] }>('/api/building-surveys/list/', params);
@@ -190,6 +198,15 @@ export async function saveAiSurveyResults(
     `/api/ai/survey_analyzer/${surveyId}/save/`,
     payload
   );
+
+  return res.data;
+}
+
+export async function fetchAiSurveyResults(
+  surveyId: string,
+): Promise<AiSurveyResult[]> {
+  const res = await api.get<{ data: AiSurveyResult[] }>(
+    `/api/ai/survey_analyzer/${surveyId}/list/`);
 
   return res.data;
 }
