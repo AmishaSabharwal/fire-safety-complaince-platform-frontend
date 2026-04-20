@@ -13,7 +13,8 @@ import {
   BarChart3,
   Receipt,
   Clock,
-  
+  ListOrdered,
+
 } from "lucide-react";
 import {
   Sidebar,
@@ -55,6 +56,12 @@ export const AppSidebar = () => {
       title: "Materials & Components",
       url: "/parts",
       icon: BookOpen,
+      show: roles.length > 0,
+    },
+    {
+      title: "SORs",
+      url: "/sors",
+      icon: ListOrdered,
       show: roles.length > 0,
     },
   ];
