@@ -1,0 +1,647 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bold, Check, ChevronsUpDown, Italic, List, Underline } from "lucide-react";
+import * as XLSX from "xlsx";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { api, extractResults } from "@/lib/api";
+
+const REQUIRED_MARK = <span className="text-black"> *</span>;
+
+type SorApiItem = {
+    id: string | number;
+    user_id?: number;
+    user_email?: string;
+    short_description: string;
+    sor_code: string;
+    category: string;
+    description: string | null;
+    price: string;
+    unit: string;
+    is_active?: boolean;
+    created_at?: string;
+    updated_at?: string;
+};
+
+type FilePreview = {
+    fileName: string;
+    sheetName?: string;
+    headers: string[];
+    rows: string[][];
+};
+
+export default function SORs() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
+
+    const categoryOptions = useMemo(
+        () => [
+            { value: "access_panels", label: "Access Panels" },
+            { value: "access_tower", label: "Access Tower" },
+            { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
+            { value: "associated_works", label: "Associated Works" },
+            { value: "decoration", label: "Decoration" },
+        ],
+        [],
+    );
+    const unitOptions = useMemo(
+        () => [
+            { value: "no", label: "No" },
+            { value: "week", label: "Week" },
+            { value: "sqm", label: "SqM" },
+            { value: "lm", label: "LM" },
+            { value: "unit", label: "Unit" },
+            { value: "it", label: "IT" },
+            { value: "pr", label: "PR" },
+            { value: "sm", label: "SM" },
+        ],
+        [],
+    );
+
+    const [shortDescription, setShortDescription] = useState("");
+    const [sorCode, setSorCode] = useState("");
+    const [category, setCategory] = useState("");
+    const [categoryOpen, setCategoryOpen] = useState(false);
+    const [price, setPrice] = useState("");
+    const [description, setDescription] = useState("");
+    const [unit, setUnit] = useState(unitOptions[0]?.value ?? "");
+    const [unitsOpen, setUnitsOpen] = useState(false);
+    const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+    const [bulkFile, setBulkFile] = useState<File | null>(null);
+    const [filePreview, setFilePreview] = useState<FilePreview | null>(null);
+    const documentsInputRef = useRef<HTMLInputElement | null>(null);
+    const [documentFiles, setDocumentFiles] = useState<File[]>([]);
+    const [sorList, setSorList] = useState<SorApiItem[]>([]);
+    const [listPage, setListPage] = useState(1);
+    const listPageSize = 10;
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const res = await api.get("/api/sor/");
+                const items = extractResults<SorApiItem>(res);
+                setSorList(items);
+            } catch {
+                // ignore
+            }
+        };
+        void load();
+    }, []);
+
+    const onSave = async () => {
+        if (isSaving) return;
+
+        const normalizedSorCode = sorCode.trim();
+        const normalizedShortDescription = shortDescription.trim();
+        if (!normalizedShortDescription || !normalizedSorCode || !category) {
+            toast({
+                title: "Missing required fields",
+                description: "Short Description, SOR Code, and Category are required.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const isDuplicateSorCode = sorList.some((item) => (item.sor_code ?? "").trim().toLowerCase() === normalizedSorCode.toLowerCase());
+        if (isDuplicateSorCode) {
+            toast({
+                title: "SOR Code already exists",
+                description: "This SOR Code is already in use. Please choose a unique code.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await api.post("/api/sor/", {
+                short_description: normalizedShortDescription,
+                sor_code: normalizedSorCode,
+                category,
+                description: description.trim() || null,
+                price: price.trim(),
+                unit,
+            });
+            const res = await api.get("/api/sor/");
+            const items = extractResults<SorApiItem>(res);
+            setSorList(items);
+            setListPage(1);
+            toast({ title: "Saved" });
+        } catch (err: any) {
+            const sorCodeError = err?.data?.sor_code?.[0];
+            toast({
+                title: "Save failed",
+                description: sorCodeError ? `SOR Code: ${sorCodeError}` : err?.message || "Could not save SOR.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const downloadSampleCsv = () => {
+        const csv = [
+            "short_description,sor_code,category,price,description,unit",
+            "Fire door inspection rate,SOR-1001,access_panels,120.50,Inspection and basic reporting for fire door condition.,unit",
+        ].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "sample_sor.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const parseCsv = (text: string) => {
+        const rows: string[][] = [];
+        let row: string[] = [];
+        let field = "";
+        let inQuotes = false;
+
+        const pushField = () => {
+            row.push(field);
+            field = "";
+        };
+        const pushRow = () => {
+            // Ignore a trailing empty row (common at EOF)
+            if (row.length === 1 && row[0] === "" && rows.length > 0) return;
+            rows.push(row);
+            row = [];
+        };
+
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            const next = text[i + 1];
+
+            if (ch === '"') {
+                if (inQuotes && next === '"') {
+                    field += '"';
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+                continue;
+            }
+
+            if (!inQuotes && (ch === "," || ch === "\n" || ch === "\r")) {
+                pushField();
+                if (ch === "\n") pushRow();
+                if (ch === "\r" && next === "\n") i++;
+                if (ch === "\r") pushRow();
+                continue;
+            }
+
+            field += ch;
+        }
+
+        pushField();
+        if (row.length > 0) pushRow();
+
+        return rows;
+    };
+
+    const buildPreview = (aoa: any[][], fileName: string, sheetName?: string): FilePreview => {
+        const normalized = (aoa || []).filter((r) => Array.isArray(r) && r.some((c) => `${c ?? ""}`.trim() !== ""));
+        const headerRow = (normalized[0] ?? []).map((c) => `${c ?? ""}`.trim());
+        const dataRows = normalized.slice(1).map((r) => (r ?? []).map((c) => `${c ?? ""}`));
+
+        const maxCols = Math.max(headerRow.length, ...dataRows.map((r) => r.length), 0);
+        const headers =
+            headerRow.length > 0
+                ? Array.from({ length: maxCols }).map((_, idx) => headerRow[idx] || `Column ${idx + 1}`)
+                : Array.from({ length: maxCols }).map((_, idx) => `Column ${idx + 1}`);
+
+        const rows = dataRows.map((r) => Array.from({ length: maxCols }).map((_, idx) => r[idx] ?? ""));
+        return { fileName, sheetName, headers, rows };
+    };
+
+    const handleBulkFileSelected = async (file: File | null) => {
+        setBulkFile(file);
+        setFilePreview(null);
+        if (!file) return;
+
+        try {
+            const ext = file.name.split(".").pop()?.toLowerCase();
+            if (ext === "csv") {
+                const text = await file.text();
+                const rows = parseCsv(text);
+                const preview = buildPreview(rows, file.name);
+                setFilePreview(preview);
+                return;
+            }
+
+            if (ext === "xlsx" || ext === "xls") {
+                const buf = await file.arrayBuffer();
+                const wb = XLSX.read(buf, { type: "array" });
+                const firstSheetName = wb.SheetNames[0];
+                const ws = wb.Sheets[firstSheetName];
+                const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" }) as any[][];
+                const preview = buildPreview(aoa, file.name, firstSheetName);
+                setFilePreview(preview);
+                return;
+            }
+
+            toast({ title: "Unsupported file type", description: "Please upload a .csv, .xlsx or .xls file.", variant: "destructive" });
+        } catch (err: any) {
+            toast({ title: "Preview failed", description: err?.message || "Could not preview this file.", variant: "destructive" });
+        }
+    };
+
+    const unitLabelByValue = useMemo(() => {
+        const map = new Map(unitOptions.map((o) => [o.value, o.label] as const));
+        return (value: string) => map.get(value) ?? value;
+    }, [unitOptions]);
+
+    const totalPages = Math.max(1, Math.ceil(sorList.length / listPageSize));
+    const safePage = Math.min(Math.max(listPage, 1), totalPages);
+    const pagedItems = useMemo(() => {
+        const start = (safePage - 1) * listPageSize;
+        return sorList.slice(start, start + listPageSize);
+    }, [safePage, sorList]);
+
+    return (
+        <AppLayout>
+            <Card className="mb-6">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                    <CardTitle className="text-2xl font-semibold">Manage SOR</CardTitle>
+                    <div className="flex items-center gap-3">
+                        <Button variant="secondary" onClick={() => navigate(-1)}>
+                            BACK
+                        </Button>
+                        <Button
+                            className="bg-black text-white hover:bg-black/90"
+                            onClick={() => setBulkDialogOpen(true)}
+                        >
+                            BULK UPLOAD SOR
+                        </Button>
+                    </div>
+                </CardHeader>
+
+                <CardContent className="grid gap-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label>
+                                Short Description{REQUIRED_MARK}
+                            </Label>
+                            <Input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label>
+                                SOR Code{REQUIRED_MARK}
+                            </Label>
+                            <Input value={sorCode} onChange={(e) => setSorCode(e.target.value)} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label>
+                                Category{REQUIRED_MARK}
+                            </Label>
+                            <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={categoryOpen}
+                                        className="w-full justify-between font-normal"
+                                    >
+                                        {categoryOptions.find((o) => o.value === category)?.label ?? "Select category"}
+                                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="Search ...." />
+                                        <CommandList>
+                                            <CommandEmpty>No category found.</CommandEmpty>
+                                            <CommandGroup>
+                                                {categoryOptions.map((o) => (
+                                                    <CommandItem
+                                                        key={o.value}
+                                                        value={o.label}
+                                                        onSelect={() => {
+                                                            setCategory(o.value);
+                                                            setCategoryOpen(false);
+                                                        }}
+                                                    >
+                                                        <Check
+                                                            className={cn("mr-2 h-4 w-4", category === o.value ? "opacity-100" : "opacity-0")}
+                                                        />
+                                                        {o.label}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label>
+                                Price ( £ ){REQUIRED_MARK}
+                            </Label>
+                            <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+                        </div>
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label>
+                            Description{REQUIRED_MARK}
+                        </Label>
+                        <div className="rounded-md border border-input">
+                            <div className="border-b border-input px-2 py-1">
+                                <ToggleGroup type="multiple" variant="default" size="sm" className="justify-start">
+                                    <ToggleGroupItem value="bold" aria-label="Bold">
+                                        <Bold className="h-4 w-4" />
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem value="italic" aria-label="Italic">
+                                        <Italic className="h-4 w-4" />
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem value="underline" aria-label="Underline">
+                                        <Underline className="h-4 w-4" />
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem value="list" aria-label="List">
+                                        <List className="h-4 w-4" />
+                                    </ToggleGroupItem>
+                                </ToggleGroup>
+                            </div>
+                            <Textarea
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                className="min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid gap-6 md:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label>Documents</Label>
+                            <input
+                                ref={documentsInputRef}
+                                type="file"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => setDocumentFiles(Array.from(e.target.files ?? []))}
+                            />
+                            <div className="flex h-10 w-full box-border items-center overflow-hidden rounded-md border border-input bg-background">
+                                <button
+                                    type="button"
+                                    className="flex h-full shrink-0 items-center border-r border-input px-4 text-sm font-medium leading-none"
+                                    onClick={() => documentsInputRef.current?.click()}
+                                >
+                                    Choose Files
+                                </button>
+                                <div className="flex h-full flex-1 items-center px-3 text-sm text-muted-foreground leading-none">
+                                    {documentFiles.length > 0
+                                        ? documentFiles.length === 1
+                                            ? documentFiles[0]?.name
+                                            : `${documentFiles.length} files selected`
+                                        : "No file chosen"}
+                                </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Note: Supported file extensions: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls, xlsx, zip
+                            </p>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label>
+                                Units {REQUIRED_MARK}
+                            </Label>
+                            <Popover open={unitsOpen} onOpenChange={setUnitsOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={unitsOpen}
+                                        className="w-full justify-between font-normal h-10"
+                                    >
+                                        {unitOptions.find((o) => o.value === unit)?.label ?? "Select units"}
+                                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="Search ...." />
+                                        <CommandList>
+                                            <CommandEmpty>No units found.</CommandEmpty>
+                                            <CommandGroup>
+                                                {unitOptions.map((o) => (
+                                                    <CommandItem
+                                                        key={o.value}
+                                                        value={o.label}
+                                                        onSelect={() => {
+                                                            setUnit(o.value);
+                                                            setUnitsOpen(false);
+                                                        }}
+                                                    >
+                                                        <Check className={cn("mr-2 h-4 w-4", unit === o.value ? "opacity-100" : "opacity-0")} />
+                                                        {o.label}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                    </div>
+                </CardContent>
+
+                <CardFooter className="justify-end">
+                    <Button className="bg-black text-white hover:bg-black/90" onClick={onSave}>
+                        {isSaving ? "SAVING..." : "SAVE"}
+                    </Button>
+                </CardFooter>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-2xl font-semibold">SOR List</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="whitespace-nowrap">SOR CODE</TableHead>
+                                    <TableHead className="whitespace-nowrap">SHORT DESCRIPTION</TableHead>
+                                    <TableHead className="whitespace-nowrap">DESCRIPTION</TableHead>
+                                    <TableHead className="whitespace-nowrap text-right">UNITS</TableHead>
+                                    <TableHead className="whitespace-nowrap text-right">PRICE ( £ )</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {pagedItems.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+                                            No SORs yet.
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    pagedItems.map((row) => (
+                                        <TableRow key={String(row.id)}>
+                                            <TableCell className="font-medium whitespace-nowrap">{row.sor_code || "—"}</TableCell>
+                                            <TableCell className="min-w-[240px]">
+                                                <div className="max-w-[520px] truncate">{row.short_description || "—"}</div>
+                                            </TableCell>
+                                            <TableCell className="min-w-[320px]">
+                                                <div className="max-w-[700px] truncate">{row.description || "—"}</div>
+                                            </TableCell>
+                                            <TableCell className="text-right whitespace-nowrap">{unitLabelByValue(row.unit)}</TableCell>
+                                            <TableCell className="text-right whitespace-nowrap">{row.price || "—"}</TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="text-sm text-muted-foreground">Showing {safePage} of {totalPages} pages</div>
+                        <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+                            <PaginationContent>
+                                <PaginationItem>
+                                    <PaginationPrevious
+                                        href="#"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            setListPage((p) => Math.max(1, p - 1));
+                                        }}
+                                        className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
+                                    />
+                                </PaginationItem>
+                                {Array.from({ length: totalPages }).slice(0, 7).map((_, idx) => {
+                                    const pageNumber = idx + 1;
+                                    return (
+                                        <PaginationItem key={pageNumber}>
+                                            <PaginationLink
+                                                href="#"
+                                                isActive={safePage === pageNumber}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setListPage(pageNumber);
+                                                }}
+                                            >
+                                                {pageNumber}
+                                            </PaginationLink>
+                                        </PaginationItem>
+                                    );
+                                })}
+                                <PaginationItem>
+                                    <PaginationNext
+                                        href="#"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            setListPage((p) => Math.min(totalPages, p + 1));
+                                        }}
+                                        className={safePage === totalPages ? "pointer-events-none opacity-50" : undefined}
+                                    />
+                                </PaginationItem>
+                            </PaginationContent>
+                        </Pagination>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+                <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
+                    <DialogHeader className="px-6 pt-6">
+                        <DialogTitle>Bulk Import SOR</DialogTitle>
+                    </DialogHeader>
+                    <div className="px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
+                        <div className="flex justify-end">
+                            <Button className="bg-black text-white hover:bg-black/90" onClick={downloadSampleCsv}>
+                                DOWNLOAD SAMPLE.CSV
+                            </Button>
+                        </div>
+                        <div className="mt-4">
+                            <Input
+                                type="file"
+                                accept=".csv,.xlsx,.xls"
+                                onChange={(e) => void handleBulkFileSelected(e.target.files?.[0] ?? null)}
+                            />
+                        </div>
+                        {filePreview ? (
+                            <div className="mt-5 min-w-0">
+                                <div className="text-sm text-muted-foreground">
+                                    Preview: {filePreview.fileName}
+                                    {filePreview.sheetName ? <span> • {filePreview.sheetName}</span> : null}
+                                </div>
+                                <div className="mt-2 w-full rounded-md border max-h-[52vh] overflow-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                {filePreview.headers.map((h, idx) => (
+                                                    <TableHead key={`${h}-${idx}`} className="whitespace-nowrap">
+                                                        {h || `Column ${idx + 1}`}
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {filePreview.rows.slice(0, 50).map((r, rIdx) => (
+                                                <TableRow key={rIdx}>
+                                                    {filePreview.headers.map((_, cIdx) => (
+                                                        <TableCell key={cIdx} className="whitespace-nowrap">
+                                                            {r[cIdx] ?? ""}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                                <div className="mt-2 text-xs text-muted-foreground">
+                                    Showing first {Math.min(50, filePreview.rows.length)} of {filePreview.rows.length} rows.
+                                </div>
+                            </div>
+                        ) : null}
+                    </div>
+                    <DialogFooter className="border-t px-6 py-4">
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setBulkDialogOpen(false);
+                                setBulkFile(null);
+                                setFilePreview(null);
+                            }}
+                        >
+                            CLOSE
+                        </Button>
+                        <Button
+                            className="bg-black text-white hover:bg-black/90"
+                            onClick={() => {
+                                if (!bulkFile) {
+                                    toast({ title: "Choose a file", description: "Upload a .csv, .xlsx or .xls file.", variant: "destructive" });
+                                    return;
+                                }
+                                toast({ title: "Uploaded", description: bulkFile.name });
+                                setBulkDialogOpen(false);
+                                setBulkFile(null);
+                                setFilePreview(null);
+                            }}
+                        >
+                            SAVE
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </AppLayout>
+    );
+}

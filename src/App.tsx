@@ -38,6 +38,7 @@ import Settings from "./pages/Settings";
 import PartsLibrary from "./pages/PartsLibrary";
 import PartDetail from "./pages/PartDetail";
 import Timesheets from "./pages/Timesheets";
+import SORs from "./pages/SORs";
 
 
 import ForgotPassword from "./pages/ForgotPassword";
@@ -96,9 +97,10 @@ const App = () => (
             <Route path="/audit-trail" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
             <Route path="/parts" element={<ProtectedRoute><PartsLibrary /></ProtectedRoute>} />
             <Route path="/parts/:id" element={<ProtectedRoute><PartDetail /></ProtectedRoute>} />
+            <Route path="/sors" element={<ProtectedRoute><SORs /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
-            
+
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
