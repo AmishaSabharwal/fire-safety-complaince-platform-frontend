@@ -145,26 +145,14 @@ export function AssetSurveyPanel({
     queryFn: () => listOrganisationCompliance(),
   });
 
-  // Get active country codes from compliance profiles
-  const activeCountryCodes = useMemo(() => {
-    if (!activeProfiles?.length) return null; // null = no compliance configured, show all
-    return activeProfiles
-      .map((oc: any) => oc?.compliance_profile_name || oc?.country_code || oc?.compliance_profile)
-      .filter(Boolean) as string[];
-  }, [activeProfiles]);
-
-  // Merge standard + custom checklists — filtered by active compliance
+  // Merge standard + custom checklists
   const activeChecklists = useMemo(() => {
     if (!asset) return [];
     const standardDefs = getChecklistsForAssetType(asset?.asset_type);
 
     return standardDefs
       .filter((def) => {
-        // Filter by active compliance country (skip country-tagged checklists if that country isn't active)
-        if (activeCountryCodes && def.country) {
-          if (!activeCountryCodes.includes(def.country)) return false;
-        }
-        // Also respect per-checklist enable/disable from settings
+        // Respect per-checklist enable/disable from settings
         const record = enabledChecklists?.find((c: any) => c.checklist_code === def.code);
         return record ? record.enabled : true;
       })
@@ -179,7 +167,7 @@ export function AssetSurveyPanel({
           }));
         return { ...def, customItems: extras };
       });
-  }, [asset, enabledChecklists, customItems, activeCountryCodes]);
+  }, [asset, enabledChecklists, customItems]);
 
   const handleAiResult = (itemId: string, result: any) => {
     setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
