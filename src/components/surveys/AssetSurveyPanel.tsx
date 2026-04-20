@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
-import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos } from "@/services/surveys";
+import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import { PhotoCapture } from "./PhotoCapture";
 import { ChecklistSection } from "./ChecklistSection";
 import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { getAssetTypeLabel, ASSET_TYPE_CONFIG } from "@/lib/assetTypes";
+import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { getChecklistsForAssetType, type ChecklistItem } from "@/lib/inspectionChecklists";
 import { COMPLIANCE_PROFILES } from "@/lib/complianceProfiles";
 import { evaluateGapCompliance, type GapMeasurements } from "@/lib/complianceRules";
@@ -68,15 +67,17 @@ export function AssetSurveyPanel({
   buildingSurveyId,
   existingSurveyId,
   onComplete,
-  onClose,
   onDraftSaved,
 }: AssetSurveyPanelProps) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [checklistData, setChecklistData] = useState<Record<string, Record<string, string>>>({});
   const [surveyId, setSurveyId] = useState<string | null>(existingSurveyId || null);
   const [activeTab, setActiveTab] = useState("inspection");
+  const [editableRectification, setEditableRectification] = useState<Record<string, string>>({});
+  const [editableSOR, setEditableSOR] = useState<Record<string, string>>({});
+  const [aiResultsData, setAiResultsData] = useState<Record<string, any>>({});
+  const [aiResultsByItem, setAiResultsByItem] = useState<Record<string, any>>({});
 
   const { data: asset } = useQuery({
     queryKey: ["asset", assetId],
@@ -92,11 +93,11 @@ export function AssetSurveyPanel({
         }
 
         const history = await getAssetSurveyHistory(assetId);
-        const linkedSurvey = history.find(
+        const linkedSurvey = history?.find(
           (s: any) => String(s?.building_survey) === String(buildingSurveyId)
         );
         if (linkedSurvey?.id) {
-          return await getSurvey(linkedSurvey.id);
+          return await getSurvey(linkedSurvey?.id);
         }
         return null;
       } catch {
@@ -148,14 +149,14 @@ export function AssetSurveyPanel({
   const activeCountryCodes = useMemo(() => {
     if (!activeProfiles?.length) return null; // null = no compliance configured, show all
     return activeProfiles
-      .map((oc: any) => oc.compliance_profile_name || oc.country_code || oc.compliance_profile)
+      .map((oc: any) => oc?.compliance_profile_name || oc?.country_code || oc?.compliance_profile)
       .filter(Boolean) as string[];
   }, [activeProfiles]);
 
   // Merge standard + custom checklists — filtered by active compliance
   const activeChecklists = useMemo(() => {
     if (!asset) return [];
-    const standardDefs = getChecklistsForAssetType(asset.asset_type);
+    const standardDefs = getChecklistsForAssetType(asset?.asset_type);
 
     return standardDefs
       .filter((def) => {
@@ -180,32 +181,58 @@ export function AssetSurveyPanel({
       });
   }, [asset, enabledChecklists, customItems, activeCountryCodes]);
 
+  const handleAiResult = (itemId: string, result: any) => {
+    setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
+  };
+
+  const buildAiPayload = () => {
+    const items: any[] = [];
+
+    Object.entries(aiResultsData).forEach(([itemId, data]) => {
+      const result = data?.analysis_result;
+      if (!result) return;
+
+      // Get editable overrides if user modified the text
+      const rectification = editableRectification[itemId]
+        ? editableRectification[itemId].split("\n").filter(Boolean)
+        : result?.Rectification || [];
+
+      const sor = editableSOR[itemId]
+        ? editableSOR[itemId].split("\n").filter(Boolean)
+        : result?.SOR || [];
+
+      items?.push({ checklist_item: data?.label || itemId, rectification, sor });
+    });
+
+    return { items };
+  };
+
   useEffect(() => {
     if (existingSurvey) {
-      setSurveyId(existingSurvey.id);
-      const inspData = existingSurvey.inspection_data || existingSurvey || {};
-      const gapData = existingSurvey.gap_measurements || existingSurvey || {};
+      setSurveyId(existingSurvey?.id);
+      const inspData = existingSurvey?.inspection_data || existingSurvey || {};
+      const gapData = existingSurvey?.gap_measurements || existingSurvey || {};
       setFormData({
-        door_leaf_condition: inspData.door_leaf_condition || "",
-        frame_assembly_condition: inspData.frame_assembly_condition || "",
-        glass_panel_condition: inspData.glass_panel_condition || "",
-        smoke_seals_condition: inspData.smoke_seals_condition || "",
-        hinges_type: inspData.hinges_type || "",
-        hinges_count: inspData.hinges_count || "",
-        hinges_condition: inspData.hinges_condition || "",
-        door_closer_type: inspData.door_closer_type || "",
-        door_closer_operation: inspData.door_closer_operation || "",
-        locks_handles_condition: inspData.locks_handles_condition || "",
-        ironmongery_condition: inspData.ironmongery_condition || "",
-        gap_head_mm: gapData.gap_head_mm || "",
-        gap_left_mm: gapData.gap_left_mm || "",
-        gap_right_mm: gapData.gap_right_mm || "",
-        gap_bottom_mm: gapData.gap_bottom_mm || "",
-        overall_notes: existingSurvey.overall_notes || existingSurvey.notes || "",
+        door_leaf_condition: inspData?.door_leaf_condition || "",
+        frame_assembly_condition: inspData?.frame_assembly_condition || "",
+        glass_panel_condition: inspData?.glass_panel_condition || "",
+        smoke_seals_condition: inspData?.smoke_seals_condition || "",
+        hinges_type: inspData?.hinges_type || "",
+        hinges_count: inspData?.hinges_count || "",
+        hinges_condition: inspData?.hinges_condition || "",
+        door_closer_type: inspData?.door_closer_type || "",
+        door_closer_operation: inspData?.door_closer_operation || "",
+        locks_handles_condition: inspData?.locks_handles_condition || "",
+        ironmongery_condition: inspData?.ironmongery_condition || "",
+        gap_head_mm: gapData?.gap_head_mm || "",
+        gap_left_mm: gapData?.gap_left_mm || "",
+        gap_right_mm: gapData?.gap_right_mm || "",
+        gap_bottom_mm: gapData?.gap_bottom_mm || "",
+        overall_notes: existingSurvey?.overall_notes || existingSurvey?.notes || "",
       });
       // Load existing checklist data
-      if (existingSurvey.checklist_data && typeof existingSurvey.checklist_data === "object") {
-        setChecklistData(existingSurvey.checklist_data as Record<string, Record<string, string>>);
+      if (existingSurvey?.checklist_data && typeof existingSurvey?.checklist_data === "object") {
+        setChecklistData(existingSurvey?.checklist_data as Record<string, Record<string, string>>);
       }
     }
   }, [existingSurvey]);
@@ -216,30 +243,33 @@ export function AssetSurveyPanel({
     mutationFn: async (complete: boolean) => {
       const payload: Record<string, any> = {
         checklist_data: checklistData,
-        overall_notes: formData.overall_notes || null,
+        overall_notes: formData?.overall_notes || null,
       };
 
       if (isFireDoor) {
-        payload.door_leaf_condition = formData.door_leaf_condition || null;
-        payload.frame_assembly_condition = formData.frame_assembly_condition || null;
-        payload.glass_panel_condition = formData.glass_panel_condition || null;
-        payload.smoke_seals_condition = formData.smoke_seals_condition || null;
-        payload.hinges_type = formData.hinges_type || null;
-        payload.hinges_count = formData.hinges_count ? parseInt(formData.hinges_count, 10) : null;
-        payload.hinges_condition = formData.hinges_condition || null;
-        payload.door_closer_type = formData.door_closer_type || null;
-        payload.door_closer_operation = formData.door_closer_operation || null;
-        payload.locks_handles_condition = formData.locks_handles_condition || null;
-        payload.ironmongery_condition = formData.ironmongery_condition || null;
-        payload.gap_head_mm = formData.gap_head_mm ? parseFloat(formData.gap_head_mm) : null;
-        payload.gap_left_mm = formData.gap_left_mm ? parseFloat(formData.gap_left_mm) : null;
-        payload.gap_right_mm = formData.gap_right_mm ? parseFloat(formData.gap_right_mm) : null;
-        payload.gap_bottom_mm = formData.gap_bottom_mm ? parseFloat(formData.gap_bottom_mm) : null;
+        payload.door_leaf_condition = formData?.door_leaf_condition || null;
+        payload.frame_assembly_condition = formData?.frame_assembly_condition || null;
+        payload.glass_panel_condition = formData?.glass_panel_condition || null;
+        payload.smoke_seals_condition = formData?.smoke_seals_condition || null;
+        payload.hinges_type = formData?.hinges_type || null;
+        payload.hinges_count = formData?.hinges_count ? parseInt(formData?.hinges_count, 10) : null;
+        payload.hinges_condition = formData?.hinges_condition || null;
+        payload.door_closer_type = formData?.door_closer_type || null;
+        payload.door_closer_operation = formData?.door_closer_operation || null;
+        payload.locks_handles_condition = formData?.locks_handles_condition || null;
+        payload.ironmongery_condition = formData?.ironmongery_condition || null;
+        payload.gap_head_mm = formData?.gap_head_mm ? parseFloat(formData?.gap_head_mm) : null;
+        payload.gap_left_mm = formData?.gap_left_mm ? parseFloat(formData?.gap_left_mm) : null;
+        payload.gap_right_mm = formData?.gap_right_mm ? parseFloat(formData?.gap_right_mm) : null;
+        payload.gap_bottom_mm = formData?.gap_bottom_mm ? parseFloat(formData?.gap_bottom_mm) : null;
       }
 
       if (surveyId) {
         if (complete) {
           await submitSurvey(surveyId, payload);
+          const aiPayload = buildAiPayload();
+
+          await saveAiSurveyResults(surveyId, aiPayload);
         } else {
           await updateSurveyDraft(surveyId, payload);
         }
@@ -264,8 +294,8 @@ export function AssetSurveyPanel({
         if (onDraftSaved) onDraftSaved();
       }
     },
-    onError: (error) => {
-      toast.error("Failed to save: " + error.message);
+    onError: (error: any) => {
+      toast.error("Failed to save: " + error?.data?.checklist_data || error?.message);
     },
   });
 
@@ -283,6 +313,29 @@ export function AssetSurveyPanel({
     }));
   };
 
+  const { data: aiSurveyResults } = useQuery({
+    queryKey: ["ai-survey-results", surveyId],
+    queryFn: () => fetchAiSurveyResults(surveyId!),
+    enabled: !!surveyId,
+  });
+
+  useEffect(() => {
+    if (!aiSurveyResults) return;
+
+    const mapped: Record<string, any> = {};
+
+    aiSurveyResults.forEach((item) => {
+      mapped[item.checklist_item] = {
+        analysis_result: {
+          Rectification: item.rectification,
+          SOR: item.sor,
+        },
+      };
+    });
+
+    setAiResultsByItem(mapped);
+  }, [aiSurveyResults]);
+
   if (loadingSurvey) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -295,21 +348,21 @@ export function AssetSurveyPanel({
     <div className="mt-4 space-y-4">
       {asset && (
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline">{getAssetTypeLabel(asset.asset_type)}</Badge>
-          {asset.fire_rating && <Badge variant="outline">{asset.fire_rating}</Badge>}
-          {asset.asset_category && (
-            <Badge variant="outline">{asset.asset_category.replace("_", " ")}</Badge>
+          <Badge variant="outline">{getAssetTypeLabel(asset?.asset_type)}</Badge>
+          {asset?.fire_rating && <Badge variant="outline">{asset?.fire_rating}</Badge>}
+          {asset?.asset_category && (
+            <Badge variant="outline">{asset?.asset_category?.replace("_", " ")}</Badge>
           )}
           <Badge
             variant={
-              asset.compliance_status === "compliant"
+              asset?.compliance_status === "compliant"
                 ? "default"
-                : asset.compliance_status === "non_compliant"
+                : asset?.compliance_status === "non_compliant"
                   ? "destructive"
                   : "secondary"
             }
           >
-            {asset.compliance_status.replace(/_/g, " ")}
+            {asset?.compliance_status?.replace(/_/g, " ")}
           </Badge>
         </div>
       )}
@@ -319,17 +372,17 @@ export function AssetSurveyPanel({
           <TabsTrigger value="inspection">Inspection</TabsTrigger>
           <TabsTrigger value="defects">
             Defects
-            {surveyDefects && surveyDefects.length > 0 && (
+            {surveyDefects && surveyDefects?.length > 0 && (
               <Badge variant="destructive" className="ml-1 text-xs">
-                {surveyDefects.length}
+                {surveyDefects?.length}
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="photos">
             Photos
-            {surveyPhotos && surveyPhotos.length > 0 && (
+            {surveyPhotos && surveyPhotos?.length > 0 && (
               <Badge variant="secondary" className="ml-1 text-xs">
-                {surveyPhotos.length}
+                {surveyPhotos?.length}
               </Badge>
             )}
           </TabsTrigger>
@@ -337,21 +390,33 @@ export function AssetSurveyPanel({
 
         <TabsContent value="inspection" className="space-y-4 mt-4">
           {/* Standard & custom checklists */}
-          {activeChecklists.map((checklist) => (
-            <div key={checklist.code} className="space-y-4">
+          {activeChecklists?.map((checklist) => (
+            <div key={checklist?.code} className="space-y-4">
               <ChecklistSection
-                title={checklist.name}
-                description={checklist.description}
-                items={checklist.items}
-                values={(checklistData[checklist.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
-                onChange={(itemId, value) => handleChecklistChange(checklist.code, itemId, value)}
+                title={checklist?.name}
+                description={checklist?.description}
+                items={checklist?.items}
+                values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
+                onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                editableRectification={editableRectification}
+                setEditableRectification={setEditableRectification}
+                editableSOR={editableSOR}
+                setEditableSOR={setEditableSOR}
+                onAiResult={handleAiResult}
+                aiResultsFromParent={aiResultsByItem}
               />
-              {checklist.customItems && checklist.customItems.length > 0 && (
+              {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
-                  title={`${checklist.name} — Custom Items`}
-                  items={checklist.customItems}
-                  values={(checklistData[checklist.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
-                  onChange={(itemId, value) => handleChecklistChange(checklist.code, itemId, value)}
+                  title={`${checklist?.name} — Custom Items`}
+                  items={checklist?.customItems}
+                  values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
+                  onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                  editableRectification={editableRectification}
+                  setEditableRectification={setEditableRectification}
+                  editableSOR={editableSOR}
+                  setEditableSOR={setEditableSOR}
+                  onAiResult={handleAiResult}
+                  aiResultsFromParent={aiResultsByItem}
                   isCustom
                 />
               )}
@@ -369,30 +434,30 @@ export function AssetSurveyPanel({
               {/* Gap compliance warnings */}
               {(() => {
                 const gaps: GapMeasurements = {
-                  gap_head_mm: formData.gap_head_mm ? parseFloat(formData.gap_head_mm) : null,
-                  gap_left_mm: formData.gap_left_mm ? parseFloat(formData.gap_left_mm) : null,
-                  gap_right_mm: formData.gap_right_mm ? parseFloat(formData.gap_right_mm) : null,
-                  gap_bottom_mm: formData.gap_bottom_mm ? parseFloat(formData.gap_bottom_mm) : null,
+                  gap_head_mm: formData?.gap_head_mm ? parseFloat(formData?.gap_head_mm) : null,
+                  gap_left_mm: formData?.gap_left_mm ? parseFloat(formData?.gap_left_mm) : null,
+                  gap_right_mm: formData?.gap_right_mm ? parseFloat(formData?.gap_right_mm) : null,
+                  gap_bottom_mm: formData?.gap_bottom_mm ? parseFloat(formData?.gap_bottom_mm) : null,
                 };
                 const hasGaps = Object.values(gaps).some((v) => v != null);
                 if (!hasGaps || !activeProfiles?.length) return null;
 
                 const warnings: { country: string; violations: { label: string; measured: number; limit: number }[] }[] = [];
                 activeProfiles.forEach((oc: any) => {
-                  const profile = COMPLIANCE_PROFILES.find((p) => p.country_code === oc.compliance_profiles?.country_code);
-                  if (!profile || !profile.compliance_rules.auto_flag_gaps) return;
-                  const tolerances = profile.gap_tolerances.fire_door;
+                  const profile = COMPLIANCE_PROFILES.find((p) => p.country_code === oc?.compliance_profiles?.country_code);
+                  if (!profile || !profile?.compliance_rules?.auto_flag_gaps) return;
+                  const tolerances = profile?.gap_tolerances?.fire_door;
                   if (!tolerances) return;
                   const result = evaluateGapCompliance(gaps, tolerances);
-                  if (result.violations.length > 0) {
-                    warnings.push({
-                      country: `${profile.flag} ${profile.country_name}`,
-                      violations: result.violations.map((v) => ({ label: v.label, measured: v.measured, limit: v.limit })),
+                  if (result?.violations?.length > 0) {
+                    warnings?.push({
+                      country: `${profile?.flag} ${profile?.country_name}`,
+                      violations: result?.violations.map((v) => ({ label: v?.label, measured: v?.measured, limit: v?.limit })),
                     });
                   }
                 });
 
-                if (warnings.length === 0) return null;
+                if (warnings?.length === 0) return null;
 
                 return (
                   <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-2">
@@ -400,12 +465,12 @@ export function AssetSurveyPanel({
                       <AlertTriangle className="h-4 w-4" />
                       Gap Compliance Warnings
                     </div>
-                    {warnings.map((w) => (
-                      <div key={w.country} className="space-y-1">
-                        <p className="text-xs font-medium">{w.country}</p>
-                        {w.violations.map((v, i) => (
+                    {warnings?.map((w) => (
+                      <div key={w?.country} className="space-y-1">
+                        <p className="text-xs font-medium">{w?.country}</p>
+                        {w?.violations.map((v, i) => (
                           <p key={i} className="text-xs text-destructive">
-                            {v.label}: {v.measured}mm exceeds {v.limit}mm limit
+                            {v?.label}: {v?.measured}mm exceeds {v?.limit}mm limit
                           </p>
                         ))}
                       </div>
@@ -446,10 +511,10 @@ export function AssetSurveyPanel({
         <Button
           variant="outline"
           className="flex-1"
-          onClick={() => saveMutation.mutate(false)}
-          disabled={saveMutation.isPending}
+          onClick={() => saveMutation?.mutate(false)}
+          disabled={saveMutation?.isPending}
         >
-          {saveMutation.isPending ? (
+          {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
           ) : (
             <Save className="h-4 w-4 mr-2" />
@@ -458,10 +523,10 @@ export function AssetSurveyPanel({
         </Button>
         <Button
           className="flex-1"
-          onClick={() => saveMutation.mutate(true)}
-          disabled={saveMutation.isPending}
+          onClick={() => saveMutation?.mutate(true)}
+          disabled={saveMutation?.isPending}
         >
-          {saveMutation.isPending ? (
+          {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
           ) : (
             <CheckCircle2 className="h-4 w-4 mr-2" />
