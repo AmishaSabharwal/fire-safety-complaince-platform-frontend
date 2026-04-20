@@ -48,7 +48,7 @@ export default function SORs() {
 
     const categoryOptions = useMemo(
         () => [
-            { value: "access_panels", label: "Access Panels" },
+            { value: "access_panel", label: "Access Panels" },
             { value: "access_tower", label: "Access Tower" },
             { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
             { value: "associated_works", label: "Associated Works" },
