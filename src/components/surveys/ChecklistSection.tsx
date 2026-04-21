@@ -47,7 +47,7 @@ export function ChecklistSection({
   const [images, setImages] = useState<Record<string, File | null>>({});
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({});
   const [aiResults, setAiResults] = useState<Record<string, any>>({});
-
+  const isFromSaved = (itemId: string) => !!aiResultsFromParent?.[itemId] && !aiResults[itemId];
   const localAiResults = aiResults;
   const mergedAiResults = {
     ...aiResultsFromParent,
@@ -226,47 +226,145 @@ export function ChecklistSection({
                 <div className="ml-10 mt-2 space-y-3">
 
                   {/* RECTIFICATION OPTIONS */}
-                  {mergedAiResults[item?.id].analysis_result?.Rectification?.length > 0 && (
+                  {mergedAiResults[item?.id]?.analysis_result?.Rectification?.length > 0 && (
                     <div>
-                      <div className="font-semibold text-primary mb-2">
-                        Rectification Options
+                      <div className="font-semibold text-primary mb-2 text-xs">Rectifications</div>
+                      <div className="space-y-1.5">
+                        {isFromSaved(item?.id) ? (
+                          // READ-ONLY: from saved API results
+                          <ul className="list-disc pl-5 space-y-1 text-xs text-muted-foreground">
+                            {mergedAiResults[item?.id]?.analysis_result?.Rectification?.map((option: string, idx: number) => (
+                              <li
+                                key={`${item?.id}__rect__${idx}`}
+                                className="rounded-sm"
+                              >
+                                {option}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          // EDITABLE: fresh AI analysis
+                          <>
+                            {mergedAiResults[item?.id]?.analysis_result?.Rectification?.map((option: string, idx: number) => {
+                              const allSelected: string[] = editableRectification[item?.id]
+                                ? editableRectification[item?.id].split("\n").filter(Boolean)
+                                : [];
+                              const isChecked = allSelected.some((s) => s.startsWith(option.slice(0, 20)));
+                              const storedVersion = allSelected.find((s) => s.startsWith(option.slice(0, 20)));
+                              const displayValue = storedVersion ?? option;
+
+                              return (
+                                <div
+                                  key={`${item?.id}__rect__${idx}`}
+                                  className={cn(
+                                    "flex items-start gap-2 rounded-md border px-3 py-2 transition-colors",
+                                    isChecked ? "border-primary bg-primary/5" : "border-border bg-background"
+                                  )}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    className="mt-2 accent-primary shrink-0"
+                                    checked={isChecked}
+                                    onChange={() => {
+                                      const updated = isChecked
+                                        ? allSelected.filter((s) => !s.startsWith(option.slice(0, 20)))
+                                        : [...allSelected, option];
+                                      setEditableRectification((prev) => ({
+                                        ...prev,
+                                        [item?.id]: updated.join("\n"),
+                                      }));
+                                    }}
+                                  />
+                                  <input
+                                    type="text"
+                                    className="flex-1 text-xs bg-transparent border-none outline-none focus:ring-0 p-0"
+                                    defaultValue={displayValue}
+                                    onBlur={(e) => {
+                                      const newVal = e.target.value.trim();
+                                      if (!newVal) return;
+                                      // Update whether checked or not so edit is always captured
+                                      const updated = isChecked
+                                        ? allSelected.map((s) => s.startsWith(option.slice(0, 20)) ? newVal : s)
+                                        : [...allSelected.filter((s) => !s.startsWith(option.slice(0, 20))), newVal];
+                                      setEditableRectification((prev) => ({
+                                        ...prev,
+                                        [item?.id]: updated.join("\n"),
+                                      }));
+                                    }}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </>
+                        )}
                       </div>
-                      <textarea
-                        className="w-full min-h-[100px] text-xs border rounded-md p-2 bg-background"
-                        value={
-                          editableRectification[item?.id] ??
-                          mergedAiResults[item?.id]?.analysis_result?.Rectification?.join("\n")
-                        }
-                        onChange={(e) =>
-                          setEditableRectification((prev) => ({
-                            ...prev,
-                            [item?.id]: e.target.value,
-                          }))
-                        }
-                      />
                     </div>
                   )}
 
                   {/* SOR */}
                   {mergedAiResults[item?.id]?.analysis_result?.SOR?.length > 0 && (
                     <div>
-                      <div className="font-semibold text-primary mb-1">
-                        SORs
-                      </div>
+                      <div className="font-semibold text-primary mb-2 text-xs">SOR</div>
+                      <div className="rounded-md border border-border overflow-hidden">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="bg-muted/50 border-b border-border">
+                              {!isFromSaved(item?.id) && <th className="w-8 px-2 py-1.5"></th>}
+                              <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Code</th>
+                              <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Description</th>
+                              <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Category</th>
+                              <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">Price</th>
+                              <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Unit</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {mergedAiResults[item?.id]?.analysis_result?.SOR?.map((sor: any, idx: number) => {
+                              const sorId = sor?.id ?? String(idx);
+                              const allSelected: string[] = editableSOR[item?.id]
+                                ? editableSOR[item?.id].split("\n").filter(Boolean)
+                                : [];
+                              const isChecked = allSelected.includes(sorId);
 
-                      <textarea
-                        className="w-full min-h-[80px] text-xs border rounded-md p-2 bg-background"
-                        value={
-                          editableSOR[item?.id] ??
-                          mergedAiResults[item?.id]?.analysis_result?.SOR.join("\n")
-                        }
-                        onChange={(e) =>
-                          setEditableSOR((prev) => ({
-                            ...prev,
-                            [item?.id]: e.target.value,
-                          }))
-                        }
-                      />
+                              return (
+                                <tr
+                                  key={sorId}
+                                  className={cn(
+                                    "border-b border-border last:border-0 transition-colors",
+                                    !isFromSaved(item?.id) && isChecked && "bg-primary/5",
+                                    !isFromSaved(item?.id) && "cursor-pointer hover:bg-muted/40"
+                                  )}
+                                  onClick={() => {
+                                    if (isFromSaved(item?.id)) return;
+                                    const updated = isChecked
+                                      ? allSelected.filter((s) => s !== sorId)
+                                      : [...allSelected, sorId];
+                                    setEditableSOR((prev) => ({
+                                      ...prev,
+                                      [item?.id]: updated.join("\n"),
+                                    }));
+                                  }}
+                                >
+                                  {!isFromSaved(item?.id) && (
+                                    <td className="px-2 py-1.5 text-center">
+                                      <input
+                                        type="checkbox"
+                                        className="accent-primary"
+                                        checked={isChecked}
+                                        onChange={() => { }}  // handled by row onClick
+                                      />
+                                    </td>
+                                  )}
+                                  <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code}</td>
+                                  <td className="px-3 py-1.5">{sor?.short_description}</td>
+                                  <td className="px-3 py-1.5 text-muted-foreground capitalize">{sor?.category?.replace(/_/g, " ")}</td>
+                                  <td className="px-3 py-1.5 text-right font-medium">£{sor?.price}</td>
+                                  <td className="px-3 py-1.5 text-muted-foreground">{sor?.unit}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   )}
 

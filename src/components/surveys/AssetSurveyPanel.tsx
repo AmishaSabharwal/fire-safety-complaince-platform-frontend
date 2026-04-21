@@ -158,12 +158,12 @@ export function AssetSurveyPanel({
       })
       .map((def) => {
         const extras: ChecklistItem[] = (customItems || [])
-          .filter((ci: any) => ci.checklist_code === def.code || ci.checklist_code === "custom" || !ci.checklist_code)
+          .filter((ci: any) => ci?.checklist_code === def?.code || ci?.checklist_code === "custom" || !ci?.checklist_code)
           .map((ci: any) => ({
-            id: `custom_${ci.id}`,
-            label: ci.item_label || ci.label,
-            description: ci.item_description || ci.description || "",
-            type: (ci.item_type || "boolean") as ChecklistItem["type"],
+            id: `custom_${ci?.id}`,
+            label: ci?.item_label || ci?.label,
+            description: ci?.item_description || ci?.description || "",
+            type: (ci?.item_type || "boolean") as ChecklistItem["type"],
           }));
         return { ...def, customItems: extras };
       });
@@ -180,14 +180,22 @@ export function AssetSurveyPanel({
       const result = data?.analysis_result;
       if (!result) return;
 
-      // Get editable overrides if user modified the text
+      // Only checked rectification lines
       const rectification = editableRectification[itemId]
         ? editableRectification[itemId].split("\n").filter(Boolean)
-        : result?.Rectification || [];
+        : [];
 
-      const sor = editableSOR[itemId]
+      // Only checked SOR ids — resolve back to full objects
+      const selectedSorIds = editableSOR[itemId]
         ? editableSOR[itemId].split("\n").filter(Boolean)
-        : result?.SOR || [];
+        : [];
+
+      const sor = Array.isArray(result?.SOR)
+        ? result.SOR.filter((s: any) => selectedSorIds.includes(s?.id ?? ""))
+        : [];
+
+      // Skip items with nothing selected
+      if (rectification?.length === 0 && sor?.length === 0) return;
 
       items?.push({ checklist_item: data?.label || itemId, rectification, sor });
     });
