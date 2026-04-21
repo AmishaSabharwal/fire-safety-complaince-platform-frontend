@@ -87,6 +87,16 @@ export default function SORs() {
     const [listPage, setListPage] = useState(1);
     const listPageSize = 10;
     const [isSaving, setIsSaving] = useState(false);
+    const [touched, setTouched] = useState({
+        shortDescription: false,
+        sorCode: false,
+        category: false,
+        price: false,
+        description: false,
+        unit: false,
+    });
+    const [hasInteracted, setHasInteracted] = useState(false);
+    const [serverWarnings, setServerWarnings] = useState<{ sorCode?: string }>({});
 
     useEffect(() => {
         const load = async () => {
@@ -101,26 +111,68 @@ export default function SORs() {
         void load();
     }, []);
 
+    const validation = useMemo(() => {
+        const normalizedSorCode = sorCode.trim();
+        const normalizedShortDescription = shortDescription.trim();
+        const normalizedPrice = price.trim();
+        const normalizedDescription = description.trim();
+
+        const warnings: Record<string, string | undefined> = {};
+
+        if (!normalizedShortDescription) warnings.shortDescription = "Short Description is required.";
+
+        if (!normalizedSorCode) {
+            warnings.sorCode = "SOR Code is required.";
+        } else {
+            const isDuplicateSorCode = sorList.some(
+                (item) => (item.sor_code ?? "").trim().toLowerCase() === normalizedSorCode.toLowerCase(),
+            );
+            if (isDuplicateSorCode) warnings.sorCode = "SOR Code already exists. Please choose a unique code.";
+        }
+
+        if (!category) warnings.category = "Category is required.";
+
+        if (!normalizedPrice) {
+            warnings.price = "Price is required.";
+        } else {
+            const numericPrice = Number(normalizedPrice);
+            if (!Number.isFinite(numericPrice) || numericPrice <= 0) warnings.price = "Enter a valid price greater than 0.";
+        }
+
+        if (!normalizedDescription) warnings.description = "Description is required.";
+        if (!unit) warnings.unit = "Units is required.";
+
+        const isValid = Object.values(warnings).every((v) => !v) && !serverWarnings.sorCode;
+
+        return { warnings, isValid };
+    }, [category, description, price, serverWarnings.sorCode, shortDescription, sorCode, sorList, unit]);
+
+    const canSave = validation.isValid && !isSaving;
+
+    const warningTextClass = "text-sm text-red-600";
+    const warningInputClass = "border-red-500 focus-visible:ring-red-500 focus-visible:ring-2";
+
+    const showShortDescriptionWarning = (touched.shortDescription || hasInteracted) && !!validation.warnings.shortDescription;
+    const sorCodeWarningText = validation.warnings.sorCode ?? serverWarnings.sorCode;
+    const showSorCodeWarning = (touched.sorCode || hasInteracted) && !!sorCodeWarningText;
+    const showCategoryWarning = (touched.category || hasInteracted) && !!validation.warnings.category;
+    const showPriceWarning = (touched.price || hasInteracted) && !!validation.warnings.price;
+    const showDescriptionWarning = (touched.description || hasInteracted) && !!validation.warnings.description;
+    const showUnitWarning = (touched.unit || hasInteracted) && !!validation.warnings.unit;
+
     const onSave = async () => {
         if (isSaving) return;
 
         const normalizedSorCode = sorCode.trim();
         const normalizedShortDescription = shortDescription.trim();
-        if (!normalizedShortDescription || !normalizedSorCode || !category) {
-            toast({
-                title: "Missing required fields",
-                description: "Short Description, SOR Code, and Category are required.",
-                variant: "destructive",
-            });
-            return;
-        }
-
-        const isDuplicateSorCode = sorList.some((item) => (item.sor_code ?? "").trim().toLowerCase() === normalizedSorCode.toLowerCase());
-        if (isDuplicateSorCode) {
-            toast({
-                title: "SOR Code already exists",
-                description: "This SOR Code is already in use. Please choose a unique code.",
-                variant: "destructive",
+        if (!validation.isValid) {
+            setTouched({
+                shortDescription: true,
+                sorCode: true,
+                category: true,
+                price: true,
+                description: true,
+                unit: true,
             });
             return;
         }
@@ -139,9 +191,15 @@ export default function SORs() {
             const items = extractResults<SorApiItem>(res);
             setSorList(items);
             setListPage(1);
+            if (serverWarnings.sorCode) setServerWarnings({});
             toast({ title: "Saved" });
         } catch (err: any) {
             const sorCodeError = err?.data?.sor_code?.[0];
+            if (sorCodeError) {
+                setServerWarnings({ sorCode: String(sorCodeError) });
+                setTouched((prev) => ({ ...prev, sorCode: true }));
+                return;
+            }
             toast({
                 title: "Save failed",
                 description: sorCodeError ? `SOR Code: ${sorCodeError}` : err?.message || "Could not save SOR.",
@@ -177,7 +235,6 @@ export default function SORs() {
             field = "";
         };
         const pushRow = () => {
-            // Ignore a trailing empty row (common at EOF)
             if (row.length === 1 && row[0] === "" && rows.length > 0) return;
             rows.push(row);
             row = [];
@@ -292,32 +349,63 @@ export default function SORs() {
                 </CardHeader>
 
                 <CardContent className="grid gap-6">
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-6 md:grid-cols-2 items-start">
                         <div className="grid gap-2">
                             <Label>
                                 Short Description{REQUIRED_MARK}
                             </Label>
-                            <Input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} />
+                            <Input
+                                value={shortDescription}
+                                onChange={(e) => {
+                                    setShortDescription(e.target.value);
+                                    if (!hasInteracted) setHasInteracted(true);
+                                }}
+                                onBlur={() => setTouched((prev) => ({ ...prev, shortDescription: true }))}
+                                aria-invalid={showShortDescriptionWarning}
+                                className={cn(showShortDescriptionWarning && warningInputClass)}
+                            />
+                            {showShortDescriptionWarning ? (
+                                <p className={warningTextClass}>{validation.warnings.shortDescription}</p>
+                            ) : null}
                         </div>
 
                         <div className="grid gap-2">
                             <Label>
                                 SOR Code{REQUIRED_MARK}
                             </Label>
-                            <Input value={sorCode} onChange={(e) => setSorCode(e.target.value)} />
+                            <Input
+                                value={sorCode}
+                                onChange={(e) => {
+                                    setSorCode(e.target.value);
+                                    if (!hasInteracted) setHasInteracted(true);
+                                    if (serverWarnings.sorCode) setServerWarnings({});
+                                }}
+                                onBlur={() => setTouched((prev) => ({ ...prev, sorCode: true }))}
+                                aria-invalid={showSorCodeWarning}
+                                className={cn(showSorCodeWarning && warningInputClass)}
+                            />
+                            {showSorCodeWarning ? (
+                                <p className={warningTextClass}>{sorCodeWarningText}</p>
+                            ) : null}
                         </div>
 
                         <div className="grid gap-2">
                             <Label>
                                 Category{REQUIRED_MARK}
                             </Label>
-                            <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+                            <Popover
+                                open={categoryOpen}
+                                onOpenChange={(open) => {
+                                    setCategoryOpen(open);
+                                    if (!open) setTouched((prev) => ({ ...prev, category: true }));
+                                }}
+                            >
                                 <PopoverTrigger asChild>
                                     <Button
                                         variant="outline"
                                         role="combobox"
                                         aria-expanded={categoryOpen}
-                                        className="w-full justify-between font-normal"
+                                        className={cn("w-full justify-between font-normal h-10", showCategoryWarning && "border-red-500")}
                                     >
                                         {categoryOptions.find((o) => o.value === category)?.label ?? "Select category"}
                                         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -335,6 +423,7 @@ export default function SORs() {
                                                         value={o.label}
                                                         onSelect={() => {
                                                             setCategory(o.value);
+                                                            if (!hasInteracted) setHasInteracted(true);
                                                             setCategoryOpen(false);
                                                         }}
                                                     >
@@ -349,13 +438,29 @@ export default function SORs() {
                                     </Command>
                                 </PopoverContent>
                             </Popover>
+                            {showCategoryWarning ? (
+                                <p className={warningTextClass}>{validation.warnings.category}</p>
+                            ) : null}
                         </div>
 
                         <div className="grid gap-2">
                             <Label>
                                 Price ( £ ){REQUIRED_MARK}
                             </Label>
-                            <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+                            <Input
+                                inputMode="decimal"
+                                value={price}
+                                onChange={(e) => {
+                                    setPrice(e.target.value);
+                                    if (!hasInteracted) setHasInteracted(true);
+                                }}
+                                onBlur={() => setTouched((prev) => ({ ...prev, price: true }))}
+                                aria-invalid={showPriceWarning}
+                                className={cn(showPriceWarning && warningInputClass)}
+                            />
+                            {showPriceWarning ? (
+                                <p className={warningTextClass}>{validation.warnings.price}</p>
+                            ) : null}
                         </div>
                     </div>
 
@@ -363,7 +468,7 @@ export default function SORs() {
                         <Label>
                             Description{REQUIRED_MARK}
                         </Label>
-                        <div className="rounded-md border border-input">
+                        <div className={cn("rounded-md border border-input", showDescriptionWarning && "border-red-500")}>
                             <div className="border-b border-input px-2 py-1">
                                 <ToggleGroup type="multiple" variant="default" size="sm" className="justify-start">
                                     <ToggleGroupItem value="bold" aria-label="Bold">
@@ -382,13 +487,21 @@ export default function SORs() {
                             </div>
                             <Textarea
                                 value={description}
-                                onChange={(e) => setDescription(e.target.value)}
+                                onChange={(e) => {
+                                    setDescription(e.target.value);
+                                    if (!hasInteracted) setHasInteracted(true);
+                                }}
+                                onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+                                aria-invalid={showDescriptionWarning}
                                 className="min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                             />
                         </div>
+                        {showDescriptionWarning ? (
+                            <p className={warningTextClass}>{validation.warnings.description}</p>
+                        ) : null}
                     </div>
 
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-6 md:grid-cols-2 items-start">
                         <div className="grid gap-2">
                             <Label>Documents</Label>
                             <input
@@ -423,13 +536,19 @@ export default function SORs() {
                             <Label>
                                 Units {REQUIRED_MARK}
                             </Label>
-                            <Popover open={unitsOpen} onOpenChange={setUnitsOpen}>
+                            <Popover
+                                open={unitsOpen}
+                                onOpenChange={(open) => {
+                                    setUnitsOpen(open);
+                                    if (!open) setTouched((prev) => ({ ...prev, unit: true }));
+                                }}
+                            >
                                 <PopoverTrigger asChild>
                                     <Button
                                         variant="outline"
                                         role="combobox"
                                         aria-expanded={unitsOpen}
-                                        className="w-full justify-between font-normal h-10"
+                                        className={cn("w-full justify-between font-normal h-10", showUnitWarning && "border-red-500")}
                                     >
                                         {unitOptions.find((o) => o.value === unit)?.label ?? "Select units"}
                                         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -447,6 +566,7 @@ export default function SORs() {
                                                         value={o.label}
                                                         onSelect={() => {
                                                             setUnit(o.value);
+                                                            if (!hasInteracted) setHasInteracted(true);
                                                             setUnitsOpen(false);
                                                         }}
                                                     >
@@ -459,12 +579,15 @@ export default function SORs() {
                                     </Command>
                                 </PopoverContent>
                             </Popover>
+                            {showUnitWarning ? (
+                                <p className={warningTextClass}>{validation.warnings.unit}</p>
+                            ) : null}
                         </div>
                     </div>
                 </CardContent>
 
                 <CardFooter className="justify-end">
-                    <Button className="bg-black text-white hover:bg-black/90" onClick={onSave}>
+                    <Button className="bg-black text-white hover:bg-black/90" onClick={onSave} disabled={!canSave}>
                         {isSaving ? "SAVING..." : "SAVE"}
                     </Button>
                 </CardFooter>
