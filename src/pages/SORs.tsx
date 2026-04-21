@@ -87,6 +87,7 @@ export default function SORs() {
     const [listPage, setListPage] = useState(1);
     const listPageSize = 10;
     const [isSaving, setIsSaving] = useState(false);
+    const [isBulkSaving, setIsBulkSaving] = useState(false);
     const [touched, setTouched] = useState({
         shortDescription: false,
         sorCode: false,
@@ -213,7 +214,7 @@ export default function SORs() {
     const downloadSampleCsv = () => {
         const csv = [
             "short_description,sor_code,category,price,description,unit",
-            "Fire door inspection rate,SOR-1001,access_panels,120.50,Inspection and basic reporting for fire door condition.,unit",
+            "Fire door inspection rate,SOR-1001,access_panel,120.50,Inspection and basic reporting for fire door condition.,unit",
         ].join("\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -315,6 +316,233 @@ export default function SORs() {
             toast({ title: "Unsupported file type", description: "Please upload a .csv, .xlsx or .xls file.", variant: "destructive" });
         } catch (err: any) {
             toast({ title: "Preview failed", description: err?.message || "Could not preview this file.", variant: "destructive" });
+        }
+    };
+
+    const normalizeHeaderKey = (value: string) =>
+        value
+            .trim()
+            .toLowerCase()
+            .replace(/[\s-]+/g, "_")
+            .replace(/[^a-z0-9_]/g, "");
+
+    const normalizeMatchKey = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    const resolveCategoryValue = (raw: string) => {
+        const cleaned = raw.trim();
+        if (!cleaned) return "";
+
+        const direct = categoryOptions.find((o) => o.value === cleaned);
+        if (direct) return direct.value;
+
+        const key = normalizeMatchKey(cleaned);
+        const byValue = categoryOptions.find((o) => normalizeMatchKey(o.value) === key);
+        if (byValue) return byValue.value;
+
+        const byLabel = categoryOptions.find((o) => normalizeMatchKey(o.label) === key);
+        if (byLabel) return byLabel.value;
+
+        const singularKey = key.endsWith("s") ? key.slice(0, -1) : key;
+        const bySingularValue = categoryOptions.find((o) => normalizeMatchKey(o.value) === singularKey);
+        if (bySingularValue) return bySingularValue.value;
+
+        return cleaned;
+    };
+
+    const resolveUnitValue = (raw: string) => {
+        const cleaned = raw.trim();
+        if (!cleaned) return "";
+
+        const direct = unitOptions.find((o) => o.value === cleaned);
+        if (direct) return direct.value;
+
+        const key = normalizeMatchKey(cleaned);
+        const byValue = unitOptions.find((o) => normalizeMatchKey(o.value) === key);
+        if (byValue) return byValue.value;
+
+        const byLabel = unitOptions.find((o) => normalizeMatchKey(o.label) === key);
+        if (byLabel) return byLabel.value;
+
+        return cleaned;
+    };
+
+    const onBulkSave = async () => {
+        if (isBulkSaving) return;
+        if (!bulkFile || !filePreview) {
+            toast({ title: "Choose a file", description: "Upload a .csv, .xlsx or .xls file.", variant: "destructive" });
+            return;
+        }
+
+        const headerIndex = new Map<string, number>();
+        filePreview.headers.forEach((h, idx) => headerIndex.set(normalizeHeaderKey(h), idx));
+
+        const getIndex = (aliases: string[]) => {
+            for (const a of aliases) {
+                const idx = headerIndex.get(normalizeHeaderKey(a));
+                if (typeof idx === "number") return idx;
+            }
+            return -1;
+        };
+
+        const idxShortDescription = getIndex(["short_description", "short description", "short_desc", "short desc"]);
+        const idxSorCode = getIndex(["sor_code", "sor code", "sorcode", "code"]);
+        const idxCategory = getIndex(["category"]);
+        const idxPrice = getIndex(["price", "rate"]);
+        const idxDescription = getIndex(["description", "long_description", "long description"]);
+        const idxUnit = getIndex(["unit", "units", "uom"]);
+
+        const missing: string[] = [];
+        if (idxShortDescription < 0) missing.push("short_description");
+        if (idxSorCode < 0) missing.push("sor_code");
+        if (idxCategory < 0) missing.push("category");
+        if (idxPrice < 0) missing.push("price");
+        if (idxDescription < 0) missing.push("description");
+        if (idxUnit < 0) missing.push("unit");
+
+        if (missing.length > 0) {
+            toast({
+                title: "Invalid template",
+                description: `Missing column(s): ${missing.join(", ")}`,
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const existingSorCodes = new Set(
+            sorList
+                .map((i) => (i.sor_code ?? "").trim().toLowerCase())
+                .filter(Boolean),
+        );
+        const seenSorCodes = new Set<string>();
+
+        const records: Array<{
+            rowNumber: number;
+            payload: {
+                short_description: string;
+                sor_code: string;
+                category: string;
+                description: string | null;
+                price: string;
+                unit: string;
+            };
+        }> = [];
+        const prepErrors: string[] = [];
+
+        filePreview.rows.forEach((r, index) => {
+            const rowNumber = index + 2;
+            const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
+
+            const short_description = get(idxShortDescription);
+            const sor_code = get(idxSorCode);
+            const categoryRaw = get(idxCategory);
+            const priceRaw = get(idxPrice);
+            const description = get(idxDescription);
+            const unitRaw = get(idxUnit);
+
+            const isEmptyRow = [short_description, sor_code, categoryRaw, priceRaw, description, unitRaw].every((v) => !v);
+            if (isEmptyRow) return;
+
+            if (!short_description) prepErrors.push(`Row ${rowNumber}: short_description is required.`);
+            if (!sor_code) prepErrors.push(`Row ${rowNumber}: sor_code is required.`);
+            if (!categoryRaw) prepErrors.push(`Row ${rowNumber}: category is required.`);
+            if (!priceRaw) prepErrors.push(`Row ${rowNumber}: price is required.`);
+            if (!description) prepErrors.push(`Row ${rowNumber}: description is required.`);
+            if (!unitRaw) prepErrors.push(`Row ${rowNumber}: unit is required.`);
+
+            const normalizedSorCode = sor_code.trim().toLowerCase();
+            if (normalizedSorCode) {
+                if (existingSorCodes.has(normalizedSorCode)) prepErrors.push(`Row ${rowNumber}: sor_code already exists (${sor_code}).`);
+                if (seenSorCodes.has(normalizedSorCode)) prepErrors.push(`Row ${rowNumber}: duplicate sor_code in file (${sor_code}).`);
+                seenSorCodes.add(normalizedSorCode);
+            }
+
+            const priceClean = priceRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, "");
+            const priceNumber = Number(priceClean);
+            if (!Number.isFinite(priceNumber) || priceNumber <= 0) prepErrors.push(`Row ${rowNumber}: invalid price (${priceRaw}).`);
+
+            const category = resolveCategoryValue(categoryRaw);
+            const unit = resolveUnitValue(unitRaw);
+
+            records.push({
+                rowNumber,
+                payload: {
+                    short_description,
+                    sor_code,
+                    category,
+                    description: description || null,
+                    price: priceClean,
+                    unit,
+                },
+            });
+        });
+
+        const trimmedPrepErrors = prepErrors.slice(0, 10);
+        if (trimmedPrepErrors.length > 0) {
+            toast({
+                title: "Fix file errors",
+                description: trimmedPrepErrors.join(" "),
+                variant: "destructive",
+            });
+            return;
+        }
+
+        if (records.length === 0) {
+            toast({ title: "No data", description: "No valid rows found in the uploaded file.", variant: "destructive" });
+            return;
+        }
+
+        setIsBulkSaving(true);
+        try {
+            let created = 0;
+            const failed: Array<{ rowNumber: number; message: string }> = [];
+
+            const batchSize = 5;
+            for (let i = 0; i < records.length; i += batchSize) {
+                const batch = records.slice(i, i + batchSize);
+                const settled = await Promise.allSettled(batch.map((b) => api.post("/api/sor/", b.payload)));
+                settled.forEach((result, idx) => {
+                    const meta = batch[idx];
+                    if (!meta) return;
+                    if (result.status === "fulfilled") {
+                        created += 1;
+                        return;
+                    }
+                    const err: any = result.reason;
+                    const message =
+                        err?.data?.sor_code?.[0]
+                            ? `SOR Code: ${String(err.data.sor_code[0])}`
+                            : err?.message || "Request failed.";
+                    failed.push({ rowNumber: meta.rowNumber, message });
+                });
+            }
+
+            const res = await api.get("/api/sor/");
+            const items = extractResults<SorApiItem>(res);
+            setSorList(items);
+            setListPage(1);
+
+            if (failed.length === 0) {
+                toast({ title: "Uploaded", description: `${created} SOR(s) created.` });
+                setBulkDialogOpen(false);
+                setBulkFile(null);
+                setFilePreview(null);
+                return;
+            }
+
+            const first = failed[0];
+            toast({
+                title: "Upload finished with errors",
+                description: `${created} created, ${failed.length} failed. First error: Row ${first.rowNumber}: ${first.message}`,
+                variant: "destructive",
+            });
+        } catch (err: any) {
+            toast({
+                title: "Bulk upload failed",
+                description: err?.message || "Could not upload SORs.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsBulkSaving(false);
         }
     };
 
@@ -739,6 +967,7 @@ export default function SORs() {
                     <DialogFooter className="border-t px-6 py-4">
                         <Button
                             variant="secondary"
+                            disabled={isBulkSaving}
                             onClick={() => {
                                 setBulkDialogOpen(false);
                                 setBulkFile(null);
@@ -749,18 +978,10 @@ export default function SORs() {
                         </Button>
                         <Button
                             className="bg-black text-white hover:bg-black/90"
-                            onClick={() => {
-                                if (!bulkFile) {
-                                    toast({ title: "Choose a file", description: "Upload a .csv, .xlsx or .xls file.", variant: "destructive" });
-                                    return;
-                                }
-                                toast({ title: "Uploaded", description: bulkFile.name });
-                                setBulkDialogOpen(false);
-                                setBulkFile(null);
-                                setFilePreview(null);
-                            }}
+                            disabled={isBulkSaving}
+                            onClick={() => void onBulkSave()}
                         >
-                            SAVE
+                            {isBulkSaving ? "SAVING..." : "SAVE"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
