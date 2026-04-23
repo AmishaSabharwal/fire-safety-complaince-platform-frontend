@@ -7,7 +7,6 @@ import {
   createCustomChecklistItem,
   deleteCustomChecklistItem,
 } from "@/services/settings";
-import { listComplianceProfiles, listOrganisationCompliance } from "@/services/compliance";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -43,42 +42,6 @@ export function ChecklistManager() {
       return data as any[];
     },
   });
-
-  const { data: profiles = [], isLoading: loadingProfiles } = useQuery({
-    queryKey: ["compliance-profiles"],
-    queryFn: listComplianceProfiles,
-  });
-
-  const { data: orgCompliance = [], isLoading: loadingOrg } = useQuery({
-    queryKey: ["organisation-compliance"],
-    queryFn: listOrganisationCompliance,
-  });
-
-  const enabledCountryCodes = (() => {
-    const enabledProfileIds = new Set(
-      (orgCompliance as any[])
-        .filter((oc) => Boolean((oc as any)?.enabled ?? (oc as any)?.is_active))
-        .map((oc) => String((oc as any)?.compliance_profile ?? ""))
-        .filter(Boolean),
-    );
-
-    const codes = new Set<string>();
-    (profiles as any[]).forEach((p) => {
-      const id = String((p as any)?.id ?? "");
-      if (!id || !enabledProfileIds.has(id)) return;
-
-      const raw =
-        (p as any)?.country_code ??
-        (p as any)?.country ??
-        (p as any)?.countryCode ??
-        (p as any)?.country_iso ??
-        "";
-      const cc = String(raw).trim().toUpperCase();
-      if (cc) codes.add(cc);
-    });
-
-    return codes;
-  })();
 
   const toggleMutation = useMutation({
     mutationFn: async ({ assetType, checklistCode, enabled }: { assetType: string; checklistCode: string; enabled: boolean }) => {
@@ -130,7 +93,7 @@ export function ChecklistManager() {
 
   const assetTypes = getChecklistAssetTypes();
 
-  if (isLoading || loadingProfiles || loadingOrg) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2 className="h-6 w-6 animate-spin" />
@@ -148,11 +111,9 @@ export function ChecklistManager() {
       </div>
 
       {assetTypes.map(({ assetType, label }) => {
-        const applicableChecklists = STANDARD_CHECKLISTS.filter((c) => c.assetTypes.includes(assetType)).filter((c) => {
-          if (!c.country) return true;
-          // Only show standards for enabled country profiles
-          return enabledCountryCodes.has(String(c.country).toUpperCase());
-        });
+        const applicableChecklists = STANDARD_CHECKLISTS.filter((c) =>
+          c.assetTypes.includes(assetType)
+        );
         const assetCustomItems = customItems?.filter((ci) => ci.asset_type === assetType) || [];
 
         return (
@@ -164,23 +125,17 @@ export function ChecklistManager() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {applicableChecklists.length > 0 ? (
-                applicableChecklists.map((checklist) => (
-                  <ChecklistToggle
-                    key={checklist.code}
-                    checklist={checklist}
-                    assetType={assetType}
-                    enabled={isEnabled(assetType, checklist.code)}
-                    onToggle={(enabled) =>
-                      toggleMutation.mutate({ assetType, checklistCode: checklist.code, enabled })
-                    }
-                  />
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No standard checklists available for the enabled country profiles.
-                </p>
-              )}
+              {applicableChecklists.map((checklist) => (
+                <ChecklistToggle
+                  key={checklist.code}
+                  checklist={checklist}
+                  assetType={assetType}
+                  enabled={isEnabled(assetType, checklist.code)}
+                  onToggle={(enabled) =>
+                    toggleMutation.mutate({ assetType, checklistCode: checklist.code, enabled })
+                  }
+                />
+              ))}
 
               {/* Custom items section */}
               <div className="border-t pt-4 mt-4">

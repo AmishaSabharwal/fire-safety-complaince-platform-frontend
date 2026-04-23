@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
 import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
-import { listOrganisationCompliance, listComplianceProfiles } from "@/services/compliance";
+import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -140,61 +140,15 @@ export function AssetSurveyPanel({
   });
 
   // Fetch active compliance profiles
-  const { data: orgCompliance, isLoading: loadingOrg } = useQuery({
+  const { data: activeProfiles } = useQuery({
     queryKey: ["active-compliance-profiles"],
     queryFn: () => listOrganisationCompliance(),
   });
 
-  const { data: profiles, isLoading: loadingProfiles } = useQuery({
-    queryKey: ["compliance-profiles"],
-    queryFn: () => listComplianceProfiles(),
-  });
-
-  const loadingCompliance = loadingOrg || loadingProfiles;
-
-  const activeCountryCodes = useMemo(() => {
-    if (!orgCompliance || !profiles) return [];
-
-    const enabledProfileIds = new Set(
-      orgCompliance
-        .filter((oc: any) => Boolean(oc?.enabled ?? oc?.is_active ?? true))
-        .map((oc: any) => String(oc?.compliance_profile?.id ?? oc?.compliance_profile ?? oc?.id ?? ""))
-        .filter(Boolean)
-    );
-
-    const codes = profiles
-      .filter((p: any) => enabledProfileIds.has(String(p?.id ?? "")))
-      .map((p: any) => p?.country_code || p?.country)
-      .filter(Boolean);
-
-    orgCompliance.forEach((oc: any) => {
-      if (Boolean(oc?.enabled ?? oc?.is_active ?? true)) {
-        const cc = oc?.compliance_profile?.country_code || oc?.compliance_profiles?.country_code || oc?.country_code || oc?.country;
-        if (cc) codes.push(cc);
-      }
-    });
-
-    return Array.from(new Set(codes.map((c: string) => String(c).toUpperCase())));
-  }, [orgCompliance, profiles]);
-
   // Merge standard + custom checklists
   const activeChecklists = useMemo(() => {
     if (!asset) return [];
-    let standardDefs = getChecklistsForAssetType(asset?.asset_type);
-
-    if (orgCompliance && profiles) {
-      if (activeCountryCodes.length > 0) {
-        standardDefs = standardDefs.filter((def) =>
-          !def.country || activeCountryCodes.includes(String(def.country).toUpperCase())
-        );
-      } else {
-        // Strict match: if no country found or no standards match, show NONE
-        standardDefs = standardDefs.filter((def) => !def.country);
-      }
-    } else {
-      // Profiles haven't loaded yet
-      return [];
-    }
+    const standardDefs = getChecklistsForAssetType(asset?.asset_type);
 
     return standardDefs
       .filter((def) => {
@@ -213,7 +167,7 @@ export function AssetSurveyPanel({
           }));
         return { ...def, customItems: extras };
       });
-  }, [asset, enabledChecklists, customItems, orgCompliance, profiles, activeCountryCodes]);
+  }, [asset, enabledChecklists, customItems]);
 
   const handleAiResult = (itemId: string, result: any) => {
     setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
@@ -355,32 +309,6 @@ export function AssetSurveyPanel({
     }));
   };
 
-  const checklistSelection = useMemo(() => {
-    const checklists = activeChecklists || [];
-    const totalItems = checklists.reduce((sum, c: any) => {
-      return sum + (c?.items?.length || 0) + (c?.customItems?.length || 0);
-    }, 0);
-    const hasChecklists = totalItems > 0;
-
-    const answeredCount = checklists.reduce((sum, c: any) => {
-      const code = String(c?.code ?? "");
-      const section = (code && checklistData?.[code]) ? checklistData[code] : {};
-      const items = [...(c?.items || []), ...(c?.customItems || [])] as any[];
-      const answeredInSection = items.filter((it) => {
-        const id = String(it?.id ?? "");
-        const v = id ? section?.[id] : "";
-        return typeof v === "string" && v.trim() !== "";
-      }).length;
-      return sum + answeredInSection;
-    }, 0);
-
-    const allAnswered = !hasChecklists || answeredCount >= totalItems;
-
-    return { totalItems, hasChecklists, answeredCount, allAnswered };
-  }, [activeChecklists, checklistData]);
-
-  const disableComplete = saveMutation?.isPending || (checklistSelection.hasChecklists && !checklistSelection.allAnswered);
-
   const { data: aiSurveyResults } = useQuery({
     queryKey: ["ai-survey-results", surveyId],
     queryFn: () => fetchAiSurveyResults(surveyId!),
@@ -458,21 +386,25 @@ export function AssetSurveyPanel({
 
         <TabsContent value="inspection" className="space-y-4 mt-4">
           {/* Standard & custom checklists */}
-          {loadingCompliance ? (
-            <div className="flex items-center justify-center p-6 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin" />
-            </div>
-          ) : activeChecklists?.length === 0 ? (
-            <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground bg-muted/20">
-              No standard found for this asset in the selected country profile.
-            </div>
-          ) : (
-            activeChecklists?.map((checklist) => (
-              <div key={checklist?.code} className="space-y-4">
+          {activeChecklists?.map((checklist) => (
+            <div key={checklist?.code} className="space-y-4">
+              <ChecklistSection
+                title={checklist?.name}
+                description={checklist?.description}
+                items={checklist?.items}
+                values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
+                onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                editableRectification={editableRectification}
+                setEditableRectification={setEditableRectification}
+                editableSOR={editableSOR}
+                setEditableSOR={setEditableSOR}
+                onAiResult={handleAiResult}
+                aiResultsFromParent={aiResultsByItem}
+              />
+              {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
-                  title={checklist?.name}
-                  description={checklist?.description}
-                  items={checklist?.items}
+                  title={`${checklist?.name} — Custom Items`}
+                  items={checklist?.customItems}
                   values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                   onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
                   editableRectification={editableRectification}
@@ -481,25 +413,11 @@ export function AssetSurveyPanel({
                   setEditableSOR={setEditableSOR}
                   onAiResult={handleAiResult}
                   aiResultsFromParent={aiResultsByItem}
+                  isCustom
                 />
-                {checklist?.customItems && checklist?.customItems?.length > 0 && (
-                  <ChecklistSection
-                    title={`${checklist?.name} — Custom Items`}
-                    items={checklist?.customItems}
-                    values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
-                    onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
-                    editableRectification={editableRectification}
-                    setEditableRectification={setEditableRectification}
-                    editableSOR={editableSOR}
-                    setEditableSOR={setEditableSOR}
-                    onAiResult={handleAiResult}
-                    aiResultsFromParent={aiResultsByItem}
-                    isCustom
-                  />
-                )}
-              </div>
-            ))
-          )}
+              )}
+            </div>
+          ))}
 
           {/* Legacy condition fields */}
           {isFireDoor ? (
@@ -518,24 +436,24 @@ export function AssetSurveyPanel({
                   gap_bottom_mm: formData?.gap_bottom_mm ? parseFloat(formData?.gap_bottom_mm) : null,
                 };
                 const hasGaps = Object.values(gaps).some((v) => v != null);
-                if (!hasGaps || activeCountryCodes.length === 0) return null;
+                if (!hasGaps || !activeProfiles?.length) return null;
 
                 const warnings: { country: string; violations: { label: string; measured: number; limit: number }[] }[] = [];
-                activeCountryCodes.forEach((countryCode) => {
-                  const profile = COMPLIANCE_PROFILES.find((p) => String(p.country_code).toUpperCase() === countryCode);
+                activeProfiles.forEach((oc: any) => {
+                  const profile = COMPLIANCE_PROFILES.find((p) => p.country_code === oc?.compliance_profiles?.country_code);
                   if (!profile || !profile?.compliance_rules?.auto_flag_gaps) return;
                   const tolerances = profile?.gap_tolerances?.fire_door;
                   if (!tolerances) return;
                   const result = evaluateGapCompliance(gaps, tolerances);
                   if (result?.violations?.length > 0) {
-                    warnings.push({
+                    warnings?.push({
                       country: `${profile?.flag} ${profile?.country_name}`,
-                      violations: result.violations.map((v) => ({ label: v.label, measured: v.measured, limit: v.limit })),
+                      violations: result?.violations.map((v) => ({ label: v?.label, measured: v?.measured, limit: v?.limit })),
                     });
                   }
                 });
 
-                if (warnings.length === 0) return null;
+                if (warnings?.length === 0) return null;
 
                 return (
                   <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-2">
@@ -543,12 +461,12 @@ export function AssetSurveyPanel({
                       <AlertTriangle className="h-4 w-4" />
                       Gap Compliance Warnings
                     </div>
-                    {warnings.map((w) => (
-                      <div key={w.country} className="space-y-1">
-                        <p className="text-xs font-medium">{w.country}</p>
-                        {w.violations.map((v, i) => (
+                    {warnings?.map((w) => (
+                      <div key={w?.country} className="space-y-1">
+                        <p className="text-xs font-medium">{w?.country}</p>
+                        {w?.violations.map((v, i) => (
                           <p key={i} className="text-xs text-destructive">
-                            {v.label}: {v.measured}mm exceeds {v.limit}mm limit
+                            {v?.label}: {v?.measured}mm exceeds {v?.limit}mm limit
                           </p>
                         ))}
                       </div>
@@ -602,7 +520,7 @@ export function AssetSurveyPanel({
         <Button
           className="flex-1"
           onClick={() => saveMutation?.mutate(true)}
-          disabled={disableComplete}
+          disabled={saveMutation?.isPending}
         >
           {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -612,11 +530,6 @@ export function AssetSurveyPanel({
           Complete
         </Button>
       </div>
-      {checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
-        <p className="text-xs text-muted-foreground">
-          Mark all checklist items (tick, cross, or minus) to enable completing ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).
-        </p>
-      )}
     </div>
   );
 }

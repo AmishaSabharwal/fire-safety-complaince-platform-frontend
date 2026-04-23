@@ -60,25 +60,19 @@ export function ComplianceManager() {
     queryFn: listOrganisationCompliance,
   });
 
-  const profilesArray = Array.isArray(profiles) ? profiles : (profiles as any)?.results || (profiles as any)?.data || [];
-  const orgComplianceArray = Array.isArray(orgCompliance) ? orgCompliance : (orgCompliance as any)?.results || (orgCompliance as any)?.data || [];
-
-  const getProfileId = (obj: any) => String(obj?.compliance_profile?.id ?? obj?.compliance_profile ?? obj?.id ?? "");
-
   const toggleMutation = useMutation({
     mutationFn: async ({ profileId, enabled }: { profileId: string; enabled: boolean }) => {
-      const existing = orgComplianceArray.find(
-        (oc: any) => getProfileId(oc) === String(profileId)
+      const existing = (orgCompliance as OrgCompliance[]).find(
+        (oc) => oc.compliance_profile === profileId
       );
       if (existing) {
         await updateOrganisationCompliance(existing.id, { enabled } as any);
       } else {
-        await createOrganisationCompliance({ compliance_profile: profileId, enabled } as any);
+        await createOrganisationCompliance({ compliance_profile: profileId });
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organisation-compliance"] });
-      queryClient.invalidateQueries({ queryKey: ["active-compliance-profiles"] });
       toast.success("Compliance profile updated");
     },
     onError: (error: any) => {
@@ -87,10 +81,10 @@ export function ComplianceManager() {
   });
 
   const isProfileEnabled = (profileId: string): boolean => {
-    const oc = orgComplianceArray.find(
-      (o: any) => getProfileId(o) === String(profileId)
+    const oc = (orgCompliance as OrgCompliance[]).find(
+      (o) => o.compliance_profile === profileId
     );
-    return Boolean(oc?.enabled ?? oc?.is_active ?? false);
+    return oc?.enabled ?? false;
   };
 
   const isLoading = loadingProfiles || loadingOrg;
@@ -147,7 +141,7 @@ export function ComplianceManager() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
-      ) : profilesArray.length === 0 ? (
+          ) : (profiles as DbProfile[]).length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center text-sm text-muted-foreground">
                 No compliance profiles found. Run the compliance seed SQL to populate.
@@ -155,7 +149,7 @@ export function ComplianceManager() {
             </Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-          {profilesArray.map((profile: any) => {
+              {(profiles as DbProfile[]).map((profile) => {
                 const enabled = isProfileEnabled(profile.id);
                 const standards = getStandards(profile);
                 const gaps = getGapTolerances(profile);
