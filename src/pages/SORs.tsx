@@ -98,6 +98,7 @@ export default function SORs() {
     });
     const [hasInteracted, setHasInteracted] = useState(false);
     const [serverWarnings, setServerWarnings] = useState<{ sorCode?: string }>({});
+    const [sorFilter, setSorFilter] = useState("");
 
     useEffect(() => {
         const load = async () => {
@@ -193,6 +194,22 @@ export default function SORs() {
             setSorList(items);
             setListPage(1);
             if (serverWarnings.sorCode) setServerWarnings({});
+            setShortDescription("");
+            setSorCode("");
+            setCategory("");
+            setPrice("");
+            setDescription("");
+            setUnit(unitOptions[0]?.value ?? "");
+            setDocumentFiles([]);
+            setTouched({
+                shortDescription: false,
+                sorCode: false,
+                category: false,
+                price: false,
+                description: false,
+                unit: false,
+            });
+            setHasInteracted(false);
             toast({ title: "Saved" });
         } catch (err: any) {
             const sorCodeError = err?.data?.sor_code?.[0];
@@ -551,12 +568,56 @@ export default function SORs() {
         return (value: string) => map.get(value) ?? value;
     }, [unitOptions]);
 
-    const totalPages = Math.max(1, Math.ceil(sorList.length / listPageSize));
+    const sortedSorList = useMemo(() => {
+        const copy = [...sorList];
+        copy.sort((a, b) => {
+            const aTime = a.created_at ? Date.parse(a.created_at) : Number.NaN;
+            const bTime = b.created_at ? Date.parse(b.created_at) : Number.NaN;
+
+            const aHasTime = Number.isFinite(aTime);
+            const bHasTime = Number.isFinite(bTime);
+
+            if (aHasTime && bHasTime && aTime !== bTime) return bTime - aTime;
+            if (aHasTime && !bHasTime) return -1;
+            if (!aHasTime && bHasTime) return 1;
+
+            const aCode = (a.sor_code ?? "").toUpperCase();
+            const bCode = (b.sor_code ?? "").toUpperCase();
+            return bCode.localeCompare(aCode);
+        });
+        return copy;
+    }, [sorList]);
+
+    const filteredSorList = useMemo(() => {
+        const q = sorFilter.trim().toLowerCase();
+        if (!q) return sortedSorList;
+        return sortedSorList.filter((item) =>
+            (item.sor_code ?? "").toLowerCase().includes(q)
+        );
+    }, [sortedSorList, sorFilter]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredSorList.length / listPageSize));
     const safePage = Math.min(Math.max(listPage, 1), totalPages);
     const pagedItems = useMemo(() => {
         const start = (safePage - 1) * listPageSize;
-        return sorList.slice(start, start + listPageSize);
-    }, [safePage, sorList]);
+        return filteredSorList.slice(start, start + listPageSize);
+    }, [safePage, filteredSorList]);
+
+    const pageItems = useMemo(() => {
+        const pages: Array<number | null> = [];
+        if (totalPages <= 7) return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+
+        const start = Math.max(2, safePage - 1);
+        const end = Math.min(totalPages - 1, safePage + 1);
+
+        pages.push(1);
+        if (start > 2) pages.push(null);
+        for (let p = start; p <= end; p++) pages.push(p);
+        if (end < totalPages - 1) pages.push(null);
+        pages.push(totalPages);
+
+        return pages;
+    }, [safePage, totalPages]);
 
     return (
         <AppLayout>
@@ -822,8 +883,18 @@ export default function SORs() {
             </Card>
 
             <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-2xl font-semibold">SOR List</CardTitle>
+                    <div className="w-64">
+                        <Input
+                            placeholder="Search by SOR Code..."
+                            value={sorFilter}
+                            onChange={(e) => {
+                                setSorFilter(e.target.value);
+                                setListPage(1);
+                            }}
+                        />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
@@ -841,7 +912,7 @@ export default function SORs() {
                                 {pagedItems.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                                            No SORs yet.
+                                            {sorFilter.trim() ? "No SORs match your search." : "No SORs yet."}
                                         </TableCell>
                                     </TableRow>
                                 ) : (
