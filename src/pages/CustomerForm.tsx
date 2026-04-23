@@ -20,6 +20,7 @@ const customerSchema = z?.object({
   name: z?.string().min(1, "Name is required"),
   account_reference: z?.string()?.optional(),
   contract_status: z?.enum(["active", "pending", "inactive"]),
+  company_logo: z.any().optional(),
   industry_sector: z?.string()?.optional(),
   company_reg_number: z?.string()?.optional(),
   vat_number: z?.string()?.optional(),
@@ -52,6 +53,49 @@ const STEPS = [
   { label: "Contract", description: "Contract & notes", icon: FileText, fields: ["service_tier", "renewal_type", "contract_start_date", "contract_end_date", "contract_value", "notes"] },
 ];
 
+// ── Build a FormData payload from form values ─────────────────────────────────
+function buildFormData(data: CustomerFormValues): FormData {
+  const formData = new FormData();
+
+  const payload: Record<string, any> = {
+    name: data.name,
+    account_reference: data.account_reference || "",
+    contract_status: data.contract_status,
+    industry_sector: data.industry_sector || "",
+    company_reg_number: data.company_reg_number || "",
+    vat_number: data.vat_number || "",
+    website: data.website || "",
+    primary_contact_name: data.primary_contact_name || "",
+    primary_contact_email: data.primary_contact_email || "",
+    primary_contact_phone: data.primary_contact_phone || "",
+    secondary_contact_name: data.secondary_contact_name || "",
+    secondary_contact_email: data.secondary_contact_email || "",
+    secondary_contact_phone: data.secondary_contact_phone || "",
+    billing_address: data.billing_address || "",
+    invoice_email: data.invoice_email || "",
+    payment_terms: data.payment_terms || "",
+    purchase_order_required: data.purchase_order_required ? "true" : "false",
+    credit_limit: data.credit_limit ? String(data.credit_limit) : "",
+    service_tier: data.service_tier || "",
+    contract_start_date: data.contract_start_date || "",
+    contract_end_date: data.contract_end_date || "",
+    contract_value: data.contract_value ? String(data.contract_value) : "",
+    renewal_type: data.renewal_type || "",
+    notes: data.notes || "",
+  };
+
+  Object.entries(payload).forEach(([key, value]) => {
+    formData.append(key, value);
+  });
+
+  // Only append the file if it's actually a File object
+  if (data.company_logo instanceof File) {
+    formData.append("company_logo", data.company_logo);
+  }
+
+  return formData;
+}
+
 const CustomerForm = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -81,22 +125,18 @@ const CustomerForm = () => {
       contract_value: undefined, renewal_type: "", notes: "",
     },
   });
-  
-useEffect(() => {
-  const fetchAccountReference = async () => {
-    try {
-      const accountRefData = await getAccountReference();
-      form?.setValue(
-        "account_reference",
-        accountRefData?.account_reference || ""
-      );
-    } catch (err) {
-      console.error("Failed to fetch account reference:", err);
-    }
-  };
 
-  fetchAccountReference();
-}, [form]);
+  useEffect(() => {
+    const fetchAccountReference = async () => {
+      try {
+        const accountRefData = await getAccountReference();
+        form?.setValue("account_reference", accountRefData?.account_reference || "");
+      } catch (err) {
+        console.error("Failed to fetch account reference:", err);
+      }
+    };
+    fetchAccountReference();
+  }, [form]);
 
   useEffect(() => {
     if (customer) {
@@ -118,37 +158,16 @@ useEffect(() => {
         contract_start_date: c?.contract_start_date || "", contract_end_date: c?.contract_end_date || "",
         contract_value: c?.contract_value || undefined, renewal_type: c?.renewal_type || "",
         notes: c?.notes || "",
+        // NOTE: company_logo is intentionally NOT reset — the existing URL string from the
+        // server is not a File, so we leave it undefined and only send a new File if the
+        // user picks one.
       });
     }
   }, [customer, form]);
 
-  // Mutation for updating customer data
-  const updateMutation = useMutation({
-    mutationFn: async (data: CustomerFormValues) => {
-      await updateCustomer(id!, data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customer", id] });
-      form?.clearErrors();
-    },
-    onError: (err: any) => {
-      const fieldErrors = err?.data;
-      if (fieldErrors) {
-        form?.clearErrors();
-        Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as any, {
-            type: "server",
-            message: (messages as string[])[0],
-          });
-        });
-      }
-    },
-  });
-
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep]?.fields as (keyof CustomerFormValues)[];
-    const result = await form?.trigger(fields);
-    return result;
+    return await form?.trigger(fields);
   };
 
   const processStep = async () => {
@@ -157,12 +176,14 @@ useEffect(() => {
 
     try {
       const data = form?.getValues();
+      // Always use FormData so the logo file is included if present on this step
+      const payload = buildFormData(data);
 
       if (isEditing) {
-        await updateMutation.mutateAsync(data);
+        await updateCustomer(id!, payload);
+        queryClient.invalidateQueries({ queryKey: ["customer", id] });
       } else {
-        const newCustomer = await createCustomer(data);
-
+        const newCustomer = await createCustomer(payload);
         if (!id) {
           navigate(`/customers/${newCustomer.id}`);
         }
@@ -170,13 +191,11 @@ useEffect(() => {
 
       form?.clearErrors();
       return true;
-
     } catch (err: any) {
       const fieldErrors = err?.data;
 
       if (fieldErrors) {
         form?.clearErrors();
-
         Object.entries(fieldErrors).forEach(([field, messages]) => {
           form?.setError(field as any, {
             type: "server",
@@ -184,22 +203,12 @@ useEffect(() => {
           });
         });
 
-        // move to step with error
         const errorFields = Object.keys(fieldErrors);
-
-        //  check if error belongs to CURRENT STEP
         const currentStepFields = STEPS[currentStep].fields;
+        const hasErrorInCurrentStep = currentStepFields?.some((f) => errorFields?.includes(f));
 
-        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
-          errorFields?.includes(f)
-        );
+        if (hasErrorInCurrentStep) return false;
 
-        // if current step has error → DO NOTHING (stay here)
-        if (hasErrorInCurrentStep) {
-          return;
-        }
-
-        // if no error in current step → still allow next
         if (currentStep < STEPS.length - 1) {
           setCurrentStep((prev) => prev + 1);
         }
@@ -217,7 +226,7 @@ useEffect(() => {
   };
 
   useEffect(() => {
-    form?.clearErrors();       // remove old errors
+    form?.clearErrors();
   }, [currentStep]);
 
   const handleBack = () => {
@@ -229,65 +238,39 @@ useEffect(() => {
       setCurrentStep(step);
     } else if (step > currentStep) {
       const success = await processStep();
-      if (success) {
-        setCurrentStep(step);
-      }
+      if (success) setCurrentStep(step);
     }
   };
 
   const onSubmit = async (data: CustomerFormValues) => {
     setLoading(true);
     try {
-      const payload: any = {
-        name: data?.name,
-        account_reference: data?.account_reference || null,
-        contract_status: data?.contract_status,
-        industry_sector: data?.industry_sector || null,
-        company_reg_number: data?.company_reg_number || null,
-        vat_number: data?.vat_number || null,
-        website: data?.website || null,
-        primary_contact_name: data?.primary_contact_name || null,
-        primary_contact_email: data?.primary_contact_email || null,
-        primary_contact_phone: data?.primary_contact_phone || null,
-        secondary_contact_name: data?.secondary_contact_name || null,
-        secondary_contact_email: data?.secondary_contact_email || null,
-        secondary_contact_phone: data?.secondary_contact_phone || null,
-        billing_address: data?.billing_address || null,
-        invoice_email: data?.invoice_email || null,
-        payment_terms: data?.payment_terms || null,
-        purchase_order_required: data?.purchase_order_required || false,
-        credit_limit: data?.credit_limit || null,
-        service_tier: data?.service_tier || null,
-        contract_start_date: data?.contract_start_date || null,
-        contract_end_date: data?.contract_end_date || null,
-        contract_value: data?.contract_value || null,
-        renewal_type: data?.renewal_type || null,
-        notes: data?.notes || null,
-      };
+      const payload = buildFormData(data);
 
       if (isEditing) {
         await updateCustomer(id!, payload);
-        // Invalidate all related queries to ensure fresh data on navigation
         await queryClient.invalidateQueries({ queryKey: ["customer", id] });
         await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer updated successfully" });
         navigate(`/customers/${id}`);
       } else {
         const newCustomer = await createCustomer(payload);
-        // Invalidate customer list after creating new customer
         await queryClient.invalidateQueries({ queryKey: ["customers"] });
         toast({ title: "Customer created successfully" });
         navigate(`/customers/${newCustomer?.id}`);
       }
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+
       const fieldErrors = error?.data;
-
       if (fieldErrors) {
-        form?.clearErrors();
-
+        form.clearErrors();
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as any, {
+          form.setError(field as any, {
             type: "server",
             message: (messages as string[])[0],
           });

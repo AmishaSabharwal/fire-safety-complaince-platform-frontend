@@ -1,18 +1,13 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { downloadBuildingSurveyReportXlsx, fetchAiSurveyResults, getBuildingSurveyReport } from "@/services/surveys";
-import { getCompanyProfile } from "@/services/settings";
+import { downloadBuildingSurveyReportPdf, downloadBuildingSurveyReportXlsx, fetchAiSurveyResults, getBuildingSurveyReport } from "@/services/surveys";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  ArrowLeft, AlertTriangle,
-  AlertCircle, Info, CheckCircle2, XCircle, Clock,
-  Receipt, FileText, Camera, Package, Download, Printer,
-} from "lucide-react";
+import { ArrowLeft, AlertTriangle, Receipt, FileText, Download, Printer, ChevronDown, ChevronRight, Building2, Hash, Image as ImageIcon, Wrench, ClipboardList } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { STANDARD_CHECKLISTS } from "@/lib/inspectionChecklists";
+import { useState, useRef } from "react";
 
 type AssetSurveyResult = {
   asset_id: string;
@@ -50,6 +45,7 @@ type AssetSurveyResult = {
       price: string;
       unit: string;
     }>;
+    rectification?: string[];
   }>;
   photos: Array<{
     id: string;
@@ -59,64 +55,557 @@ type AssetSurveyResult = {
   }>;
 };
 
-// ── Shared table-row component matching the image layout ──────────────────────
-function FormRow({ label, value, fullWidth }: { label: string; value: React.ReactNode; fullWidth?: boolean }) {
-  return (
-    <div className={`flex border-b border-gray-200 min-h-[32px] ${fullWidth ? "" : ""}`}>
-      <div className="w-48 shrink-0 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 flex items-start border-r border-gray-200">
-        {label}
-      </div>
-      <div className="flex-1 px-3 py-1.5 text-xs text-gray-800 bg-white">
-        {value || <span className="text-gray-400">—</span>}
-      </div>
-    </div>
-  );
+// ── Condition badge ──────────────────────────────────────────────────────────
+function ConditionBadge({ value }: { value: string | null }) {
+  if (!value) return <span className="text-gray-400 text-xs">—</span>;
+  const lower = value.toLowerCase();
+  let cls = "text-xs font-medium px-2 py-0.5 rounded-full ";
+  if (lower.includes("good") || lower.includes("satisfactory"))
+    cls += "bg-emerald-50 text-emerald-700 border border-emerald-200";
+  else if (lower.includes("fair") || lower.includes("minor"))
+    cls += "bg-amber-50 text-amber-700 border border-amber-200";
+  else if (lower.includes("poor") || lower.includes("damaged") || lower.includes("missing"))
+    cls += "bg-red-50 text-red-700 border border-red-200";
+  else cls += "bg-gray-100 text-gray-700 border border-gray-200";
+  return <span className={cls}>{value}</span>;
 }
 
-function SectionHeader({ title }: { title: string }) {
-  return (
-    <div className="bg-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 border-b border-gray-300">
-      {title}
-    </div>
-  );
-}
-
-function DefectTwoCol({ leftLabel, leftValue, rightLabel, rightValue }: {
-  leftLabel: string; leftValue: React.ReactNode;
-  rightLabel: string; rightValue: React.ReactNode;
+// ── Defect card ──────────────────────────────────────────────────────────────
+function DefectCard({
+  defect,
+  photos,
+  defectIndex,
+}: {
+  defect: AssetSurveyResult["defects"][0];
+  photos: AssetSurveyResult["photos"];
+  defectIndex: number;
 }) {
+  const [open, setOpen] = useState(true);
+  const defectPhotos = photos.filter(
+    (p) => p?.component && defect?.defect_name &&
+      p?.component?.toLowerCase().includes(defect?.defect_name?.toLowerCase().substring(0, 8))
+  );
+
   return (
-    <div className="flex border-b border-gray-200 min-h-[32px]">
-      <div className="w-48 shrink-0 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 flex items-start border-r border-gray-200">
-        {leftLabel}
-      </div>
-      <div className="flex-1 px-3 py-1.5 text-xs text-gray-800 bg-white border-r border-gray-200">
-        {leftValue || <span className="text-gray-400">—</span>}
-      </div>
-      <div className="w-48 shrink-0 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 flex items-start border-r border-gray-200">
-        {rightLabel}
-      </div>
-      <div className="flex-1 px-3 py-1.5 text-xs text-gray-800 bg-white">
-        {rightValue || <span className="text-gray-400">—</span>}
-      </div>
+    <div className="border border-red-200 rounded-lg overflow-hidden bg-white" id={`defect-${defect?.id}`}>
+      {/* Defect header */}
+      <button
+        className="w-full flex items-center gap-3 px-4 py-2.5 bg-red-50 hover:bg-red-100 transition-colors text-left"
+        onClick={() => setOpen((p) => !p)}
+      >
+        <span className="flex items-center justify-center w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold shrink-0">
+          {defectIndex + 1}
+        </span>
+        <span className="flex-1 text-sm font-medium text-red-800">{defect?.defect_name || "Unnamed Defect"}</span>
+        <span className="text-[10px] font-mono text-red-400 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">
+          {defect?.id}
+        </span>
+        {open ? <ChevronDown className="h-3.5 w-3.5 text-red-400 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 text-red-400 shrink-0" />}
+      </button>
+
+      {open && (
+        <div className="divide-y divide-gray-100">
+          {/* Defect photos */}
+          {defectPhotos?.length > 0 && (
+            <div className="p-3">
+              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
+                <ImageIcon className="h-3 w-3" /> Defect Photos
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {defectPhotos?.map((photo) => (
+                  <a
+                    key={photo?.id}
+                    href={photo?.photo_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-24 h-24 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all shrink-0"
+                  >
+                    <img
+                      src={photo?.photo_url}
+                      alt={photo?.caption || "Defect photo"}
+                      className="w-full h-full object-cover"
+                    />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Rectification */}
+          {defect?.rectification && defect?.rectification?.length > 0 && (
+            <div className="p-3">
+              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
+                <Wrench className="h-3 w-3" /> Rectification Required
+              </div>
+              <ul className="space-y-1">
+                {defect?.rectification?.map((r, ri) => (
+                  <li key={ri} className="flex items-start gap-2 text-xs text-gray-700">
+                    <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* SOR table for this defect */}
+          {defect?.sor && defect?.sor?.length > 0 && (
+            <div className="p-3">
+              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
+                <ClipboardList className="h-3 w-3" /> SOR
+              </div>
+              <div className="rounded-md overflow-hidden border border-gray-200">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-gray-100 text-gray-600 text-[10px] uppercase tracking-wider">
+                      <th className="px-2 py-1.5 text-left font-semibold w-20">Code</th>
+                      <th className="px-2 py-1.5 text-left font-semibold">Description</th>
+                      <th className="px-2 py-1.5 text-left font-semibold w-24">Category</th>
+                      <th className="px-2 py-1.5 text-right font-semibold w-16">Price</th>
+                      <th className="px-2 py-1.5 text-left font-semibold w-14">Unit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {defect?.sor?.map((sor, si) => (
+                      <tr key={si} className="bg-white hover:bg-gray-50 transition-colors">
+                        <td className="px-2 py-1.5 font-mono text-gray-600">{sor?.sor_code}</td>
+                        <td className="px-2 py-1.5 text-gray-800">{sor?.short_description || sor?.description}</td>
+                        <td className="px-2 py-1.5 text-gray-600">{sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
+                        <td className="px-2 py-1.5 text-right text-gray-800 font-medium">£{sor?.price}</td>
+                        <td className="px-2 py-1.5 text-gray-500">{sor?.unit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
+// ── Asset accordion ──────────────────────────────────────────────────────────
+function AssetAccordion({
+  asset,
+  enriched,
+  assetRef,
+  isOpen,
+  onToggle,
+}: {
+  asset: AssetSurveyResult;
+  enriched: AssetSurveyResult;
+  assetRef: React.RefObject<HTMLDivElement>;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const open = isOpen;
+
+  const conditionFields = [
+    { label: "Door Leaf", value: asset?.door_leaf_condition },
+    { label: "Frame Assembly", value: asset?.frame_assembly_condition },
+    { label: "Hinges", value: asset?.hinges_condition },
+    { label: "Smoke Seals", value: asset?.smoke_seals_condition },
+    {
+      label: "Door Closer",
+      value: asset?.door_closer_type
+        ? `${asset?.door_closer_type}${asset?.door_closer_operation ? ` — ${asset?.door_closer_operation}` : ""}`
+        : asset?.door_closer_operation,
+    },
+    { label: "Locks & Handles", value: asset?.locks_handles_condition },
+    { label: "Ironmongery", value: asset?.ironmongery_condition },
+    { label: "Glass Panel", value: asset?.glass_panel_condition },
+  ].filter((f) => f.value);
+
+  const hasGaps =
+    asset?.gap_head_mm || asset?.gap_left_mm || asset?.gap_right_mm || asset?.gap_bottom_mm;
+
+  // Asset-level photos (not matched to specific defect)
+  const assetPhotos = asset?.photos.filter(
+    (p) => !p?.component || enriched?.defects?.every(
+      (d) => !p?.component?.toLowerCase().includes((d.defect_name || "").toLowerCase().substring(0, 8))
+    )
+  );
+
+  return (
+    <div
+      ref={assetRef}
+      id={`asset-${asset?.asset_id}`}
+      className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm"
+    >
+      {/* Asset header */}
+      <button
+        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+        style={{ background: open ? "#f8f9fa" : "white" }}
+        onClick={onToggle}
+      >
+        <div
+          className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 text-white text-xs font-bold"
+          style={{ backgroundColor: "#343336" }}
+        >
+          {asset?.asset_reference?.slice(-2)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-semibold text-gray-900">{asset?.asset_reference}</div>
+          <div className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
+            <span>{getAssetTypeLabel(asset?.asset_type)}</span>
+            {asset?.fire_rating && (
+              <>
+                <span className="text-gray-300">•</span>
+                <span className="text-orange-600 font-medium">{asset?.fire_rating}</span>
+              </>
+            )}
+            {asset?.zone && (
+              <>
+                <span className="text-gray-300">•</span>
+                <span>Zone: {asset?.zone}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!asset?.survey_id && (
+            <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full border border-gray-200">
+              Not surveyed
+            </span>
+          )}
+          {enriched?.defects?.length > 0 && (
+            <span className="flex items-center gap-1 text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full font-medium">
+              <AlertTriangle className="h-2.5 w-2.5" />
+              {enriched?.defects?.length} defect{enriched?.defects?.length !== 1 ? "s" : ""}
+            </span>
+          )}
+          {open ? (
+            <ChevronDown className="h-4 w-4 text-gray-400" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-gray-400" />
+          )}
+        </div>
+      </button>
+
+      {open && (
+        <div className="border-t border-gray-200 divide-y divide-gray-100">
+          <div className="p-5">
+            <div className="text-md uppercase tracking-wider text-gray-400 font-semibold mb-3">
+              Asset Details
+            </div>
+            <table className="w-full text-xs border-collapse">
+              <tbody>
+                {asset?.asset_reference && (
+                  <tr>
+                    <td className="text-gray-400 py-1 pr-3 align-top">Asset Reference Code</td>
+                    <td className="text-gray-900 font-medium py-1">{asset?.asset_reference}</td>
+                  </tr>
+                )}
+                {asset?.asset_type && (
+                  <tr>
+                    <td className="text-gray-400 py-1 pr-3 align-top">Asset Type</td>
+                    <td className="text-gray-900 font-medium py-1">{asset?.asset_type}</td>
+                  </tr>
+                )}
+                {asset?.floor_name && (
+                  <tr>
+                    <td className="text-gray-400 py-1 pr-3 align-top">Floor Name</td>
+                    <td className="text-gray-900 font-medium py-1">{asset?.floor_name}</td>
+                  </tr>
+                )}
+                {asset?.floor_number && (
+                  <tr>
+                    <td className="text-gray-400 py-1 pr-3 align-top">Floor Number</td>
+                    <td className="text-gray-900 font-medium py-1">{asset?.floor_number}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {asset?.survey_id ? (
+            <>
+              {/* ── Asset photo strip ── */}
+              {assetPhotos?.length > 0 && (
+                <div className="p-4">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
+                    <ImageIcon className="h-3 w-3" /> Asset Photos
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {assetPhotos?.map((photo) => (
+                      <a
+                        key={photo?.id}
+                        href={photo?.photo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-28 h-28 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all shrink-0"
+                      >
+                        <img
+                          src={photo?.photo_url}
+                          alt={photo?.caption || "Asset photo"}
+                          className="w-full h-full object-cover"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Condition grid ── */}
+              {conditionFields?.length > 0 && (
+                <div className="p-4">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-3">
+                    Component Conditions
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {conditionFields?.map((f) => (
+                      <div key={f?.label} className="bg-gray-50 rounded-md px-3 py-2 border border-gray-100">
+                        <div className="text-[10px] text-gray-500 mb-1">{f?.label}</div>
+                        <ConditionBadge value={f?.value ?? null} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Gap measurements ── */}
+              {hasGaps && (
+                <div className="px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">
+                    Gap Measurements (mm)
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    {[
+                      { label: "Head", value: asset?.gap_head_mm },
+                      { label: "Left", value: asset?.gap_left_mm },
+                      { label: "Right", value: asset?.gap_right_mm },
+                      { label: "Bottom", value: asset?.gap_bottom_mm },
+                    ].map((g) => (
+                      <div
+                        key={g?.label}
+                        className="flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-md px-3 py-1.5"
+                      >
+                        <span className="text-[10px] text-blue-500 font-medium">{g?.label}</span>
+                        <span className="text-sm font-bold text-blue-800 tabular-nums">{g?.value ?? "—"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Defects ── */}
+              {enriched?.defects?.length > 0 && (
+                <div className="p-4">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-3 flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3 text-red-500" />
+                    Defects Found ({enriched?.defects?.length})
+                  </div>
+                  <div className="space-y-3">
+                    {enriched?.defects?.map((defect, di) => (
+                      <DefectCard
+                        key={defect?.id}
+                        defect={defect}
+                        photos={asset?.photos}
+                        defectIndex={di}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Notes ── */}
+              {asset?.overall_notes && (
+                <div className="px-4 py-3 bg-amber-50">
+                  <div className="text-[10px] uppercase tracking-wider text-amber-600 font-semibold mb-1">
+                    Surveyor Notes
+                  </div>
+                  <p className="text-xs text-amber-900 leading-relaxed">{asset?.overall_notes}</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="px-4 py-6 text-center text-xs text-gray-400">
+              This asset has not been surveyed yet.
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── SOR Summary accordion ────────────────────────────────────────────────────
+function SORSummarySection({
+  enrichedAssets,
+  assetRefs,
+  setOpenAssets,
+}: {
+  enrichedAssets: AssetSurveyResult[];
+  assetRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
+  setOpenAssets: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+}) {
+ const [open, setOpen] = useState(false);
+  // Collect all SOR lines across all assets & defects
+  const allSorRows: Array<{
+    assetRef: string;
+    assetId: string;
+    defectId: string;
+    defectName: string;
+    sor: NonNullable<AssetSurveyResult["defects"][0]["sor"]>[0];
+  }> = [];
+
+  for (const asset of enrichedAssets) {
+    for (const defect of asset?.defects) {
+      if (defect?.sor) {
+        for (const sor of defect?.sor) {
+          allSorRows?.push({
+            assetRef: asset?.asset_reference,
+            assetId: asset?.asset_id,
+            defectId: defect?.id,
+            defectName: defect?.defect_name,
+            sor,
+          });
+        }
+      }
+    }
+  }
+
+  if (allSorRows?.length === 0) return null;
+
+  const handleDefectClick = (assetId: string) => {
+    // Scroll to the asset element
+    const el = assetRefs?.current[assetId];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    // Open the asset accordion — we use the setOpenAssets lifted state
+    setOpenAssets((prev) => ({ ...prev, [assetId]: true }));
+  };
+
+  const totalCost = allSorRows?.reduce((sum, row) => {
+    const p = parseFloat(row?.sor?.price);
+    return sum + (isNaN(p) ? 0 : p);
+  }, 0);
+
+  return (
+    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+      {/* Header */}
+      <button
+        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+        onClick={() => setOpen((p) => !p)}
+      >
+        <ClipboardList className="h-4 w-4 text-gray-500" />
+        <span className="flex-1 text-sm font-semibold text-gray-900">
+          SOR
+        </span>
+        <span className="text-xs text-gray-500 mr-2">{allSorRows?.length} items</span>
+        {totalCost > 0 && (
+          <span className="text-xs font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 mr-2">
+            Est. £{totalCost?.toFixed(2)}
+          </span>
+        )}
+        {open ? (
+          <ChevronDown className="h-4 w-4 text-gray-400" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-gray-400" />
+        )}
+      </button>
+
+      {open && (
+        <div className="border-t border-gray-200">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="bg-gray-800 text-gray-100 text-[10px] uppercase tracking-wider">
+                  <th className="px-3 py-2 text-left font-semibold w-24">Asset</th>
+                  <th className="px-3 py-2 text-left font-semibold w-28">Defect ID</th>
+                  <th className="px-3 py-2 text-left font-semibold w-24">SOR Code</th>
+                  <th className="px-3 py-2 text-left font-semibold">Description</th>
+                  <th className="px-3 py-2 text-left font-semibold w-28">Category</th>
+                  <th className="px-3 py-2 text-right font-semibold w-16">Price</th>
+                  <th className="px-3 py-2 text-left font-semibold w-14">Unit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {allSorRows?.map((row, i) => (
+                  <tr key={i} className="bg-white hover:bg-blue-50 transition-colors group">
+                    <td className="px-3 py-2 font-medium text-gray-700">{row?.assetRef}</td>
+                    <td className="px-3 py-2">
+                      <button
+                        onClick={() => handleDefectClick(row?.assetId)}
+                        className="flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline font-mono group-hover:font-semibold transition-all"
+                        title={`Go to: ${row?.defectName}`}
+                      >
+                        <Hash className="h-2.5 w-2.5" />
+                        <span>{row?.defectId}</span>
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 font-mono text-gray-600">{row?.sor?.sor_code}</td>
+                    <td className="px-3 py-2 text-gray-800">{row?.sor?.short_description || row?.sor?.description}</td>
+                    <td className="px-3 py-2 text-gray-600">{row?.sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
+                    <td className="px-3 py-2 text-right text-gray-800 font-medium">£{row?.sor?.price}</td>
+                    <td className="px-3 py-2 text-gray-500">{row?.sor?.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {totalCost > 0 && (
+          <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+              <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
+              <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Cost Summary</h2>
+            </div>
+            <div className="p-5 grid justify-end gap-4">
+              <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+                <div className="w-9 h-9 rounded-lg bg-gray-200 flex items-center justify-center shrink-0">
+                  <ClipboardList className="h-4 w-4 text-gray-500" />
+                </div>
+                <div>
+                  <div className="text-[10px] text-gray-500 font-medium leading-tight">Total Estimated Cost</div>
+                  <div className="text-base font-bold text-gray-900 mt-0.5">£{totalCost.toFixed(2)}</div>
+                </div>
+              </div>
+              {/* <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
+                <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-4 w-4 text-orange-500" />
+                </div>
+                <div>
+                  <div className="text-[10px] text-orange-600 font-medium leading-tight">Major ({stats?.majorDefects})</div>
+                  <div className="text-base font-bold text-orange-700 mt-0.5">£{majorCost.toFixed(2)}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 bg-yellow-50 rounded-xl px-4 py-3 border border-yellow-100">
+                <div className="w-9 h-9 rounded-full bg-yellow-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                </div>
+                <div>
+                  <div className="text-[10px] text-yellow-700 font-medium leading-tight">Minor ({stats?.minorDefects})</div>
+                  <div className="text-base font-bold text-yellow-700 mt-0.5">£{minorCost.toFixed(2)}</div>
+                </div>
+              </div> */}
+            </div>
+          </div>
+        )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main page ────────────────────────────────────────────────────────────────
 export default function BuildingSurveyReport() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+
+  // openAssets tracks which asset accordions are open — keyed by asset_id
+  const [openAssets, setOpenAssets] = useState<Record<string, boolean>>({});
+  // Refs so SOR links can scroll to & open asset sections
+  const assetRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const checklistMap = STANDARD_CHECKLISTS.reduce((acc, checklist) => {
     checklist.items.forEach((item) => {
-      acc[item.label.toLowerCase().trim()] = item.id;
+      acc[item?.label?.toLowerCase().trim()] = item?.id;
     });
     return acc;
   }, {} as Record<string, string>);
-
-  const { data: companyProfile } = useQuery({
-    queryKey: ["company-profile-branding"],
-    queryFn: () => getCompanyProfile(),
-  });
 
   const { data: report, isLoading } = useQuery({
     queryKey: ["building-survey-report", id],
@@ -124,63 +613,70 @@ export default function BuildingSurveyReport() {
       const data = await getBuildingSurveyReport(id!);
 
       const survey = {
-        ...(data.survey || data),
-        survey_date: data.survey_date || data.survey?.survey_date || data?.survey?.date || null,
-        status: data.status || data.survey?.status || "draft",
+        ...(data?.survey || data),
+        survey_date: data?.survey_date || data?.survey?.survey_date || data?.survey?.date || null,
+        status: data?.status || data?.survey?.status || "draft",
         buildings: {
-          name: data.building_name || data.survey?.buildings?.name || "",
-          address: data.building_address || data.survey?.buildings?.address || "",
-          customers: {
-            name: data.customer_name || data.survey?.buildings?.customers?.name || null,
-          },
+          name: data?.building_name || data?.survey?.buildings?.name || "",
+          address: data?.building_address || data?.survey?.buildings?.address || "",
+        },
+        customers: {
+          name: data?.customer?.name || null,
+          account_reference: data?.customer?.account_reference || null,
+          contact_email: data?.customer?.primary_contact_email || null,
+          contact_phone: data?.customer?.phone || null,
+          company_reg_number: data?.customer?.company_reg_number || null,
+          website: data?.customer?.website || null,
+          vat_number: data?.customer?.vat_number || null,
+          address: data?.customer?.address || null,
+          company_logo: data?.customer?.company_logo || null,
         },
       };
 
-      const surveyor = data.surveyor || (
-        data.surveyor_name ? { full_name: data.surveyor_name, email: null } : null
+      const surveyor = data?.surveyor || (
+        data?.surveyor_name ? { full_name: data?.surveyor_name, email: null } : null
       );
 
-      const rawAssetResults: any[] = data.asset_results || data.assetResults || data.survey_results || [];
-
+      const rawAssetResults: any[] = data?.asset_results || data?.assetResults || data?.survey_results || [];
       const assetResults: AssetSurveyResult[] = rawAssetResults.map((a: any) => ({
         ...a,
-        survey_status: a.survey_status ?? a.status ?? null,
-        defects: Array.isArray(a.defects) ? a.defects : [],
-        photos: Array.isArray(a.photos) ? a.photos : [],
+        survey_status: a?.survey_status ?? a?.status ?? null,
+        defects: Array.isArray(a?.defects) ? a?.defects : [],
+        photos: Array.isArray(a?.photos) ? a?.photos : [],
       }));
 
-      const floors = Array.isArray(data.floors) && data.floors.length > 0
-        ? data.floors
+      const floors = Array.isArray(data?.floors) && data?.floors?.length > 0
+        ? data?.floors
         : Array.from(
           new Map(
             assetResults.map((a) => [
-              `${a.floor_number}-${a.floor_name}`,
-              { id: `${a.floor_number}-${a.floor_name}`, name: a.floor_name || "Unknown Floor", floor_number: a.floor_number ?? 0 },
+              `${a?.floor_number}-${a?.floor_name}`,
+              { id: `${a?.floor_number}-${a?.floor_name}`, name: a?.floor_name || "Unknown Floor", floor_number: a?.floor_number ?? 0 },
             ])
           ).values()
         );
 
       assetResults.sort((a, b) => {
-        if (a.floor_number !== b.floor_number) return a.floor_number - b.floor_number;
-        return a.asset_reference.localeCompare(b.asset_reference);
+        if (a?.floor_number !== b.floor_number) return a?.floor_number - b.floor_number;
+        return a?.asset_reference?.localeCompare(b.asset_reference);
       });
 
       const totalAssets = assetResults.length;
-      const surveyedAssets = assetResults.filter((a) => a.survey_id).length;
-      const totalDefects = assetResults.reduce((acc, a) => acc + a.defects.length, 0);
-      const criticalDefects = assetResults.reduce((acc, a) => acc + a.defects.filter((d: any) => d.severity === "critical").length, 0);
-      const majorDefects = assetResults.reduce((acc, a) => acc + a.defects.filter((d: any) => d.severity === "major").length, 0);
-      const minorDefects = assetResults.reduce((acc, a) => acc + a.defects.filter((d: any) => d.severity === "minor").length, 0);
+      const surveyedAssets = assetResults.filter((a) => a?.survey_id).length;
+      const totalDefects = assetResults.reduce((acc, a) => acc + a?.defects?.length, 0);
+      const criticalDefects = assetResults.reduce((acc, a) => acc + a?.defects?.filter((d: any) => d.severity === "critical").length, 0);
+      const majorDefects = assetResults.reduce((acc, a) => acc + a?.defects?.filter((d: any) => d.severity === "major").length, 0);
+      const minorDefects = assetResults.reduce((acc, a) => acc + a?.defects?.filter((d: any) => d.severity === "minor").length, 0);
 
       return {
         survey, surveyor, floors, assetResults,
-        stats: data.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
+        stats: data?.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
       };
     },
     enabled: !!id,
   });
 
-  const surveyIds = report?.assetResults?.map((a) => a.survey_id).filter(Boolean) || [];
+  const surveyIds = report?.assetResults?.map((a) => a?.survey_id).filter(Boolean) || [];
 
   const { data: aiResults } = useQuery({
     queryKey: ["ai-survey-results", surveyIds],
@@ -193,10 +689,10 @@ export default function BuildingSurveyReport() {
 
   const enrichedAssetResults = (report?.assetResults || []).map((asset) => ({
     ...asset,
-    defects: (asset.defects || []).map((d: any) => {
+    defects: (asset?.defects || []).map((d: any) => {
       const checklist = checklistMap[d?.item] || {};
       const checklistId = checklistMap[(checklist?.label || d?.item || "").toLowerCase().trim()] || d?.item;
-      const aiItem = (aiResults || []).find((ai: any) => ai.checklist_item === checklistId);
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === checklistId);
       return {
         id: `${d?.checklist}-${d.item}`,
         defect_name: checklist?.label || d?.item,
@@ -208,18 +704,12 @@ export default function BuildingSurveyReport() {
 
   const handleExportExcel = async () => {
     if (!report?.survey?.building) return;
-    await downloadBuildingSurveyReportXlsx(report.survey.building);
+    await downloadBuildingSurveyReportXlsx(report?.survey?.building);
   };
 
-  const handlePrintPDF = () => window.print();
-
-  const getConditionColor = (condition: string | null) => {
-    if (!condition) return "text-gray-400";
-    const lower = condition.toLowerCase();
-    if (lower.includes("good") || lower.includes("satisfactory")) return "text-green-700";
-    if (lower.includes("fair") || lower.includes("minor")) return "text-amber-600";
-    if (lower.includes("poor") || lower.includes("damaged") || lower.includes("missing")) return "text-red-600";
-    return "text-gray-800";
+  const handlePrintPDF = async () => {
+    if (!report?.survey?.building) return;
+    await downloadBuildingSurveyReportPdf(report?.survey?.id);
   };
 
   if (isLoading) {
@@ -243,11 +733,11 @@ export default function BuildingSurveyReport() {
     );
   }
 
-  const brandPrimary = companyProfile?.primary_color || "#2d2a5e";
-
+  const customer = report?.survey?.customers;
+  const stats = report?.stats;
   return (
     <AppLayout>
-      <div className="space-y-4 print:space-y-2">
+      <div className="space-y-5 mx-auto pb-12">
 
         {/* ── Top action bar (hidden in print) ── */}
         <div className="flex items-center justify-between print:hidden">
@@ -255,267 +745,248 @@ export default function BuildingSurveyReport() {
             <Button variant="ghost" size="icon" onClick={() => navigate("/surveys")}>
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <FileText className="h-5 w-5" />
-            <h1 className="text-xl font-bold">Survey Report</h1>
+            <FileText className="h-5 w-5 text-gray-500" />
+            <h1 className="text-lg font-bold text-gray-900">Survey Report</h1>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handlePrintPDF}>
-              <Printer className="h-4 w-4 mr-2" />PDF
+              <Printer className="h-4 w-4 mr-1.5" /> PDF
             </Button>
             <Button variant="outline" size="sm" onClick={handleExportExcel}>
-              <Download className="h-4 w-4 mr-2" />Excel
+              <Download className="h-4 w-4 mr-1.5" /> Excel
             </Button>
             <Button size="sm" asChild>
               <Link to={`/quotations/generate/${id}`}>
-                <Receipt className="h-4 w-4 mr-2" />Generate Quotation
+                <Receipt className="h-4 w-4 mr-1.5" /> Generate Quotation
               </Link>
             </Button>
           </div>
         </div>
 
-        {/* ── Main report card ── */}
-        <div className="border border-gray-300 rounded-sm overflow-hidden text-sm shadow-sm">
+        {/* ══════════════════════════════════════════════════════════════════
+            HEADER CARD: Logo (left) | Contact info + Building/Survey (right)
+        ══════════════════════════════════════════════════════════════════ */}
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="flex divide-x divide-gray-200">
 
-          {/* Dark navy header bar — matches the image */}
-          <div
-            className="px-4 py-2 flex items-center justify-between print:flex"
-          >
-            <div className="text-center">
-              <div className="text-sm font-bold">
-                {report.survey.buildings.name} — Survey Report
-              </div>
-              {companyProfile?.company_name && (
-                <div className="text-white/70 text-xs">{companyProfile.company_name}</div>
+            {/* LEFT — Logo only */}
+            <div className="flex flex-col items-center justify-center gap-3 p-6 w-50 shrink-0 bg-gray-50">
+              {customer?.company_logo ? (
+                <img
+                  src={customer?.company_logo}
+                  alt={customer?.name || "Customer logo"}
+                  className="max-w-[100px] max-h-[72px] object-contain"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center">
+                  <Building2 className="h-6 w-6 text-gray-400" />
+                </div>
               )}
+              <span className="text-[10px] text-gray-400 uppercase tracking-wider">Client</span>
             </div>
+
+            {/* RIGHT — two columns: contact info | building + survey */}
+            <div className="flex-1 grid grid-cols-2 divide-x divide-gray-200">
+
+              {/* Contact details */}
+              <div className="p-5">
+                <div className="text-md uppercase tracking-wider text-gray-400 font-semibold mb-3">
+                  Contact Details
+                </div>
+                <table className="w-full text-xs border-collapse">
+                  <tbody>
+                    {customer?.name && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Name</td>
+                        <td className="text-gray-900 font-medium py-1">{customer?.name}</td>
+                      </tr>
+                    )}
+                    {customer?.account_reference && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Account Reference</td>
+                        <td className="text-gray-800 py-1">{customer?.account_reference}</td>
+                      </tr>
+                    )}
+                    {customer?.company_reg_number && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Registration Number</td>
+                        <td className="text-gray-800 py-1">{customer?.company_reg_number}</td>
+                      </tr>
+                    )}
+                    {customer?.website && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Website</td>
+                        <td className="text-blue-800 py-1"><a href={customer?.website}>{customer?.website}</a></td>
+                      </tr>
+                    )}
+                    {customer?.vat_number && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">VAT Number</td>
+                        <td className="text-gray-800 py-1">{customer?.vat_number}</td>
+                      </tr>
+                    )}
+                    {customer?.contact_email && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Email</td>
+                        <td className="text-gray-800 py-1">{customer?.contact_email}</td>
+                      </tr>
+                    )}
+                    {customer?.contact_phone && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Phone</td>
+                        <td className="text-gray-800 py-1">{customer?.contact_phone}</td>
+                      </tr>
+                    )}
+                    {customer?.address && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Address</td>
+                        <td className="text-gray-800 py-1 leading-relaxed">{customer?.address}</td>
+                      </tr>
+                    )}
+                    {/* Divider before building */}
+                    <tr><td colSpan={2} className="pt-3 pb-1">
+                      <div className="text-md uppercase tracking-wider text-gray-400 font-semibold">Building</div>
+                    </td></tr>
+                    <tr>
+                      <td className="text-gray-400 py-1 pr-3 align-top">Name</td>
+                      <td className="text-gray-900 font-medium py-1">{report?.survey?.buildings.name || "—"}</td>
+                    </tr>
+                    {report?.survey?.buildings.address && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Address</td>
+                        <td className="text-gray-800 py-1 leading-relaxed">{report?.survey?.buildings.address}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Survey details */}
+              <div className="p-5">
+                <div className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-3">
+                  Survey Details
+                </div>
+                <table className="w-full text-xs border-collapse">
+                  <tbody>
+                    <tr>
+                      <td className="text-gray-400 py-1 pr-3 align-top">Report Id</td>
+                      <td className="text-gray-800 py-1 font-mono">{id}</td>
+                    </tr>
+                    {report?.survey?.survey_date && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Date</td>
+                        <td className="text-gray-800 py-1">
+                          {format(new Date(report?.survey?.survey_date), "dd MMM yyyy")}
+                        </td>
+                      </tr>
+                    )}
+                    {(report?.surveyor?.full_name || report?.surveyor?.email) && (
+                      <tr>
+                        <td className="text-gray-400 py-1 pr-3 align-top">Surveyor</td>
+                        <td className="text-gray-800 py-1">
+                          {report?.surveyor?.full_name || report?.surveyor?.email}
+                        </td>
+                      </tr>
+                    )}
+                    <tr>
+                      <td className="text-gray-400 py-1 pr-3 align-top">Status</td>
+                      <td className="py-1.5">
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase tracking-wider ${report?.survey?.status === "completed"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
+                          }`}>
+                          {report?.survey?.status}
+                        </span>
+                      </td>
+                    </tr>
+
+                  </tbody>
+                </table>
+              </div>
+
             </div>
           </div>
-
-          {/* ── Survey meta rows ── */}
-          <FormRow label="Report Number" value={id} />
-          <FormRow label="Client" value={report.survey.buildings.customers?.name} />
-          <FormRow label="Site Address" value={report.survey.buildings.address} />
-          <FormRow
-            label="Survey Date"
-            value={report.survey.survey_date
-              ? format(new Date(report.survey.survey_date), "dd MMM yyyy")
-              : null}
-          />
-          <FormRow
-            label="Surveyor"
-            value={report.surveyor?.full_name || report.surveyor?.email}
-          />
-          <FormRow
-            label="Status"
-            value={
-              <Badge
-                variant={report.survey.status === "completed" || report.survey.status === "submitted" ? "default" : "outline"}
-                className="text-xs"
-              >
-                {report.survey.status.replace("_", " ")}
-              </Badge>
-            }
-          />
-
-          {/* ── Summary stats ── */}
-          <SectionHeader title="Survey Summary" />
-          <div className="flex border-b border-gray-200">
+        </div>
+        {/* ══════════════════════════════════════════════════════
+            KEY SUMMARY
+        ══════════════════════════════════════════════════════ */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3 border-b border-gray-100">
+            <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Key Summary</h2>
+          </div>
+          <div className="grid grid-cols-6 divide-x divide-gray-100 py-4">
             {[
-              { label: "Total Assets", value: report.stats.totalAssets, color: "text-gray-800" },
-              { label: "Surveyed", value: report.stats.surveyedAssets, color: "text-green-700" },
-              { label: "Total Defects", value: report.stats.totalDefects, color: "text-gray-800" },
-              { label: "Critical", value: report.stats.criticalDefects, color: "text-red-600" },
-              { label: "Major", value: report.stats.majorDefects, color: "text-amber-600" },
-              { label: "Minor", value: report.stats.minorDefects, color: "text-gray-600" },
+              { label: "Total Assets", value: stats?.totalAssets, color: "text-gray-800", sub: null },
+              { label: "Surveyed", value: stats?.surveyedAssets, color: "text-gray-800", sub: null },
+              { label: "Total Defects", value: stats?.totalDefects, color: "text-gray-800", sub: null },
+              { label: "Critical", value: stats?.criticalDefects, color: "text-red-500", sub: null },
+              { label: "Major", value: stats?.majorDefects, color: "text-orange-500", sub: null },
+              { label: "Minor", value: stats?.minorDefects, color: "text-yellow-500", sub: null },
             ].map((s) => (
-              <div key={s.label} className="flex-1 text-center py-3 border-r border-gray-200 last:border-r-0 bg-white">
-                <div className={`text-xl font-bold ${s.color}`}>{s.value}</div>
-                <div className="text-xs text-gray-500 mt-0.5">{s.label}</div>
+              <div key={s?.label} className="flex flex-col items-center px-2 py-1 gap-0.5">
+                <span className={`text-2xl font-bold tabular-nums leading-none ${s?.color}`}>{s?.value}</span>
+                {s?.sub && <span className="text-[10px] font-semibold text-emerald-500 leading-none">{s?.sub}</span>}
+                <span className="text-[10px] text-gray-400 text-center leading-tight mt-0.5">{s?.label}</span>
               </div>
             ))}
           </div>
+        </div>
+        {/* ══════════════════════════════════════════════════════════════════
+            PER-FLOOR ASSET ACCORDIONS
+        ══════════════════════════════════════════════════════════════════ */}
+        {report?.floors?.map((floor) => {
+          const floorAssets = report?.assetResults.filter((a) => a?.floor_name === floor.name);
+          if (floorAssets?.length === 0) return null;
 
-          {/* ── Per-floor asset results ── */}
-          {report.floors.map((floor) => {
-            const floorAssets = report.assetResults.filter((a) => a.floor_name === floor.name);
-            if (floorAssets.length === 0) return null;
+          return (
+            <div key={floor.id} className="space-y-2">
+              {/* Floor label */}
+              <div className="flex items-center gap-2 py-1">
+                Assets
+              </div>
 
-            return (
-              <div key={floor.id}>
-                {/* Floor header */}
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-300 border-b border-gray-400 text-xs font-semibold text-gray-700">
-                  {floor.name}
-                  <span className="text-gray-500 font-normal">— {floorAssets.length} assets</span>
-                </div>
-
-                {floorAssets.map((asset, assetIdx) => {
-                  const enriched = enrichedAssetResults.find((a) => a.asset_id === asset.asset_id);
-
+              {/* Asset cards */}
+              <div className="space-y-2">
+                {floorAssets?.map((asset) => {
+                  const enriched = enrichedAssetResults?.find((a) => a?.asset_id === asset?.asset_id) || asset;
                   return (
-                    <div key={asset.asset_id} className={assetIdx > 0 ? "border-t-2 border-gray-300" : ""}>
-
-                      {/* Asset header row */}
-                      <div
-                        className="flex items-center gap-3 px-3 py-1.5 border-b border-gray-200 text-xs font-medium text-white"
-                        style={{ backgroundColor: "#4a4780" }}
-                      >
-                        <span>{asset.asset_reference}</span>
-                        <span className="opacity-70">|</span>
-                        <span className="opacity-80">{getAssetTypeLabel(asset.asset_type)}</span>
-                        {asset.fire_rating && <span className="opacity-70">| {asset.fire_rating}</span>}
-                        {asset.defects.length > 0 && (
-                          <span className="ml-auto flex items-center gap-1 bg-red-500 rounded px-1.5 py-0.5">
-                            <AlertTriangle className="h-3 w-3" />
-                            {asset.defects.length} defect{asset.defects.length > 1 ? "s" : ""}
-                          </span>
-                        )}
-                      </div>
-
-                      {asset.survey_id ? (
-                        <>
-                          {/* Condition rows — two-column like the image */}
-                          <DefectTwoCol
-                            leftLabel="Door Leaf"
-                            leftValue={<span className={getConditionColor(asset.door_leaf_condition)}>{asset.door_leaf_condition || "Not assessed"}</span>}
-                            rightLabel="Frame Assembly"
-                            rightValue={<span className={getConditionColor(asset.frame_assembly_condition)}>{asset.frame_assembly_condition || "Not assessed"}</span>}
-                          />
-                          <DefectTwoCol
-                            leftLabel="Hinges"
-                            leftValue={<span className={getConditionColor(asset.hinges_condition)}>{asset.hinges_condition || "Not assessed"}</span>}
-                            rightLabel="Smoke Seals"
-                            rightValue={<span className={getConditionColor(asset.smoke_seals_condition)}>{asset.smoke_seals_condition || "Not assessed"}</span>}
-                          />
-                          <DefectTwoCol
-                            leftLabel="Door Closer"
-                            leftValue={
-                              <span className={getConditionColor(asset.door_closer_operation)}>
-                                {asset.door_closer_type ? `${asset.door_closer_type} — ${asset.door_closer_operation || "N/A"}` : "Not assessed"}
-                              </span>
-                            }
-                            rightLabel="Locks & Handles"
-                            rightValue={<span className={getConditionColor(asset.locks_handles_condition)}>{asset.locks_handles_condition || "Not assessed"}</span>}
-                          />
-                          <DefectTwoCol
-                            leftLabel="Ironmongery"
-                            leftValue={<span className={getConditionColor(asset.ironmongery_condition)}>{asset.ironmongery_condition || "Not assessed"}</span>}
-                            rightLabel="Glass Panel"
-                            rightValue={<span className={getConditionColor(asset.glass_panel_condition)}>{asset.glass_panel_condition || "N/A"}</span>}
-                          />
-
-                          {/* Gap measurements */}
-                          {(asset.gap_head_mm || asset.gap_left_mm || asset.gap_right_mm || asset.gap_bottom_mm) && (
-                            <FormRow
-                              label="Gap Measurements (mm)"
-                              value={
-                                <span className="flex gap-4">
-                                  <span>Head: {asset.gap_head_mm ?? "—"}</span>
-                                  <span>Left: {asset.gap_left_mm ?? "—"}</span>
-                                  <span>Right: {asset.gap_right_mm ?? "—"}</span>
-                                  <span>Bottom: {asset.gap_bottom_mm ?? "—"}</span>
-                                </span>
-                              }
-                            />
-                          )}
-
-                          {/* ── Defects section ── */}
-                          {enriched && enriched.defects.length > 0 && (
-                            <>
-                              <SectionHeader title="Defects" />
-                              {enriched.defects.map((defect, di) => (
-                                <div key={defect.id}>
-                                  <SectionHeader title={`Section ${di + 1}`} />
-
-                                  <DefectTwoCol
-                                    leftLabel="Action"
-                                    leftValue={defect.defect_name}
-                                    rightLabel="Action"
-                                    rightValue={defect.defect_name}
-                                  />
-
-                                  {/* SOR rows */}
-                                  {defect.sor && defect.sor.length > 0 ? (
-                                    <>
-                                      {/* SOR table header */}
-                                      <div className="flex border-b border-gray-300 bg-gray-200 text-xs font-semibold text-gray-700">
-                                        <div className="w-24 px-3 py-1 border-r border-gray-300">Code</div>
-                                        <div className="flex-1 px-3 py-1 border-r border-gray-300">Description</div>
-                                        <div className="w-28 px-3 py-1 border-r border-gray-300">Category</div>
-                                        <div className="w-20 px-3 py-1 border-r border-gray-300">Price</div>
-                                        <div className="w-16 px-3 py-1">Unit</div>
-                                      </div>
-                                      {defect.sor.map((sor: any, si: number) => (
-                                        <div key={si} className="flex border-b border-gray-200 bg-white text-xs">
-                                          <div className="w-24 px-3 py-1.5 border-r border-gray-200 font-mono text-gray-700">{sor.sor_code}</div>
-                                          <div className="flex-1 px-3 py-1.5 border-r border-gray-200 text-gray-800">{sor.short_description || sor.description}</div>
-                                          <div className="w-28 px-3 py-1.5 border-r border-gray-200 text-gray-600">{sor.category}</div>
-                                          <div className="w-20 px-3 py-1.5 border-r border-gray-200 text-gray-800">£{sor.price}</div>
-                                          <div className="w-16 px-3 py-1.5 text-gray-600">{sor.unit}</div>
-                                        </div>
-                                      ))}
-                                    </>
-                                  ) : (
-                                    <FormRow label="Description of Defect" value={<span className="text-gray-400">No SOR available</span>} />
-                                  )}
-
-                                  {/* Photos of defect */}
-                                  {asset.photos.length > 0 && (
-                                    <div className="flex border-b border-gray-200 min-h-[120px]">
-                                      <div className="w-48 shrink-0 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 border-r border-gray-200">
-                                        Photos of Defect
-                                      </div>
-                                      <div className="flex-1 px-3 py-2 bg-white flex flex-wrap gap-2">
-                                        {asset.photos.map((photo) => (
-                                          <a key={photo.id} href={photo.photo_url} target="_blank" rel="noopener noreferrer"
-                                            className="block w-28 h-28 rounded overflow-hidden border border-gray-300 hover:ring-2 ring-blue-400 transition-all">
-                                            <img src={photo.photo_url} alt={photo.caption || "Survey photo"} className="w-full h-full object-cover" />
-                                          </a>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
-                            </>
-                          )}
-
-                          {/* Photos (no defect) */}
-                          {(!enriched || enriched.defects.length === 0) && asset.photos.length > 0 && (
-                            <div className="flex border-b border-gray-200 min-h-[120px]">
-                              <div className="w-48 shrink-0 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 border-r border-gray-200">
-                                Photos
-                              </div>
-                              <div className="flex-1 px-3 py-2 bg-white flex flex-wrap gap-2">
-                                {asset.photos.map((photo) => (
-                                  <a key={photo.id} href={photo.photo_url} target="_blank" rel="noopener noreferrer"
-                                    className="block w-28 h-28 rounded overflow-hidden border border-gray-300 hover:ring-2 ring-blue-400 transition-all">
-                                    <img src={photo.photo_url} alt={photo.caption || "Survey photo"} className="w-full h-full object-cover" />
-                                  </a>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Notes */}
-                          {asset.overall_notes && (
-                            <>
-                              <SectionHeader title="Note" />
-                              <FormRow label="Report Comments" value={asset.overall_notes} />
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <div className="px-3 py-2 text-xs text-gray-400 bg-white border-b border-gray-200">
-                          This asset has not been surveyed yet.
-                        </div>
-                      )}
-                    </div>
+                    <AssetAccordion
+                      key={asset?.asset_id}
+                      asset={asset}
+                      enriched={enriched as AssetSurveyResult}
+                      assetRef={{
+                        current: assetRefs?.current[asset?.asset_id] || null,
+                      }}
+                      isOpen={!!openAssets[asset?.asset_id]}
+                      onToggle={() =>
+                        setOpenAssets((prev) => ({
+                          ...prev,
+                          [asset?.asset_id]: !prev[asset?.asset_id],
+                        }))
+                      }
+                    />
                   );
                 })}
               </div>
-            );
-          })}
+            </div>
+          );
+        })}
+
+        {/* ══════════════════════════════════════════════════════════════════
+            SOR SUMMARY — with clickable defect IDs
+        ══════════════════════════════════════════════════════════════════ */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 py-1">
+            Attached SOR
+          </div>
+          <SORSummarySection
+            enrichedAssets={enrichedAssetResults as AssetSurveyResult[]}
+            assetRefs={assetRefs}
+            setOpenAssets={setOpenAssets}
+          />
+          
         </div>
+
       </div>
     </AppLayout>
   );

@@ -211,3 +211,21 @@ export async function fetchAiSurveyResults(
 
   return res.data;
 }
+
+export async function downloadBuildingSurveyReportPdf(id: string): Promise<void> {
+  const { blob, filename } = await api.getBlob(
+    `/api/reports/surveys/${id}/pdf/`
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || `Survey_Report_${id}.pdf`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
