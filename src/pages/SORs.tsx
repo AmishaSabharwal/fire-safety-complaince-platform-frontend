@@ -106,6 +106,7 @@ export default function SORs() {
     });
     const [hasInteracted, setHasInteracted] = useState(false);
     const [serverWarnings, setServerWarnings] = useState<{ sorCode?: string }>({});
+    const [sorFilter, setSorFilter] = useState("");
 
     const loadSorList = async (options?: { resetPage?: boolean }) => {
         const pageSize = 250;
@@ -216,6 +217,22 @@ export default function SORs() {
             });
             await loadSorList({ resetPage: true });
             if (serverWarnings.sorCode) setServerWarnings({});
+            setShortDescription("");
+            setSorCode("");
+            setCategory("");
+            setPrice("");
+            setDescription("");
+            setUnit(unitOptions[0]?.value ?? "");
+            setDocumentFiles([]);
+            setTouched({
+                shortDescription: false,
+                sorCode: false,
+                category: false,
+                price: false,
+                description: false,
+                unit: false,
+            });
+            setHasInteracted(false);
             toast({ title: "Saved" });
         } catch (err: any) {
             const sorCodeError = err?.data?.sor_code?.[0];
@@ -591,12 +608,20 @@ export default function SORs() {
         return copy;
     }, [sorList]);
 
-    const totalPages = Math.max(1, Math.ceil(sortedSorList.length / listPageSize));
+    const filteredSorList = useMemo(() => {
+        const q = sorFilter.trim().toLowerCase();
+        if (!q) return sortedSorList;
+        return sortedSorList.filter((item) =>
+            (item.sor_code ?? "").toLowerCase().includes(q)
+        );
+    }, [sortedSorList, sorFilter]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredSorList.length / listPageSize));
     const safePage = Math.min(Math.max(listPage, 1), totalPages);
     const pagedItems = useMemo(() => {
         const start = (safePage - 1) * listPageSize;
-        return sortedSorList.slice(start, start + listPageSize);
-    }, [safePage, sortedSorList]);
+        return filteredSorList.slice(start, start + listPageSize);
+    }, [safePage, filteredSorList]);
 
     const pageItems = useMemo(() => {
         const pages: Array<number | null> = [];
@@ -878,8 +903,18 @@ export default function SORs() {
             </Card>
 
             <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-2xl font-semibold">SOR List</CardTitle>
+                    <div className="w-64">
+                        <Input
+                            placeholder="Search by SOR Code..."
+                            value={sorFilter}
+                            onChange={(e) => {
+                                setSorFilter(e.target.value);
+                                setListPage(1);
+                            }}
+                        />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
@@ -897,7 +932,7 @@ export default function SORs() {
                                 {pagedItems.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                                            No SORs yet.
+                                            {sorFilter.trim() ? "No SORs match your search." : "No SORs yet."}
                                         </TableCell>
                                     </TableRow>
                                 ) : (
