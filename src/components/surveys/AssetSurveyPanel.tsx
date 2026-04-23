@@ -1,15 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
-import { getSurvey, submitSurvey, updateSurveyDraft, listSurveyPhotos, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
+import { getSurvey, submitSurvey, updateSurveyDraft, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { SurveyFormSection } from "./SurveyFormSection";
-import { DefectSelector } from "./DefectSelector";
-import { PhotoCapture } from "./PhotoCapture";
+// import { DefectSelector } from "./DefectSelector";
+// import { PhotoCapture } from "./PhotoCapture";
 import { ChecklistSection } from "./ChecklistSection";
 import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -106,24 +106,25 @@ export function AssetSurveyPanel({
     },
   });
 
-  const { data: surveyDefects } = useQuery({
-    queryKey: ["survey-defects", surveyId],
-    queryFn: async () => {
-      if (!surveyId) return [];
-      const survey = await getSurvey(surveyId);
-      return (survey as any)?.defects || [];
-    },
-    enabled: !!surveyId,
-  });
+  // Temporarily disabled until Defects/Photos sections are re-enabled.
+  // const { data: surveyDefects } = useQuery({
+  //   queryKey: ["survey-defects", surveyId],
+  //   queryFn: async () => {
+  //     if (!surveyId) return [];
+  //     const survey = await getSurvey(surveyId);
+  //     return (survey as any)?.defects || [];
+  //   },
+  //   enabled: !!surveyId,
+  // });
 
-  const { data: surveyPhotos } = useQuery({
-    queryKey: ["survey-photos", surveyId],
-    queryFn: async () => {
-      if (!surveyId) return [];
-      return listSurveyPhotos(surveyId);
-    },
-    enabled: !!surveyId,
-  });
+  // const { data: surveyPhotos } = useQuery({
+  //   queryKey: ["survey-photos", surveyId],
+  //   queryFn: async () => {
+  //     if (!surveyId) return [];
+  //     return listSurveyPhotos(surveyId);
+  //   },
+  //   enabled: !!surveyId,
+  // });
 
   // Fetch enabled checklists from settings
   const { data: enabledChecklists } = useQuery({
@@ -168,6 +169,28 @@ export function AssetSurveyPanel({
         return { ...def, customItems: extras };
       });
   }, [asset, enabledChecklists, customItems]);
+
+  // Build a lookup so saved AI results can be mapped back to the correct checklist item
+  // even if the backend stores checklist_item as a label string.
+  const checklistKeyLookup = useMemo(() => {
+    const byLabel = new Map<string, string>();
+    const validIds = new Set<string>();
+
+    activeChecklists.forEach((cl: any) => {
+      (cl?.items || []).forEach((it: any) => {
+        if (!it?.id) return;
+        validIds.add(String(it.id));
+        if (it?.label) byLabel.set(String(it.label).trim(), String(it.id));
+      });
+      (cl?.customItems || []).forEach((it: any) => {
+        if (!it?.id) return;
+        validIds.add(String(it.id));
+        if (it?.label) byLabel.set(String(it.label).trim(), String(it.id));
+      });
+    });
+
+    return { byLabel, validIds };
+  }, [activeChecklists]);
 
   const handleAiResult = (itemId: string, result: any) => {
     setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
@@ -234,6 +257,7 @@ export function AssetSurveyPanel({
   }, [existingSurvey]);
 
   const isFireDoor = asset?.asset_type === "fire_door";
+  const isSurveyLocked = !!existingSurvey && ["submitted", "under_review", "approved"].includes(existingSurvey.status);
 
   const saveMutation = useMutation({
     mutationFn: async (complete: boolean) => {
@@ -281,6 +305,7 @@ export function AssetSurveyPanel({
       setSurveyId(newSurveyId);
       queryClient.invalidateQueries({ queryKey: ["asset-survey", assetId, buildingSurveyId] });
       queryClient.invalidateQueries({ queryKey: ["building-survey", buildingSurveyId] });
+      queryClient.invalidateQueries({ queryKey: ["ai-survey-results", newSurveyId] });
 
       if (complete) {
         toast.success("Asset survey completed");
@@ -321,7 +346,14 @@ export function AssetSurveyPanel({
     const mapped: Record<string, any> = {};
 
     aiSurveyResults.forEach((item) => {
-      mapped[item.checklist_item] = {
+      // Prefer stable item id keys, but support legacy rows where checklist_item was stored as the label.
+      const rawKey = String(item.checklist_item || "").trim();
+      const resolvedKey =
+        checklistKeyLookup.validIds.has(rawKey)
+          ? rawKey
+          : (checklistKeyLookup.byLabel.get(rawKey) || rawKey);
+
+      mapped[resolvedKey] = {
         analysis_result: {
           Rectification: item.rectification,
           SOR: item.sor,
@@ -330,7 +362,7 @@ export function AssetSurveyPanel({
     });
 
     setAiResultsByItem(mapped);
-  }, [aiSurveyResults]);
+  }, [aiSurveyResults, checklistKeyLookup]);
 
   if (loadingSurvey) {
     return (
@@ -339,6 +371,13 @@ export function AssetSurveyPanel({
       </div>
     );
   }
+
+  const assetInfoContext = asset ? {
+    code: asset.asset_reference || "N/A",
+    type: asset.asset_type || "Unknown",
+    label: asset.label || "",
+    status: asset.compliance_status || "Unknown"
+  } : undefined;
 
   return (
     <div className="mt-4 space-y-4">
@@ -364,25 +403,6 @@ export function AssetSurveyPanel({
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="w-full grid grid-cols-3">
-          <TabsTrigger value="inspection">Inspection</TabsTrigger>
-          <TabsTrigger value="defects">
-            Defects
-            {surveyDefects && surveyDefects?.length > 0 && (
-              <Badge variant="destructive" className="ml-1 text-xs">
-                {surveyDefects?.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="photos">
-            Photos
-            {surveyPhotos && surveyPhotos?.length > 0 && (
-              <Badge variant="secondary" className="ml-1 text-xs">
-                {surveyPhotos?.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-        </TabsList>
 
         <TabsContent value="inspection" className="space-y-4 mt-4">
           {/* Standard & custom checklists */}
@@ -394,12 +414,14 @@ export function AssetSurveyPanel({
                 items={checklist?.items}
                 values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                 onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                disabled={isSurveyLocked}
                 editableRectification={editableRectification}
                 setEditableRectification={setEditableRectification}
                 editableSOR={editableSOR}
                 setEditableSOR={setEditableSOR}
                 onAiResult={handleAiResult}
                 aiResultsFromParent={aiResultsByItem}
+                assetInfo={assetInfoContext}
               />
               {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
@@ -407,12 +429,14 @@ export function AssetSurveyPanel({
                   items={checklist?.customItems}
                   values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                   onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                  disabled={isSurveyLocked}
                   editableRectification={editableRectification}
                   setEditableRectification={setEditableRectification}
                   editableSOR={editableSOR}
                   setEditableSOR={setEditableSOR}
                   onAiResult={handleAiResult}
                   aiResultsFromParent={aiResultsByItem}
+                  assetInfo={assetInfoContext}
                   isCustom
                 />
               )}
@@ -422,10 +446,10 @@ export function AssetSurveyPanel({
           {/* Legacy condition fields */}
           {isFireDoor ? (
             <>
-              <SurveyFormSection title="Door Condition" fields={doorConditionFields} formData={formData} onChange={handleFieldChange} />
-              <SurveyFormSection title="Hinges" fields={hingesFields} formData={formData} onChange={handleFieldChange} />
-              <SurveyFormSection title="Hardware" fields={hardwareFields} formData={formData} onChange={handleFieldChange} />
-              <SurveyFormSection title="Gap Measurements" fields={gapFields} formData={formData} onChange={handleFieldChange} />
+              <SurveyFormSection title="Door Condition" fields={doorConditionFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+              <SurveyFormSection title="Hinges" fields={hingesFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+              <SurveyFormSection title="Hardware" fields={hardwareFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+              <SurveyFormSection title="Gap Measurements" fields={gapFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
 
               {/* Gap compliance warnings */}
               {(() => {
@@ -475,14 +499,14 @@ export function AssetSurveyPanel({
                 );
               })()}
 
-              <SurveyFormSection title="Notes" fields={notesFields} formData={formData} onChange={handleFieldChange} />
+              <SurveyFormSection title="Notes" fields={notesFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
             </>
           ) : (
-            <SurveyFormSection title="Condition Assessment" fields={genericConditionFields} formData={formData} onChange={handleFieldChange} />
+            <SurveyFormSection title="Condition Assessment" fields={genericConditionFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
           )}
         </TabsContent>
 
-        <TabsContent value="defects" className="mt-4">
+        {/* <TabsContent value="defects" className="mt-4">
           {surveyId ? (
             <DefectSelector surveyId={surveyId} existingDefects={surveyDefects || []} />
           ) : (
@@ -500,7 +524,7 @@ export function AssetSurveyPanel({
               <p>Save the inspection first to add photos</p>
             </div>
           )}
-        </TabsContent>
+        </TabsContent> */}
       </Tabs>
 
       <div className="flex gap-2 pt-4 border-t">
@@ -508,7 +532,7 @@ export function AssetSurveyPanel({
           variant="outline"
           className="flex-1"
           onClick={() => saveMutation?.mutate(false)}
-          disabled={saveMutation?.isPending}
+          disabled={isSurveyLocked || saveMutation?.isPending}
         >
           {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -520,7 +544,7 @@ export function AssetSurveyPanel({
         <Button
           className="flex-1"
           onClick={() => saveMutation?.mutate(true)}
-          disabled={saveMutation?.isPending}
+          disabled={isSurveyLocked || saveMutation?.isPending}
         >
           {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
