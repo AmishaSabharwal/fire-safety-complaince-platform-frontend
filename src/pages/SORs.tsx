@@ -10,7 +10,15 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -99,12 +107,30 @@ export default function SORs() {
     const [hasInteracted, setHasInteracted] = useState(false);
     const [serverWarnings, setServerWarnings] = useState<{ sorCode?: string }>({});
 
+    const loadSorList = async (options?: { resetPage?: boolean }) => {
+        const pageSize = 250;
+        const maxPages = 50;
+
+        const all: SorApiItem[] = [];
+        let endpoint: string | null = `/api/sor/?page_size=${pageSize}`;
+        for (let page = 1; page <= maxPages && endpoint; page++) {
+            const res: any = await api.get(endpoint);
+            const items = extractResults<SorApiItem>(res);
+            all.push(...items);
+
+            const next = res?.next ?? res?.data?.next ?? res?.data?.data?.next;
+            if (!next || items.length === 0 || items.length < pageSize) break;
+            endpoint = String(next);
+        }
+
+        setSorList(all);
+        if (options?.resetPage) setListPage(1);
+    };
+
     useEffect(() => {
         const load = async () => {
             try {
-                const res = await api.get("/api/sor/");
-                const items = extractResults<SorApiItem>(res);
-                setSorList(items);
+                await loadSorList();
             } catch {
                 // ignore
             }
@@ -188,10 +214,7 @@ export default function SORs() {
                 price: price.trim(),
                 unit,
             });
-            const res = await api.get("/api/sor/");
-            const items = extractResults<SorApiItem>(res);
-            setSorList(items);
-            setListPage(1);
+            await loadSorList({ resetPage: true });
             if (serverWarnings.sorCode) setServerWarnings({});
             toast({ title: "Saved" });
         } catch (err: any) {
@@ -516,10 +539,7 @@ export default function SORs() {
                 });
             }
 
-            const res = await api.get("/api/sor/");
-            const items = extractResults<SorApiItem>(res);
-            setSorList(items);
-            setListPage(1);
+            await loadSorList({ resetPage: true });
 
             if (failed.length === 0) {
                 toast({ title: "Uploaded", description: `${created} SOR(s) created.` });
@@ -551,12 +571,48 @@ export default function SORs() {
         return (value: string) => map.get(value) ?? value;
     }, [unitOptions]);
 
-    const totalPages = Math.max(1, Math.ceil(sorList.length / listPageSize));
+    const sortedSorList = useMemo(() => {
+        const copy = [...sorList];
+        copy.sort((a, b) => {
+            const aTime = a.created_at ? Date.parse(a.created_at) : Number.NaN;
+            const bTime = b.created_at ? Date.parse(b.created_at) : Number.NaN;
+
+            const aHasTime = Number.isFinite(aTime);
+            const bHasTime = Number.isFinite(bTime);
+
+            if (aHasTime && bHasTime && aTime !== bTime) return bTime - aTime;
+            if (aHasTime && !bHasTime) return -1;
+            if (!aHasTime && bHasTime) return 1;
+
+            const aCode = (a.sor_code ?? "").toUpperCase();
+            const bCode = (b.sor_code ?? "").toUpperCase();
+            return bCode.localeCompare(aCode);
+        });
+        return copy;
+    }, [sorList]);
+
+    const totalPages = Math.max(1, Math.ceil(sortedSorList.length / listPageSize));
     const safePage = Math.min(Math.max(listPage, 1), totalPages);
     const pagedItems = useMemo(() => {
         const start = (safePage - 1) * listPageSize;
-        return sorList.slice(start, start + listPageSize);
-    }, [safePage, sorList]);
+        return sortedSorList.slice(start, start + listPageSize);
+    }, [safePage, sortedSorList]);
+
+    const pageItems = useMemo(() => {
+        const pages: Array<number | null> = [];
+        if (totalPages <= 7) return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+
+        const start = Math.max(2, safePage - 1);
+        const end = Math.min(totalPages - 1, safePage + 1);
+
+        pages.push(1);
+        if (start > 2) pages.push(null);
+        for (let p = start; p <= end; p++) pages.push(p);
+        if (end < totalPages - 1) pages.push(null);
+        pages.push(totalPages);
+
+        return pages;
+    }, [safePage, totalPages]);
 
     return (
         <AppLayout>
@@ -877,8 +933,15 @@ export default function SORs() {
                                         className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
                                     />
                                 </PaginationItem>
-                                {Array.from({ length: totalPages }).slice(0, 7).map((_, idx) => {
-                                    const pageNumber = idx + 1;
+                                {pageItems.map((pageNumber, idx) => {
+                                    if (pageNumber === null) {
+                                        return (
+                                            <PaginationItem key={`ellipsis-${idx}`}>
+                                                <PaginationEllipsis />
+                                            </PaginationItem>
+                                        );
+                                    }
+
                                     return (
                                         <PaginationItem key={pageNumber}>
                                             <PaginationLink
