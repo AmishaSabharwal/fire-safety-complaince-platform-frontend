@@ -5,7 +5,7 @@ import { getSurvey, submitSurvey, updateSurveyDraft, saveAiSurveyResults, fetchA
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { SurveyFormSection } from "./SurveyFormSection";
 // import { DefectSelector } from "./DefectSelector";

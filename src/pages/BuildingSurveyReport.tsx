@@ -46,6 +46,7 @@ type AssetSurveyResult = {
       unit: string;
     }>;
     rectification?: string[];
+    image?: string | null;
   }>;
   photos: Array<{
     id: string;
@@ -57,7 +58,7 @@ type AssetSurveyResult = {
 
 // ── Condition badge ──────────────────────────────────────────────────────────
 function ConditionBadge({ value }: { value: string | null }) {
-  if (!value) return <span className="text-gray-400 text-xs">—</span>;
+  if (!value) return <span className="text-gray-600 text-xs">—</span>;
   const lower = value.toLowerCase();
   let cls = "text-xs font-medium px-2 py-0.5 rounded-full ";
   if (lower.includes("good") || lower.includes("satisfactory"))
@@ -73,19 +74,13 @@ function ConditionBadge({ value }: { value: string | null }) {
 // ── Defect card ──────────────────────────────────────────────────────────────
 function DefectCard({
   defect,
-  photos,
   defectIndex,
 }: {
   defect: AssetSurveyResult["defects"][0];
-  photos: AssetSurveyResult["photos"];
   defectIndex: number;
 }) {
   const [open, setOpen] = useState(true);
-  const defectPhotos = photos.filter(
-    (p) => p?.component && defect?.defect_name &&
-      p?.component?.toLowerCase().includes(defect?.defect_name?.toLowerCase().substring(0, 8))
-  );
-
+  console.log(defect)
   return (
     <div className="border border-red-200 rounded-lg overflow-hidden bg-white" id={`defect-${defect?.id}`}>
       {/* Defect header */}
@@ -106,48 +101,46 @@ function DefectCard({
       {open && (
         <div className="divide-y divide-gray-100">
           {/* Defect photos */}
-          {defectPhotos?.length > 0 && (
-            <div className="p-3">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
-                <ImageIcon className="h-3 w-3" /> Defect Photos
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {defectPhotos?.map((photo) => (
+          {(defect?.image || (defect?.rectification?.length > 0)) && (
+            <div className="p-3 flex gap-4 items-start">
+
+              {/* LEFT: Rectification */}
+              {defect?.rectification?.length > 0 && (
+                <div className="flex-1">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
+                    <Wrench className="h-3 w-3" /> Rectification
+                  </div>
+
+                  <ul className="space-y-1">
+                    {defect.rectification.map((r, ri) => (
+                      <li key={ri} className="flex items-start gap-2 text-xs text-gray-700">
+                        <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* RIGHT: Image */}
+              {defect?.image && (
+                <div className="shrink-0">
                   <a
-                    key={photo?.id}
-                    href={photo?.photo_url}
+                    href={defect.image}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-24 h-24 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all shrink-0"
+                    className="block w-25 h-25 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all"
                   >
                     <img
-                      src={photo?.photo_url}
-                      alt={photo?.caption || "Defect photo"}
+                      src={defect.image}
+                      alt="Defect photo"
                       className="w-full h-full object-cover"
                     />
                   </a>
-                ))}
-              </div>
+                </div>
+              )}
             </div>
           )}
-
-          {/* Rectification */}
-          {defect?.rectification && defect?.rectification?.length > 0 && (
-            <div className="p-3">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
-                <Wrench className="h-3 w-3" /> Rectification Required
-              </div>
-              <ul className="space-y-1">
-                {defect?.rectification?.map((r, ri) => (
-                  <li key={ri} className="flex items-start gap-2 text-xs text-gray-700">
-                    <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {/* SOR table for this defect */}
           {defect?.sor && defect?.sor?.length > 0 && (
             <div className="p-3">
@@ -278,9 +271,9 @@ function AssetAccordion({
             </span>
           )}
           {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-400" />
+            <ChevronDown className="h-4 w-4 text-gray-600" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-gray-400" />
+            <ChevronRight className="h-4 w-4 text-gray-600" />
           )}
         </div>
       </button>
@@ -288,32 +281,32 @@ function AssetAccordion({
       {open && (
         <div className="border-t border-gray-200 divide-y divide-gray-100">
           <div className="p-5">
-            <div className="text-md uppercase tracking-wider text-gray-400 font-semibold mb-3">
+            <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
               Asset Details
             </div>
             <table className="w-full text-xs border-collapse">
               <tbody>
                 {asset?.asset_reference && (
                   <tr>
-                    <td className="text-gray-400 py-1 pr-3 align-top">Asset Reference Code</td>
+                    <td className="text-gray-600 py-1 pr-3 align-top">Asset Reference Code</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.asset_reference}</td>
                   </tr>
                 )}
                 {asset?.asset_type && (
                   <tr>
-                    <td className="text-gray-400 py-1 pr-3 align-top">Asset Type</td>
+                    <td className="text-gray-600 py-1 pr-3 align-top">Asset Type</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.asset_type}</td>
                   </tr>
                 )}
                 {asset?.floor_name && (
                   <tr>
-                    <td className="text-gray-400 py-1 pr-3 align-top">Floor Name</td>
+                    <td className="text-gray-600 py-1 pr-3 align-top">Floor Name</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_name}</td>
                   </tr>
                 )}
                 {asset?.floor_number && (
                   <tr>
-                    <td className="text-gray-400 py-1 pr-3 align-top">Floor Number</td>
+                    <td className="text-gray-600 py-1 pr-3 align-top">Floor Number</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_number}</td>
                   </tr>
                 )}
@@ -402,7 +395,6 @@ function AssetAccordion({
                       <DefectCard
                         key={defect?.id}
                         defect={defect}
-                        photos={asset?.photos}
                         defectIndex={di}
                       />
                     ))}
@@ -421,7 +413,7 @@ function AssetAccordion({
               )}
             </>
           ) : (
-            <div className="px-4 py-6 text-center text-xs text-gray-400">
+            <div className="px-4 py-6 text-center text-xs text-gray-600">
               This asset has not been surveyed yet.
             </div>
           )}
@@ -441,7 +433,7 @@ function SORSummarySection({
   assetRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   setOpenAssets: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
 }) {
- const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   // Collect all SOR lines across all assets & defects
   const allSorRows: Array<{
     assetRef: string;
@@ -502,9 +494,9 @@ function SORSummarySection({
           </span>
         )}
         {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-400" />
+          <ChevronDown className="h-4 w-4 text-gray-600" />
         ) : (
-          <ChevronRight className="h-4 w-4 text-gray-400" />
+          <ChevronRight className="h-4 w-4 text-gray-600" />
         )}
       </button>
 
@@ -548,22 +540,22 @@ function SORSummarySection({
             </table>
           </div>
           {totalCost > 0 && (
-          <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
-              <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
-              <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Cost Summary</h2>
-            </div>
-            <div className="p-5 grid justify-end gap-4">
-              <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
-                <div className="w-9 h-9 rounded-lg bg-gray-200 flex items-center justify-center shrink-0">
-                  <ClipboardList className="h-4 w-4 text-gray-500" />
-                </div>
-                <div>
-                  <div className="text-[10px] text-gray-500 font-medium leading-tight">Total Estimated Cost</div>
-                  <div className="text-base font-bold text-gray-900 mt-0.5">£{totalCost.toFixed(2)}</div>
-                </div>
+            <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+                <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
+                <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Cost Summary</h2>
               </div>
-              {/* <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
+              <div className="p-5 grid justify-end gap-4">
+                <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+                  <div className="w-9 h-9 rounded-lg bg-gray-200 flex items-center justify-center shrink-0">
+                    <ClipboardList className="h-4 w-4 text-gray-500" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-gray-500 font-medium leading-tight">Total Estimated Cost</div>
+                    <div className="text-base font-bold text-gray-900 mt-0.5">£{totalCost.toFixed(2)}</div>
+                  </div>
+                </div>
+                {/* <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
                 <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-4 w-4 text-orange-500" />
                 </div>
@@ -581,9 +573,9 @@ function SORSummarySection({
                   <div className="text-base font-bold text-yellow-700 mt-0.5">£{minorCost.toFixed(2)}</div>
                 </div>
               </div> */}
+              </div>
             </div>
-          </div>
-        )}
+          )}
         </div>
       )}
     </div>
@@ -698,6 +690,7 @@ export default function BuildingSurveyReport() {
         defect_name: checklist?.label || d?.item,
         sor: aiItem?.sor || [],
         rectification: aiItem?.rectification || [],
+        image: aiItem?.image_url || null,
       };
     }),
   }));
@@ -779,10 +772,10 @@ export default function BuildingSurveyReport() {
                 />
               ) : (
                 <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center">
-                  <Building2 className="h-6 w-6 text-gray-400" />
+                  <Building2 className="h-6 w-6 text-gray-600" />
                 </div>
               )}
-              <span className="text-[10px] text-gray-400 uppercase tracking-wider">Client</span>
+              <span className="text-[10px] text-gray-600 uppercase tracking-wider">Client</span>
             </div>
 
             {/* RIGHT — two columns: contact info | building + survey */}
@@ -790,70 +783,70 @@ export default function BuildingSurveyReport() {
 
               {/* Contact details */}
               <div className="p-5">
-                <div className="text-md uppercase tracking-wider text-gray-400 font-semibold mb-3">
+                <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
                   Contact Details
                 </div>
                 <table className="w-full text-xs border-collapse">
                   <tbody>
                     {customer?.name && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Name</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Name</td>
                         <td className="text-gray-900 font-medium py-1">{customer?.name}</td>
                       </tr>
                     )}
                     {customer?.account_reference && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Account Reference</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Account Reference</td>
                         <td className="text-gray-800 py-1">{customer?.account_reference}</td>
                       </tr>
                     )}
                     {customer?.company_reg_number && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Registration Number</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Registration Number</td>
                         <td className="text-gray-800 py-1">{customer?.company_reg_number}</td>
                       </tr>
                     )}
                     {customer?.website && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Website</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Website</td>
                         <td className="text-blue-800 py-1"><a href={customer?.website}>{customer?.website}</a></td>
                       </tr>
                     )}
                     {customer?.vat_number && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">VAT Number</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">VAT Number</td>
                         <td className="text-gray-800 py-1">{customer?.vat_number}</td>
                       </tr>
                     )}
                     {customer?.contact_email && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Email</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Email</td>
                         <td className="text-gray-800 py-1">{customer?.contact_email}</td>
                       </tr>
                     )}
                     {customer?.contact_phone && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Phone</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Phone</td>
                         <td className="text-gray-800 py-1">{customer?.contact_phone}</td>
                       </tr>
                     )}
                     {customer?.address && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Address</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Address</td>
                         <td className="text-gray-800 py-1 leading-relaxed">{customer?.address}</td>
                       </tr>
                     )}
                     {/* Divider before building */}
                     <tr><td colSpan={2} className="pt-3 pb-1">
-                      <div className="text-md uppercase tracking-wider text-gray-400 font-semibold">Building</div>
+                      <div className="text-md uppercase tracking-wider text-gray-600 font-semibold">Building</div>
                     </td></tr>
                     <tr>
-                      <td className="text-gray-400 py-1 pr-3 align-top">Name</td>
+                      <td className="text-gray-600 py-1 pr-3 align-top">Name</td>
                       <td className="text-gray-900 font-medium py-1">{report?.survey?.buildings.name || "—"}</td>
                     </tr>
                     {report?.survey?.buildings.address && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Address</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Address</td>
                         <td className="text-gray-800 py-1 leading-relaxed">{report?.survey?.buildings.address}</td>
                       </tr>
                     )}
@@ -863,18 +856,18 @@ export default function BuildingSurveyReport() {
 
               {/* Survey details */}
               <div className="p-5">
-                <div className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-3">
+                <div className="text-[10px] uppercase tracking-wider text-gray-600 font-semibold mb-3">
                   Survey Details
                 </div>
                 <table className="w-full text-xs border-collapse">
                   <tbody>
                     <tr>
-                      <td className="text-gray-400 py-1 pr-3 align-top">Report Id</td>
+                      <td className="text-gray-600 py-1 pr-3 align-top">Report Id</td>
                       <td className="text-gray-800 py-1 font-mono">{id}</td>
                     </tr>
                     {report?.survey?.survey_date && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Date</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Date</td>
                         <td className="text-gray-800 py-1">
                           {format(new Date(report?.survey?.survey_date), "dd MMM yyyy")}
                         </td>
@@ -882,14 +875,14 @@ export default function BuildingSurveyReport() {
                     )}
                     {(report?.surveyor?.full_name || report?.surveyor?.email) && (
                       <tr>
-                        <td className="text-gray-400 py-1 pr-3 align-top">Surveyor</td>
+                        <td className="text-gray-600 py-1 pr-3 align-top">Surveyor</td>
                         <td className="text-gray-800 py-1">
                           {report?.surveyor?.full_name || report?.surveyor?.email}
                         </td>
                       </tr>
                     )}
                     <tr>
-                      <td className="text-gray-400 py-1 pr-3 align-top">Status</td>
+                      <td className="text-gray-600 py-1 pr-3 align-top">Status</td>
                       <td className="py-1.5">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase tracking-wider ${report?.survey?.status === "completed"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -926,7 +919,7 @@ export default function BuildingSurveyReport() {
               <div key={s?.label} className="flex flex-col items-center px-2 py-1 gap-0.5">
                 <span className={`text-2xl font-bold tabular-nums leading-none ${s?.color}`}>{s?.value}</span>
                 {s?.sub && <span className="text-[10px] font-semibold text-emerald-500 leading-none">{s?.sub}</span>}
-                <span className="text-[10px] text-gray-400 text-center leading-tight mt-0.5">{s?.label}</span>
+                <span className="text-[10px] text-gray-600 text-center leading-tight mt-0.5">{s?.label}</span>
               </div>
             ))}
           </div>
@@ -984,7 +977,7 @@ export default function BuildingSurveyReport() {
             assetRefs={assetRefs}
             setOpenAssets={setOpenAssets}
           />
-          
+
         </div>
 
       </div>
