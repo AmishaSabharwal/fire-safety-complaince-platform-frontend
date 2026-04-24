@@ -93,9 +93,9 @@ export function ChecklistSection({
       selectedSORIds.has(String(sor?.id ?? idx))
     );
 
-    if (rectifications.length === 0 && sorList.length === 0) return null;
-    return { rectifications, sorList };
-  };
+  if (rectifications.length === 0 && sorList.length === 0) return null;
+  return { rectifications, sorList };
+};
 
 
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
@@ -451,6 +451,15 @@ export function ChecklistSection({
                   {modalState.image && !isAnalyzing && (
                     <span className="ml-3 text-xs text-muted-foreground">Image selected</span>
                   )}
+                </div>
+              )}
+              {modalState.image && (
+                <div className="flex justify-center">
+                  <img
+                    src={URL.createObjectURL(modalState.image)}
+                    alt="Preview"
+                    className="max-h-40 rounded-md border object-contain"
+                  />
                 </div>
               )}
               {isAnalyzing && (
