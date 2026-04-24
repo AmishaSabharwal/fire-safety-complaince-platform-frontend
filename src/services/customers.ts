@@ -3,6 +3,7 @@ import { api, extractResults } from '@/lib/api';
 export interface Customer {
   id: string;
   name: string;
+  company_logo: File;
   account_reference: string | null;
   primary_contact_name: string | null;
   primary_contact_email: string | null;
@@ -18,6 +19,8 @@ export interface Customer {
   created_at: string;
   updated_at: string;
 }
+
+type CustomerPayload = Partial<Customer> | FormData;
 
 export interface CustomerDetail extends Customer {
   survey_count?: number;
@@ -40,12 +43,12 @@ export async function getAccountReference(): Promise<CustomerDetail> {
   return res.data;
 }
 
-export async function createCustomer(data: Partial<Customer>): Promise<Customer> {
+export async function createCustomer(data: CustomerPayload): Promise<Customer> {
   const res = await api.post<{ data: Customer }>('/api/customers/create/', data);
   return res.data;
 }
 
-export async function updateCustomer(id: string, data: Partial<Customer>): Promise<Customer> {
+export async function updateCustomer(id: string, data: CustomerPayload): Promise<Customer> {
   const res = await api.patch<{ data: Customer }>(`/api/customers/${id}/update/`, data);
   return res.data;
 }

@@ -14,18 +14,41 @@ const industrySectors = [
 
 export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
   <div className="space-y-4">
-    <FormField control={form.control} name="name" render={({ field }) => (
-      <FormItem>
-        <FormLabel>Company Name *</FormLabel>
-        <FormControl><Input placeholder="Acme Properties Ltd" {...field} /></FormControl>
-        <FormMessage />
-      </FormItem>
-    )} />
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <FormField control={form.control} name="name" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Company Name *</FormLabel>
+          <FormControl><Input placeholder="Acme Properties Ltd" {...field} /></FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <FormField
+        control={form.control}
+        name="company_logo"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Company Logo</FormLabel>
+
+            <FormControl>
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  field.onChange(e.target.files?.[0]);
+                }}
+              />
+            </FormControl>
+
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField control={form.control} name="account_reference" render={({ field }) => (
         <FormItem>
           <FormLabel>Account Reference *</FormLabel>
-          <FormControl><Input placeholder="ACC-001" {...field} disabled/></FormControl>
+          <FormControl><Input placeholder="ACC-001" {...field} disabled /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
