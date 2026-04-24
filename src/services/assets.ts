@@ -7,6 +7,7 @@ export interface Asset {
   building_name?: string;
   customer_name?: string;
   name: string;
+  label?: string;
   asset_reference: string;
   asset_type: string;
   manufacturer: string | null;
