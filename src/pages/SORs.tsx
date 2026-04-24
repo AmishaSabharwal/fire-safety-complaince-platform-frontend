@@ -21,15 +21,15 @@ import { api, extractResults } from "@/lib/api";
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
 type SorApiItem = {
-    id: string | number;
-    user_id?: number;
-    user_email?: string;
-    short_description: string;
-    sor_code: string;
-    category: string;
-    description: string | null;
-    price: string;
-    unit: string;
+	    id: string | number;
+	    user_id?: number;
+	    user_email?: string;
+	    sor_code: string;
+	    short_description?: string;
+	    category: string;
+	    long_description?: string;
+	    price: string;
+	    unit: string;
     is_active?: boolean;
     created_at?: string;
     updated_at?: string;
@@ -70,12 +70,12 @@ export default function SORs() {
         [],
     );
 
-    const [shortDescription, setShortDescription] = useState("");
+    const [description, setDescription] = useState("");
+    const [longDescription, setLongDescription] = useState("");
     const [sorCode, setSorCode] = useState("");
     const [category, setCategory] = useState("");
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [price, setPrice] = useState("");
-    const [description, setDescription] = useState("");
     const [unit, setUnit] = useState(unitOptions[0]?.value ?? "");
     const [unitsOpen, setUnitsOpen] = useState(false);
     const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
@@ -86,42 +86,72 @@ export default function SORs() {
     const [sorList, setSorList] = useState<SorApiItem[]>([]);
     const [listPage, setListPage] = useState(1);
     const listPageSize = 10;
+    const [isListLoading, setIsListLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isBulkSaving, setIsBulkSaving] = useState(false);
     const [touched, setTouched] = useState({
-        shortDescription: false,
+        description: false,
+        longDescription: false,
         sorCode: false,
         category: false,
         price: false,
-        description: false,
         unit: false,
     });
     const [hasInteracted, setHasInteracted] = useState(false);
     const [serverWarnings, setServerWarnings] = useState<{ sorCode?: string }>({});
     const [sorFilter, setSorFilter] = useState("");
 
-    useEffect(() => {
-        const load = async () => {
-            try {
-                const res = await api.get("/api/sor/");
-                const items = extractResults<SorApiItem>(res);
-                setSorList(items);
-            } catch {
-                // ignore
+    const extractPaginated = <T,>(res: any): { results: T[]; next: string | null } => {
+        const page = res?.data?.results && Array.isArray(res.data.results) ? res.data : res;
+        const results = Array.isArray(page?.results) ? (page.results as T[]) : extractResults<T>(res);
+        const next = typeof page?.next === "string" ? page.next : null;
+        return { results, next };
+    };
+
+    const refreshSorList = async () => {
+        setIsListLoading(true);
+        try {
+            const all: SorApiItem[] = [];
+            let nextUrl: string | null = "/api/sor/";
+            const seen = new Set<string>();
+
+            for (let page = 0; page < 500 && nextUrl; page += 1) {
+                if (seen.has(nextUrl)) break;
+                seen.add(nextUrl);
+
+                const res =
+                    page === 0
+                        ? await api.get(nextUrl, { page_size: 200 })
+                        : await api.get(nextUrl);
+                const { results, next } = extractPaginated<SorApiItem>(res);
+
+                all.push(...results);
+                nextUrl = next;
             }
-        };
-        void load();
+
+            setSorList(all);
+        } catch {
+            // ignore
+        } finally {
+            setIsListLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        void refreshSorList();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const validation = useMemo(() => {
         const normalizedSorCode = sorCode.trim();
-        const normalizedShortDescription = shortDescription.trim();
-        const normalizedPrice = price.trim();
         const normalizedDescription = description.trim();
+        const normalizedLongDescription = longDescription.trim();
+        const normalizedPrice = price.trim();
 
         const warnings: Record<string, string | undefined> = {};
 
-        if (!normalizedShortDescription) warnings.shortDescription = "Short Description is required.";
+        if (!normalizedDescription) warnings.description = "Description is required.";
+        if (!normalizedLongDescription) warnings.longDescription = "Long Description is required.";
 
         if (!normalizedSorCode) {
             warnings.sorCode = "SOR Code is required.";
@@ -141,39 +171,39 @@ export default function SORs() {
             if (!Number.isFinite(numericPrice) || numericPrice <= 0) warnings.price = "Enter a valid price greater than 0.";
         }
 
-        if (!normalizedDescription) warnings.description = "Description is required.";
         if (!unit) warnings.unit = "Units is required.";
 
         const isValid = Object.values(warnings).every((v) => !v) && !serverWarnings.sorCode;
 
         return { warnings, isValid };
-    }, [category, description, price, serverWarnings.sorCode, shortDescription, sorCode, sorList, unit]);
+    }, [category, price, serverWarnings.sorCode, description, longDescription, sorCode, sorList, unit]);
 
     const canSave = validation.isValid && !isSaving;
 
     const warningTextClass = "text-sm text-red-600";
     const warningInputClass = "border-red-500 focus-visible:ring-red-500 focus-visible:ring-2";
 
-    const showShortDescriptionWarning = (touched.shortDescription || hasInteracted) && !!validation.warnings.shortDescription;
+    const showDescriptionWarning = (touched.description || hasInteracted) && !!validation.warnings.description;
+    const showLongDescriptionWarning = (touched.longDescription || hasInteracted) && !!validation.warnings.longDescription;
     const sorCodeWarningText = validation.warnings.sorCode ?? serverWarnings.sorCode;
     const showSorCodeWarning = (touched.sorCode || hasInteracted) && !!sorCodeWarningText;
     const showCategoryWarning = (touched.category || hasInteracted) && !!validation.warnings.category;
     const showPriceWarning = (touched.price || hasInteracted) && !!validation.warnings.price;
-    const showDescriptionWarning = (touched.description || hasInteracted) && !!validation.warnings.description;
     const showUnitWarning = (touched.unit || hasInteracted) && !!validation.warnings.unit;
 
     const onSave = async () => {
         if (isSaving) return;
 
         const normalizedSorCode = sorCode.trim();
-        const normalizedShortDescription = shortDescription.trim();
+        const normalizedDescription = description.trim();
+        const normalizedLongDescription = longDescription.trim();
         if (!validation.isValid) {
             setTouched({
-                shortDescription: true,
+                description: true,
+                longDescription: true,
                 sorCode: true,
                 category: true,
                 price: true,
-                description: true,
                 unit: true,
             });
             return;
@@ -182,31 +212,29 @@ export default function SORs() {
         setIsSaving(true);
         try {
             await api.post("/api/sor/", {
-                short_description: normalizedShortDescription,
+                short_description: normalizedDescription,
+                long_description: normalizedLongDescription,
                 sor_code: normalizedSorCode,
                 category,
-                description: description.trim() || null,
                 price: price.trim(),
                 unit,
             });
-            const res = await api.get("/api/sor/");
-            const items = extractResults<SorApiItem>(res);
-            setSorList(items);
+            await refreshSorList();
             setListPage(1);
             if (serverWarnings.sorCode) setServerWarnings({});
-            setShortDescription("");
+            setDescription("");
+            setLongDescription("");
             setSorCode("");
             setCategory("");
             setPrice("");
-            setDescription("");
             setUnit(unitOptions[0]?.value ?? "");
             setDocumentFiles([]);
             setTouched({
-                shortDescription: false,
+                description: false,
+                longDescription: false,
                 sorCode: false,
                 category: false,
                 price: false,
-                description: false,
                 unit: false,
             });
             setHasInteracted(false);
@@ -230,8 +258,8 @@ export default function SORs() {
 
     const downloadSampleCsv = () => {
         const csv = [
-            "short_description,sor_code,category,price,description,unit",
-            "Fire door inspection rate,SOR-1001,access_panel,120.50,Inspection and basic reporting for fire door condition.,unit",
+            "short_description,sor_code,category,price,unit",
+            "Fire door inspection rate,SOR-1001,access_panel,120.50,unit",
         ].join("\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -401,19 +429,17 @@ export default function SORs() {
             return -1;
         };
 
-        const idxShortDescription = getIndex(["short_description", "short description", "short_desc", "short desc"]);
+        const idxDescription = getIndex(["short_description", "short description", "description", "desc"]);
         const idxSorCode = getIndex(["sor_code", "sor code", "sorcode", "code"]);
         const idxCategory = getIndex(["category"]);
         const idxPrice = getIndex(["price", "rate"]);
-        const idxDescription = getIndex(["description", "long_description", "long description"]);
         const idxUnit = getIndex(["unit", "units", "uom"]);
 
         const missing: string[] = [];
-        if (idxShortDescription < 0) missing.push("short_description");
+        if (idxDescription < 0) missing.push("short_description");
         if (idxSorCode < 0) missing.push("sor_code");
         if (idxCategory < 0) missing.push("category");
         if (idxPrice < 0) missing.push("price");
-        if (idxDescription < 0) missing.push("description");
         if (idxUnit < 0) missing.push("unit");
 
         if (missing.length > 0) {
@@ -438,7 +464,6 @@ export default function SORs() {
                 short_description: string;
                 sor_code: string;
                 category: string;
-                description: string | null;
                 price: string;
                 unit: string;
             };
@@ -449,21 +474,19 @@ export default function SORs() {
             const rowNumber = index + 2;
             const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
 
-            const short_description = get(idxShortDescription);
+            const description = get(idxDescription);
             const sor_code = get(idxSorCode);
             const categoryRaw = get(idxCategory);
             const priceRaw = get(idxPrice);
-            const description = get(idxDescription);
             const unitRaw = get(idxUnit);
 
-            const isEmptyRow = [short_description, sor_code, categoryRaw, priceRaw, description, unitRaw].every((v) => !v);
+            const isEmptyRow = [description, sor_code, categoryRaw, priceRaw, unitRaw].every((v) => !v);
             if (isEmptyRow) return;
 
-            if (!short_description) prepErrors.push(`Row ${rowNumber}: short_description is required.`);
+            if (!description) prepErrors.push(`Row ${rowNumber}: short_description is required.`);
             if (!sor_code) prepErrors.push(`Row ${rowNumber}: sor_code is required.`);
             if (!categoryRaw) prepErrors.push(`Row ${rowNumber}: category is required.`);
             if (!priceRaw) prepErrors.push(`Row ${rowNumber}: price is required.`);
-            if (!description) prepErrors.push(`Row ${rowNumber}: description is required.`);
             if (!unitRaw) prepErrors.push(`Row ${rowNumber}: unit is required.`);
 
             const normalizedSorCode = sor_code.trim().toLowerCase();
@@ -483,10 +506,9 @@ export default function SORs() {
             records.push({
                 rowNumber,
                 payload: {
-                    short_description,
+                    short_description: description,
                     sor_code,
                     category,
-                    description: description || null,
                     price: priceClean,
                     unit,
                 },
@@ -533,9 +555,7 @@ export default function SORs() {
                 });
             }
 
-            const res = await api.get("/api/sor/");
-            const items = extractResults<SorApiItem>(res);
-            setSorList(items);
+            await refreshSorList();
             setListPage(1);
 
             if (failed.length === 0) {
@@ -567,6 +587,11 @@ export default function SORs() {
         const map = new Map(unitOptions.map((o) => [o.value, o.label] as const));
         return (value: string) => map.get(value) ?? value;
     }, [unitOptions]);
+
+    const categoryLabelByValue = useMemo(() => {
+        const map = new Map(categoryOptions.map((o) => [o.value, o.label] as const));
+        return (value: string) => map.get(value) ?? (value || "—");
+    }, [categoryOptions]);
 
     const sortedSorList = useMemo(() => {
         const copy = [...sorList];
@@ -641,20 +666,20 @@ export default function SORs() {
                     <div className="grid gap-6 md:grid-cols-2 items-start">
                         <div className="grid gap-2">
                             <Label>
-                                Short Description{REQUIRED_MARK}
+                            Description{REQUIRED_MARK}
                             </Label>
                             <Input
-                                value={shortDescription}
+                            value={description}
                                 onChange={(e) => {
-                                    setShortDescription(e.target.value);
+                                setDescription(e.target.value);
                                     if (!hasInteracted) setHasInteracted(true);
                                 }}
-                                onBlur={() => setTouched((prev) => ({ ...prev, shortDescription: true }))}
-                                aria-invalid={showShortDescriptionWarning}
-                                className={cn(showShortDescriptionWarning && warningInputClass)}
+                            onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+                            aria-invalid={showDescriptionWarning}
+                            className={cn(showDescriptionWarning && warningInputClass)}
                             />
-                            {showShortDescriptionWarning ? (
-                                <p className={warningTextClass}>{validation.warnings.shortDescription}</p>
+                        {showDescriptionWarning ? (
+                            <p className={warningTextClass}>{validation.warnings.description}</p>
                             ) : null}
                         </div>
 
@@ -755,9 +780,9 @@ export default function SORs() {
 
                     <div className="grid gap-2">
                         <Label>
-                            Description{REQUIRED_MARK}
+                            Long Description{REQUIRED_MARK}
                         </Label>
-                        <div className={cn("rounded-md border border-input", showDescriptionWarning && "border-red-500")}>
+                        <div className={cn("rounded-md border border-input", showLongDescriptionWarning && "border-red-500")}>
                             <div className="border-b border-input px-2 py-1">
                                 <ToggleGroup type="multiple" variant="default" size="sm" className="justify-start">
                                     <ToggleGroupItem value="bold" aria-label="Bold">
@@ -775,18 +800,18 @@ export default function SORs() {
                                 </ToggleGroup>
                             </div>
                             <Textarea
-                                value={description}
+                                value={longDescription}
                                 onChange={(e) => {
-                                    setDescription(e.target.value);
+                                    setLongDescription(e.target.value);
                                     if (!hasInteracted) setHasInteracted(true);
                                 }}
-                                onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
-                                aria-invalid={showDescriptionWarning}
+                                onBlur={() => setTouched((prev) => ({ ...prev, longDescription: true }))}
+                                aria-invalid={showLongDescriptionWarning}
                                 className="min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                             />
                         </div>
-                        {showDescriptionWarning ? (
-                            <p className={warningTextClass}>{validation.warnings.description}</p>
+                        {showLongDescriptionWarning ? (
+                            <p className={warningTextClass}>{validation.warnings.longDescription}</p>
                         ) : null}
                     </div>
 
@@ -902,28 +927,32 @@ export default function SORs() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="whitespace-nowrap">SOR CODE</TableHead>
-                                    <TableHead className="whitespace-nowrap">SHORT DESCRIPTION</TableHead>
-                                    <TableHead className="whitespace-nowrap">DESCRIPTION</TableHead>
+                                <TableHead className="whitespace-nowrap">DESCRIPTION</TableHead>
+                                    <TableHead className="whitespace-nowrap">CATEGORY</TableHead>
                                     <TableHead className="whitespace-nowrap text-right">UNITS</TableHead>
                                     <TableHead className="whitespace-nowrap text-right">PRICE ( £ )</TableHead>
                                 </TableRow>
                             </TableHeader>
-                            <TableBody>
-                                {pagedItems.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                                            {sorFilter.trim() ? "No SORs match your search." : "No SORs yet."}
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
+	                            <TableBody>
+	                                {pagedItems.length === 0 ? (
+	                                    <TableRow>
+	                                        <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+	                                            {isListLoading
+	                                                ? "Loading SORs..."
+	                                                : sorFilter.trim()
+	                                                    ? "No SORs match your search."
+	                                                    : "No SORs yet."}
+	                                        </TableCell>
+	                                    </TableRow>
+	                                ) : (
                                     pagedItems.map((row) => (
                                         <TableRow key={String(row.id)}>
                                             <TableCell className="font-medium whitespace-nowrap">{row.sor_code || "—"}</TableCell>
                                             <TableCell className="min-w-[240px]">
-                                                <div className="max-w-[520px] truncate">{row.short_description || "—"}</div>
-                                            </TableCell>
-                                            <TableCell className="min-w-[320px]">
-                                                <div className="max-w-[700px] truncate">{row.description || "—"}</div>
+	                                            <div className="max-w-[520px] truncate">{row.short_description || row.long_description || "—"}</div>
+	                                            </TableCell>
+                                            <TableCell className="min-w-[200px]">
+                                                <div className="truncate">{categoryLabelByValue(row.category)}</div>
                                             </TableCell>
                                             <TableCell className="text-right whitespace-nowrap">{unitLabelByValue(row.unit)}</TableCell>
                                             <TableCell className="text-right whitespace-nowrap">{row.price || "—"}</TableCell>
@@ -948,8 +977,16 @@ export default function SORs() {
                                         className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
                                     />
                                 </PaginationItem>
-                                {Array.from({ length: totalPages }).slice(0, 7).map((_, idx) => {
-                                    const pageNumber = idx + 1;
+                                {pageItems.map((pageNumber, idx) => {
+                                    if (!pageNumber) {
+                                        return (
+                                            <PaginationItem key={`ellipsis-${idx}`}>
+                                                <PaginationLink href="#" onClick={(e) => e.preventDefault()} className="pointer-events-none opacity-70">
+                                                    ...
+                                                </PaginationLink>
+                                            </PaginationItem>
+                                        );
+                                    }
                                     return (
                                         <PaginationItem key={pageNumber}>
                                             <PaginationLink
