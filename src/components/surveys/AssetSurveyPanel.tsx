@@ -11,7 +11,7 @@ import { SurveyFormSection } from "./SurveyFormSection";
 // import { DefectSelector } from "./DefectSelector";
 // import { PhotoCapture } from "./PhotoCapture";
 import { ChecklistSection } from "./ChecklistSection";
-import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
+import { Save, CheckCircle2, Loader2, AlertTriangle, Building2, Clock, Calendar, Users } from "lucide-react";
 import { toast } from "sonner";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { getChecklistsForAssetType, type ChecklistItem } from "@/lib/inspectionChecklists";
@@ -382,25 +382,83 @@ export function AssetSurveyPanel({
   return (
     <div className="mt-4 space-y-4">
       {asset && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline">{getAssetTypeLabel(asset?.asset_type)}</Badge>
-          {asset?.fire_rating && <Badge variant="outline">{asset?.fire_rating}</Badge>}
-          {asset?.asset_category && (
-            <Badge variant="outline">{asset?.asset_category?.replace("_", " ")}</Badge>
-          )}
-          <Badge
-            variant={
-              asset?.compliance_status === "compliant"
-                ? "default"
-                : asset?.compliance_status === "non_compliant"
-                  ? "destructive"
-                  : "secondary"
-            }
-          >
-            {asset?.compliance_status?.replace(/_/g, " ")}
-          </Badge>
+        <div className="space-y-4">
+          {/* Top Badges */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="outline" className="bg-primary/5">{getAssetTypeLabel(asset?.asset_type)}</Badge>
+            {asset?.fire_rating && <Badge variant="outline">{asset?.fire_rating}</Badge>}
+            <Badge
+              variant={
+                asset?.compliance_status === "compliant"
+                  ? "default"
+                  : asset?.compliance_status === "non_compliant"
+                    ? "destructive"
+                    : "secondary"
+              }
+            >
+              {asset?.compliance_status?.replace(/_/g, " ")}
+            </Badge>
+
+            {/* Building Badge moved here */}
+            <Badge variant="secondary" className="bg-muted font-normal flex items-center gap-1.5">
+              <Building2 className="h-3 w-3" />
+              {asset.building_name}
+            </Badge>
+          </div>
+
+          {/* Informative Asset Card */}
+          <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-muted/50 px-4 py-2 border-b flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5" />
+                Property & Contract Information
+              </span>
+              <span className="text-[10px] font-mono text-muted-foreground">{asset.asset_reference}</span>
+            </div>
+
+            <div className="p-4 grid grid-cols-2 gap-x-6 gap-y-4">
+              <div className="space-y-1">
+                <p className="text-[10px] text-muted-foreground font-bold uppercase flex items-center gap-1">
+                  Last Service Date
+                </p>
+                <p className="text-sm font-semibold text-foreground">
+                  {asset.last_service_date
+                    ? new Date(asset.last_service_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : "Never Serviced"}
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-[10px] text-muted-foreground font-bold uppercase flex items-center gap-1">
+                  Client / Contract
+                </p>
+                <p className="text-sm font-semibold text-foreground">{asset.customer_name || "N/A"}</p>
+              </div>
+
+              <div className="space-y-1 border-t pt-3">
+                <p className="text-[10px] text-muted-foreground font-bold uppercase flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  Inspection Interval
+                </p>
+                <p className="text-sm font-semibold">Every {asset.service_interval_months || 6} Months</p>
+              </div>
+
+              <div className="space-y-1 border-t pt-3">
+                <p className="text-[10px] text-muted-foreground font-bold uppercase flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  Survey Started
+                </p>
+                <p className="text-sm font-semibold text-primary">
+                  {existingSurvey?.created_at
+                    ? new Date(existingSurvey.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : "New Session"}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       )}
+
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
 

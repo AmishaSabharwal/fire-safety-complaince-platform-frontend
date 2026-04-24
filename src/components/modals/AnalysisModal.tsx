@@ -1,8 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Package } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Package, XCircle } from "lucide-react";
 
 export interface AnalysisState {
   image: any;
@@ -30,7 +37,6 @@ interface AnalysisModalProps {
   checklistItem: ChecklistItemContext | null;
   assetInfo: AssetInfoContext | null;
   initialState?: AnalysisState;
-  // Render prop to seamlessly reuse existing upload and analysis UI without changing underlying logic
   renderUploadAndAnalysis: (
     modalState: AnalysisState,
     updateModalState: (updates: Partial<AnalysisState>) => void
@@ -46,7 +52,6 @@ export function AnalysisModal({
   initialState,
   renderUploadAndAnalysis,
 }: AnalysisModalProps) {
-  // Local state for the modal, pre-filled if reopening
   const [state, setState] = useState<AnalysisState>({
     image: null,
     aiResults: null,
@@ -54,20 +59,14 @@ export function AnalysisModal({
     selectedSOR: [],
   });
 
-  // Load persisted state when modal opens
   useEffect(() => {
-    // Important: don't re-initialize state on every parent re-render while open.
-    // Parent often passes a new `initialState` object each render, which would wipe out
-    // freshly analyzed results before they can render.
     if (!isOpen || !checklistItem) return;
-
     setState({
       image: initialState?.image || null,
       aiResults: initialState?.aiResults || null,
       selectedRectifications: initialState?.selectedRectifications || [],
       selectedSOR: initialState?.selectedSOR || [],
     });
-    // Intentionally exclude `initialState` from deps so we only reset on open/item change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, checklistItem?.id]);
 
@@ -84,44 +83,86 @@ export function AnalysisModal({
 
   if (!checklistItem || !assetInfo) return null;
 
+  const statusVariant =
+    assetInfo.status === "compliant"
+      ? "default"
+      : assetInfo.status === "not_inspected" || assetInfo.status === "not inspected"
+      ? "secondary"
+      : "destructive";
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-xl leading-tight">{checklistItem.label}</DialogTitle>
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
+
+        {/* ── HEADER ── */}
+        <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
+          {/* Title row */}
+          <div className="flex items-start justify-between gap-4 pr-6">
+            <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
+              {checklistItem.label}
+            </DialogTitle>
+            <Badge
+              variant="destructive"
+              className="shrink-0 mt-0.5 gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide rounded-md"
+            >
+              <XCircle className="h-3 w-3" />
+              Fail
+            </Badge>
+          </div>
+
+          {/* Asset info row */}
+          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/50">
+            <div className="flex items-center gap-1.5">
+              <Package className="h-3.5 w-3.5 text-muted-foreground/70" />
+              <span className="text-[13px] font-semibold text-foreground tracking-tight">{assetInfo.code}</span>
+            </div>
+
+            <span className="text-muted-foreground/30 text-xs select-none">|</span>
+
+            <span className="text-[12px] text-muted-foreground capitalize">
+              {assetInfo.type.replace(/_/g, " ")}
+            </span>
+
+            {assetInfo.label && (
+              <>
+                <span className="text-muted-foreground/30 text-xs select-none">|</span>
+                <span className="text-[12px] text-muted-foreground">{assetInfo.label}</span>
+              </>
+            )}
+
+            <Badge
+              variant={statusVariant}
+              className="ml-auto capitalize text-[11px] font-medium px-2.5 py-0.5 rounded-md"
+            >
+              {assetInfo.status.replace(/_/g, " ")}
+            </Badge>
+          </div>
         </DialogHeader>
 
-        {/* B. Asset Info Context */}
-        <div className="flex flex-wrap items-center gap-3 p-3 mt-2 bg-muted/50 rounded-lg text-sm">
-          <div className="flex items-center gap-1.5">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">{assetInfo.code}</span>
+        <Separator className="opacity-60" />
+
+        {/* ── BODY (scrollable) ── */}
+        <div className="flex-1 overflow-y-auto px-7 py-6 bg-background">
+          <div className="flex flex-col items-center justify-center min-h-[90px] space-y-4">
+            {renderUploadAndAnalysis(state, handleStateUpdate)}
           </div>
-          <Badge variant="outline" className="capitalize">
-            {assetInfo.type.replace(/_/g, " ")}
-          </Badge>
-          {assetInfo.label && (
-            <span className="text-muted-foreground">{assetInfo.label}</span>
-          )}
-          <Badge
-            variant={assetInfo.status === "compliant" ? "default" : "destructive"}
-            className="ml-auto capitalize"
+        </div>
+
+        <Separator className="opacity-60" />
+
+        {/* ── FOOTER ── */}
+        <DialogFooter className="px-7 py-4 bg-muted/30 flex flex-row justify-end gap-2.5">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            className="h-9 px-5 text-sm font-medium rounded-lg border-border/70 hover:bg-muted/60"
           >
-            {assetInfo.status.replace(/_/g, " ")}
-          </Badge>
-        </div>
-
-        {/* C & D. Reused Upload & Analysis functionality injected here */}
-        <div className="space-y-4 py-4">
-          {renderUploadAndAnalysis(state, handleStateUpdate)}
-        </div>
-
-        {/* E. Save Button */}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave}>
+          <Button
+            onClick={handleSave}
+            className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
+          >
             Save
           </Button>
         </DialogFooter>
