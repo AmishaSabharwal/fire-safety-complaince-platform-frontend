@@ -220,7 +220,9 @@ export function AssetSurveyPanel({
       // Skip items with nothing selected
       if (rectification?.length === 0 && sor?.length === 0) return;
 
-      items?.push({ checklist_item: data?.label || itemId, rectification, sor });
+      const imageUrl = data?.image_url;
+
+      items?.push({ checklist_item: data?.label || itemId, rectification, sor, image_url: imageUrl || data?.s3_key });
     });
 
     return { items };
@@ -364,6 +366,32 @@ export function AssetSurveyPanel({
     setAiResultsByItem(mapped);
   }, [aiSurveyResults, checklistKeyLookup]);
 
+  const checklistSelection = useMemo(() => {
+    const checklists = activeChecklists || [];
+    const totalItems = checklists.reduce((sum, c: any) => {
+      return sum + (c?.items?.length || 0) + (c?.customItems?.length || 0);
+    }, 0);
+    const hasChecklists = totalItems > 0;
+
+    const answeredCount = checklists.reduce((sum, c: any) => {
+      const code = String(c?.code ?? "");
+      const section = (code && checklistData?.[code]) ? checklistData[code] : {};
+      const items = [...(c?.items || []), ...(c?.customItems || [])] as any[];
+      const answeredInSection = items.filter((it) => {
+        const id = String(it?.id ?? "");
+        const v = id ? section?.[id] : "";
+        return typeof v === "string" && v.trim() !== "";
+      }).length;
+      return sum + answeredInSection;
+    }, 0);
+
+    const allAnswered = !hasChecklists || answeredCount >= totalItems;
+
+    return { totalItems, hasChecklists, answeredCount, allAnswered };
+  }, [activeChecklists, checklistData]);
+
+  const disableComplete = isSurveyLocked || saveMutation?.isPending || (checklistSelection.hasChecklists && !checklistSelection.allAnswered);
+
   if (loadingSurvey) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -375,7 +403,7 @@ export function AssetSurveyPanel({
   const assetInfoContext = asset ? {
     code: asset.asset_reference || "N/A",
     type: asset.asset_type || "Unknown",
-    label: asset.label || "",
+    label: asset.name || "",
     status: asset.compliance_status || "Unknown"
   } : undefined;
 
@@ -480,6 +508,7 @@ export function AssetSurveyPanel({
                 onAiResult={handleAiResult}
                 aiResultsFromParent={aiResultsByItem}
                 assetInfo={assetInfoContext}
+                surveyId={surveyId}
               />
               {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
@@ -496,6 +525,7 @@ export function AssetSurveyPanel({
                   aiResultsFromParent={aiResultsByItem}
                   assetInfo={assetInfoContext}
                   isCustom
+                  surveyId={surveyId}
                 />
               )}
             </div>
@@ -602,7 +632,7 @@ export function AssetSurveyPanel({
         <Button
           className="flex-1"
           onClick={() => saveMutation?.mutate(true)}
-          disabled={isSurveyLocked || saveMutation?.isPending}
+          disabled={disableComplete}
         >
           {saveMutation?.isPending ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -612,6 +642,11 @@ export function AssetSurveyPanel({
           Complete
         </Button>
       </div>
+      {checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
+        <p className="text-xs text-muted-foreground">
+          Mark all checklist items (tick, cross, or minus) to enable completing ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).
+        </p>
+      )}
     </div>
   );
 }

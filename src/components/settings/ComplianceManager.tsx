@@ -5,6 +5,8 @@ import {
   listOrganisationCompliance,
   createOrganisationCompliance,
   updateOrganisationCompliance,
+  type ComplianceDbProfile,
+  type OrganisationCompliance,
 } from "@/services/compliance";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -29,47 +31,33 @@ const COUNTRY_FLAGS: Record<string, string> = {
   IN: "\u{1F1EE}\u{1F1F3}", SG: "\u{1F1F8}\u{1F1EC}",
 };
 
-interface DbProfile {
-  id: string;
-  country_code: string;
-  country_name: string;
-  standards: any;
-  gap_tolerances: any;
-  inspection_frequencies: any;
-  compliance_rules: any;
-  report_config: any;
-}
-
-interface OrgCompliance {
-  id: string;
-  compliance_profile: string;
-  enabled: boolean;
-}
+const isOrgComplianceEnabled = (oc: OrganisationCompliance | undefined): boolean =>
+  Boolean(oc?.enabled ?? oc?.is_active ?? false);
 
 export function ComplianceManager() {
   const queryClient = useQueryClient();
-  const [detailProfile, setDetailProfile] = useState<DbProfile | null>(null);
+  const [detailProfile, setDetailProfile] = useState<ComplianceDbProfile | null>(null);
 
-  const { data: profiles = [], isLoading: loadingProfiles } = useQuery({
+  const { data: profiles = [], isLoading: loadingProfiles } = useQuery<ComplianceDbProfile[]>({
     queryKey: ["compliance-profiles"],
     queryFn: listComplianceProfiles,
   });
 
-  const { data: orgCompliance = [], isLoading: loadingOrg } = useQuery({
+  const { data: orgCompliance = [], isLoading: loadingOrg } = useQuery<OrganisationCompliance[]>({
     queryKey: ["organisation-compliance"],
     queryFn: listOrganisationCompliance,
   });
 
   const toggleMutation = useMutation({
     mutationFn: async ({ profileId, enabled }: { profileId: string; enabled: boolean }) => {
-      const existing = (orgCompliance as OrgCompliance[]).find(
-        (oc) => oc.compliance_profile === profileId
-      );
+      const existing = orgCompliance.find((oc) => oc.compliance_profile === profileId);
       if (existing) {
-        await updateOrganisationCompliance(existing.id, { enabled } as any);
-      } else {
-        await createOrganisationCompliance({ compliance_profile: profileId });
+        await updateOrganisationCompliance(existing.id, { enabled });
+        return;
       }
+      // If there's no record and user disables, no need to create anything.
+      if (!enabled) return;
+      await createOrganisationCompliance({ compliance_profile: profileId, enabled: true });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organisation-compliance"] });
@@ -81,40 +69,38 @@ export function ComplianceManager() {
   });
 
   const isProfileEnabled = (profileId: string): boolean => {
-    const oc = (orgCompliance as OrgCompliance[]).find(
-      (o) => o.compliance_profile === profileId
-    );
-    return oc?.enabled ?? false;
+    const oc = orgCompliance.find((o) => o.compliance_profile === profileId);
+    return isOrgComplianceEnabled(oc);
   };
 
   const isLoading = loadingProfiles || loadingOrg;
 
   // Parse JSON fields safely
-  const getStandards = (p: DbProfile): any[] => {
+  const getStandards = (p: ComplianceDbProfile): any[] => {
     if (Array.isArray(p.standards)) return p.standards;
     if (typeof p.standards === "string") try { return JSON.parse(p.standards); } catch { return []; }
     return [];
   };
 
-  const getGapTolerances = (p: DbProfile): Record<string, any> => {
+  const getGapTolerances = (p: ComplianceDbProfile): Record<string, any> => {
     if (typeof p.gap_tolerances === "object" && p.gap_tolerances !== null) return p.gap_tolerances;
     if (typeof p.gap_tolerances === "string") try { return JSON.parse(p.gap_tolerances); } catch { return {}; }
     return {};
   };
 
-  const getFrequencies = (p: DbProfile): any[] => {
+  const getFrequencies = (p: ComplianceDbProfile): any[] => {
     if (Array.isArray(p.inspection_frequencies)) return p.inspection_frequencies;
     if (typeof p.inspection_frequencies === "string") try { return JSON.parse(p.inspection_frequencies); } catch { return []; }
     return [];
   };
 
-  const getRules = (p: DbProfile): any => {
+  const getRules = (p: ComplianceDbProfile): any => {
     if (typeof p.compliance_rules === "object" && p.compliance_rules !== null) return p.compliance_rules;
     if (typeof p.compliance_rules === "string") try { return JSON.parse(p.compliance_rules); } catch { return {}; }
     return {};
   };
 
-  const getReportConfig = (p: DbProfile): any => {
+  const getReportConfig = (p: ComplianceDbProfile): any => {
     if (typeof p.report_config === "object" && p.report_config !== null) return p.report_config;
     if (typeof p.report_config === "string") try { return JSON.parse(p.report_config); } catch { return {}; }
     return {};
@@ -141,7 +127,7 @@ export function ComplianceManager() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
-          ) : (profiles as DbProfile[]).length === 0 ? (
+          ) : profiles.length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center text-sm text-muted-foreground">
                 No compliance profiles found. Run the compliance seed SQL to populate.
@@ -149,7 +135,7 @@ export function ComplianceManager() {
             </Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              {(profiles as DbProfile[]).map((profile) => {
+              {profiles.map((profile) => {
                 const enabled = isProfileEnabled(profile.id);
                 const standards = getStandards(profile);
                 const gaps = getGapTolerances(profile);
