@@ -220,7 +220,9 @@ export function AssetSurveyPanel({
       // Skip items with nothing selected
       if (rectification?.length === 0 && sor?.length === 0) return;
 
-      items?.push({ checklist_item: data?.label || itemId, rectification, sor });
+      const imageUrl = data?.image_url;
+
+      items?.push({ checklist_item: data?.label || itemId, rectification, sor, image_url: imageUrl || data?.s3_key });
     });
 
     return { items };
@@ -375,7 +377,7 @@ export function AssetSurveyPanel({
   const assetInfoContext = asset ? {
     code: asset.asset_reference || "N/A",
     type: asset.asset_type || "Unknown",
-    label: asset.label || "",
+    label: asset.name || "",
     status: asset.compliance_status || "Unknown"
   } : undefined;
 
@@ -422,6 +424,7 @@ export function AssetSurveyPanel({
                 onAiResult={handleAiResult}
                 aiResultsFromParent={aiResultsByItem}
                 assetInfo={assetInfoContext}
+                surveyId={surveyId}
               />
               {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
@@ -438,6 +441,7 @@ export function AssetSurveyPanel({
                   aiResultsFromParent={aiResultsByItem}
                   assetInfo={assetInfoContext}
                   isCustom
+                  surveyId={surveyId}
                 />
               )}
             </div>

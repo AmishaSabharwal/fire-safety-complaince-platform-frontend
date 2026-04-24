@@ -178,6 +178,7 @@ export async function deleteSurveyPhoto(photoId: string): Promise<void> {
 }
 
 export async function getDefectAnalysis(
+  surveyId: string,
   file: File,
   checklistItem: string
 ): Promise<any> {
@@ -185,7 +186,7 @@ export async function getDefectAnalysis(
   formData.append("image", file);
   formData.append("checklist_item", checklistItem);
 
-  const res = await api.post(`/api/ai/survey_analyzer/`, formData);
+  const res = await api.post(`/api/ai/survey_analyzer/${surveyId}/`, formData);
 
   return res.data;
 }

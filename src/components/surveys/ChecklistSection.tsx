@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { getDefectAnalysis } from "@/services/surveys";
 import { AnalysisModal } from "../modals/AnalysisModal";
+import { toast } from "sonner";
 
 type ChecklistValue = "pass" | "fail" | "na" | "";
 
@@ -31,6 +32,7 @@ interface ChecklistSectionProps {
     label?: string;
     status: string;
   };
+  surveyId?: string | null;
 }
 
 export function ChecklistSection({
@@ -48,6 +50,7 @@ export function ChecklistSection({
   onAiResult,
   aiResultsFromParent,
   assetInfo,
+  surveyId,
 }: ChecklistSectionProps) {
   const checkedCount = items.filter((item) => values[item?.id] && values[item?.id] !== "").length;
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
@@ -79,20 +82,20 @@ export function ChecklistSection({
   };
 
   const getDraftSummary = (itemId: string) => {
-  const rectifications = (editableRectification[itemId] || "").split("\n").filter(Boolean);
-  const selectedSORIds = new Set((editableSOR[itemId] || "").split("\n").filter(Boolean));
+    const rectifications = (editableRectification[itemId] || "").split("\n").filter(Boolean);
+    const selectedSORIds = new Set((editableSOR[itemId] || "").split("\n").filter(Boolean));
 
-  const res = mergedAiResults?.[itemId];
-  const analysis = res?.analysis_result;
-  const analysisSorList: any[] = Array.isArray(analysis?.SOR) ? analysis.SOR : [];
+    const res = mergedAiResults?.[itemId];
+    const analysis = res?.analysis_result;
+    const analysisSorList: any[] = Array.isArray(analysis?.SOR) ? analysis.SOR : [];
 
-  const sorList = analysisSorList.filter((sor: any, idx: number) =>
-    selectedSORIds.has(String(sor?.id ?? idx))
-  );
+    const sorList = analysisSorList.filter((sor: any, idx: number) =>
+      selectedSORIds.has(String(sor?.id ?? idx))
+    );
 
-  if (rectifications.length === 0 && sorList.length === 0) return null;
-  return { rectifications, sorList };
-};
+    if (rectifications.length === 0 && sorList.length === 0) return null;
+    return { rectifications, sorList };
+  };
 
 
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
@@ -113,7 +116,12 @@ export function ChecklistSection({
       formData.append("image", file);
       formData.append("checklist_item", label);
 
-      const data = await getDefectAnalysis(file, label);
+      if (!surveyId) {
+        toast.error("Please save the inspection first before analyzing an image.");
+        return;
+      }
+
+      const data = await getDefectAnalysis(surveyId, file, label);
 
       setAiResults((prev) => ({ ...prev, [itemId]: data }));
       onAiResult?.(itemId, data, label);
@@ -273,10 +281,10 @@ export function ChecklistSection({
                   {(editableRectification[item?.id] || editableSOR[item?.id]) && !isReadOnly(item?.id) && (
                     <div className="text-xs text-muted-foreground flex gap-3">
                       {editableRectification[item?.id] && (
-                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary"/> {editableRectification[item?.id].split("\n").filter(Boolean).length} Rectification(s)</span>
+                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> {editableRectification[item?.id].split("\n").filter(Boolean).length} Rectification(s)</span>
                       )}
                       {editableSOR[item?.id] && (
-                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary"/> {editableSOR[item?.id].split("\n").filter(Boolean).length} SOR(s)</span>
+                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> {editableSOR[item?.id].split("\n").filter(Boolean).length} SOR(s)</span>
                       )}
                     </div>
                   )}
@@ -416,17 +424,19 @@ export function ChecklistSection({
                       input.accept = "image/*";
                       input.onchange = async (e) => {
                         const file = (e.target as HTMLInputElement).files?.[0];
-                        if (file && activeItem) {
+                        if (file && activeItem && surveyId) {
                           updateModalState({ image: file });
                           setLoadingItems((prev) => ({ ...prev, [activeItem.id]: true }));
                           try {
-                            const data = await getDefectAnalysis(file, activeItem.label);
+                            const data = await getDefectAnalysis(surveyId, file, activeItem.label);
                             updateModalState({ aiResults: data });
                           } catch (err) {
                             console.error(err);
                           } finally {
                             setLoadingItems((prev) => ({ ...prev, [activeItem.id]: false }));
                           }
+                        } else if (!surveyId) {
+                          toast.error("Please save the inspection first before analyzing an image.");
                         }
                       };
                       input.click();
@@ -526,18 +536,18 @@ export function ChecklistSection({
 
                               return (
                                 <tr key={sorId}
-                                    className={cn("border-b border-border last:border-0 transition-colors", !readOnly && isChecked && "bg-primary/5", !readOnly && "cursor-pointer hover:bg-muted/40")}
-                                    onClick={() => {
-                                      if (readOnly) return;
-                                      const updated = isChecked
-                                        ? allSelected.filter(s => s !== sorId)
-                                        : [...allSelected, sorId];
-                                      updateModalState({ selectedSOR: updated });
-                                    }}
+                                  className={cn("border-b border-border last:border-0 transition-colors", !readOnly && isChecked && "bg-primary/5", !readOnly && "cursor-pointer hover:bg-muted/40")}
+                                  onClick={() => {
+                                    if (readOnly) return;
+                                    const updated = isChecked
+                                      ? allSelected.filter(s => s !== sorId)
+                                      : [...allSelected, sorId];
+                                    updateModalState({ selectedSOR: updated });
+                                  }}
                                 >
                                   {!readOnly && (
                                     <td className="px-2 py-1.5 text-center">
-                                      <input type="checkbox" className="accent-primary" checked={isChecked} onChange={()=>{}} />
+                                      <input type="checkbox" className="accent-primary" checked={isChecked} onChange={() => { }} />
                                     </td>
                                   )}
                                   <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code}</td>
