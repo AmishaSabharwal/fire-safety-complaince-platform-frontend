@@ -91,11 +91,11 @@ export default function QuotationDetail() {
     mutationFn: async (newStatus: string) => {
       await updateQuotationStatus(id!, newStatus);
     },
-    onSuccess: async () => { 
-      await queryClient.invalidateQueries({ queryKey: ["quotation", id] }); 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
       await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
-      toast.success("Quotation status updated"); 
+      toast.success("Quotation status updated");
     },
     onError: () => { toast.error("Failed to update status"); },
   });
@@ -183,7 +183,7 @@ export default function QuotationDetail() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Asset</TableHead>
-                    <TableHead>Description</TableHead>
+                    <TableHead>SOR / Description</TableHead>
                     <TableHead>Component</TableHead>
                     <TableHead>Severity</TableHead>
                     <TableHead className="text-right">Unit Price</TableHead>
@@ -194,9 +194,31 @@ export default function QuotationDetail() {
                 <TableBody>
                   {items?.map((item: any) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell>{item.component || "—"}</TableCell>
+                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
+                      <TableCell className="space-y-2">
+                        {item.sor_code && (
+                          <div>
+                            <Badge variant="outline" className="text-[11px] font-medium">{item.sor_code}</Badge>
+                          </div>
+                        )}
+                        {(item.asset_type || item.checklist_item || item.description) && (
+                          <div className="space-y-1">
+                            {item.asset_type && <div className="text-sm font-medium">{item.asset_type}</div>}
+                            <div className="text-sm text-muted-foreground">{item.checklist_item || item.description}</div>
+                          </div>
+                        )}
+                        {Array.isArray(item.rectification) && item.rectification.length > 0 && (
+                          <div className="text-xs text-muted-foreground">
+                            <div className="font-medium text-[11px] text-foreground/80">RECTIFICATION ACTIONS:</div>
+                            <ul className="list-disc pl-4 space-y-0.5">
+                              {item.rectification.map((r: string, idx: number) => (
+                                <li key={idx}>{r}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>{item.sor_category || item.component || "—"}</TableCell>
                       <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
                       <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
                       <TableCell className="text-center">{item.quantity}</TableCell>
@@ -232,3 +254,4 @@ export default function QuotationDetail() {
     </AppLayout>
   );
 }
+
