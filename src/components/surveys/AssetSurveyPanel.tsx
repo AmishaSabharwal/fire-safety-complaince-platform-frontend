@@ -222,7 +222,12 @@ export function AssetSurveyPanel({
 
       const imageUrl = data?.image_url;
 
-      items?.push({ checklist_item: data?.label || itemId, rectification, sor, image_url: imageUrl || data?.s3_key });
+      items?.push({ 
+        id: data?.id,
+        checklist_item: data?.label || itemId, 
+        rectification, 
+        sor 
+      });
     });
 
     return { items };
@@ -289,20 +294,24 @@ export function AssetSurveyPanel({
       if (surveyId) {
         if (complete) {
           await submitSurvey(surveyId, payload);
-          const aiPayload = buildAiPayload();
-
-          await saveAiSurveyResults(surveyId, aiPayload);
         } else {
           await updateSurveyDraft(surveyId, payload);
         }
+
+        // Always save AI results if we have any, ensuring individual defect saves persist
+        const aiPayload = buildAiPayload();
+        if (aiPayload.items.length > 0) {
+          await saveAiSurveyResults(surveyId, aiPayload);
+        }
+
         return surveyId;
       }
-
 
       throw new Error(
         "Survey record was not found for this asset. Please refresh the page and reopen the asset survey."
       );
     },
+
     onSuccess: (newSurveyId, complete) => {
       setSurveyId(newSurveyId);
       queryClient.invalidateQueries({ queryKey: ["asset-survey", assetId, buildingSurveyId] });
@@ -360,6 +369,7 @@ export function AssetSurveyPanel({
           Rectification: item.rectification,
           SOR: item.sor,
         },
+        image_url: item.image_url,
       };
     });
 
@@ -495,6 +505,7 @@ export function AssetSurveyPanel({
           {activeChecklists?.map((checklist) => (
             <div key={checklist?.code} className="space-y-4">
               <ChecklistSection
+                onSaveDraft={() => saveMutation.mutate(false)}
                 title={checklist?.name}
                 description={checklist?.description}
                 items={checklist?.items}
@@ -512,6 +523,7 @@ export function AssetSurveyPanel({
               />
               {checklist?.customItems && checklist?.customItems?.length > 0 && (
                 <ChecklistSection
+                  onSaveDraft={() => saveMutation.mutate(false)}
                   title={`${checklist?.name} — Custom Items`}
                   items={checklist?.customItems}
                   values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}

@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Package, XCircle } from "lucide-react";
 
+import { ConfirmActionModal } from "./ConfirmActionModal";
+
 export interface AnalysisState {
   image: any;
   aiResults: any;
@@ -58,6 +60,7 @@ export function AnalysisModal({
     selectedRectifications: [],
     selectedSOR: [],
   });
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !checklistItem) return;
@@ -74,10 +77,17 @@ export function AnalysisModal({
     setState((prev) => ({ ...prev, ...updates }));
   };
 
-  const handleSave = () => {
+  const handleSaveClick = () => {
+    if (checklistItem) {
+      setShowConfirm(true);
+    }
+  };
+
+  const confirmFinalSave = () => {
     if (checklistItem) {
       onSave(checklistItem.id, state);
     }
+    setShowConfirm(false);
     onClose();
   };
 
@@ -91,82 +101,103 @@ export function AnalysisModal({
       : "destructive";
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
+    <>
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
 
-        {/* ── HEADER ── */}
-        <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
-          {/* Title row */}
-          <div className="flex items-start justify-between gap-4 pr-6">
-            <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
-              {checklistItem.label}
-            </DialogTitle>
-            <Badge
-              variant="destructive"
-              className="shrink-0 mt-0.5 gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide rounded-md"
-            >
-              <XCircle className="h-3 w-3" />
-              Fail
-            </Badge>
-          </div>
-
-          {/* Asset info row */}
-          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/50">
-            <div className="flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5 text-muted-foreground/70" />
-              <span className="text-[13px] font-semibold text-foreground tracking-tight">{assetInfo.code}</span>
+          {/* ── HEADER ── */}
+          <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
+            {/* Title row */}
+            <div className="flex items-start justify-between gap-4 pr-6">
+              <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
+                {checklistItem.label}
+              </DialogTitle>
+              <Badge
+                variant="destructive"
+                className="shrink-0 mt-0.5 gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide rounded-md"
+              >
+                <XCircle className="h-3 w-3" />
+                Fail
+              </Badge>
             </div>
 
-            <span className="text-muted-foreground/30 text-xs select-none">|</span>
+            {/* Asset info row */}
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/50">
+              <div className="flex items-center gap-1.5">
+                <Package className="h-3.5 w-3.5 text-muted-foreground/70" />
+                <span className="text-[13px] font-semibold text-foreground tracking-tight">{assetInfo.code}</span>
+              </div>
 
-            <span className="text-[12px] text-muted-foreground capitalize">
-              {assetInfo.type.replace(/_/g, " ")}
-            </span>
+              <span className="text-muted-foreground/30 text-xs select-none">|</span>
 
-            {assetInfo.label && (
-              <>
-                <span className="text-muted-foreground/30 text-xs select-none">|</span>
-                <span className="text-[12px] text-muted-foreground">{assetInfo.label}</span>
-              </>
-            )}
+              <span className="text-[12px] text-muted-foreground capitalize">
+                {assetInfo.type.replace(/_/g, " ")}
+              </span>
 
-            <Badge
-              variant={statusVariant}
-              className="ml-auto capitalize text-[11px] font-medium px-2.5 py-0.5 rounded-md"
+              {assetInfo.label && (
+                <>
+                  <span className="text-muted-foreground/30 text-xs select-none">|</span>
+                  <span className="text-[12px] text-muted-foreground">{assetInfo.label}</span>
+                </>
+              )}
+
+              <Badge
+                variant={statusVariant}
+                className="ml-auto capitalize text-[11px] font-medium px-2.5 py-0.5 rounded-md"
+              >
+                {assetInfo.status.replace(/_/g, " ")}
+              </Badge>
+            </div>
+          </DialogHeader>
+
+          <Separator className="opacity-60" />
+
+          {/* ── BODY (scrollable) ── */}
+          <div className="flex-1 overflow-y-auto px-7 py-6 bg-background">
+            <div className="flex flex-col items-center justify-center min-h-[90px] space-y-4">
+              {renderUploadAndAnalysis(state, handleStateUpdate)}
+            </div>
+          </div>
+
+          <Separator className="opacity-60" />
+
+          {/* ── FOOTER ── */}
+          <DialogFooter className="px-7 py-4 bg-muted/30 flex flex-row justify-end gap-2.5">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="h-9 px-5 text-sm font-medium rounded-lg border-border/70 hover:bg-muted/60"
             >
-              {assetInfo.status.replace(/_/g, " ")}
-            </Badge>
-          </div>
-        </DialogHeader>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveClick}
+              className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-        <Separator className="opacity-60" />
-
-        {/* ── BODY (scrollable) ── */}
-        <div className="flex-1 overflow-y-auto px-7 py-6 bg-background">
-          <div className="flex flex-col items-center justify-center min-h-[90px] space-y-4">
-            {renderUploadAndAnalysis(state, handleStateUpdate)}
-          </div>
-        </div>
-
-        <Separator className="opacity-60" />
-
-        {/* ── FOOTER ── */}
-        <DialogFooter className="px-7 py-4 bg-muted/30 flex flex-row justify-end gap-2.5">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            className="h-9 px-5 text-sm font-medium rounded-lg border-border/70 hover:bg-muted/60"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSave}
-            className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
-          >
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <ConfirmActionModal
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={confirmFinalSave}
+        title="Confirm Defect Analysis"
+        description={
+          <>
+            Are you sure you want to save these rectifications and SOR items?
+            <br />
+            <br />
+            <span className="font-semibold text-foreground">Important:</span> Once
+            saved, this analysis will be locked and you will not be able to edit
+            it further for this item.
+          </>
+        }
+        confirmText="Confirm & Save"
+        cancelText="Go Back"
+      />
+    </>
   );
 }
