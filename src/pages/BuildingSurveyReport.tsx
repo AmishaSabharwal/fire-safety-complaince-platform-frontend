@@ -536,8 +536,16 @@ export default function BuildingSurveyReport() {
   }));
 
   const handleExportExcel = async () => {
-    if (!report?.survey?.building) return;
-    await downloadBuildingSurveyReportXlsx(report?.survey?.building);
+    setDownloading(true);
+    try {
+      if (!report?.survey?.building) return;
+      await downloadBuildingSurveyReportXlsx(report?.survey?.building);
+      setDownloading(false)
+    } catch (err) {
+      setDownloading(false)
+      console.error(err)
+    }
+
   };
 
   const handlePrintPDF = async () => {
