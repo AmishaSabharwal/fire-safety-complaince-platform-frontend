@@ -471,10 +471,23 @@ function SORSummarySection({
     setOpenAssets((prev) => ({ ...prev, [assetId]: true }));
   };
 
-  const totalCost = allSorRows?.reduce((sum, row) => {
-    const p = parseFloat(row?.sor?.price);
-    return sum + (isNaN(p) ? 0 : p);
+  const totalCost = allSorRows.reduce((sum, row) => {
+    const price = parseFloat(row?.sor?.price);
+    const qty = parseFloat(row?.sor?.quantity || "1");
+
+    return sum + (isNaN(price) ? 0 : price * (isNaN(qty) ? 1 : qty));
   }, 0);
+
+  const subtotal = totalCost;
+  const discount = Number(totalCost?.discount || 0);
+  const taxRate = Number(totalCost?.tax_rate || 20);
+
+  const totalAfterDiscount = subtotal - discount;
+  const taxAmount = (totalAfterDiscount * taxRate) / 100;
+  const total = totalAfterDiscount + taxAmount;
+
+
+
 
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
@@ -543,36 +556,40 @@ function SORSummarySection({
             <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
               <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
                 <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
-                <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Cost Summary</h2>
+                <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">
+                  Cost Summary
+                </h2>
               </div>
-              <div className="p-5 grid justify-end gap-4">
-                <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
-                  <div className="w-9 h-9 rounded-lg bg-gray-200 flex items-center justify-center shrink-0">
-                    <ClipboardList className="h-4 w-4 text-gray-500" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-gray-500 font-medium leading-tight">Total Estimated Cost</div>
-                    <div className="text-base font-bold text-gray-900 mt-0.5">£{totalCost.toFixed(2)}</div>
-                  </div>
+
+              <div className="p-5 grid justify-end gap-3 w-full max-w-sm ml-auto text-sm">
+
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Sub Total</span>
+                  <span className="font-semibold">£{subtotal.toFixed(2)}</span>
                 </div>
-                <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
-                  <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="h-4 w-4 text-orange-500" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-orange-600 font-medium leading-tight">Discount</div>
-                    {/* <div className="text-base font-bold text-orange-700 mt-0.5">£{majorCost.toFixed(2)}</div> */}
-                  </div>
+
+                <div className="flex justify-between text-orange-600">
+                  <span>Discount</span>
+                  <span>-£{discount.toFixed(2)}</span>
                 </div>
-                <div className="flex items-center gap-3 bg-yellow-50 rounded-xl px-4 py-3 border border-yellow-100">
-                  <div className="w-9 h-9 rounded-full bg-yellow-100 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-yellow-700 font-medium leading-tight">Tax</div>
-                    {/* <div className="text-base font-bold text-yellow-700 mt-0.5">£{minorCost.toFixed(2)}</div> */}
-                  </div>
+
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Total after discount</span>
+                  <span className="font-semibold">
+                    £{totalAfterDiscount.toFixed(2)}
+                  </span>
                 </div>
+
+                <div className="flex justify-between text-yellow-700">
+                  <span>Tax ({taxRate.toFixed(2)}%)</span>
+                  <span>£{taxAmount.toFixed(2)}</span>
+                </div>
+
+                <div className="border-t pt-2 flex justify-between text-base font-bold text-gray-900">
+                  <span>Total Estimated Cost </span>
+                  <span>£{total.toFixed(2)}</span>
+                </div>
+
               </div>
             </div>
           )}
