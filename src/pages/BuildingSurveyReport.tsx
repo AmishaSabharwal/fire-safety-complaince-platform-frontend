@@ -490,112 +490,117 @@ function SORSummarySection({
 
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
-      {/* Header */}
-      <button
-        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
-        onClick={() => setOpen((p) => !p)}
-      >
-        <ClipboardList className="h-4 w-4 text-gray-500" />
-        <span className="flex-1 text-sm font-semibold text-gray-900">
-          SOR
-        </span>
-        <span className="text-xs text-gray-500 mr-2">{allSorRows?.length} items</span>
-        {totalCost > 0 && (
-          <span className="text-xs font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 mr-2">
-            Est. £{totalCost?.toFixed(2)}
+    <>
+      <div className="flex items-center gap-2 py-1">
+      Attached SOR
+      </div>
+      <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+        {/* Header */}
+        <button
+          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+          onClick={() => setOpen((p) => !p)}
+        >
+          <ClipboardList className="h-4 w-4 text-gray-500" />
+          <span className="flex-1 text-sm font-semibold text-gray-900">
+            SOR
           </span>
-        )}
-        {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-600" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-gray-600" />
-        )}
-      </button>
-
-      {open && (
-        <div className="border-t border-gray-200">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-gray-800 text-gray-100 text-[10px] uppercase tracking-wider">
-                  <th className="px-3 py-2 text-left font-semibold w-24">Asset</th>
-                  <th className="px-3 py-2 text-left font-semibold w-28">Defect ID</th>
-                  <th className="px-3 py-2 text-left font-semibold w-24">SOR Code</th>
-                  <th className="px-3 py-2 text-left font-semibold">Description</th>
-                  <th className="px-3 py-2 text-left font-semibold w-28">Category</th>
-                  <th className="px-3 py-2 text-right font-semibold w-16">Price</th>
-                  <th className="px-3 py-2 text-left font-semibold w-14">Unit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {allSorRows?.map((row, i) => (
-                  <tr key={i} className="bg-white hover:bg-blue-50 transition-colors group">
-                    <td className="px-3 py-2 font-medium text-gray-700">{row?.assetRef}</td>
-                    <td className="px-3 py-2">
-                      <button
-                        onClick={() => handleDefectClick(row?.assetId)}
-                        className="flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline font-mono group-hover:font-semibold transition-all"
-                        title={`Go to: ${row?.defectName}`}
-                      >
-                        <Hash className="h-2.5 w-2.5" />
-                        <span>{row?.defectName}</span>
-                      </button>
-                    </td>
-                    <td className="px-3 py-2 font-mono text-gray-600">{row?.sor?.sor_code}</td>
-                    <td className="px-3 py-2 text-gray-800">{row?.sor?.short_description || row?.sor?.description}</td>
-                    <td className="px-3 py-2 text-gray-600">{row?.sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
-                    <td className="px-3 py-2 text-right text-gray-800 font-medium">£{row?.sor?.price}</td>
-                    <td className="px-3 py-2 text-gray-500">{row?.sor?.unit}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <span className="text-xs text-gray-500 mr-2">{allSorRows?.length} items</span>
           {totalCost > 0 && (
-            <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
-                <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
-                <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">
-                  Cost Summary
-                </h2>
-              </div>
-
-              <div className="p-5 grid justify-end gap-3 w-full max-w-sm ml-auto text-sm">
-
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Sub Total</span>
-                  <span className="font-semibold">£{subtotal.toFixed(2)}</span>
-                </div>
-
-                <div className="flex justify-between text-orange-600">
-                  <span>Discount</span>
-                  <span>-£{discount.toFixed(2)}</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Total after discount</span>
-                  <span className="font-semibold">
-                    £{totalAfterDiscount.toFixed(2)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between text-yellow-700">
-                  <span>Tax ({taxRate.toFixed(2)}%)</span>
-                  <span>£{taxAmount.toFixed(2)}</span>
-                </div>
-
-                <div className="border-t pt-2 flex justify-between text-base font-bold text-gray-900">
-                  <span>Total Estimated Cost </span>
-                  <span>£{total.toFixed(2)}</span>
-                </div>
-
-              </div>
-            </div>
+            <span className="text-xs font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 mr-2">
+              Est. £{totalCost?.toFixed(2)}
+            </span>
           )}
-        </div>
-      )}
-    </div>
+          {open ? (
+            <ChevronDown className="h-4 w-4 text-gray-600" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-gray-600" />
+          )}
+        </button>
+
+        {open && (
+          <div className="border-t border-gray-200">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-gray-800 text-gray-100 text-[10px] uppercase tracking-wider">
+                    <th className="px-3 py-2 text-left font-semibold w-24">Asset</th>
+                    <th className="px-3 py-2 text-left font-semibold w-28">Defect ID</th>
+                    <th className="px-3 py-2 text-left font-semibold w-24">SOR Code</th>
+                    <th className="px-3 py-2 text-left font-semibold">Description</th>
+                    <th className="px-3 py-2 text-left font-semibold w-28">Category</th>
+                    <th className="px-3 py-2 text-right font-semibold w-16">Price</th>
+                    <th className="px-3 py-2 text-left font-semibold w-14">Unit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {allSorRows?.map((row, i) => (
+                    <tr key={i} className="bg-white hover:bg-blue-50 transition-colors group">
+                      <td className="px-3 py-2 font-medium text-gray-700">{row?.assetRef}</td>
+                      <td className="px-3 py-2">
+                        <button
+                          onClick={() => handleDefectClick(row?.assetId)}
+                          className="flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline font-mono group-hover:font-semibold transition-all"
+                          title={`Go to: ${row?.defectName}`}
+                        >
+                          <Hash className="h-2.5 w-2.5" />
+                          <span>{row?.defectName}</span>
+                        </button>
+                      </td>
+                      <td className="px-3 py-2 font-mono text-gray-600">{row?.sor?.sor_code}</td>
+                      <td className="px-3 py-2 text-gray-800">{row?.sor?.short_description || row?.sor?.description}</td>
+                      <td className="px-3 py-2 text-gray-600">{row?.sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
+                      <td className="px-3 py-2 text-right text-gray-800 font-medium">£{row?.sor?.price}</td>
+                      <td className="px-3 py-2 text-gray-500">{row?.sor?.unit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {totalCost > 0 && (
+              <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+                  <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
+                  <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">
+                    Cost Summary
+                  </h2>
+                </div>
+
+                <div className="p-5 grid justify-end gap-3 w-full max-w-sm ml-auto text-sm">
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Sub Total</span>
+                    <span className="font-semibold">£{subtotal.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between text-orange-600">
+                    <span>Discount</span>
+                    <span>-£{discount.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Total after discount</span>
+                    <span className="font-semibold">
+                      £{totalAfterDiscount.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-yellow-700">
+                    <span>Tax ({taxRate.toFixed(2)}%)</span>
+                    <span>£{taxAmount.toFixed(2)}</span>
+                  </div>
+
+                  <div className="border-t pt-2 flex justify-between text-base font-bold text-gray-900">
+                    <span>Total Estimated Cost </span>
+                    <span>£{total.toFixed(2)}</span>
+                  </div>
+
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -986,9 +991,6 @@ export default function BuildingSurveyReport() {
             SOR SUMMARY — with clickable defect IDs
         ══════════════════════════════════════════════════════════════════ */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2 py-1">
-            Attached SOR
-          </div>
           <SORSummarySection
             enrichedAssets={enrichedAssetResults as AssetSurveyResult[]}
             assetRefs={assetRefs}
