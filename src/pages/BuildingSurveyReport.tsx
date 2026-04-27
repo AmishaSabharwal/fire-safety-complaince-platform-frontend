@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { downloadBuildingSurveyReportPdf, downloadBuildingSurveyReportXlsx, fetchAiSurveyResults, getBuildingSurveyReport } from "@/services/surveys";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertTriangle, Receipt, FileText, Download, Printer, ChevronDown, ChevronRight, Building2, Hash, Image as ImageIcon, Wrench, ClipboardList } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Receipt, FileText, Download, Printer, ChevronDown, ChevronRight, Building2, Hash, Image as ImageIcon, Wrench, ClipboardList, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { STANDARD_CHECKLISTS } from "@/lib/inspectionChecklists";
@@ -304,7 +304,7 @@ function AssetAccordion({
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_name}</td>
                   </tr>
                 )}
-                {asset?.floor_number  > 0 && (
+                {asset?.floor_number > 0 && (
                   <tr>
                     <td className="text-gray-600 py-1 pr-3 align-top">Floor Number</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_number}</td>
@@ -427,7 +427,7 @@ function AssetAccordion({
 export default function BuildingSurveyReport() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-
+  const [downloading, setDownloading] = useState(false)
   // openAssets tracks which asset accordions are open — keyed by asset_id
   const [openAssets, setOpenAssets] = useState<Record<string, boolean>>({});
   // Refs so SOR links can scroll to & open asset sections
@@ -536,13 +536,28 @@ export default function BuildingSurveyReport() {
   }));
 
   const handleExportExcel = async () => {
-    if (!report?.survey?.building) return;
-    await downloadBuildingSurveyReportXlsx(report?.survey?.building);
+    setDownloading(true);
+    try {
+      if (!report?.survey?.building) return;
+      await downloadBuildingSurveyReportXlsx(report?.survey?.building);
+      setDownloading(false)
+    } catch (err) {
+      setDownloading(false)
+      console.error(err)
+    }
+
   };
 
   const handlePrintPDF = async () => {
-    if (!report?.survey?.building) return;
-    await downloadBuildingSurveyReportPdf(report?.survey?.id);
+    setDownloading(true);
+    try {
+      if (!report?.survey?.building) return;
+      await downloadBuildingSurveyReportPdf(report?.survey?.id);
+      setDownloading(false)
+    } catch (err) {
+      setDownloading(false)
+      console.error(err)
+    }
   };
 
   if (isLoading) {
@@ -593,6 +608,12 @@ export default function BuildingSurveyReport() {
                 <Receipt className="h-4 w-4 mr-1.5" /> Generate Quotation
               </Link>
             </Button>
+            {downloading && (
+              <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                <p className="text-md mt-3">Preparing your report...</p>
+              </div>
+            )}
           </div>
         </div>
 
