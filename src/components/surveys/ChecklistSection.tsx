@@ -350,16 +350,6 @@ export function ChecklistSection({
 
                     return (
                       <div className="w-full max-w-3xl space-y-4">
-                        {imageUrl && (
-                          <div className="relative w-full max-w-sm aspect-video rounded-lg overflow-hidden border border-border/50 bg-muted/30 group">
-                            <img 
-                              src={imageUrl} 
-                              alt="Analyzed Defect" 
-                              className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500" 
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-                          </div>
-                        )}
                         {rectifications.length > 0 && (
                           <div>
                             <div className="font-semibold text-primary mb-1 text-xs">Rectifications</div>
