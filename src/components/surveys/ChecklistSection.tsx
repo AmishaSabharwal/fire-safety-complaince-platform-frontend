@@ -33,6 +33,7 @@ interface ChecklistSectionProps {
     status: string;
   };
   surveyId?: string | null;
+  onSaveDraft?: () => void; 
 }
 
 export function ChecklistSection({
@@ -51,6 +52,7 @@ export function ChecklistSection({
   aiResultsFromParent,
   assetInfo,
   surveyId,
+  onSaveDraft,
 }: ChecklistSectionProps) {
   const checkedCount = items.filter((item) => values[item?.id] && values[item?.id] !== "").length;
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
@@ -61,6 +63,23 @@ export function ChecklistSection({
   const [activeItem, setActiveItem] = useState<ChecklistItem | null>(null);
   const closedBySaveRef = useRef(false);
   const [expandedFailItems, setExpandedFailItems] = useState<Record<string, boolean>>({});
+
+  // Auto-expand all fail items by default when in report view (disabled mode)
+  useEffect(() => {
+    if (disabled && items && Object.keys(values).length > 0) {
+      setExpandedFailItems(prev => {
+        const next = { ...prev };
+        let changed = false;
+        items.forEach(item => {
+          if (values[item.id] === "fail" && !next[item.id]) {
+            next[item.id] = true;
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+    }
+  }, [disabled, items, values]);
   const isFromSaved = (itemId: string) => !!aiResultsFromParent?.[itemId] && !aiResults[itemId];
   const isReadOnly = (itemId: string) => !!disabled || isFromSaved(itemId);
   const localAiResults = aiResults;
@@ -69,33 +88,64 @@ export function ChecklistSection({
     ...localAiResults,
   };
 
-  const getSavedSummary = (itemId: string) => {
-    const res = mergedAiResults?.[itemId];
-    const analysis = res?.analysis_result;
-    if (!analysis) return null;
+  const getSavedSummary = (item: ChecklistItem) => {
+    let res = mergedAiResults?.[item.id];
+    if (!res && item.label) {
+      res = mergedAiResults?.[item.label] || mergedAiResults?.[item.label.trim()] || mergedAiResults?.[item.label.trim().toLowerCase()];
+      if (!res) {
+        // Fallback: search values manually by case-insensitive match
+        const foundKey = Object.keys(mergedAiResults || {}).find(
+          k => k.toLowerCase() === item.label.trim().toLowerCase()
+        );
+        if (foundKey) res = mergedAiResults[foundKey];
+      }
+    }
+    if (!res) return null;
 
-    const rectifications: string[] = Array.isArray(analysis?.Rectification) ? analysis.Rectification : [];
-    const sorList: any[] = Array.isArray(analysis?.SOR) ? analysis.SOR : [];
+    const analysis = res.analysis_result || res;
+    const imageUrl = res.image_url;
 
-    if (rectifications.length === 0 && sorList.length === 0) return null;
-    return { rectifications, sorList };
+    const rectifications: string[] = Array.isArray(analysis?.Rectification) 
+      ? analysis.Rectification 
+      : (Array.isArray(analysis?.rectification) ? analysis.rectification : []);
+      
+    const sorList: any[] = Array.isArray(analysis?.SOR) 
+      ? analysis.SOR 
+      : (Array.isArray(analysis?.sor) ? analysis.sor : []);
+
+    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl) return null;
+    return { rectifications, sorList, imageUrl };
   };
 
-  const getDraftSummary = (itemId: string) => {
-    const rectifications = (editableRectification[itemId] || "").split("\n").filter(Boolean);
-    const selectedSORIds = new Set((editableSOR[itemId] || "").split("\n").filter(Boolean));
+  const getDraftSummary = (item: ChecklistItem) => {
+    const rectifications = (editableRectification[item.id] || "").split("\n").filter(Boolean);
+    const selectedSORIds = new Set((editableSOR[item.id] || "").split("\n").filter(Boolean));
 
-    const res = mergedAiResults?.[itemId];
-    const analysis = res?.analysis_result;
-    const analysisSorList: any[] = Array.isArray(analysis?.SOR) ? analysis.SOR : [];
+    let res = mergedAiResults?.[item.id];
+    if (!res && item.label) {
+      res = mergedAiResults?.[item.label] || mergedAiResults?.[item.label.trim()] || mergedAiResults?.[item.label.trim().toLowerCase()];
+      if (!res) {
+        // Fallback: search values manually by case-insensitive match
+        const foundKey = Object.keys(mergedAiResults || {}).find(
+          k => k.toLowerCase() === item.label.trim().toLowerCase()
+        );
+        if (foundKey) res = mergedAiResults[foundKey];
+      }
+    }
+    const analysis = res?.analysis_result || res;
+    const imageUrl = res?.image_url;
+    
+    const analysisSorList: any[] = Array.isArray(analysis?.SOR) 
+      ? analysis.SOR 
+      : (Array.isArray(analysis?.sor) ? analysis.sor : []);
 
     const sorList = analysisSorList.filter((sor: any, idx: number) =>
       selectedSORIds.has(String(sor?.id ?? idx))
     );
 
-  if (rectifications.length === 0 && sorList.length === 0) return null;
-  return { rectifications, sorList };
-};
+    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl) return null;
+    return { rectifications, sorList, imageUrl };
+  };
 
 
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
@@ -266,7 +316,7 @@ export function ChecklistSection({
               </div>
               {isFail && isExpanded && (
                 <div id={detailsId} className="ml-10 mt-2 flex flex-col gap-2 items-start">
-                  {!isReadOnly(item?.id) && (
+                  {!isReadOnly(item?.id) && !aiResultsFromParent?.[item?.id] && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -293,13 +343,23 @@ export function ChecklistSection({
                   {/* Show summary both during draft (after modal Save) and after revisit */}
                   {(() => {
                     const readOnly = isReadOnly(item?.id);
-                    const summary = readOnly ? getSavedSummary(item?.id) : getDraftSummary(item?.id);
+                    const summary = readOnly ? getSavedSummary(item) : getDraftSummary(item);
                     if (!summary) return null;
 
-                    const { rectifications, sorList } = summary;
+                    const { rectifications, sorList, imageUrl } = summary;
 
                     return (
-                      <div className="w-full max-w-3xl space-y-3">
+                      <div className="w-full max-w-3xl space-y-4">
+                        {imageUrl && (
+                          <div className="relative w-full max-w-sm aspect-video rounded-lg overflow-hidden border border-border/50 bg-muted/30 group">
+                            <img 
+                              src={imageUrl} 
+                              alt="Analyzed Defect" 
+                              className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500" 
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+                          </div>
+                        )}
                         {rectifications.length > 0 && (
                           <div>
                             <div className="font-semibold text-primary mb-1 text-xs">Rectifications</div>
@@ -406,6 +466,11 @@ export function ChecklistSection({
           }
           setEditableRectification(prev => ({ ...prev, [checklistId]: newState.selectedRectifications.join("\n") }));
           setEditableSOR(prev => ({ ...prev, [checklistId]: newState.selectedSOR.join("\n") }));
+          if (onSaveDraft) {
+            // We use a tiny timeout to ensure the state updates above are processed 
+            // before the parent reads the data for saving.
+            setTimeout(() => onSaveDraft(), 100);
+          }
         }}
         renderUploadAndAnalysis={(modalState, updateModalState) => {
           const isAnalyzing = activeItem ? loadingItems[activeItem.id] : false;
