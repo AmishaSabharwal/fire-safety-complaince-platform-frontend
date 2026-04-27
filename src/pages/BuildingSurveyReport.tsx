@@ -526,7 +526,7 @@ function SORSummarySection({
                         title={`Go to: ${row?.defectName}`}
                       >
                         <Hash className="h-2.5 w-2.5" />
-                        <span>{row?.defectId}</span>
+                        <span>{row?.defectName}</span>
                       </button>
                     </td>
                     <td className="px-3 py-2 font-mono text-gray-600">{row?.sor?.sor_code}</td>
@@ -555,24 +555,24 @@ function SORSummarySection({
                     <div className="text-base font-bold text-gray-900 mt-0.5">£{totalCost.toFixed(2)}</div>
                   </div>
                 </div>
-                {/* <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
-                <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="h-4 w-4 text-orange-500" />
+                <div className="flex items-center gap-3 bg-orange-50 rounded-xl px-4 py-3 border border-orange-100">
+                  <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="h-4 w-4 text-orange-500" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-orange-600 font-medium leading-tight">Discount</div>
+                    {/* <div className="text-base font-bold text-orange-700 mt-0.5">£{majorCost.toFixed(2)}</div> */}
+                  </div>
                 </div>
-                <div>
-                  <div className="text-[10px] text-orange-600 font-medium leading-tight">Major ({stats?.majorDefects})</div>
-                  <div className="text-base font-bold text-orange-700 mt-0.5">£{majorCost.toFixed(2)}</div>
+                <div className="flex items-center gap-3 bg-yellow-50 rounded-xl px-4 py-3 border border-yellow-100">
+                  <div className="w-9 h-9 rounded-full bg-yellow-100 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-yellow-700 font-medium leading-tight">Tax</div>
+                    {/* <div className="text-base font-bold text-yellow-700 mt-0.5">£{minorCost.toFixed(2)}</div> */}
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 bg-yellow-50 rounded-xl px-4 py-3 border border-yellow-100">
-                <div className="w-9 h-9 rounded-full bg-yellow-100 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                </div>
-                <div>
-                  <div className="text-[10px] text-yellow-700 font-medium leading-tight">Minor ({stats?.minorDefects})</div>
-                  <div className="text-base font-bold text-yellow-700 mt-0.5">£{minorCost.toFixed(2)}</div>
-                </div>
-              </div> */}
               </div>
             </div>
           )}
@@ -594,8 +594,7 @@ export default function BuildingSurveyReport() {
 
   const checklistMap = STANDARD_CHECKLISTS.reduce((acc, checklist) => {
     checklist.items.forEach((item) => {
-      acc[item?.id] = item;
-      acc[item?.label?.toLowerCase().trim()] = item;
+      acc[item.id] = item.label;
     });
     return acc;
   }, {} as Record<string, any>);
@@ -683,23 +682,12 @@ export default function BuildingSurveyReport() {
   const enrichedAssetResults = (report?.assetResults || []).map((asset) => ({
     ...asset,
     defects: (asset?.defects || []).map((d: any) => {
-      // Find the full ChecklistItem definition by ID or lowercase label
-      const checklistItem = checklistMap[d?.item] || checklistMap[(d?.item || "").toLowerCase().trim()] || {};
-
-      const checklistId = checklistItem?.id || d?.item;
-      const checklistLabel = (checklistItem?.label || "").toLowerCase().trim();
-
-      // Find AI result using either the ID or the Label
-      const aiItem = (aiResults || []).find((ai: any) => {
-        const aiRef = String(ai?.checklist_item || "").toLowerCase().trim();
-        return aiRef === checklistId.toLowerCase().trim() ||
-          (checklistLabel && aiRef === checklistLabel) ||
-          aiRef === String(d?.item || "").toLowerCase().trim();
-      });
-
+      const label = checklistMap[d?.item] || d?.item;
+      const checklistId = d?.item;
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === checklistId);
       return {
         id: `${d?.checklist}-${d.item}`,
-        defect_name: checklistItem?.label || d?.item,
+        defect_name: label,
         sor: aiItem?.sor || [],
         rectification: aiItem?.rectification || [],
         image: aiItem?.image_url || null,
