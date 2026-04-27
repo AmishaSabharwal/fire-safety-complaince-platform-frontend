@@ -69,8 +69,7 @@ export interface AiSurveyResult {
   id: number;
   checklist_item: string;
   rectification: string[];
-  sor: any[];
-  image_url?: string | null;
+  sor: string[];
   created_at: string;
 }
 
