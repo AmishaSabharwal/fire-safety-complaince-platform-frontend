@@ -129,7 +129,7 @@ function DefectCard({
                     href={defect.image}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-28 h-28 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all"
+                    className="block w-25 h-25 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all"
                   >
                     <img
                       src={defect.image}
@@ -594,11 +594,10 @@ export default function BuildingSurveyReport() {
 
   const checklistMap = STANDARD_CHECKLISTS.reduce((acc, checklist) => {
     checklist.items.forEach((item) => {
-      acc[item?.id] = item;
-      acc[item?.label?.toLowerCase().trim()] = item;
+      acc[item?.label?.toLowerCase().trim()] = item?.id;
     });
     return acc;
-  }, {} as Record<string, any>);
+  }, {} as Record<string, string>);
 
   const { data: report, isLoading } = useQuery({
     queryKey: ["building-survey-report", id],
@@ -683,23 +682,12 @@ export default function BuildingSurveyReport() {
   const enrichedAssetResults = (report?.assetResults || []).map((asset) => ({
     ...asset,
     defects: (asset?.defects || []).map((d: any) => {
-      // Find the full ChecklistItem definition by ID or lowercase label
-      const checklistItem = checklistMap[d?.item] || checklistMap[(d?.item || "").toLowerCase().trim()] || {};
-
-      const checklistId = checklistItem?.id || d?.item;
-      const checklistLabel = (checklistItem?.label || "").toLowerCase().trim();
-
-      // Find AI result using either the ID or the Label
-      const aiItem = (aiResults || []).find((ai: any) => {
-        const aiRef = String(ai?.checklist_item || "").toLowerCase().trim();
-        return aiRef === checklistId.toLowerCase().trim() ||
-          (checklistLabel && aiRef === checklistLabel) ||
-          aiRef === String(d?.item || "").toLowerCase().trim();
-      });
-
+      const checklist = checklistMap[d?.item] || {};
+      const checklistId = checklistMap[(checklist?.label || d?.item || "").toLowerCase().trim()] || d?.item;
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === checklistId);
       return {
         id: `${d?.checklist}-${d.item}`,
-        defect_name: checklistItem?.label || d?.item,
+        defect_name: checklist?.label || d?.item,
         sor: aiItem?.sor || [],
         rectification: aiItem?.rectification || [],
         image: aiItem?.image_url || null,
