@@ -304,7 +304,7 @@ function AssetAccordion({
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_name}</td>
                   </tr>
                 )}
-                {asset?.floor_number && (
+                {asset?.floor_number  > 0 && (
                   <tr>
                     <td className="text-gray-600 py-1 pr-3 align-top">Floor Number</td>
                     <td className="text-gray-900 font-medium py-1">{asset?.floor_number}</td>
@@ -423,187 +423,6 @@ function AssetAccordion({
   );
 }
 
-// ── SOR Summary accordion ────────────────────────────────────────────────────
-function SORSummarySection({
-  enrichedAssets,
-  assetRefs,
-  setOpenAssets,
-}: {
-  enrichedAssets: AssetSurveyResult[];
-  assetRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
-  setOpenAssets: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-}) {
-  const [open, setOpen] = useState(false);
-  // Collect all SOR lines across all assets & defects
-  const allSorRows: Array<{
-    assetRef: string;
-    assetId: string;
-    defectId: string;
-    defectName: string;
-    sor: NonNullable<AssetSurveyResult["defects"][0]["sor"]>[0];
-  }> = [];
-
-  for (const asset of enrichedAssets) {
-    for (const defect of asset?.defects) {
-      if (defect?.sor) {
-        for (const sor of defect?.sor) {
-          allSorRows?.push({
-            assetRef: asset?.asset_reference,
-            assetId: asset?.asset_id,
-            defectId: defect?.id,
-            defectName: defect?.defect_name,
-            sor,
-          });
-        }
-      }
-    }
-  }
-
-  if (allSorRows?.length === 0) return null;
-
-  const handleDefectClick = (assetId: string) => {
-    // Scroll to the asset element
-    const el = assetRefs?.current[assetId];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-    // Open the asset accordion — we use the setOpenAssets lifted state
-    setOpenAssets((prev) => ({ ...prev, [assetId]: true }));
-  };
-
-  const totalCost = allSorRows.reduce((sum, row) => {
-    const price = parseFloat(row?.sor?.price);
-    const qty = parseFloat(row?.sor?.quantity || "1");
-
-    return sum + (isNaN(price) ? 0 : price * (isNaN(qty) ? 1 : qty));
-  }, 0);
-
-  const subtotal = totalCost;
-  const discount = Number(totalCost?.discount || 0);
-  const taxRate = Number(totalCost?.tax_rate || 20);
-
-  const totalAfterDiscount = subtotal - discount;
-  const taxAmount = (totalAfterDiscount * taxRate) / 100;
-  const total = totalAfterDiscount + taxAmount;
-
-
-
-
-  return (
-    <>
-      <div className="flex items-center gap-2 py-1">
-      Attached SOR
-      </div>
-      <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
-        {/* Header */}
-        <button
-          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
-          onClick={() => setOpen((p) => !p)}
-        >
-          <ClipboardList className="h-4 w-4 text-gray-500" />
-          <span className="flex-1 text-sm font-semibold text-gray-900">
-            SOR
-          </span>
-          <span className="text-xs text-gray-500 mr-2">{allSorRows?.length} items</span>
-          {totalCost > 0 && (
-            <span className="text-xs font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 mr-2">
-              Est. £{totalCost?.toFixed(2)}
-            </span>
-          )}
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-600" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-600" />
-          )}
-        </button>
-
-        {open && (
-          <div className="border-t border-gray-200">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-gray-800 text-gray-100 text-[10px] uppercase tracking-wider">
-                    <th className="px-3 py-2 text-left font-semibold w-24">Asset</th>
-                    <th className="px-3 py-2 text-left font-semibold w-28">Defect ID</th>
-                    <th className="px-3 py-2 text-left font-semibold w-24">SOR Code</th>
-                    <th className="px-3 py-2 text-left font-semibold">Description</th>
-                    <th className="px-3 py-2 text-left font-semibold w-28">Category</th>
-                    <th className="px-3 py-2 text-right font-semibold w-16">Price</th>
-                    <th className="px-3 py-2 text-left font-semibold w-14">Unit</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {allSorRows?.map((row, i) => (
-                    <tr key={i} className="bg-white hover:bg-blue-50 transition-colors group">
-                      <td className="px-3 py-2 font-medium text-gray-700">{row?.assetRef}</td>
-                      <td className="px-3 py-2">
-                        <button
-                          onClick={() => handleDefectClick(row?.assetId)}
-                          className="flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline font-mono group-hover:font-semibold transition-all"
-                          title={`Go to: ${row?.defectName}`}
-                        >
-                          <Hash className="h-2.5 w-2.5" />
-                          <span>{row?.defectName}</span>
-                        </button>
-                      </td>
-                      <td className="px-3 py-2 font-mono text-gray-600">{row?.sor?.sor_code}</td>
-                      <td className="px-3 py-2 text-gray-800">{row?.sor?.short_description || row?.sor?.description}</td>
-                      <td className="px-3 py-2 text-gray-600">{row?.sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
-                      <td className="px-3 py-2 text-right text-gray-800 font-medium">£{row?.sor?.price}</td>
-                      <td className="px-3 py-2 text-gray-500">{row?.sor?.unit}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {totalCost > 0 && (
-              <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
-                  <ClipboardList className="h-3.5 w-3.5 text-[#3B1FA8]" />
-                  <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">
-                    Cost Summary
-                  </h2>
-                </div>
-
-                <div className="p-5 grid justify-end gap-3 w-full max-w-sm ml-auto text-sm">
-
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Sub Total</span>
-                    <span className="font-semibold">£{subtotal.toFixed(2)}</span>
-                  </div>
-
-                  <div className="flex justify-between text-orange-600">
-                    <span>Discount</span>
-                    <span>-£{discount.toFixed(2)}</span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Total after discount</span>
-                    <span className="font-semibold">
-                      £{totalAfterDiscount.toFixed(2)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between text-yellow-700">
-                    <span>Tax ({taxRate.toFixed(2)}%)</span>
-                    <span>£{taxAmount.toFixed(2)}</span>
-                  </div>
-
-                  <div className="border-t pt-2 flex justify-between text-base font-bold text-gray-900">
-                    <span>Total Estimated Cost </span>
-                    <span>£{total.toFixed(2)}</span>
-                  </div>
-
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function BuildingSurveyReport() {
   const { id } = useParams<{ id: string }>();
@@ -665,7 +484,7 @@ export default function BuildingSurveyReport() {
           new Map(
             assetResults.map((a) => [
               `${a?.floor_number}-${a?.floor_name}`,
-              { id: `${a?.floor_number}-${a?.floor_name}`, name: a?.floor_name || "Unknown Floor", floor_number: a?.floor_number ?? 0 },
+              { id: `${a?.floor_number}-${a?.floor_name}`, name: a?.floor_name || "Unknown Floor", floor_number: a?.floor_number },
             ])
           ).values()
         );
@@ -705,8 +524,7 @@ export default function BuildingSurveyReport() {
     ...asset,
     defects: (asset?.defects || []).map((d: any) => {
       const label = checklistMap[d?.item] || d?.item;
-      const checklistId = d?.item;
-      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === checklistId);
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === label);
       return {
         id: `${d?.checklist}-${d.item}`,
         defect_name: label,
@@ -782,24 +600,20 @@ export default function BuildingSurveyReport() {
             HEADER CARD: Logo (left) | Contact info + Building/Survey (right)
         ══════════════════════════════════════════════════════════════════ */}
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="p-4">
+            {customer?.company_logo ? (
+              <img
+                src={customer?.company_logo}
+                alt={customer?.name || "Customer logo"}
+                className="max-w-[100px] max-h-[72px] object-contain"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center">
+                <Building2 className="h-6 w-6 text-gray-600" />
+              </div>
+            )}
+          </div>
           <div className="flex divide-x divide-gray-200">
-
-            {/* LEFT — Logo only */}
-            <div className="flex flex-col items-center justify-center gap-3 p-6 w-50 shrink-0 bg-gray-50">
-              {customer?.company_logo ? (
-                <img
-                  src={customer?.company_logo}
-                  alt={customer?.name || "Customer logo"}
-                  className="max-w-[100px] max-h-[72px] object-contain"
-                />
-              ) : (
-                <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center">
-                  <Building2 className="h-6 w-6 text-gray-600" />
-                </div>
-              )}
-              <span className="text-[10px] text-gray-600 uppercase tracking-wider">Client</span>
-            </div>
-
             {/* RIGHT — two columns: contact info | building + survey */}
             <div className="flex-1 grid grid-cols-2 divide-x divide-gray-200">
 
@@ -986,19 +800,6 @@ export default function BuildingSurveyReport() {
             </div>
           );
         })}
-
-        {/* ══════════════════════════════════════════════════════════════════
-            SOR SUMMARY — with clickable defect IDs
-        ══════════════════════════════════════════════════════════════════ */}
-        <div className="space-y-2">
-          <SORSummarySection
-            enrichedAssets={enrichedAssetResults as AssetSurveyResult[]}
-            assetRefs={assetRefs}
-            setOpenAssets={setOpenAssets}
-          />
-
-        </div>
-
       </div>
     </AppLayout>
   );

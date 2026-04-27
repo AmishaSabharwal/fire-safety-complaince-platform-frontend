@@ -58,34 +58,6 @@ const AssetDetail = () => {
     enabled: !!id,
   });
 
-  const createSurveyMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error("Not authenticated");
-      const res = await api.post<{ data: any }>('/api/surveys/', {
-        asset_id: id!,
-        surveyor_id: user.id,
-        status: "draft",
-      });
-      return res.data;
-    },
-    onSuccess: async (data) => {
-      // Invalidate all related queries
-      await queryClient.invalidateQueries({ queryKey: ["asset-surveys", id] });
-      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
-      await queryClient.invalidateQueries({ queryKey: ["asset-detail", id] });
-      await queryClient.invalidateQueries({ queryKey: ["assets"] });
-      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
-      navigate(`/surveys/${data.id}`);
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Failed to start survey",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   if (isLoading) {
     return (
       <AppLayout>
@@ -129,12 +101,7 @@ const AssetDetail = () => {
               {getAssetTypeLabel(asset.asset_type)} • {asset.compliance_status.split("_").join(" ")}
             </p>
           </div>
-          <Button onClick={() => createSurveyMutation.mutate()} disabled={createSurveyMutation.isPending}>
-            {createSurveyMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Plus className="mr-2 h-4 w-4" />
-            )}
+          <Button onClick={() => navigate(`/surveys`)}>
             New Survey
           </Button>
         </div>
@@ -349,7 +316,7 @@ const AssetDetail = () => {
                   <div className="text-center py-8">
                     <ClipboardCheck className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
                     <p className="text-muted-foreground mb-4">No surveys yet</p>
-                    <Button onClick={() => createSurveyMutation.mutate()}>
+                    <Button onClick={() => navigate(`/surveys`)}>
                       <Plus className="mr-2 h-4 w-4" />
                       Start First Survey
                     </Button>
