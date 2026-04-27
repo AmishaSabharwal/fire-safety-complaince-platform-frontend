@@ -44,7 +44,7 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
       <CardContent className="pt-6">
         <div className="flex justify-between items-center mb-4">
           <h3 className="font-semibold">Surveys</h3>
-          <Button size="sm" onClick={() => navigate("/building-survey")}>
+          <Button size="sm" onClick={() => navigate("/surveys")}>
             <Plus className="mr-2 h-4 w-4" />
             Start New Survey
           </Button>
