@@ -64,3 +64,21 @@ export async function generateWorkOrdersFromQuotation(quotationId: string): Prom
   const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`);
   return res.data;
 }
+
+export async function downloadQuotationPdf(id: string): Promise<void> {
+  const { blob, filename } = await api.getBlob(
+    `/api/quotations/${id}/pdf/`
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || `Quotation_${id}.pdf`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
