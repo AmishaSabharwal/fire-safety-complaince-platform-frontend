@@ -44,29 +44,16 @@ export default function QuotationDetail() {
     queryKey: ["quotation-work-orders", id],
     queryFn: async () => {
       try {
-        const orders = await listWorkOrders({ quotation: id });
-        return orders || [];
+        const response = await listWorkOrders({ quotation: id });
+        // Handle both standard arrays and paginated API responses (e.g., { results: [...] })
+        const orders = Array.isArray(response) ? response : (response?.results || response?.data || []);
+        // Filter on the frontend just in case the backend API doesn't filter by 'quotation' yet
+        return orders.filter((wo: any) => wo.quotation === id || wo.quotation?.id === id);
       } catch {
         return [];
       }
     },
     enabled: !!id,
-  });
-
-  const generateWorkOrdersMutation = useMutation({
-    mutationFn: async () => {
-      if (!id) throw new Error("No quotation ID");
-      await generateWorkOrdersFromQuotation(id);
-    },
-    onSuccess: async () => {
-      // Invalidate all related queries
-      await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
-      await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
-      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
-      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
-      toast.success("Work order created for this quotation");
-    },
-    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
   });
 
   const { data: quotation, isLoading } = useQuery({
@@ -76,6 +63,36 @@ export default function QuotationDetail() {
       return data as any as QuotationDetailType;
     },
     enabled: !!id,
+    refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+  });
+
+  const generateWorkOrdersMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error("No quotation ID");
+      await generateWorkOrdersFromQuotation(id);
+
+      // Automatically update the building survey status to "work_order_created"
+      if (quotation && (quotation as any).building_survey) {
+        try {
+          await api.patch(`/surveys/building-surveys/${(quotation as any).building_survey}/status/`, {
+            status: "work_order_created"
+          });
+        } catch (e) {
+          console.error("Could not update survey status automatically", e);
+        }
+      }
+    },
+    onSuccess: async () => {
+      // Invalidate all related queries
+      await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
+      await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["survey"] });
+      toast.success("Work order created for this quotation");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
   });
 
   const { data: items } = useQuery({
@@ -120,29 +137,31 @@ export default function QuotationDetail() {
           <div className="flex gap-2">
             {quotation.status === "draft" && (
               <>
-                <Button variant="outline" asChild><Link to={`/quotations/edit/${id}`}><Edit className="h-4 w-4 mr-2" />Edit</Link></Button>
-                <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Mark as Sent</Button>
+                  <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
             {quotation.status === "sent" && (
-              <>
-                <Button variant="outline" onClick={() => updateStatusMutation.mutate("rejected")}><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
-                <Button onClick={() => updateStatusMutation.mutate("accepted")}><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
-              </>
+              <Button variant="secondary" disabled><Mail className="h-4 w-4 mr-2" />Sent</Button>
             )}
             {quotation.status === "accepted" && (
-              <Button
-                variant="default"
-                onClick={() => generateWorkOrdersMutation.mutate()}
-                disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
-              >
-                <Wrench className="h-4 w-4 mr-2" />
-                {existingWorkOrders && existingWorkOrders.length > 0
-                  ? "Work Order Created"
-                  : generateWorkOrdersMutation.isPending
-                    ? "Generating..."
-                    : "Generate Work Order"}
-              </Button>
+              <>
+                <Button variant="secondary" disabled><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+                <Button
+                  variant="default"
+                  onClick={() => generateWorkOrdersMutation.mutate()}
+                  disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                >
+                  <Wrench className="h-4 w-4 mr-2" />
+                  {existingWorkOrders && existingWorkOrders.length > 0
+                    ? "Work Order Created"
+                    : generateWorkOrdersMutation.isPending
+                      ? "Generating..."
+                      : "Generate Work Order"}
+                </Button>
+              </>
+            )}
+            {quotation.status === "rejected" && (
+              <Button variant="secondary" disabled><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
             )}
             <Button variant="outline"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
           </div>
@@ -254,4 +273,3 @@ export default function QuotationDetail() {
     </AppLayout>
   );
 }
-
