@@ -1,9 +1,8 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation } from "@/services/quotations";
+import { getQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
-import { api } from "@/lib/api";
 import { getCustomer } from "@/services/customers";
 import { getBuilding } from "@/services/buildings";
 import { getBuildingSurvey } from "@/services/surveys";
@@ -37,6 +36,27 @@ const severityColors: Record<string, string> = {
   minor: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
 };
 
+const surveyStatusBadgeClassName = (status?: string | null) => {
+  if (status === "submitted") return "bg-black text-white dark:bg-white dark:text-black border-transparent";
+  if (status === "work_order_created") return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
+  if (status === "completed") return "bg-accent/20 text-accent-foreground border-transparent";
+  if (status === "in_progress") return "bg-muted text-muted-foreground border-transparent";
+  if (status === "draft") return "bg-muted text-muted-foreground border-transparent";
+  return "bg-muted text-muted-foreground border-transparent";
+};
+
+const surveyStatusLabel = (status?: string | null) => {
+  const labels: Record<string, string> = {
+    draft: "Draft",
+    in_progress: "In Progress",
+    completed: "Completed",
+    submitted: "Submitted",
+    work_order_created: "Work Order Created",
+  };
+  if (!status) return "—";
+  return labels[status] || status;
+};
+
 export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -47,9 +67,7 @@ export default function QuotationDetail() {
     queryKey: ["quotation-work-orders", id],
     queryFn: async () => {
       try {
-        const response = await listWorkOrders({ quotation: id });
-        // Handle both standard arrays and paginated API responses (e.g., { results: [...] })
-        const orders = Array.isArray(response) ? response : (response?.results || response?.data || []);
+        const orders = await listWorkOrders({ quotation: id });
         // Filter on the frontend just in case the backend API doesn't filter by 'quotation' yet
         return orders.filter((wo: any) => wo.quotation === id || wo.quotation?.id === id);
       } catch {
@@ -59,11 +77,11 @@ export default function QuotationDetail() {
     enabled: !!id,
   });
 
-  const { data: quotation, isLoading } = useQuery({
+  const { data: quotation, isLoading } = useQuery<QuotationDetailType>({
     queryKey: ["quotation", id],
     queryFn: async () => {
       const data = await getQuotation(id!);
-      return data as any as QuotationDetailType;
+      return data;
     },
     enabled: !!id,
     refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
@@ -107,11 +125,11 @@ export default function QuotationDetail() {
     onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
   });
 
-  const { data: items } = useQuery({
+  const { data: items } = useQuery<QuotationItem[]>({
     queryKey: ["quotation-items", id],
     queryFn: async () => {
       const data = await getQuotation(id!);
-      return (data.items || []) as any as QuotationItem[];
+      return data.items || [];
     },
     enabled: !!id,
   });
@@ -274,15 +292,50 @@ export default function QuotationDetail() {
             <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="h-4 w-4" />Survey Details</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
               {(quotation as any).building_survey ? (
+                <table className="w-full text-sm">
+                  <tbody>
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Report Id</td>
+                      <td className="font-medium py-1 break-all">
+                        {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Date</td>
+                      <td className="py-1">
+                        {(buildingSurvey as any)?.survey_date
+                          ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                          : "—"}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Surveyor</td>
+                      <td className="py-1">
+                        {(buildingSurvey as any)?.surveyor_name || "—"}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Status</td>
+                      <td className="py-1">
+                        <Badge className={surveyStatusBadgeClassName((buildingSurvey as any)?.status)}>
+                          {surveyStatusLabel((buildingSurvey as any)?.status)}
+                        </Badge>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              ) : (
+                <p className="text-muted-foreground">No linked survey</p>
+              )}
+
+              {(quotation as any).building_survey && (
                 <Button
                   variant="link"
-                  className="p-0 h-auto"
+                  className="p-0 h-auto font-semibold"
                   onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
                 >
                   View Survey Report
                 </Button>
-              ) : (
-                <p className="text-muted-foreground">No linked survey</p>
               )}
             </CardContent>
           </Card>
