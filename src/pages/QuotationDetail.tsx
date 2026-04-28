@@ -70,17 +70,6 @@ export default function QuotationDetail() {
     mutationFn: async () => {
       if (!id) throw new Error("No quotation ID");
       await generateWorkOrdersFromQuotation(id);
-
-      // Automatically update the building survey status to "work_order_created"
-      if (quotation && (quotation as any).building_survey) {
-        try {
-          await api.patch(`/surveys/building-surveys/${(quotation as any).building_survey}/status/`, {
-            status: "work_order_created"
-          });
-        } catch (e) {
-          console.error("Could not update survey status automatically", e);
-        }
-      }
     },
     onSuccess: async () => {
       // Invalidate all related queries
