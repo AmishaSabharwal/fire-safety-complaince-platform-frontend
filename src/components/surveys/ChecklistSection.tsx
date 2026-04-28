@@ -2,7 +2,7 @@ import { ChecklistItem } from "@/lib/inspectionChecklists";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Check, X, Minus, Info, Loader2, Upload, ChevronDown, ChevronRight } from "lucide-react";
+import { Check, X, Minus, Info, Upload, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "../ui/button";
@@ -33,7 +33,7 @@ interface ChecklistSectionProps {
     status: string;
   };
   surveyId?: string | null;
-  onSaveDraft?: () => void; 
+  onSaveDraft?: () => void;
 }
 
 export function ChecklistSection({
@@ -105,12 +105,12 @@ export function ChecklistSection({
     const analysis = res.analysis_result || res;
     const imageUrl = res.image_url;
 
-    const rectifications: string[] = Array.isArray(analysis?.Rectification) 
-      ? analysis.Rectification 
+    const rectifications: string[] = Array.isArray(analysis?.Rectification)
+      ? analysis.Rectification
       : (Array.isArray(analysis?.rectification) ? analysis.rectification : []);
-      
-    const sorList: any[] = Array.isArray(analysis?.SOR) 
-      ? analysis.SOR 
+
+    const sorList: any[] = Array.isArray(analysis?.SOR)
+      ? analysis.SOR
       : (Array.isArray(analysis?.sor) ? analysis.sor : []);
 
     if (rectifications.length === 0 && sorList.length === 0 && !imageUrl) return null;
@@ -134,9 +134,9 @@ export function ChecklistSection({
     }
     const analysis = res?.analysis_result || res;
     const imageUrl = res?.image_url;
-    
-    const analysisSorList: any[] = Array.isArray(analysis?.SOR) 
-      ? analysis.SOR 
+
+    const analysisSorList: any[] = Array.isArray(analysis?.SOR)
+      ? analysis.SOR
       : (Array.isArray(analysis?.sor) ? analysis.sor : []);
 
     const sorList = analysisSorList.filter((sor: any, idx: number) =>
@@ -152,34 +152,6 @@ export function ChecklistSection({
     if (disabled) return;
     const current = values[itemId] || "";
     onChange(itemId, current === newValue ? "" : newValue);
-  };
-
-  const updateImage = (itemId: string, file: File | null) => {
-    setImages((prev) => ({ ...prev, [itemId]: file }));
-  };
-
-  const handleFileUpload = async (itemId: string, file: File, label: string) => {
-    try {
-      setLoadingItems((prev) => ({ ...prev, [itemId]: true }));
-
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("checklist_item", label);
-
-      if (!surveyId) {
-        toast.error("Please save the inspection first before analyzing an image.");
-        return;
-      }
-
-      const data = await getDefectAnalysis(surveyId, file, label);
-
-      setAiResults((prev) => ({ ...prev, [itemId]: data }));
-      onAiResult?.(itemId, data, label);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingItems((prev) => ({ ...prev, [itemId]: false }));
-    }
   };
 
   return (
@@ -470,39 +442,39 @@ export function ChecklistSection({
             <div className="space-y-4">
               {!readOnly && !modalState.aiResults?.analysis_result && (
                 <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      const input = document.createElement("input");
-                      input.type = "file";
-                      input.accept = "image/*";
-                      input.onchange = async (e) => {
-                        const file = (e.target as HTMLInputElement).files?.[0];
-                        if (file && activeItem && surveyId) {
-                          updateModalState({ image: file });
-                          setLoadingItems((prev) => ({ ...prev, [activeItem.id]: true }));
-                          try {
-                            const data = await getDefectAnalysis(surveyId, file, activeItem.label);
-                            updateModalState({ aiResults: data });
-                          } catch (err) {
-                            console.error(err);
-                          } finally {
-                            setLoadingItems((prev) => ({ ...prev, [activeItem.id]: false }));
+                  {!isAnalyzing && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const input = document.createElement("input");
+                        input.type = "file";
+                        input.accept = "image/*";
+                        input.onchange = async (e) => {
+                          const file = (e.target as HTMLInputElement).files?.[0];
+                          if (file && activeItem && surveyId) {
+                            updateModalState({ image: file });
+                            setLoadingItems((prev) => ({ ...prev, [activeItem.id]: true }));
+                            try {
+                              const data = await getDefectAnalysis(surveyId, file, activeItem.label);
+                              updateModalState({ aiResults: data });
+                            } catch (err) {
+                              console.error(err);
+                              updateModalState({ image: null });
+                              toast.error(err?.message)
+                            } finally {
+                              setLoadingItems((prev) => ({ ...prev, [activeItem.id]: false }));
+                            }
+                          } else if (!surveyId) {
+                            toast.error("Please save the inspection first before analyzing an image.");
                           }
-                        } else if (!surveyId) {
-                          toast.error("Please save the inspection first before analyzing an image.");
-                        }
-                      };
-                      input.click();
-                    }}
-                  >
-                    {isAnalyzing ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analyzing...</>
-                    ) : (
+                        };
+                        input.click();
+                      }}
+                    >
                       <><Upload className="h-4 w-4 mr-2" /> Upload Image</>
-                    )}
-                  </Button>
+                    </Button>
+                  )}
                   {modalState.image && !isAnalyzing && (
                     <span className="ml-3 text-xs text-muted-foreground">Image selected</span>
                   )}
@@ -519,13 +491,37 @@ export function ChecklistSection({
               )}
               {isAnalyzing && (
                 <div className="text-xs mt-1 animate-pulse text-muted-foreground">
-                  Analyzing image with AI...
+                  Analyzing defect image with AI...
                 </div>
               )}
 
               {/* Render AI Results from local Modal State */}
               {modalState.aiResults?.analysis_result && (
                 <div className="space-y-4 mt-4">
+                  {/* Handle plain text AI response (no structured data) */}
+                  {typeof modalState.aiResults?.analysis_result === "string" && (
+                    <div className="mt-4 space-y-3">
+                      <div className="rounded-md border border-red-300 bg-red-50 text-red-700 px-3 py-2 text-xs">
+                        {modalState.aiResults.analysis_result}
+
+                        <div className="flex justify-end mt-2">
+                          <button
+                            className="text-xs px-3 py-1.5 rounded-md text-red-700 hover:bg-red-100"
+                            onClick={() => {
+                              updateModalState({
+                                aiResults: null,
+                                image: null,
+                                selectedRectifications: [],
+                                selectedSOR: []
+                              });
+                            }}
+                          >
+                            Re-upload Image
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   {modalState.aiResults.analysis_result.Rectification?.length > 0 && (
                     <div>
                       <div className="font-semibold text-primary mb-2 text-xs">Rectifications</div>

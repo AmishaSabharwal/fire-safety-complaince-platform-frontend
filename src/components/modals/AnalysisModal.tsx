@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Package, XCircle } from "lucide-react";
 
 import { ConfirmActionModal } from "./ConfirmActionModal";
+import { toast } from "../ui/sonner";
 
 export interface AnalysisState {
   image: any;
@@ -78,9 +79,16 @@ export function AnalysisModal({
   };
 
   const handleSaveClick = () => {
-    if (checklistItem) {
-      setShowConfirm(true);
+    const hasRectifications = (state.selectedRectifications?.length || 0) > 0;
+    const hasSOR = (state.selectedSOR?.length || 0) > 0;
+
+    // Block confirm modal
+    if (!hasRectifications && !hasSOR) {
+      toast.error("Please select at least one Rectification or SOR before saving.");
+      return;
     }
+
+    setShowConfirm(true);
   };
 
   const confirmFinalSave = () => {
@@ -97,8 +105,8 @@ export function AnalysisModal({
     assetInfo.status === "compliant"
       ? "default"
       : assetInfo.status === "not_inspected" || assetInfo.status === "not inspected"
-      ? "secondary"
-      : "destructive";
+        ? "secondary"
+        : "destructive";
 
   return (
     <>
