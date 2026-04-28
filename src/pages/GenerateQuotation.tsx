@@ -14,8 +14,10 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, FileText, Loader2, Save, Calculator, Plus, Trash2, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Save, Calculator, Plus, Trash2, Image as ImageIcon, Building, User, Calendar, Mail, Phone, MapPin, Pencil, List, Grid, Search, Check, ChevronsUpDown } from "lucide-react";
 import { format, addDays } from "date-fns";
 import { toast } from "sonner";
 
@@ -28,6 +30,7 @@ type SorItem = {
   price?: number | string | null;
   unit?: string | null;
   quantity?: number | null;
+  isManual?: boolean;
 };
 
 type DefectItem = {
@@ -38,7 +41,7 @@ type DefectItem = {
   checklistItem: string;
   rectification: string[];
   sor: SorItem[];
-  imageUrl: string | null;
+  images: string[];
   selected: boolean;
 };
 
@@ -58,6 +61,8 @@ export default function GenerateQuotation() {
   const [validityDays, setValidityDays] = useState(30);
   const [notes, setNotes] = useState("");
   const [terms, setTerms] = useState(DEFAULT_TERMS);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [initialized, setInitialized] = useState(false);
 
   const { data: buildingSurvey, isLoading: loadingSurvey } = useQuery({
@@ -80,6 +85,22 @@ export default function GenerateQuotation() {
     enabled: !!buildingSurveyId,
   });
 
+  const { data: sorItems } = useQuery({
+    queryKey: ["sor-items"],
+    queryFn: async () => {
+      const res = await api.get("/api/sor/", { page_size: 1000 });
+      return (res.data?.results || res.results || []) as any[];
+    },
+  });
+
+  const { data: sorCategories } = useQuery({
+    queryKey: ["sor-categories"],
+    queryFn: async () => {
+      const res = await api.get("/api/sor/categories/");
+      return (res.data || []) as { id: string; name: string }[];
+    },
+  });
+
   useEffect(() => {
     if (!surveyDefects || initialized) return;
 
@@ -90,8 +111,8 @@ export default function GenerateQuotation() {
       assetReference: d.asset_reference || d.assetReference || null,
       checklistItem: d.checklist_item || d.checklistItem || "Unknown Defect",
       rectification: Array.isArray(d.rectification) ? d.rectification : (d.rectification ? [String(d.rectification)] : []),
-      sor: Array.isArray(d.sor) ? d.sor.map((s: any) => ({ ...s, quantity: s.quantity ?? 1 })) : [],
-      imageUrl: d.image_url || d.imageUrl || null,
+      sor: Array.isArray(d.sor) ? d.sor.map((s: any) => ({ ...s, quantity: s.quantity ?? 1, isManual: false })) : [],
+      images: d.image_url ? [d.image_url] : (d.imageUrl ? [d.imageUrl] : []),
       selected: true,
     }));
 
@@ -142,6 +163,7 @@ export default function GenerateQuotation() {
                 price: 0,
                 unit: "",
                 quantity: 1,
+                isManual: true,
               },
             ],
           }
@@ -149,6 +171,17 @@ export default function GenerateQuotation() {
       ),
     );
   };
+
+  const toggleItemExpansion = (id: string) => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+
 
   const removeSorRow = (defectId: string, index: number) => {
     setDefectItems((items) =>
@@ -166,6 +199,24 @@ export default function GenerateQuotation() {
         if (item.id !== defectId) return item;
         const nextSor = [...(item.sor || [])];
         nextSor[index] = { ...nextSor[index], [field]: value };
+        return { ...item, sor: nextSor };
+      }),
+    );
+  };
+
+  const handleSorSelect = (defectId: string, index: number, sor: any) => {
+    setDefectItems((items) =>
+      items.map((item) => {
+        if (item.id !== defectId) return item;
+        const nextSor = [...(item.sor || [])];
+        nextSor[index] = {
+          ...nextSor[index],
+          sor_code: sor.sor_code,
+          short_description: sor.short_description || sor.description,
+          category: sor.category,
+          price: sor.price,
+          unit: sor.unit,
+        };
         return { ...item, sor: nextSor };
       }),
     );
@@ -189,7 +240,7 @@ export default function GenerateQuotation() {
           checklist_item: item.checklistItem,
           rectification: item.rectification || [],
           sor: (item.sor || []).map((s) => ({ ...s, quantity: s.quantity ?? 1 })),
-          image_url: item.imageUrl,
+          image_url: item.images[0] || null,
         })),
       };
 
@@ -213,231 +264,474 @@ export default function GenerateQuotation() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold tracking-tight">Generate Quotation</h1>
-            <p className="text-muted-foreground">{buildingSurvey.building_name || ""} • {buildingSurvey.customer_name || ""}</p>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" onClick={() => navigate(-1)} className="rounded-full">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">Generate Quotation</h1>
+              <p className="text-sm text-muted-foreground">Review and finalize the quotation for the client.</p>
+            </div>
           </div>
-          <Button onClick={() => createQuotationMutation.mutate()} disabled={selectedItems.length === 0 || createQuotationMutation.isPending}>
+          <Button
+            onClick={() => createQuotationMutation.mutate()}
+            disabled={selectedItems.length === 0 || createQuotationMutation.isPending}
+            className="w-full md:w-auto"
+          >
             {createQuotationMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
             Save Quotation
           </Button>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" />Defects from Survey</CardTitle></CardHeader>
-              <CardContent>
+        <div className="grid gap-6 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-9 space-y-6">
+            {/* Customer & Site Details Card */}
+            <Card className="bg-card border shadow-sm overflow-hidden">
+              <CardHeader className="py-3 px-6 border-b bg-muted/10 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Customer & Site Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {/* CLIENT COLUMN */}
+                  <div className="flex gap-4">
+                    {buildingSurvey.customer_details?.company_logo ? (
+                      <div className="shrink-0">
+                        <div className="bg-white p-1 rounded-md border shadow-sm flex items-center justify-center w-14 h-14">
+                          <img
+                            src={buildingSurvey.customer_details.company_logo}
+                            alt={buildingSurvey.customer_name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="shrink-0 w-14 h-14 bg-muted rounded-md flex items-center justify-center">
+                        <ImageIcon className="h-6 w-6 text-muted-foreground/30" />
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Client</div>
+                      <div className="font-bold text-sm text-foreground">{buildingSurvey.customer_name || "N/A"}</div>
+                      <div className="text-[10px] text-muted-foreground font-medium">REF: {buildingSurvey.customer_details?.account_reference || "N/A"}</div>
+                    </div>
+                  </div>
+
+                  {/* CONTACT COLUMN */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Contact</div>
+                    <div className="font-bold text-sm text-foreground">{buildingSurvey.customer_details?.primary_contact_name || "N/A"}</div>
+                    <div className="text-[11px] text-muted-foreground flex flex-col space-y-0.5">
+                      <span className="truncate">{buildingSurvey.customer_details?.primary_contact_email}</span>
+                      <span>{buildingSurvey.customer_details?.primary_contact_phone}</span>
+                    </div>
+                  </div>
+
+                  {/* SITE ADDRESS COLUMN */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Site Address</div>
+                    <div className="font-bold text-sm text-foreground">{buildingSurvey.building_name || "N/A"}</div>
+                    <div className="text-[11px] text-muted-foreground leading-tight">
+                      {buildingSurvey.customer_details?.address || "N/A"}<br />
+                      {buildingSurvey.customer_details?.city || ""} {buildingSurvey.customer_details?.postcode || ""}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border">
+              <CardHeader className="pb-3 border-b">
+                <CardTitle className="text-sm font-bold text-foreground flex items-center justify-between w-full">
+                  <div className="flex items-center gap-2">
+                    Defects from Survey
+                    <span className="bg-[#ef4444] text-white text-[10px] font-black h-5 w-5 rounded-full flex items-center justify-center">
+                      {defectItems.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center border rounded-md overflow-hidden">
+                    <button
+                      onClick={() => setViewMode('list')}
+                      className={cn("p-1 px-2 border-r transition-colors", viewMode === 'list' ? "bg-muted" : "hover:bg-muted/50")}
+                    >
+                      <List className={cn("h-3.5 w-3.5", viewMode === 'list' ? "text-primary" : "text-slate-600")} />
+                    </button>
+                    <button
+                      onClick={() => setViewMode('grid')}
+                      className={cn("p-1 px-2 transition-colors", viewMode === 'grid' ? "bg-muted" : "hover:bg-muted/50")}
+                    >
+                      <Grid className={cn("h-3.5 w-3.5", viewMode === 'grid' ? "text-primary" : "text-slate-400")} />
+                    </button>
+                  </div>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
                 {defectItems.length === 0 ? (
                   <p className="text-center py-8 text-muted-foreground">No defects found in this survey</p>
                 ) : (
-                  <div className="space-y-4">
+                  <div className={cn("space-y-4", viewMode === 'grid' && "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 space-y-0")}>
                     {defectItems.map((item, index) => {
                       const defectTotal = getDefectTotal(item);
+
+                      if (viewMode === 'grid') {
+                        return (
+                          <div
+                            key={item.id}
+                            className={cn(
+                              "rounded-lg border bg-card p-4 transition-all shadow-sm flex flex-col justify-between",
+                              item.selected ? "border-primary/20 ring-1 ring-primary/5" : "opacity-60",
+                            )}
+                          >
+                            <div className="flex items-start justify-between gap-2 mb-3">
+                              <div className="flex items-start gap-2 min-w-0">
+                                <Checkbox
+                                  checked={item.selected}
+                                  onCheckedChange={(checked) => handleItemSelected(item.id, checked as boolean)}
+                                  className="mt-1"
+                                />
+                                <div className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1e293b] text-white text-[9px] font-bold shrink-0">
+                                  {index + 1}
+                                </div>
+                                <div className="truncate font-bold text-xs text-foreground">
+                                  {item.checklistItem}
+                                </div>
+                              </div>
+                              <div className="bg-[#fee2e2] text-[#ef4444] border border-[#fecaca] text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0">
+                                High
+                              </div>
+                            </div>
+
+                            {item.images && item.images.length > 0 && (
+                              <div className="mb-3">
+                                <img
+                                  src={item.images[0]}
+                                  alt="Defect"
+                                  className="w-full h-24 object-cover rounded border"
+                                />
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between mt-auto pt-2 border-t border-dashed">
+                              <div className="text-[9px] font-bold uppercase text-muted-foreground">Total</div>
+                              <div className="text-xs font-bold tabular-nums">
+                                {formatCurrency(defectTotal)}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-[10px] w-full mt-2 gap-1 text-muted-foreground hover:text-foreground"
+                              onClick={() => {
+                                setViewMode('list');
+                                if (!expandedItems.has(item.id)) toggleItemExpansion(item.id);
+                              }}
+                            >
+                              Expand Details
+                            </Button>
+                          </div>
+                        );
+                      }
 
                       return (
                         <div
                           key={item.id}
                           className={cn(
-                            "rounded-lg border p-4",
-                            item.selected ? "border-destructive/30 bg-destructive/5" : "opacity-60",
+                            "rounded-lg border bg-card p-5 transition-all shadow-sm",
+                            item.selected ? "border-primary/20 ring-1 ring-primary/5" : "opacity-60",
                           )}
                         >
-                          <div className="flex items-start justify-between gap-4">
+                          <div
+                            className="flex items-start justify-between gap-4 cursor-pointer"
+                            onClick={() => toggleItemExpansion(item.id)}
+                          >
                             <div className="flex items-start gap-3">
                               <Checkbox
                                 checked={item.selected}
                                 onCheckedChange={(checked) => handleItemSelected(item.id, checked as boolean)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="mt-1"
                               />
-                              <div className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-xs font-semibold">
+                              <div className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#1e293b] text-white text-[10px] font-bold">
                                 {index + 1}
                               </div>
                               <div className="min-w-0">
-                                <div className="truncate font-semibold text-destructive">
+                                <div className="truncate font-bold text-sm text-foreground">
                                   {item.checklistItem}
                                 </div>
                                 <div className="mt-1 flex flex-wrap items-center gap-2">
                                   {item.assetReference ? (
-                                    <Badge variant="secondary" className="rounded-md">
+                                    <div className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                                       {item.assetReference}
-                                    </Badge>
+                                    </div>
                                   ) : null}
-                                  <Badge variant="destructive" className="rounded-md">
+                                  <div className="text-[10px] font-bold text-[#ef4444] bg-[#fee2e2] px-1.5 py-0.5 rounded border border-[#fecaca]">
                                     ACTUAL DEFECT
-                                  </Badge>
+                                  </div>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="shrink-0 text-right">
-                              <div className="text-sm text-muted-foreground">Total</div>
-                              <div className="text-base font-semibold tabular-nums">
-                                {formatCurrency(defectTotal)}
+                            <div className="flex items-center gap-8">
+                              <div className="text-right">
+                                <div className="text-[9px] font-bold uppercase text-muted-foreground mb-0.5">Severity</div>
+                                <div className="bg-[#fee2e2] text-[#ef4444] border border-[#fecaca] text-[10px] font-bold px-3 py-0.5 rounded">
+                                  High
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <div className="text-[9px] font-bold uppercase text-muted-foreground mb-0.5">Total</div>
+                                <div className="text-sm font-bold tabular-nums">
+                                  {formatCurrency(defectTotal)}
+                                </div>
+                              </div>
+                              <div className="w-4 flex items-center justify-center">
+                                <span className={cn(
+                                  "text-muted-foreground text-[10px] transition-transform duration-200",
+                                  expandedItems.has(item.id) && "rotate-180"
+                                )}>
+                                  ▼
+                                </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="mt-3">
-                            <Accordion type="multiple" defaultValue={["rectification", "sor"]}>
-                              <AccordionItem value="rectification" className="border-b-0">
-                                <AccordionTrigger className="py-2 text-xs tracking-wide text-muted-foreground no-underline hover:no-underline">
-                                  <span className="flex items-center gap-2">
-                                    <FileText className="h-4 w-4" />
-                                    RECTIFICATION
-                                  </span>
-                                </AccordionTrigger>
-                                <AccordionContent className="pt-2">
-                                  <div className="grid gap-4 md:grid-cols-3">
-                                    <div className="md:col-span-2">
-                                      {item.rectification?.length ? (
-                                        <ul className="list-disc space-y-1 pl-5 text-sm">
-                                          {item.rectification.map((r, i) => (
-                                            <li key={`${item.id}-rect-${i}`}>{r}</li>
-                                          ))}
-                                        </ul>
-                                      ) : (
-                                        <p className="text-sm text-muted-foreground">No rectification notes.</p>
-                                      )}
-                                    </div>
-                                    <div className="md:col-span-1">
-                                      {item.imageUrl ? (
-                                        <div className="rounded-md border bg-background p-2">
-                                          <img
-                                            src={item.imageUrl}
-                                            alt="Defect photo"
-                                            className="h-40 w-full rounded object-cover"
-                                            loading="lazy"
-                                          />
-                                          <div className="mt-1 text-xs text-muted-foreground">Defect photo</div>
-                                        </div>
-                                      ) : (
-                                        <div className="flex h-40 items-center justify-center rounded-md border bg-background text-sm text-muted-foreground">
-                                          <span className="flex items-center gap-2">
-                                            <ImageIcon className="h-4 w-4" />
-                                            No photo
-                                          </span>
-                                        </div>
-                                      )}
-                                    </div>
+                          {expandedItems.has(item.id) && (
+                            <div className="mt-6 space-y-6 pt-4 border-t border-dashed">
+                              <div className="grid grid-cols-1 md:grid-cols-10 gap-8">
+                                <div className="md:col-span-3 space-y-2">
+                                  <div className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1.5 mb-2">
+                                    <FileText className="h-3 w-3" />
+                                    Rectification
                                   </div>
-                                </AccordionContent>
-                              </AccordionItem>
+                                  {item.rectification?.length ? (
+                                    <ul className="list-disc space-y-2 pl-4 text-[11px] text-foreground font-medium leading-relaxed">
+                                      {item.rectification.map((r, i) => (
+                                        <li key={`${item.id}-rect-${i}`}>{r}</li>
+                                      ))}
+                                    </ul>
+                                  ) : (
+                                    <p className="text-[11px] text-muted-foreground">No rectification notes.</p>
+                                  )}
+                                </div>
 
-                              <AccordionItem value="sor" className="border-b-0">
-                                <AccordionTrigger className="py-2 text-xs tracking-wide text-muted-foreground no-underline hover:no-underline">
-                                  <span className="flex items-center gap-2">
-                                    <Calculator className="h-4 w-4" />
-                                    SOR
-                                  </span>
-                                </AccordionTrigger>
-                                <AccordionContent className="pt-2">
-                                  <div className="rounded-md border">
-                                    <Table>
-                                      <TableHeader>
-                                        <TableRow>
-                                          <TableHead className="w-28">Code</TableHead>
-                                          <TableHead>Description</TableHead>
-                                          <TableHead className="w-32">Category</TableHead>
-                                          <TableHead className="w-28 text-right">Price</TableHead>
-                                          <TableHead className="w-20">Unit</TableHead>
-                                          <TableHead className="w-10"></TableHead>
-                                        </TableRow>
-                                      </TableHeader>
-                                      <TableBody>
-                                        {(item.sor || []).length ? (
-                                          (item.sor || []).map((s, sorIndex) => (
-                                            <TableRow key={`${item.id}-sor-${sorIndex}`}>
-                                              <TableCell className="font-mono text-xs">
-                                                <Input
-                                                  value={s.sor_code || ""}
-                                                  onChange={(e) => updateSorField(item.id, sorIndex, "sor_code", e.target.value)}
-                                                  className="h-8"
-                                                  disabled={!item.selected}
-                                                />
+                                <div className="md:col-span-7 space-y-3">
+                                  <div className="text-[10px] font-bold text-muted-foreground uppercase mb-2 text-right">Photos</div>
+                                  <div className="flex flex-wrap gap-3 justify-end">
+                                    {(item.images || []).map((img, imgIdx) => (
+                                      <div key={`${item.id}-img-${imgIdx}`} className="relative group shrink-0">
+                                        <div className="w-40 h-28 rounded-md overflow-hidden border bg-muted/20">
+                                          <img
+                                            src={img}
+                                            alt={`Defect photo ${imgIdx + 1}`}
+                                            className="w-full h-full object-contain"
+                                          />
+                                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                            <div className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                                              <Calculator className="h-4 w-4 text-white" />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="pt-2">
+                                <div className="rounded-md border overflow-hidden">
+                                  <Table>
+                                    <TableHeader className="bg-muted/30">
+                                      <TableRow className="h-8">
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0">Code</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0">Description</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0">Category</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0 w-20 text-center">Qty</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0 w-20">Unit</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0 w-28 text-right">Unit Price</TableHead>
+                                        <TableHead className="text-[10px] font-bold uppercase h-8 py-0 w-28 text-right">Total</TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {(item.sor || []).length ? (
+                                        (item.sor || []).map((s, sorIndex) => {
+                                          const rowTotal = parseMoney(s.price) * (Number(s.quantity) || 1);
+                                          return (
+                                            <TableRow key={`${item.id}-sor-${sorIndex}`} className="divide-x h-10">
+                                              <TableCell className="py-0 p-0">
+                                                <Popover>
+                                                  <PopoverTrigger asChild>
+                                                    <Button
+                                                      variant="ghost"
+                                                      role="combobox"
+                                                      className="w-full justify-between h-8 text-[11px] px-2 font-normal"
+                                                      disabled={!item.selected}
+                                                    >
+                                                      {s.sor_code || "Select Code"}
+                                                      <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                                    </Button>
+                                                  </PopoverTrigger>
+                                                  <PopoverContent className="w-[300px] p-0" align="start">
+                                                    <Command>
+                                                      <CommandInput placeholder="Search SOR code..." />
+                                                      <CommandList>
+                                                        <CommandEmpty>No SOR found.</CommandEmpty>
+                                                        <CommandGroup>
+                                                          {(sorItems || []).map((sor) => (
+                                                            <CommandItem
+                                                              key={sor.id}
+                                                              onSelect={() => {
+                                                                handleSorSelect(item.id, sorIndex, sor);
+                                                              }}
+                                                              className="text-[11px]"
+                                                            >
+                                                              <Check
+                                                                className={cn(
+                                                                  "mr-2 h-3 w-3",
+                                                                  s.sor_code === sor.sor_code ? "opacity-100" : "opacity-0"
+                                                                )}
+                                                              />
+                                                              <div className="flex flex-col">
+                                                                <span className="font-bold">{sor.sor_code}</span>
+                                                                <span className="text-muted-foreground truncate max-w-[240px]">
+                                                                  {sor.short_description || sor.description}
+                                                                </span>
+                                                              </div>
+                                                            </CommandItem>
+                                                          ))}
+                                                        </CommandGroup>
+                                                      </CommandList>
+                                                    </Command>
+                                                  </PopoverContent>
+                                                </Popover>
                                               </TableCell>
-                                              <TableCell>
+                                              <TableCell className="py-0 min-w-[200px]">
                                                 <Input
                                                   value={(s.short_description || s.description || "") as string}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "short_description", e.target.value)}
-                                                  className="h-8"
+                                                  className="border-none shadow-none h-8 text-[11px] focus-visible:ring-0 px-1"
                                                   disabled={!item.selected}
+                                                  placeholder="Description"
                                                 />
                                               </TableCell>
-                                              <TableCell>
+                                              <TableCell className="py-0 p-0">
+                                                <Popover>
+                                                  <PopoverTrigger asChild>
+                                                    <Button
+                                                      variant="ghost"
+                                                      role="combobox"
+                                                      className="w-full justify-between h-8 text-[11px] px-2 font-normal"
+                                                      disabled={!item.selected}
+                                                    >
+                                                      {sorCategories?.find(c => c.id === s.category)?.name || s.category || "Select Category"}
+                                                      <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                                    </Button>
+                                                  </PopoverTrigger>
+                                                  <PopoverContent className="w-[200px] p-0" align="start">
+                                                    <Command>
+                                                      <CommandInput placeholder="Search category..." />
+                                                      <CommandList>
+                                                        <CommandEmpty>No category found.</CommandEmpty>
+                                                        <CommandGroup>
+                                                          {(sorCategories || []).map((cat) => (
+                                                            <CommandItem
+                                                              key={cat.id}
+                                                              onSelect={() => {
+                                                                updateSorField(item.id, sorIndex, "category", cat.id);
+                                                              }}
+                                                              className="text-[11px]"
+                                                            >
+                                                              <Check
+                                                                className={cn(
+                                                                  "mr-2 h-3 w-3",
+                                                                  s.category === cat.id ? "opacity-100" : "opacity-0"
+                                                                )}
+                                                              />
+                                                              {cat.name}
+                                                            </CommandItem>
+                                                          ))}
+                                                        </CommandGroup>
+                                                      </CommandList>
+                                                    </Command>
+                                                  </PopoverContent>
+                                                </Popover>
+                                              </TableCell>
+                                              <TableCell className="py-0">
                                                 <Input
-                                                  value={s.category || ""}
-                                                  onChange={(e) => updateSorField(item.id, sorIndex, "category", e.target.value)}
-                                                  className="h-8"
+                                                  type="number"
+                                                  min="1"
+                                                  value={s.quantity ?? 1}
+                                                  onChange={(e) => updateSorField(item.id, sorIndex, "quantity", parseInt(e.target.value) || 1)}
+                                                  className="border border-muted/50 h-7 text-[11px] focus-visible:ring-primary/20 text-center w-14 mx-auto"
                                                   disabled={!item.selected}
                                                 />
                                               </TableCell>
-                                              <TableCell className="text-right">
+                                              <TableCell className="py-0">
+                                                <Input
+                                                  value={s.unit || ""}
+                                                  onChange={(e) => updateSorField(item.id, sorIndex, "unit", e.target.value)}
+                                                  className="border border-muted/50 h-7 text-[11px] focus-visible:ring-primary/20 text-center w-14"
+                                                  disabled={!item.selected}
+                                                  placeholder="unit"
+                                                />
+                                              </TableCell>
+                                              <TableCell className="py-0 text-right">
                                                 <Input
                                                   type="number"
                                                   step="0.01"
                                                   min="0"
                                                   value={parseMoney(s.price)}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "price", parseMoney(e.target.value))}
-                                                  className="h-8 text-right tabular-nums"
+                                                  className="border-none shadow-none h-8 text-[11px] text-right tabular-nums focus-visible:ring-0 px-1"
                                                   disabled={!item.selected}
                                                 />
                                               </TableCell>
-                                              <TableCell>
-                                                <Input
-                                                  value={s.unit || ""}
-                                                  onChange={(e) => updateSorField(item.id, sorIndex, "unit", e.target.value)}
-                                                  className="h-8"
-                                                  disabled={!item.selected}
-                                                />
-                                              </TableCell>
-                                              <TableCell className="text-right">
-                                                <Button
-                                                  variant="ghost"
-                                                  size="icon"
-                                                  onClick={() => removeSorRow(item.id, sorIndex)}
-                                                  disabled={!item.selected}
-                                                >
-                                                  <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                              <TableCell className="py-0 text-right pr-4 relative">
+                                                <div className="flex items-center justify-end gap-2">
+                                                  <span className="text-[11px] font-bold tabular-nums">
+                                                    {formatCurrency(rowTotal)}
+                                                  </span>
+                                                  {s.isManual && (
+                                                    <button
+                                                      onClick={() => removeSorRow(item.id, sorIndex)}
+                                                      className="text-destructive hover:text-destructive/80 transition-colors p-1"
+                                                      title="Remove added item"
+                                                    >
+                                                      <Trash2 className="h-3 w-3" />
+                                                    </button>
+                                                  )}
+                                                </div>
                                               </TableCell>
                                             </TableRow>
-                                          ))
-                                        ) : (
-                                          <TableRow>
-                                            <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                                              No SOR items.
-                                            </TableCell>
-                                          </TableRow>
-                                        )}
+                                          );
+                                        })
+                                      ) : null}
+                                    </TableBody>
+                                  </Table>
+                                </div>
 
-                                        <TableRow>
-                                          <TableCell colSpan={3} className="font-medium">Total</TableCell>
-                                          <TableCell className="text-right font-medium tabular-nums">
-                                            {formatCurrency(defectTotal)}
-                                          </TableCell>
-                                          <TableCell colSpan={2}></TableCell>
-                                        </TableRow>
-                                      </TableBody>
-                                    </Table>
+                                <div className="mt-4 flex justify-between items-center px-1">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => addSorRow(item.id)}
+                                    className="h-8 text-[10px] font-bold uppercase gap-2 border-muted-foreground/20 hover:bg-muted"
+                                    disabled={!item.selected}
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                    Add SOR Item
+                                  </Button>
+                                  <div className="text-right">
+                                    <span className="text-[10px] font-bold uppercase text-muted-foreground mr-4">Items Total</span>
+                                    <span className="text-xs font-bold tabular-nums">
+                                      {formatCurrency(defectTotal)}
+                                    </span>
                                   </div>
-
-                                  <div className="mt-3">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => addSorRow(item.id)}
-                                      disabled={!item.selected}
-                                    >
-                                      <Plus className="h-4 w-4 mr-2" />
-                                      Add SOR
-                                    </Button>
-                                  </div>
-                                </AccordionContent>
-                              </AccordionItem>
-                            </Accordion>
-                          </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -445,30 +739,136 @@ export default function GenerateQuotation() {
                 )}
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader><CardTitle>Notes & Terms</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div><Label htmlFor="notes">Additional Notes</Label><Textarea id="notes" placeholder="Any additional notes for the customer..." value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} /></div>
-                <div><Label htmlFor="terms">Terms & Conditions</Label><Textarea id="terms" value={terms} onChange={(e) => setTerms(e.target.value)} rows={6} /></div>
+            {/* Additional Notes & Terms (Inside Left Column) */}
+            <Card className="shadow-sm border bg-muted/10">
+              <CardHeader className="py-3 px-6 border-b bg-card rounded-t-lg">
+                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                  Additional Notes & Terms
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid md:grid-cols-2 gap-8">
+                  <div className="space-y-3">
+                    <Label htmlFor="notes" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Client Notes</Label>
+                    <Textarea
+                      id="notes"
+                      placeholder="Add any additional notes or specific recommendations for the customer..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      rows={5}
+                      className="bg-background resize-none text-[11px] focus-visible:ring-primary/20 border-muted p-4"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor="terms" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Terms & Conditions</Label>
+                    </div>
+                    <div className="bg-background border rounded-md p-4 min-h-[120px] text-[11px] leading-relaxed relative">
+                      <Textarea
+                        id="terms"
+                        value={terms}
+                        onChange={(e) => setTerms(e.target.value)}
+                        className="bg-transparent border-none resize-none text-[11px] h-full overflow-hidden p-0 focus-visible:ring-0"
+                      />
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
 
-          <div className="space-y-6">
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Calculator className="h-5 w-5" />Pricing</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div><Label htmlFor="discount">Discount (%)</Label><Input id="discount" type="number" min="0" max="100" step="0.5" value={discountPercentage} onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)} /></div>
-                <div><Label htmlFor="vat">VAT Rate (%)</Label><Input id="vat" type="number" min="0" max="100" step="0.5" value={vatRate} onChange={(e) => setVatRate(parseFloat(e.target.value) || 0)} /></div>
-                <div><Label htmlFor="validity">Validity (days)</Label><Input id="validity" type="number" min="1" value={validityDays} onChange={(e) => setValidityDays(parseInt(e.target.value) || 30)} /></div>
-                <Separator />
+          {/* Quote Summary Card (Right Column - Sticky) */}
+          <div className="lg:col-span-3 sticky top-6 space-y-6">
+            <Card className="shadow-sm border overflow-hidden">
+              <CardHeader className="py-3 px-6 border-b bg-muted/10">
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Quote Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-5 space-y-6">
+                {/* Editable Inputs matching Image 2 */}
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="discount" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Discount (%)</Label>
+                      <Input
+                        id="discount"
+                        type="number"
+                        value={discountPercentage}
+                        onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)}
+                        className="h-10 text-sm font-medium bg-background"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="vat" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">VAT Rate (%)</Label>
+                      <Input
+                        id="vat"
+                        type="number"
+                        value={vatRate}
+                        onChange={(e) => setVatRate(parseFloat(e.target.value) || 0)}
+                        className="h-10 text-sm font-medium bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="validity" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Valid For (Days)</Label>
+                    <Input
+                      id="validity"
+                      type="number"
+                      value={validityDays}
+                      onChange={(e) => setValidityDays(parseInt(e.target.value) || 30)}
+                      className="h-10 text-sm font-medium bg-background"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-dashed">
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-muted-foreground font-medium">Subtotal</span>
+                    <span className="font-bold tabular-nums">{formatCurrency(calculations.subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-muted-foreground font-medium">Discount</span>
+                    <span className="text-destructive font-bold tabular-nums">- {formatCurrency(calculations.discountAmount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-muted-foreground font-medium">VAT ({vatRate}%)</span>
+                    <span className="font-bold tabular-nums">+ {formatCurrency(calculations.vatAmount)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-dashed">
+                  <div className="flex justify-between items-end">
+                    <div className="text-[11px] font-bold text-foreground">Total Due</div>
+                    <div className="text-2xl font-black text-[#10b981] tabular-nums leading-none">
+                      {formatCurrency(calculations.total)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-md p-3 flex justify-between items-center">
+                  <span className="text-[10px] font-medium text-slate-600">Profit Margin (Approx.)</span>
+                  <span className="text-[11px] font-bold text-[#10b981]">25%</span>
+                </div>
+
                 <div className="space-y-2">
-                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(calculations.subtotal)}</span></div>
-                  {discountPercentage > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({discountPercentage}%)</span><span className="text-destructive">-{formatCurrency(calculations.discountAmount)}</span></div>)}
-                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">VAT ({vatRate}%)</span><span>{formatCurrency(calculations.vatAmount)}</span></div>
-                  <Separator />
-                  <div className="flex justify-between font-medium text-lg"><span>Total</span><span>{formatCurrency(calculations.total)}</span></div>
+                  <Button
+                    onClick={() => createQuotationMutation.mutate()}
+                    className="w-full bg-[#1e293b] hover:bg-[#0f172a] text-white font-bold h-10 text-xs shadow-sm"
+                  >
+                    Save Quote
+                  </Button>
+                </div>
+
+                {/* Validity Info Box */}
+                <div className="bg-[#eff6ff] border border-[#bfdbfe] rounded-md p-3 flex items-start gap-3">
+                  <div className="shrink-0 mt-0.5">
+                    <div className="w-4 h-4 rounded-full border border-blue-600 text-blue-600 flex items-center justify-center font-bold text-[10px]">i</div>
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-[10px] font-medium text-blue-900">This quotation is valid for {validityDays} days</div>
+                    <div className="text-[9px] text-blue-700 font-medium">Valid until: {format(addDays(new Date(), validityDays), "dd MMM yyyy")}</div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
