@@ -141,38 +141,6 @@ function DefectCard({
               )}
             </div>
           )}
-          {/* SOR table for this defect */}
-          {defect?.sor && defect?.sor?.length > 0 && (
-            <div className="p-3">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1">
-                <ClipboardList className="h-3 w-3" /> SOR
-              </div>
-              <div className="rounded-md overflow-hidden border border-gray-200">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-gray-100 text-gray-600 text-[10px] uppercase tracking-wider">
-                      <th className="px-2 py-1.5 text-left font-semibold w-20">Code</th>
-                      <th className="px-2 py-1.5 text-left font-semibold">Description</th>
-                      <th className="px-2 py-1.5 text-left font-semibold w-24">Category</th>
-                      <th className="px-2 py-1.5 text-right font-semibold w-16">Price</th>
-                      <th className="px-2 py-1.5 text-left font-semibold w-14">Unit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {defect?.sor?.map((sor, si) => (
-                      <tr key={si} className="bg-white hover:bg-gray-50 transition-colors">
-                        <td className="px-2 py-1.5 font-mono text-gray-600">{sor?.sor_code}</td>
-                        <td className="px-2 py-1.5 text-gray-800">{sor?.short_description || sor?.description}</td>
-                        <td className="px-2 py-1.5 text-gray-600">{sor?.category?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</td>
-                        <td className="px-2 py-1.5 text-right text-gray-800 font-medium">£{sor?.price}</td>
-                        <td className="px-2 py-1.5 text-gray-500">{sor?.unit}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>
