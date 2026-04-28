@@ -4,6 +4,9 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
 import { api } from "@/lib/api";
+import { getCustomer } from "@/services/customers";
+import { getBuilding } from "@/services/buildings";
+import { getBuildingSurvey } from "@/services/surveys";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +67,26 @@ export default function QuotationDetail() {
     },
     enabled: !!id,
     refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+  });
+
+  const { data: customer } = useQuery({
+    queryKey: ["customer", quotation?.customer],
+    queryFn: async () => getCustomer((quotation as any).customer),
+    enabled: !!(quotation as any)?.customer,
+  });
+
+  const { data: buildingSurvey } = useQuery({
+    queryKey: ["building-survey", (quotation as any)?.building_survey],
+    queryFn: async () => getBuildingSurvey((quotation as any).building_survey),
+    enabled: !!(quotation as any)?.building_survey,
+  });
+
+  const buildingId = (quotation as any)?.building || (buildingSurvey as any)?.building;
+
+  const { data: building } = useQuery({
+    queryKey: ["building", buildingId],
+    queryFn: async () => getBuilding(buildingId),
+    enabled: !!buildingId,
   });
 
   const generateWorkOrdersMutation = useMutation({
@@ -156,19 +179,111 @@ export default function QuotationDetail() {
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-4">
           <Card>
             <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Customer Details</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="font-medium">{(quotation as any).customer_name || ""}</p>
+              <table className="w-full text-sm">
+                <tbody>
+                  <tr>
+                    <td className="text-muted-foreground py-1 pr-3 align-top">Name</td>
+                    <td className="font-medium py-1">{(customer as any)?.name || (quotation as any).customer_name || "—"}</td>
+                  </tr>
+                  {(customer as any)?.account_reference && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Account Reference</td>
+                      <td className="py-1">{(customer as any).account_reference}</td>
+                    </tr>
+                  )}
+                  {(customer as any)?.company_reg_number && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Registration Number</td>
+                      <td className="py-1">{(customer as any).company_reg_number}</td>
+                    </tr>
+                  )}
+                  {(customer as any)?.website && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Website</td>
+                      <td className="py-1">
+                        <a className="text-primary underline-offset-2 hover:underline" href={(customer as any).website} target="_blank" rel="noreferrer">
+                          {(customer as any).website}
+                        </a>
+                      </td>
+                    </tr>
+                  )}
+                  {(customer as any)?.vat_number && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">VAT Number</td>
+                      <td className="py-1">{(customer as any).vat_number}</td>
+                    </tr>
+                  )}
+                  {((customer as any)?.contact_email || (customer as any)?.primary_contact_email) && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Email</td>
+                      <td className="py-1">{(customer as any).contact_email || (customer as any).primary_contact_email}</td>
+                    </tr>
+                  )}
+                  {((customer as any)?.contact_phone || (customer as any)?.primary_contact_phone) && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Phone</td>
+                      <td className="py-1">{(customer as any).contact_phone || (customer as any).primary_contact_phone}</td>
+                    </tr>
+                  )}
+                  {(customer as any)?.address && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Address</td>
+                      <td className="py-1 leading-relaxed">{(customer as any).address}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Building Details</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <table className="w-full text-sm">
+                <tbody>
+                  <tr>
+                    <td className="text-muted-foreground py-1 pr-3 align-top">Name</td>
+                    <td className="font-medium py-1">
+                      {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                    </td>
+                  </tr>
+                  {((building as any)?.address || (building as any)?.city || (building as any)?.postcode) && (
+                    <tr>
+                      <td className="text-muted-foreground py-1 pr-3 align-top">Address</td>
+                      <td className="py-1 leading-relaxed">
+                        {(building as any)?.address || ""}
+                        {((building as any)?.city || (building as any)?.postcode) ? (
+                          <span>
+                            {(building as any)?.address ? ", " : ""}
+                            {[(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")}
+                          </span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="h-4 w-4" />Survey Details</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="font-medium">{(quotation as any).building_name || ""}</p>
-              {(quotation as any).building_survey && <Button variant="link" className="p-0 h-auto" asChild><Link to={`/surveys/building/${(quotation as any).building_survey}`}>View Survey</Link></Button>}
+              {(quotation as any).building_survey ? (
+                <Button
+                  variant="link"
+                  className="p-0 h-auto"
+                  onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                >
+                  View Survey Report
+                </Button>
+              ) : (
+                <p className="text-muted-foreground">No linked survey</p>
+              )}
             </CardContent>
           </Card>
 

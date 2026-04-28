@@ -23,10 +23,12 @@ import {
 } from "@/components/ui/table";
 import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
 import {
-  ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText
+  ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText, FileSignature
 } from "lucide-react";
 import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
+import { listQuotations } from "@/services/quotations";
+import { toast } from "sonner";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -34,8 +36,15 @@ const surveyStatusBadge = (status: string) => {
     in_progress: "outline",
     completed: "default",
     submitted: "default",
+    work_order_created: "secondary",
   };
   return variants[status] || "secondary";
+};
+
+const surveyStatusBadgeClassName = (status: string) => {
+  if (status === "submitted") return "bg-black text-white dark:bg-white dark:text-black border-transparent";
+  if (status === "work_order_created") return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
+  return "";
 };
 
 const statusLabel = (status: string) => {
@@ -44,6 +53,7 @@ const statusLabel = (status: string) => {
     in_progress: "In Progress",
     completed: "Completed",
     submitted: "Submitted",
+    work_order_created: "Work Order Created",
   };
   return labels[status] || status;
 };
@@ -111,6 +121,19 @@ const Surveys = () => {
     completed: filteredSurveys.filter((s) => s.status === "completed"),
     submitted: filteredSurveys.filter((s) => s.status === "submitted"),
   }), [filteredSurveys]);
+
+  const handleViewQuotation = async (survey: BuildingSurvey) => {
+    try {
+      const quotations = await listQuotations({ building_survey: survey.id });
+      if (!quotations?.length) {
+        toast.error("No quotation found for this survey.");
+        return;
+      }
+      navigate(`/quotations/${quotations[0].id}`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load quotation.");
+    }
+  };
 
   return (
     <AppLayout>
@@ -249,7 +272,10 @@ const Surveys = () => {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={surveyStatusBadge(survey.status)}>
+                        <Badge
+                          variant={surveyStatusBadge(survey.status)}
+                          className={surveyStatusBadgeClassName(survey.status)}
+                        >
                           {statusLabel(survey.status)}
                         </Badge>
                       </TableCell>
@@ -273,6 +299,16 @@ const Surveys = () => {
                               title="View Report"
                             >
                               <FileText className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {(survey.status === "work_order_created") && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleViewQuotation(survey)}
+                              title="View Quotation"
+                            >
+                              <FileSignature className="h-4 w-4" />
                             </Button>
                           )}
                           <Button
