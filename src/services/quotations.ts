@@ -13,8 +13,12 @@ export interface Quotation {
   tax_amount: string;
   total_amount: string;
   discount_percentage: string | null;
+  discount_amount?: string | null;
   notes: string | null;
+  terms_and_conditions?: string | null;
   valid_until: string | null;
+  sent_at?: string | null;
+  accepted_at?: string | null;
   created_at: string;
   updated_at: string;
 }

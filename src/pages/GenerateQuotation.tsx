@@ -198,6 +198,7 @@ export default function GenerateQuotation() {
       items.map((item) => {
         if (item.id !== defectId) return item;
         const nextSor = [...(item.sor || [])];
+        if (!nextSor[index]?.isManual) return item;
         nextSor[index] = { ...nextSor[index], [field]: value };
         return { ...item, sor: nextSor };
       }),
@@ -209,6 +210,7 @@ export default function GenerateQuotation() {
       items.map((item) => {
         if (item.id !== defectId) return item;
         const nextSor = [...(item.sor || [])];
+        if (!nextSor[index]?.isManual) return item;
         nextSor[index] = {
           ...nextSor[index],
           sor_code: sor.sor_code,
@@ -557,6 +559,7 @@ export default function GenerateQuotation() {
                                       {(item.sor || []).length ? (
                                         (item.sor || []).map((s, sorIndex) => {
                                           const rowTotal = parseMoney(s.price) * (Number(s.quantity) || 1);
+                                          const isRowEditable = Boolean(item.selected && s.isManual);
                                           return (
                                             <TableRow key={`${item.id}-sor-${sorIndex}`} className="divide-x h-10">
                                               <TableCell className="py-0 p-0">
@@ -566,7 +569,7 @@ export default function GenerateQuotation() {
                                                       variant="ghost"
                                                       role="combobox"
                                                       className="w-full justify-between h-8 text-[11px] px-2 font-normal"
-                                                      disabled={!item.selected}
+                                                      disabled={!isRowEditable}
                                                     >
                                                       {s.sor_code || "Select Code"}
                                                       <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
@@ -611,7 +614,7 @@ export default function GenerateQuotation() {
                                                   value={(s.short_description || s.description || "") as string}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "short_description", e.target.value)}
                                                   className="border-none shadow-none h-8 text-[11px] focus-visible:ring-0 px-1"
-                                                  disabled={!item.selected}
+                                                  disabled={!isRowEditable}
                                                   placeholder="Description"
                                                 />
                                               </TableCell>
@@ -622,7 +625,7 @@ export default function GenerateQuotation() {
                                                       variant="ghost"
                                                       role="combobox"
                                                       className="w-full justify-between h-8 text-[11px] px-2 font-normal"
-                                                      disabled={!item.selected}
+                                                      disabled={!isRowEditable}
                                                     >
                                                       {sorCategories?.find(c => c.id === s.category)?.name || s.category || "Select Category"}
                                                       <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
@@ -664,7 +667,7 @@ export default function GenerateQuotation() {
                                                   value={s.quantity ?? 1}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "quantity", parseInt(e.target.value) || 1)}
                                                   className="border border-muted/50 h-7 text-[11px] focus-visible:ring-primary/20 text-center w-14 mx-auto"
-                                                  disabled={!item.selected}
+                                                  disabled={!isRowEditable}
                                                 />
                                               </TableCell>
                                               <TableCell className="py-0">
@@ -672,7 +675,7 @@ export default function GenerateQuotation() {
                                                   value={s.unit || ""}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "unit", e.target.value)}
                                                   className="border border-muted/50 h-7 text-[11px] focus-visible:ring-primary/20 text-center w-14"
-                                                  disabled={!item.selected}
+                                                  disabled={!isRowEditable}
                                                   placeholder="unit"
                                                 />
                                               </TableCell>
@@ -684,7 +687,7 @@ export default function GenerateQuotation() {
                                                   value={parseMoney(s.price)}
                                                   onChange={(e) => updateSorField(item.id, sorIndex, "price", parseMoney(e.target.value))}
                                                   className="border-none shadow-none h-8 text-[11px] text-right tabular-nums focus-visible:ring-0 px-1"
-                                                  disabled={!item.selected}
+                                                  disabled={!isRowEditable}
                                                 />
                                               </TableCell>
                                               <TableCell className="py-0 text-right pr-4 relative">
