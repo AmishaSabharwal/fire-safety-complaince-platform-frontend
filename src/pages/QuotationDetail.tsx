@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
+import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
 import { getCustomer } from "@/services/customers";
 import { getBuilding } from "@/services/buildings";
@@ -19,6 +19,7 @@ import {
 
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useState } from "react";
 
 // Types are imported from services/quotations
 
@@ -61,6 +62,7 @@ export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [downloading, setDownloading] = useState(false);
 
   // Check if work orders already exist for this quotation
   const { data: existingWorkOrders } = useQuery({
@@ -152,6 +154,17 @@ export default function QuotationDetail() {
   if (isLoading) return <AppLayout><div className="flex items-center justify-center min-h-[400px]"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div></AppLayout>;
   if (!quotation) return <AppLayout><div className="text-center py-12"><p className="text-muted-foreground">Quotation not found</p><Button variant="link" asChild><Link to="/quotations">Back to Quotations</Link></Button></div></AppLayout>;
 
+  const handlePrintPDF = async () => {
+    setDownloading(true);
+    try {
+      await downloadQuotationPdf(id);
+      setDownloading(false)
+    } catch (err) {
+      setDownloading(false)
+      console.error(err)
+    }
+  };
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -167,7 +180,7 @@ export default function QuotationDetail() {
           <div className="flex gap-2">
             {quotation.status === "draft" && (
               <>
-                  <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Send mail</Button>
+                <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
             {quotation.status === "sent" && (
@@ -193,10 +206,15 @@ export default function QuotationDetail() {
             {quotation.status === "rejected" && (
               <Button variant="secondary" disabled><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
             )}
-            <Button variant="outline"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+            <Button variant="outline" onClick={handlePrintPDF}><Download className="h-4 w-4 mr-2" />Download PDF</Button>
           </div>
         </div>
-
+        {downloading && (
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <p className="text-md mt-3">Preparing your quotation...</p>
+          </div>
+        )}
         <div className="grid gap-6 md:grid-cols-4">
           <Card>
             <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Customer Details</CardTitle></CardHeader>
