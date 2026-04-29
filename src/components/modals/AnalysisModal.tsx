@@ -44,6 +44,10 @@ interface AnalysisModalProps {
     modalState: AnalysisState,
     updateModalState: (updates: Partial<AnalysisState>) => void
   ) => React.ReactNode;
+  renderFooterActions?: (
+  modalState: AnalysisState,
+  updateModalState: (updates: Partial<AnalysisState>) => void
+) => React.ReactNode;
 }
 
 export function AnalysisModal({
@@ -54,6 +58,7 @@ export function AnalysisModal({
   assetInfo,
   initialState,
   renderUploadAndAnalysis,
+  renderFooterActions
 }: AnalysisModalProps) {
   const [state, setState] = useState<AnalysisState>({
     image: null,
@@ -178,12 +183,15 @@ export function AnalysisModal({
             >
               Cancel
             </Button>
+            {renderFooterActions?.(state, handleStateUpdate)}
+            {state.aiResults?.analysis_result && (
             <Button
               onClick={handleSaveClick}
               className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
             >
               Save
             </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
