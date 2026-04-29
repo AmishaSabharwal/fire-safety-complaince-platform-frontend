@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf } from "@/services/quotations";
+import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
 import { getCustomer } from "@/services/customers";
 import { getBuilding } from "@/services/buildings";
