@@ -168,31 +168,32 @@ export default function QuotationDetail() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="self-start"><ArrowLeft className="h-5 w-5" /></Button>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
             <p className="text-muted-foreground">{(quotation as any).customer_name || ""} • {(quotation as any).building_name || ""}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
               <>
-                <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Send mail</Button>
+                <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
             {quotation.status === "sent" && (
-              <Button variant="secondary" disabled><Mail className="h-4 w-4 mr-2" />Sent</Button>
+              <Button variant="secondary" disabled className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Sent</Button>
             )}
             {quotation.status === "accepted" && (
               <>
-                <Button variant="secondary" disabled><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+                <Button variant="secondary" disabled className="w-full sm:w-auto"><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
                 <Button
                   variant="default"
                   onClick={() => generateWorkOrdersMutation.mutate()}
                   disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                  className="w-full sm:w-auto"
                 >
                   <Wrench className="h-4 w-4 mr-2" />
                   {existingWorkOrders && existingWorkOrders.length > 0
@@ -204,9 +205,9 @@ export default function QuotationDetail() {
               </>
             )}
             {quotation.status === "rejected" && (
-              <Button variant="secondary" disabled><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
+              <Button variant="secondary" disabled className="w-full sm:w-auto"><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
             )}
-            <Button variant="outline" onClick={handlePrintPDF}><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+            <Button variant="outline" onClick={handlePrintPDF} className="w-full sm:w-auto"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
           </div>
         </div>
         {downloading && (
@@ -372,8 +373,54 @@ export default function QuotationDetail() {
         <Card>
           <CardHeader><CardTitle>Quotation Items</CardTitle></CardHeader>
           <CardContent>
-            <div className="rounded-md border">
-              <Table>
+            <div className="space-y-3 sm:hidden">
+              {items?.map((item: any) => (
+                <div key={item.id} className="rounded-md border bg-background p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium leading-6">
+                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}
+                      </div>
+                      {(item.asset_type || item.checklist_item || item.description) && (
+                        <div className="mt-1 text-sm text-muted-foreground">
+                          {item.asset_type ? <span className="font-medium text-foreground/90">{item.asset_type}: </span> : null}
+                          <span>{item.checklist_item || item.description}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-semibold tabular-nums">
+                        {formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}
+                      </div>
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} × {item.quantity || 0}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {item.sor_code && (
+                      <Badge variant="outline" className="text-[11px] font-medium">
+                        {item.sor_code}
+                      </Badge>
+                    )}
+                    {item.severity && (
+                      <Badge className={severityColors[item.severity]}>
+                        {item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}
+                      </Badge>
+                    )}
+                    {(item.sor_category || item.component) && (
+                      <Badge variant="secondary">
+                        {item.sor_category || item.component}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden sm:block w-full overflow-x-auto rounded-md border">
+              <Table className="min-w-[900px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Asset</TableHead>
@@ -423,8 +470,8 @@ export default function QuotationDetail() {
               </Table>
             </div>
 
-            <div className="mt-6 flex justify-end">
-              <div className="w-72 space-y-2">
+            <div className="mt-6 flex justify-start sm:justify-end">
+              <div className="w-full sm:w-72 space-y-2">
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(parseFloat((quotation as any).subtotal || "0"))}</span></div>
                 {parseFloat((quotation as any).discount_percentage || "0") > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({(quotation as any).discount_percentage}%)</span><span className="text-destructive">-{formatCurrency(parseFloat((quotation as any).discount_amount || "0"))}</span></div>)}
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(parseFloat((quotation as any).tax_amount || "0"))}</span></div>
