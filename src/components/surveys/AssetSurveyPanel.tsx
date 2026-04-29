@@ -454,7 +454,7 @@ export function AssetSurveyPanel({
               <span className="text-[10px] font-mono text-muted-foreground">{asset.asset_reference}</span>
             </div>
 
-            <div className="p-4 grid grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-2">
               <div className="space-y-1">
                 <p className="text-[10px] text-muted-foreground font-bold uppercase flex items-center gap-1">
                   Last Service Date
@@ -627,7 +627,7 @@ export function AssetSurveyPanel({
         </TabsContent> */}
       </Tabs>
 
-      <div className="flex gap-2 pt-4 border-t">
+      <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
         <Button
           variant="outline"
           className="flex-1"
