@@ -77,7 +77,7 @@ const Customers = () => {
             <h1 className="text-2xl font-bold">Customers</h1>
             <p className="text-muted-foreground">Manage your customer accounts</p>
           </div>
-          <Button onClick={() => navigate("/customers/new")}>
+          <Button onClick={() => navigate("/customers/new")} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
             Add Customer
           </Button>
@@ -91,16 +91,18 @@ const Customers = () => {
 
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search customers..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="max-w-sm"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search customers..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9"
+                />
+              </div>
               {statusFilter && (
-                <Badge variant="secondary" className="capitalize">
+                <Badge variant="secondary" className="w-fit capitalize">
                   {statusFilter}
                   <button className="ml-1" onClick={() => setStatusFilter(null)}>×</button>
                 </Badge>
@@ -116,54 +118,105 @@ const Customers = () => {
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">No customers found</p>
-              <Button variant="link" onClick={() => navigate("/customers/new")} className="mt-2">
+                <Button variant="link" onClick={() => navigate("/customers/new")} className="mt-2">
                   Add your first customer
                 </Button>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead>Account Ref</TableHead>
-                    <TableHead>Industry</TableHead>
-                    <TableHead>Buildings</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Service Tier</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                {/* Mobile: card/list layout (no horizontal scroll) */}
+                <div className="space-y-3 md:hidden">
                   {filteredCustomers?.map((customer) => (
-                    <TableRow
+                    <Card
                       key={customer.id}
-                      className="cursor-pointer hover:bg-muted/50"
+                      className="cursor-pointer transition-colors hover:bg-muted/50"
                       onClick={() => navigate(`/customers/${customer.id}`)}
                     >
-                      <TableCell className="font-medium">{customer.name}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-sm">{customer.primary_contact_name}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {customer.primary_contact_email}
-                          </span>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-semibold leading-snug break-words">{customer.name}</div>
+                            <div className="mt-0.5 text-sm text-muted-foreground">
+                              {customer.primary_contact_name || "—"}
+                            </div>
+                          </div>
+                          <Badge variant={getStatusVariant(customer.contract_status)} className="shrink-0 capitalize">
+                            {customer.contract_status}
+                          </Badge>
                         </div>
-                      </TableCell>
-                      <TableCell>{customer.account_reference || "-"}</TableCell>
-                      <TableCell className="text-sm">
-                        {(customer as any).industry_sector || "-"}
-                      </TableCell>
-                      <TableCell>{buildingCounts?.[customer.id] || 0}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusVariant(customer.contract_status)}>
-                          {customer.contract_status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{customer.service_tier || "-"}</TableCell>
-                    </TableRow>
+
+                        <div className="mt-2 text-sm text-muted-foreground break-all">
+                          {customer.primary_contact_email || "—"}
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
+                          <div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Account Ref</div>
+                            <div className="text-sm font-medium">{customer.account_reference || "—"}</div>
+                          </div>
+                          <div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Buildings</div>
+                            <div className="text-sm font-medium">{buildingCounts?.[customer.id] || 0}</div>
+                          </div>
+                          <div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Industry</div>
+                            <div className="text-sm font-medium">{(customer as any).industry_sector || "—"}</div>
+                          </div>
+                          <div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Service Tier</div>
+                            <div className="text-sm font-medium">{customer.service_tier || "—"}</div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
                   ))}
-                </TableBody>
-              </Table>
+                </div>
+
+                {/* Desktop/tablet: table layout */}
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Account Ref</TableHead>
+                        <TableHead>Industry</TableHead>
+                        <TableHead>Buildings</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Service Tier</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredCustomers?.map((customer) => (
+                        <TableRow
+                          key={customer.id}
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => navigate(`/customers/${customer.id}`)}
+                        >
+                          <TableCell className="font-medium break-words">{customer.name}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-sm">{customer.primary_contact_name || "—"}</span>
+                              <span className="block text-xs text-muted-foreground break-all sm:break-normal sm:truncate sm:max-w-[220px]">
+                                {customer.primary_contact_email || "—"}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{customer.account_reference || "-"}</TableCell>
+                          <TableCell className="text-sm">{(customer as any).industry_sector || "-"}</TableCell>
+                          <TableCell>{buildingCounts?.[customer.id] || 0}</TableCell>
+                          <TableCell>
+                            <Badge variant={getStatusVariant(customer.contract_status)} className="capitalize">
+                              {customer.contract_status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{customer.service_tier || "-"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

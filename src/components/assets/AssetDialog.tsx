@@ -34,7 +34,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { createAsset, updateAsset, linkPartToAsset, removePartFromAsset } from "@/services/assets";
+import { createAsset, getAssetReference, linkPartToAsset, removePartFromAsset, updateAsset } from "@/services/assets";
 import { listParts } from "@/services/parts";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -85,7 +85,7 @@ const getRelevantPartCategories = (assetType: string): string[] => {
 };
 
 const assetSchema = z.object({
-  asset_reference: z.string().optional(),
+  asset_reference: z.string().min(1, "Asset reference is required"),
   asset_type: z.string().optional(),
   asset_category: z.string().optional(),
   fire_rating: z.string().optional(),
@@ -292,8 +292,33 @@ export const AssetDialog = ({
       setSelectedPartIds([]);
       setManualOpen(false);
       setSelectedModelId("");
+
+      let cancelled = false;
+      (async () => {
+        try {
+          const refData = await getAssetReference();
+          if (cancelled) return;
+          form?.setValue("asset_reference", refData?.asset_reference || "", {
+            shouldDirty: false,
+            shouldTouch: false,
+            shouldValidate: true,
+          });
+        } catch (err: any) {
+          if (cancelled) return;
+          console.error("Failed to fetch asset reference:", err);
+          toast({
+            title: "Error",
+            description: "Failed to generate asset reference.",
+            variant: "destructive",
+          });
+        }
+      })();
+
+      return () => {
+        cancelled = true;
+      };
     }
-  }, [open, isEditing, form]);
+  }, [open, isEditing, form, toast]);
 
   useEffect(() => {
     if (existingLinkedParts) {
@@ -494,7 +519,7 @@ export const AssetDialog = ({
                 <FormItem>
                   <FormLabel>Asset Reference *</FormLabel>
                   <FormControl>
-                    <Input placeholder="AST-001" {...field} />
+                    <Input placeholder="AST-001" {...field} disabled />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

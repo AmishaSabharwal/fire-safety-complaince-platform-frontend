@@ -439,7 +439,7 @@ export default function BuildingSurveySession() {
       </div>
 
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
-        <SheetContent className="w-full max-w-none overflow-y-auto p-4 sm:p-6 md:w-[92vw] lg:w-[72vw] xl:w-[64vw]">
+        <SheetContent className="w-[50vw] max-w-none overflow-y-auto p-4 sm:w-[50vw] sm:max-w-none sm:p-6">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <Package className="h-5 w-5" />

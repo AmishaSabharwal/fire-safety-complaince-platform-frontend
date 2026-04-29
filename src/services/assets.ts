@@ -55,6 +55,11 @@ export async function getAsset(id: string): Promise<AssetDetail> {
   return res.data;
 }
 
+export async function getAssetReference(): Promise<{ asset_reference: string }> {
+  const res = await api.get<{ data }>(`/api/assets/generate-asset-reference/`);
+  return res.data;
+}
+
 export async function createAsset(data: Partial<Asset>): Promise<Asset> {
   const res = await api.post<{ data: Asset }>('/api/assets/create/', data);
   return res.data;

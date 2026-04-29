@@ -12,9 +12,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AppSidebar />
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <AppHeader />
-          <main className="flex-1 overflow-auto bg-background p-4 md:p-6">
+          <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 md:p-6">
             {children}
           </main>
         </div>
