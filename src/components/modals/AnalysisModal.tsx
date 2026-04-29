@@ -116,7 +116,7 @@ export function AnalysisModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
+       <DialogContent className="w-[95vw] max-w-md max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
 
           {/* ── HEADER ── */}
           <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
