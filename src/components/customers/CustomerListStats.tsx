@@ -30,9 +30,8 @@ export const CustomerListStats = ({
       {stats.map((stat) => (
         <Card
           key={stat.label}
-          className={`cursor-pointer transition-colors hover:bg-muted/50 ${
-            activeFilter === stat.filter ? "ring-2 ring-primary" : ""
-          }`}
+          className={`cursor-pointer transition-colors hover:bg-muted/50 ${activeFilter === stat.filter ? "ring-2 ring-primary" : ""
+            }`}
           onClick={() => onFilterClick(activeFilter === stat.filter ? null : stat.filter)}
         >
           <CardContent className="flex items-center gap-3 p-4">
