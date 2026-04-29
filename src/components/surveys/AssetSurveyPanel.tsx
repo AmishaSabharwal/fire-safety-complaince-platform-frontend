@@ -67,6 +67,7 @@ export function AssetSurveyPanel({
   buildingSurveyId,
   existingSurveyId,
   onComplete,
+  onClose,
   onDraftSaved,
 }: AssetSurveyPanelProps) {
   const queryClient = useQueryClient();
@@ -321,9 +322,11 @@ export function AssetSurveyPanel({
       if (complete) {
         toast.success("Asset survey completed");
         onComplete();
+        onClose();
       } else {
         toast.success("Survey saved");
         if (onDraftSaved) onDraftSaved();
+        onClose();
       }
     },
     onError: (error: any) => {
