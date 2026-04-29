@@ -47,7 +47,7 @@ export function TeamDialog({ open, onOpenChange, team }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-xl sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{team ? "Edit Team" : "New Team"}</DialogTitle>
         </DialogHeader>

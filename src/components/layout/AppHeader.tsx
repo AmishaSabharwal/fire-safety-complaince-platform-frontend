@@ -1,4 +1,4 @@
-import { LogOut, Menu, User } from "lucide-react";
+import { LogOut, Menu, Shield, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 export const AppHeader = () => {
   const { user, profile, roles, signOut } = useAuth();
   const navigate = useNavigate();
+  const { openMobile } = useSidebar();
 
   const handleSignOut = async () => {
     await signOut();
@@ -48,6 +49,16 @@ export const AppHeader = () => {
         <SidebarTrigger className="md:hidden">
           <Menu className="h-5 w-5" />
         </SidebarTrigger>
+
+        {!openMobile && (
+          <div className="flex items-center gap-2 md:hidden">
+            <Shield className="h-5 w-5" />
+            <div className="flex flex-col leading-none">
+              <span className="text-sm font-semibold">Fire Safety</span>
+              <span className="text-[10px] text-muted-foreground">Compliance Platform</span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-4">

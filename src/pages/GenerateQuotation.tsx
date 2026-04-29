@@ -265,7 +265,7 @@ export default function GenerateQuotation() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 max-w-full overflow-x-hidden">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" onClick={() => navigate(-1)} className="rounded-full">
@@ -290,12 +290,12 @@ export default function GenerateQuotation() {
           <div className="lg:col-span-9 space-y-6">
             {/* Customer & Site Details Card */}
             <Card className="bg-card border shadow-sm overflow-hidden">
-              <CardHeader className="py-3 px-6 border-b bg-muted/10 flex flex-row items-center justify-between">
+              <CardHeader className="py-3 px-4 sm:px-6 border-b bg-muted/10 flex flex-row items-center justify-between">
                 <CardTitle className="text-sm font-bold text-foreground">
                   Customer & Site Details
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                   {/* CLIENT COLUMN */}
                   <div className="flex gap-4">
@@ -345,29 +345,31 @@ export default function GenerateQuotation() {
             </Card>
 
             <Card className="shadow-sm border">
-              <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold text-foreground flex items-center justify-between w-full">
-                  <div className="flex items-center gap-2">
-                    Defects from Survey
-                    <span className="bg-[#ef4444] text-white text-[10px] font-black h-5 w-5 rounded-full flex items-center justify-center">
-                      {defectItems.length}
-                    </span>
-                  </div>
-                  <div className="flex items-center border rounded-md overflow-hidden">
-                    <button
-                      onClick={() => setViewMode('list')}
-                      className={cn("p-1 px-2 border-r transition-colors", viewMode === 'list' ? "bg-muted" : "hover:bg-muted/50")}
-                    >
-                      <List className={cn("h-3.5 w-3.5", viewMode === 'list' ? "text-primary" : "text-slate-600")} />
-                    </button>
-                    <button
-                      onClick={() => setViewMode('grid')}
-                      className={cn("p-1 px-2 transition-colors", viewMode === 'grid' ? "bg-muted" : "hover:bg-muted/50")}
-                    >
-                      <Grid className={cn("h-3.5 w-3.5", viewMode === 'grid' ? "text-primary" : "text-slate-400")} />
-                    </button>
-                  </div>
+              <CardHeader className="pb-3 border-b flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
+                  Defects from Survey
+                  <span className="bg-[#ef4444] text-white text-[10px] font-black h-5 w-5 rounded-full flex items-center justify-center">
+                    {defectItems.length}
+                  </span>
                 </CardTitle>
+                <div className="flex items-center border rounded-md overflow-hidden w-fit">
+                  <button
+                    onClick={() => setViewMode('list')}
+                    className={cn("p-1 px-2 border-r transition-colors", viewMode === 'list' ? "bg-muted" : "hover:bg-muted/50")}
+                    aria-label="List view"
+                    type="button"
+                  >
+                    <List className={cn("h-3.5 w-3.5", viewMode === 'list' ? "text-primary" : "text-slate-600")} />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('grid')}
+                    className={cn("p-1 px-2 transition-colors", viewMode === 'grid' ? "bg-muted" : "hover:bg-muted/50")}
+                    aria-label="Grid view"
+                    type="button"
+                  >
+                    <Grid className={cn("h-3.5 w-3.5", viewMode === 'grid' ? "text-primary" : "text-slate-400")} />
+                  </button>
+                </div>
               </CardHeader>
               <CardContent className="pt-6">
                 {defectItems.length === 0 ? (
@@ -445,10 +447,10 @@ export default function GenerateQuotation() {
                           )}
                         >
                           <div
-                            className="flex items-start justify-between gap-4 cursor-pointer"
+                            className="flex flex-col gap-3 cursor-pointer sm:flex-row sm:items-start sm:justify-between"
                             onClick={() => toggleItemExpansion(item.id)}
                           >
-                            <div className="flex items-start gap-3">
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
                               <Checkbox
                                 checked={item.selected}
                                 onCheckedChange={(checked) => handleItemSelected(item.id, checked as boolean)}
@@ -475,7 +477,7 @@ export default function GenerateQuotation() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-8">
+                            <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end sm:gap-8">
                               <div className="text-right">
                                 <div className="text-[9px] font-bold uppercase text-muted-foreground mb-0.5">Severity</div>
                                 <div className="bg-[#fee2e2] text-[#ef4444] border border-[#fecaca] text-[10px] font-bold px-3 py-0.5 rounded">
@@ -500,9 +502,9 @@ export default function GenerateQuotation() {
                           </div>
 
                           {expandedItems.has(item.id) && (
-                            <div className="mt-6 space-y-6 pt-4 border-t border-dashed">
-                              <div className="grid grid-cols-1 md:grid-cols-10 gap-8">
-                                <div className="md:col-span-3 space-y-2">
+                            <div className="mt-6 space-y-6 pt-4 border-t border-dashed max-w-full overflow-x-hidden">
+                              <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 min-w-0">
+                                <div className="lg:col-span-3 space-y-2 min-w-0">
                                   <div className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1.5 mb-2">
                                     <FileText className="h-3 w-3" />
                                     Rectification
@@ -518,9 +520,9 @@ export default function GenerateQuotation() {
                                   )}
                                 </div>
 
-                                <div className="md:col-span-7 space-y-3">
-                                  <div className="text-[10px] font-bold text-muted-foreground uppercase mb-2 text-right">Photos</div>
-                                  <div className="flex flex-wrap gap-3 justify-end">
+                                <div className="lg:col-span-7 space-y-3 min-w-0">
+                                  <div className="text-[10px] font-bold text-muted-foreground uppercase mb-2 text-left sm:text-right">Photos</div>
+                                  <div className="flex flex-wrap gap-3 justify-start sm:justify-end">
                                     {(item.images || []).map((img, imgIdx) => (
                                       <div key={`${item.id}-img-${imgIdx}`} className="relative group shrink-0">
                                         <div className="w-40 h-28 rounded-md overflow-hidden border bg-muted/20">
@@ -542,8 +544,180 @@ export default function GenerateQuotation() {
                               </div>
 
                               <div className="pt-2">
-                                <div className="rounded-md border overflow-hidden">
-                                  <Table>
+                                {/* Mobile SOR items (stacked) */}
+                                <div className="space-y-3 sm:hidden">
+                                  {(item.sor || []).length ? (
+                                    (item.sor || []).map((s, sorIndex) => {
+                                      const rowTotal = parseMoney(s.price) * (Number(s.quantity) || 1);
+                                      const isRowEditable = Boolean(item.selected && s.isManual);
+                                      return (
+                                        <div key={`${item.id}-sor-mobile-${sorIndex}`} className="rounded-md border bg-background p-3">
+                                          <div className="flex items-center justify-between gap-3">
+                                            <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                              SOR Item {sorIndex + 1}
+                                            </div>
+                                            <div className="text-xs font-bold tabular-nums">{formatCurrency(rowTotal)}</div>
+                                          </div>
+
+                                          <div className="mt-3 space-y-2">
+                                            <div className="grid grid-cols-1 gap-2">
+                                              <Popover>
+                                                <PopoverTrigger asChild>
+                                                  <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className="w-full justify-between h-9 text-[11px] px-3 font-normal"
+                                                    disabled={!isRowEditable}
+                                                    type="button"
+                                                  >
+                                                    {s.sor_code || "Select Code"}
+                                                    <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                                  </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-[calc(100vw-2rem)] max-w-[320px] p-0" align="start">
+                                                  <Command>
+                                                    <CommandInput placeholder="Search SOR code..." />
+                                                    <CommandList>
+                                                      <CommandEmpty>No SOR found.</CommandEmpty>
+                                                      <CommandGroup>
+                                                        {(sorItems || []).map((sor) => (
+                                                          <CommandItem
+                                                            key={sor.id}
+                                                            onSelect={() => {
+                                                              handleSorSelect(item.id, sorIndex, sor);
+                                                            }}
+                                                            className="text-[11px]"
+                                                          >
+                                                            <Check
+                                                              className={cn(
+                                                                "mr-2 h-3 w-3",
+                                                                s.sor_code === sor.sor_code ? "opacity-100" : "opacity-0"
+                                                              )}
+                                                            />
+                                                            <div className="flex flex-col">
+                                                              <span className="font-bold">{sor.sor_code}</span>
+                                                              <span className="text-muted-foreground truncate max-w-[calc(100vw-7rem)] sm:max-w-[240px]">
+                                                                {sor.short_description || sor.description}
+                                                              </span>
+                                                            </div>
+                                                          </CommandItem>
+                                                        ))}
+                                                      </CommandGroup>
+                                                    </CommandList>
+                                                  </Command>
+                                                </PopoverContent>
+                                              </Popover>
+
+                                              <Popover>
+                                                <PopoverTrigger asChild>
+                                                  <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className="w-full justify-between h-9 text-[11px] px-3 font-normal"
+                                                    disabled={!isRowEditable}
+                                                    type="button"
+                                                  >
+                                                    {sorCategories?.find((c) => c.id === s.category)?.name ||
+                                                      s.category ||
+                                                      "Select Category"}
+                                                    <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                                  </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-[calc(100vw-2rem)] max-w-[260px] p-0" align="start">
+                                                  <Command>
+                                                    <CommandInput placeholder="Search category..." />
+                                                    <CommandList>
+                                                      <CommandEmpty>No category found.</CommandEmpty>
+                                                      <CommandGroup>
+                                                        {(sorCategories || []).map((cat) => (
+                                                          <CommandItem
+                                                            key={cat.id}
+                                                            onSelect={() => {
+                                                              updateSorField(item.id, sorIndex, "category", cat.id);
+                                                            }}
+                                                            className="text-[11px]"
+                                                          >
+                                                            <Check
+                                                              className={cn(
+                                                                "mr-2 h-3 w-3",
+                                                                s.category === cat.id ? "opacity-100" : "opacity-0"
+                                                              )}
+                                                            />
+                                                            {cat.name}
+                                                          </CommandItem>
+                                                        ))}
+                                                      </CommandGroup>
+                                                    </CommandList>
+                                                  </Command>
+                                                </PopoverContent>
+                                              </Popover>
+                                            </div>
+
+                                            <Input
+                                              value={(s.short_description || s.description || "") as string}
+                                              onChange={(e) => updateSorField(item.id, sorIndex, "short_description", e.target.value)}
+                                              className="h-9 text-[11px]"
+                                              disabled={!isRowEditable}
+                                              placeholder="Description"
+                                            />
+
+                                            <div className="grid grid-cols-3 gap-2">
+                                              <Input
+                                                type="number"
+                                                min="1"
+                                                value={s.quantity ?? 1}
+                                                onChange={(e) =>
+                                                  updateSorField(item.id, sorIndex, "quantity", parseInt(e.target.value) || 1)
+                                                }
+                                                className="h-9 text-[11px] text-center"
+                                                disabled={!isRowEditable}
+                                                placeholder="Qty"
+                                              />
+                                              <Input
+                                                value={s.unit || ""}
+                                                onChange={(e) => updateSorField(item.id, sorIndex, "unit", e.target.value)}
+                                                className="h-9 text-[11px] text-center"
+                                                disabled={!isRowEditable}
+                                                placeholder="Unit"
+                                              />
+                                              <Input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                value={parseMoney(s.price)}
+                                                onChange={(e) => updateSorField(item.id, sorIndex, "price", parseMoney(e.target.value))}
+                                                className="h-9 text-[11px] text-right tabular-nums"
+                                                disabled={!isRowEditable}
+                                                placeholder="Price"
+                                              />
+                                            </div>
+
+                                            {s.isManual && (
+                                              <div className="flex justify-end pt-1">
+                                                <Button
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  onClick={() => removeSorRow(item.id, sorIndex)}
+                                                  className="h-8 px-2 text-[11px] text-destructive hover:text-destructive"
+                                                  type="button"
+                                                >
+                                                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                                                  Remove
+                                                </Button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })
+                                  ) : (
+                                    <div className="text-[11px] text-muted-foreground">No SOR items yet.</div>
+                                  )}
+                                </div>
+
+                                {/* Desktop/Tablet SOR table */}
+                                <div className="hidden sm:block rounded-md border max-w-full overflow-x-auto overscroll-x-contain">
+                                  <Table className="w-full min-w-[640px] md:min-w-[980px]">
                                     <TableHeader className="bg-muted/30">
                                       <TableRow className="h-8">
                                         <TableHead className="text-[10px] font-bold uppercase h-8 py-0">Code</TableHead>
@@ -570,12 +744,13 @@ export default function GenerateQuotation() {
                                                       role="combobox"
                                                       className="w-full justify-between h-8 text-[11px] px-2 font-normal"
                                                       disabled={!isRowEditable}
+                                                      type="button"
                                                     >
                                                       {s.sor_code || "Select Code"}
                                                       <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
                                                     </Button>
                                                   </PopoverTrigger>
-                                                  <PopoverContent className="w-[300px] p-0" align="start">
+                                                  <PopoverContent className="w-[calc(100vw-2rem)] max-w-[320px] p-0" align="start">
                                                     <Command>
                                                       <CommandInput placeholder="Search SOR code..." />
                                                       <CommandList>
@@ -597,7 +772,7 @@ export default function GenerateQuotation() {
                                                               />
                                                               <div className="flex flex-col">
                                                                 <span className="font-bold">{sor.sor_code}</span>
-                                                                <span className="text-muted-foreground truncate max-w-[240px]">
+                                                                <span className="text-muted-foreground truncate max-w-[calc(100vw-7rem)] sm:max-w-[240px]">
                                                                   {sor.short_description || sor.description}
                                                                 </span>
                                                               </div>
@@ -626,12 +801,13 @@ export default function GenerateQuotation() {
                                                       role="combobox"
                                                       className="w-full justify-between h-8 text-[11px] px-2 font-normal"
                                                       disabled={!isRowEditable}
+                                                      type="button"
                                                     >
-                                                      {sorCategories?.find(c => c.id === s.category)?.name || s.category || "Select Category"}
+                                                      {sorCategories?.find((c) => c.id === s.category)?.name || s.category || "Select Category"}
                                                       <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
                                                     </Button>
                                                   </PopoverTrigger>
-                                                  <PopoverContent className="w-[200px] p-0" align="start">
+                                                  <PopoverContent className="w-[calc(100vw-2rem)] max-w-[260px] p-0" align="start">
                                                     <Command>
                                                       <CommandInput placeholder="Search category..." />
                                                       <CommandList>
@@ -692,14 +868,13 @@ export default function GenerateQuotation() {
                                               </TableCell>
                                               <TableCell className="py-0 text-right pr-4 relative">
                                                 <div className="flex items-center justify-end gap-2">
-                                                  <span className="text-[11px] font-bold tabular-nums">
-                                                    {formatCurrency(rowTotal)}
-                                                  </span>
+                                                  <span className="text-[11px] font-bold tabular-nums">{formatCurrency(rowTotal)}</span>
                                                   {s.isManual && (
                                                     <button
                                                       onClick={() => removeSorRow(item.id, sorIndex)}
                                                       className="text-destructive hover:text-destructive/80 transition-colors p-1"
                                                       title="Remove added item"
+                                                      type="button"
                                                     >
                                                       <Trash2 className="h-3 w-3" />
                                                     </button>
@@ -744,12 +919,12 @@ export default function GenerateQuotation() {
             </Card>
             {/* Additional Notes & Terms (Inside Left Column) */}
             <Card className="shadow-sm border bg-muted/10">
-              <CardHeader className="py-3 px-6 border-b bg-card rounded-t-lg">
+              <CardHeader className="py-3 px-4 sm:px-6 border-b bg-card rounded-t-lg">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
                   Additional Notes & Terms
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="grid md:grid-cols-2 gap-8">
                   <div className="space-y-3">
                     <Label htmlFor="notes" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Client Notes</Label>
@@ -781,14 +956,14 @@ export default function GenerateQuotation() {
           </div>
 
           {/* Quote Summary Card (Right Column - Sticky) */}
-          <div className="lg:col-span-3 sticky top-6 space-y-6">
+          <div className="lg:col-span-3 lg:sticky lg:top-6 space-y-6">
             <Card className="shadow-sm border overflow-hidden">
-              <CardHeader className="py-3 px-6 border-b bg-muted/10">
+              <CardHeader className="py-3 px-4 sm:px-6 border-b bg-muted/10">
                 <CardTitle className="text-sm font-bold text-foreground">
                   Quote Summary
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-6">
+              <CardContent className="p-4 sm:p-5 space-y-6">
                 {/* Editable Inputs matching Image 2 */}
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
