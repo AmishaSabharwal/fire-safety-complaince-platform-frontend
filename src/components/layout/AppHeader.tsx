@@ -45,14 +45,14 @@ export const AppHeader = () => {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
       <div className="flex items-center gap-2">
-        <SidebarTrigger className="md:hidden">
+        <SidebarTrigger className="lg:hidden">
           <Menu className="h-5 w-5" />
         </SidebarTrigger>
       </div>
 
       <div className="flex items-center gap-4">
         {roles.length > 0 && (
-          <div className="hidden md:flex gap-1">
+          <div className="hidden lg:flex gap-1">
             {roles.map((role) => (
               <Badge key={role} variant="secondary" className="text-xs">
                 {formatRole(role)}
@@ -69,7 +69,7 @@ export const AppHeader = () => {
                   {getInitials(profile?.full_name, user?.email)}
                 </AvatarFallback>
               </Avatar>
-              <span className="hidden md:inline text-sm">
+              <span className="hidden lg:inline text-sm">
                 {profile?.full_name || user?.email}
               </span>
             </Button>

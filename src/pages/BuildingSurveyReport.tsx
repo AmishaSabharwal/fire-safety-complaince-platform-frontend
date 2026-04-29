@@ -102,7 +102,7 @@ function DefectCard({
         <div className="divide-y divide-gray-100">
           {/* Defect photos */}
           {(defect?.image || (defect?.rectification?.length > 0)) && (
-            <div className="p-3 flex gap-4 items-start">
+            <div className="flex flex-col gap-4 p-3 md:flex-row md:items-start">
 
               {/* LEFT: Rectification */}
               {defect?.rectification?.length > 0 && (
@@ -124,12 +124,12 @@ function DefectCard({
 
               {/* RIGHT: Image */}
               {defect?.image && (
-                <div className="shrink-0">
+                <div className="shrink-0 self-start">
                   <a
                     href={defect.image}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-28 h-28 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all"
+                    className="block h-24 w-24 overflow-hidden rounded-md border border-gray-200 transition-all hover:ring-2 ring-blue-400 sm:h-28 sm:w-28"
                   >
                     <img
                       src={defect.image}
@@ -197,7 +197,7 @@ function AssetAccordion({
     >
       {/* Asset header */}
       <button
-        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+        className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 sm:items-center"
         style={{ background: open ? "#f8f9fa" : "white" }}
         onClick={onToggle}
       >
@@ -226,7 +226,7 @@ function AssetAccordion({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
           {!asset?.survey_id && (
             <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full border border-gray-200">
               Not surveyed
@@ -248,10 +248,10 @@ function AssetAccordion({
 
       {open && (
         <div className="border-t border-gray-200 divide-y divide-gray-100">
-          <div className="p-5">
-            <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
-              Asset Details
-            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
+                Asset Details
+              </div>
             <table className="w-full text-xs border-collapse">
               <tbody>
                 {asset?.asset_reference && (
@@ -296,7 +296,7 @@ function AssetAccordion({
                         href={photo?.photo_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block w-28 h-28 rounded-md overflow-hidden border border-gray-200 hover:ring-2 ring-blue-400 transition-all shrink-0"
+                        className="block h-24 w-24 shrink-0 overflow-hidden rounded-md border border-gray-200 transition-all hover:ring-2 ring-blue-400 sm:h-28 sm:w-28"
                       >
                         <img
                           src={photo?.photo_url}
@@ -315,7 +315,7 @@ function AssetAccordion({
                   <div className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-3">
                     Component Conditions
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     {conditionFields?.map((f) => (
                       <div key={f?.label} className="bg-gray-50 rounded-md px-3 py-2 border border-gray-100">
                         <div className="text-[10px] text-gray-500 mb-1">{f?.label}</div>
@@ -556,7 +556,7 @@ export default function BuildingSurveyReport() {
       <div className="space-y-5 mx-auto pb-12">
 
         {/* ── Top action bar (hidden in print) ── */}
-        <div className="flex items-center justify-between print:hidden">
+        <div className="flex flex-col gap-4 print:hidden xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => navigate("/surveys")}>
               <ArrowLeft className="h-4 w-4" />
@@ -564,14 +564,14 @@ export default function BuildingSurveyReport() {
             <FileText className="h-5 w-5 text-gray-500" />
             <h1 className="text-lg font-bold text-gray-900">Survey Report</h1>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handlePrintPDF}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:flex">
+            <Button variant="outline" size="sm" className="w-full" onClick={handlePrintPDF}>
               <Printer className="h-4 w-4 mr-1.5" /> PDF
             </Button>
-            <Button variant="outline" size="sm" onClick={handleExportExcel}>
+            <Button variant="outline" size="sm" className="w-full" onClick={handleExportExcel}>
               <Download className="h-4 w-4 mr-1.5" /> Excel
             </Button>
-            <Button size="sm" asChild>
+            <Button size="sm" className="w-full" asChild>
               <Link to={`/quotations/generate/${id}`}>
                 <Receipt className="h-4 w-4 mr-1.5" /> Generate Quotation
               </Link>
@@ -602,12 +602,12 @@ export default function BuildingSurveyReport() {
               </div>
             )}
           </div>
-          <div className="flex divide-x divide-gray-200">
+          <div className="flex flex-col divide-y divide-gray-200 lg:flex-row lg:divide-x lg:divide-y-0">
             {/* RIGHT — two columns: contact info | building + survey */}
-            <div className="flex-1 grid grid-cols-2 divide-x divide-gray-200">
+            <div className="grid flex-1 grid-cols-1 divide-y divide-gray-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
 
               {/* Contact details */}
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
                   Contact Details
                 </div>
@@ -680,7 +680,7 @@ export default function BuildingSurveyReport() {
               </div>
 
               {/* Survey details */}
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 <div className="text-[10px] uppercase tracking-wider text-gray-600 font-semibold mb-3">
                   Survey Details
                 </div>
@@ -732,7 +732,7 @@ export default function BuildingSurveyReport() {
           <div className="px-5 py-3 border-b border-gray-100">
             <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Key Summary</h2>
           </div>
-          <div className="grid grid-cols-6 divide-x divide-gray-100 py-4">
+          <div className="grid grid-cols-2 divide-x divide-y divide-gray-100 py-2 sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
             {[
               { label: "Total Assets", value: stats?.totalAssets, color: "text-gray-800", sub: null },
               { label: "Surveyed", value: stats?.surveyedAssets, color: "text-gray-800", sub: null },
@@ -741,7 +741,7 @@ export default function BuildingSurveyReport() {
               { label: "Major", value: stats?.majorDefects, color: "text-orange-500", sub: null },
               { label: "Minor", value: stats?.minorDefects, color: "text-yellow-500", sub: null },
             ].map((s) => (
-              <div key={s?.label} className="flex flex-col items-center px-2 py-1 gap-0.5">
+              <div key={s?.label} className="flex flex-col items-center gap-0.5 px-3 py-4">
                 <span className={`text-2xl font-bold tabular-nums leading-none ${s?.color}`}>{s?.value}</span>
                 {s?.sub && <span className="text-[10px] font-semibold text-emerald-500 leading-none">{s?.sub}</span>}
                 <span className="text-[10px] text-gray-600 text-center leading-tight mt-0.5">{s?.label}</span>
@@ -760,7 +760,8 @@ export default function BuildingSurveyReport() {
             <div key={floor.id} className="space-y-2">
               {/* Floor label */}
               <div className="flex items-center gap-2 py-1">
-                Assets
+                <span className="text-sm font-semibold text-gray-900">{floor.name || "Assets"}</span>
+                <span className="text-xs text-gray-500">({floorAssets.length} assets)</span>
               </div>
 
               {/* Asset cards */}
