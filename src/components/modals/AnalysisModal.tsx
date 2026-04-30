@@ -31,6 +31,7 @@ export interface AssetInfoContext {
 export interface ChecklistItemContext {
   id: string;
   label: string;
+  description: string;
 }
 
 interface AnalysisModalProps {
@@ -45,9 +46,9 @@ interface AnalysisModalProps {
     updateModalState: (updates: Partial<AnalysisState>) => void
   ) => React.ReactNode;
   renderFooterActions?: (
-  modalState: AnalysisState,
-  updateModalState: (updates: Partial<AnalysisState>) => void
-) => React.ReactNode;
+    modalState: AnalysisState,
+    updateModalState: (updates: Partial<AnalysisState>) => void
+  ) => React.ReactNode;
 }
 
 export function AnalysisModal({
@@ -116,15 +117,11 @@ export function AnalysisModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-       <DialogContent className="w-[95vw] max-w-md max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
+        <DialogContent className="w-[95vw] max-w-5xl max-h-[95vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
 
           {/* ── HEADER ── */}
           <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
-            {/* Title row */}
-            <div className="flex items-start justify-between gap-4 pr-6">
-              <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
-                {checklistItem.label}
-              </DialogTitle>
+            <div className="flex items-start gap-2">
               <Badge
                 variant="destructive"
                 className="shrink-0 mt-0.5 gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide rounded-md"
@@ -132,8 +129,15 @@ export function AnalysisModal({
                 <XCircle className="h-3 w-3" />
                 Fail
               </Badge>
-            </div>
+              {/* Title row */}
+              <div >
+                <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
+                  {checklistItem.label}
+                </DialogTitle>
+                <p className="text-xs"> {checklistItem.description}</p>
+              </div>
 
+            </div>
             {/* Asset info row */}
             <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/50">
               <div className="flex items-center gap-1.5">
@@ -156,7 +160,7 @@ export function AnalysisModal({
 
               <Badge
                 variant={statusVariant}
-                className="ml-auto capitalize text-[11px] font-medium px-2.5 py-0.5 rounded-md"
+                className="ml-auto capitalize text-[11px] font-medium bg-red-100 px-2.5 py-0.5 rounded-md"
               >
                 {assetInfo.status.replace(/_/g, " ")}
               </Badge>
@@ -185,12 +189,12 @@ export function AnalysisModal({
             </Button>
             {renderFooterActions?.(state, handleStateUpdate)}
             {state.aiResults?.analysis_result && (
-            <Button
-              onClick={handleSaveClick}
-              className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
-            >
-              Save
-            </Button>
+              <Button
+                onClick={handleSaveClick}
+                className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
+              >
+                Save
+              </Button>
             )}
           </DialogFooter>
         </DialogContent>

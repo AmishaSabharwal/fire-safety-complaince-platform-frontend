@@ -509,8 +509,10 @@ export function AssetSurveyPanel({
             <div key={checklist?.code} className="space-y-4">
               <ChecklistSection
                 onSaveDraft={() => saveMutation.mutate(false)}
+                defect_id={checklist?.code}
                 title={checklist?.name}
                 description={checklist?.description}
+                category={checklist?.assetTypes?.join(", ") || checklist?.description}
                 items={checklist?.items}
                 values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                 onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
