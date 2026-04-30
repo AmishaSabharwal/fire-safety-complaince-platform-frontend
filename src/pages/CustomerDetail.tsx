@@ -110,43 +110,83 @@ const CustomerDetail = () => {
     <AppLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/customers")}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/customers")}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+
+            {/* Mobile actions */}
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
+              <Button variant="outline" size="sm" onClick={() => navigate(`/customers/${id}/edit`)}>
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete {customer?.name} and all associated data. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      {deleting ? "Deleting..." : "Delete"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-3">
               {/* Logo */}
               {customer?.company_logo && (
                 <img
-                  src={typeof customer?.company_logo === 'string' ? customer?.company_logo : URL.createObjectURL(customer?.company_logo)}
+                  src={typeof customer?.company_logo === "string" ? customer?.company_logo : URL.createObjectURL(customer?.company_logo)}
                   alt={customer?.name}
-                  className="h-10 w-25 rounded-md object-contain bg-white"
+                  className="h-10 w-24 rounded-md object-contain bg-white"
                 />
               )}
 
               {/* Name + badges */}
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold">{customer?.name}</h1>
-                <Badge variant={getStatusVariant(customer?.contract_status)}>
-                  {customer?.contract_status}
-                </Badge>
-                {c?.industry_sector && (
-                  <Badge variant="outline">{c?.industry_sector}</Badge>
-                )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold break-words">{customer?.name}</h1>
+                  <Badge variant={getStatusVariant(customer?.contract_status)} className="capitalize">
+                    {customer?.contract_status}
+                  </Badge>
+                  {c?.industry_sector && (
+                    <Badge variant="outline">{c?.industry_sector}</Badge>
+                  )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                  {customer?.account_reference && <span>Ref: {customer?.account_reference}</span>}
+                  {c?.company_reg_number && <span>• Co. #{c?.company_reg_number}</span>}
+                  {c?.website && (
+                    <a
+                      href={c?.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 hover:underline"
+                    >
+                      <Globe className="h-3 w-3" /> Website
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              {customer?.account_reference && <span>Ref: {customer?.account_reference}</span>}
-              {c?.company_reg_number && <span>• Co. #{c?.company_reg_number}</span>}
-              {c?.website && (
-                <a href={c?.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
-                  <Globe className="h-3 w-3" /> Website
-                </a>
-              )}
-            </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          {/* Desktop/tablet actions */}
+          <div className="hidden items-center gap-2 sm:flex">
             <Button variant="outline" onClick={() => navigate(`/customers/${id}/edit`)}>
               <Edit className="mr-2 h-4 w-4" /> Edit
             </Button>
@@ -347,7 +387,7 @@ const CustomerDetail = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="buildings">
-          <TabsList>
+          <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="buildings">
               <Building2 className="mr-2 h-4 w-4" />
               Buildings ({buildings?.length || 0})

@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Building2, Package, ClipboardCheck, FileText, ShieldCheck } from "lucide-react";
 import { listBuildingSurveys } from "@/services/surveys";
 import { listQuotations } from "@/services/quotations";
-import { api, extractResults } from "@/lib/api";
+import { api } from "@/lib/api";
 
 interface CustomerStatsCardsProps {
   customerId: string;
@@ -66,8 +66,11 @@ const cards = [
 
 return (
   <div className="grid gap-4 grid-cols-2 md:grid-cols-5">
-    {cards.map((card) => (
-      <Card key={card.label}>
+    {cards.map((card, index) => {
+      const isLast = index === cards.length - 1;
+      const shouldSpanOnMobile = isLast && cards.length % 2 === 1;
+      return (
+        <Card key={card.label} className={shouldSpanOnMobile ? "col-span-2 md:col-span-1" : undefined}>
         <CardContent className="flex items-center gap-3 p-4">
           <card.icon className="h-8 w-8 text-muted-foreground shrink-0" />
           <div>
@@ -76,7 +79,8 @@ return (
           </div>
         </CardContent>
       </Card>
-    ))}
+      );
+    })}
   </div>
 );
-};
+}; 
