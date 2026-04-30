@@ -1,4 +1,4 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+﻿import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  ArrowLeft, Building2, Calendar, CheckCircle, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
+  ArrowLeft, Building2, CheckCircle, ChevronDown, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
 } from "lucide-react";
 
 import { format } from "date-fns";
@@ -37,32 +38,13 @@ const severityColors: Record<string, string> = {
   minor: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
 };
 
-const surveyStatusBadgeClassName = (status?: string | null) => {
-  if (status === "submitted") return "bg-black text-white dark:bg-white dark:text-black border-transparent";
-  if (status === "work_order_created") return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
-  if (status === "completed") return "bg-accent/20 text-accent-foreground border-transparent";
-  if (status === "in_progress") return "bg-muted text-muted-foreground border-transparent";
-  if (status === "draft") return "bg-muted text-muted-foreground border-transparent";
-  return "bg-muted text-muted-foreground border-transparent";
-};
-
-const surveyStatusLabel = (status?: string | null) => {
-  const labels: Record<string, string> = {
-    draft: "Draft",
-    in_progress: "In Progress",
-    completed: "Completed",
-    submitted: "Submitted",
-    work_order_created: "Work Order Created",
-  };
-  if (!status) return "—";
-  return labels[status] || status;
-};
-
 export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [downloading, setDownloading] = useState(false);
+  const [isCustomerBuildingOpen, setIsCustomerBuildingOpen] = useState(false);
+  const [isSurveyDetailsOpen, setIsSurveyDetailsOpen] = useState(false);
 
   // Check if work orders already exist for this quotation
   const { data: existingWorkOrders } = useQuery({
@@ -175,7 +157,7 @@ export default function QuotationDetail() {
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} • {(quotation as any).building_name || ""}</p>
+            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} â€¢ {(quotation as any).building_name || ""}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
@@ -216,156 +198,240 @@ export default function QuotationDetail() {
             <p className="text-md mt-3">Preparing your quotation...</p>
           </div>
         )}
-        <div className="grid gap-6 md:grid-cols-4">
-          <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Customer Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <table className="w-full text-sm">
-                <tbody>
-                  <tr>
-                    <td className="text-muted-foreground py-1 pr-3 align-top">Name</td>
-                    <td className="font-medium py-1">{(customer as any)?.name || (quotation as any).customer_name || "—"}</td>
-                  </tr>
-                  {(customer as any)?.account_reference && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Account Reference</td>
-                      <td className="py-1">{(customer as any).account_reference}</td>
-                    </tr>
-                  )}
-                  {(customer as any)?.company_reg_number && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Registration Number</td>
-                      <td className="py-1">{(customer as any).company_reg_number}</td>
-                    </tr>
-                  )}
-                  {(customer as any)?.website && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Website</td>
-                      <td className="py-1">
-                        <a className="text-primary underline-offset-2 hover:underline" href={(customer as any).website} target="_blank" rel="noreferrer">
-                          {(customer as any).website}
-                        </a>
-                      </td>
-                    </tr>
-                  )}
-                  {(customer as any)?.vat_number && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">VAT Number</td>
-                      <td className="py-1">{(customer as any).vat_number}</td>
-                    </tr>
-                  )}
-                  {((customer as any)?.contact_email || (customer as any)?.primary_contact_email) && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Email</td>
-                      <td className="py-1">{(customer as any).contact_email || (customer as any).primary_contact_email}</td>
-                    </tr>
-                  )}
-                  {((customer as any)?.contact_phone || (customer as any)?.primary_contact_phone) && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Phone</td>
-                      <td className="py-1">{(customer as any).contact_phone || (customer as any).primary_contact_phone}</td>
-                    </tr>
-                  )}
-                  {(customer as any)?.address && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Address</td>
-                      <td className="py-1 leading-relaxed">{(customer as any).address}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
+        {/* Mobile: collapsible cards */}
+        <div className="grid gap-4 md:hidden">
+          <Collapsible open={isCustomerBuildingOpen} onOpenChange={setIsCustomerBuildingOpen}>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                  <CardTitle className="text-sm font-semibold">Customer & Building</CardTitle>
+                </div>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 data-[state=open]:[&>svg]:rotate-180">
+                    <ChevronDown className="h-4 w-4 transition-transform" />
+                  </Button>
+                </CollapsibleTrigger>
+              </CardHeader>
+              <CollapsibleContent>
+                <CardContent className="pt-0">
+                  <div className="grid gap-4">
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">
+                          {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {(customer as any)?.account_reference || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground break-all">
+                          {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                        </div>
+                      </div>
+                    </div>
 
+                    <Separator />
+
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">
+                          {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {((building as any)?.city || (building as any)?.postcode)
+                            ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
+                            : ((building as any)?.address || "—")}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
+
+          <Collapsible open={isSurveyDetailsOpen} onOpenChange={setIsSurveyDetailsOpen}>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <CardTitle className="text-sm font-semibold">Survey Details</CardTitle>
+                </div>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 data-[state=open]:[&>svg]:rotate-180">
+                    <ChevronDown className="h-4 w-4 transition-transform" />
+                  </Button>
+                </CollapsibleTrigger>
+              </CardHeader>
+              <CollapsibleContent>
+                <CardContent className="pt-0">
+                  {(quotation as any).building_survey ? (
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Surveyor</div>
+                          <div className="font-medium truncate">
+                            {(buildingSurvey as any)?.surveyor_name || "—"}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Survey Date</div>
+                          <div className="font-medium">
+                            {(buildingSurvey as any)?.survey_date
+                              ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                              : "—"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Separator />
+
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Report ID</div>
+                          <div className="font-medium break-all">
+                            {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Valid Until</div>
+                          <div className="font-medium">
+                            {quotation.valid_until ? format(new Date(quotation.valid_until), "dd MMM yyyy") : "—"}
+                          </div>
+                        </div>
+
+                        {(quotation as any).building_survey && (
+                          <div className="pt-1">
+                            <Button
+                              variant="link"
+                              className="p-0 h-auto font-semibold"
+                              onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                            >
+                              View Survey Report
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">No linked survey</p>
+                  )}
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
+        </div>
+
+        {/* Desktop: always expanded */}
+        <div className="hidden gap-6 md:grid md:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Building Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <table className="w-full text-sm">
-                <tbody>
-                  <tr>
-                    <td className="text-muted-foreground py-1 pr-3 align-top">Name</td>
-                    <td className="font-medium py-1">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <CardTitle className="text-sm font-semibold">Customer & Building</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium">
+                      {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {(customer as any)?.account_reference || "—"}
+                    </div>
+                    <div className="text-sm text-muted-foreground break-all">
+                      {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2 sm:border-l sm:pl-6">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium">
                       {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
-                    </td>
-                  </tr>
-                  {((building as any)?.address || (building as any)?.city || (building as any)?.postcode) && (
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Address</td>
-                      <td className="py-1 leading-relaxed">
-                        {(building as any)?.address || ""}
-                        {((building as any)?.city || (building as any)?.postcode) ? (
-                          <span>
-                            {(building as any)?.address ? ", " : ""}
-                            {[(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")}
-                          </span>
-                        ) : null}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {((building as any)?.city || (building as any)?.postcode)
+                        ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
+                        : ((building as any)?.address || "—")}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="h-4 w-4" />Survey Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <CardTitle className="text-sm font-semibold">Survey Details</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
               {(quotation as any).building_survey ? (
-                <table className="w-full text-sm">
-                  <tbody>
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Report Id</td>
-                      <td className="font-medium py-1 break-all">
-                        {(buildingSurvey as any)?.id || (quotation as any).building_survey}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Date</td>
-                      <td className="py-1">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Surveyor</div>
+                      <div className="font-medium truncate">
+                        {(buildingSurvey as any)?.surveyor_name || "—"}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Survey Date</div>
+                      <div className="font-medium">
                         {(buildingSurvey as any)?.survey_date
                           ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
                           : "—"}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Surveyor</td>
-                      <td className="py-1">
-                        {(buildingSurvey as any)?.surveyor_name || "—"}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted-foreground py-1 pr-3 align-top">Status</td>
-                      <td className="py-1">
-                        <Badge className={surveyStatusBadgeClassName((buildingSurvey as any)?.status)}>
-                          {surveyStatusLabel((buildingSurvey as any)?.status)}
-                        </Badge>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 sm:border-l sm:pl-6">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Report ID</div>
+                      <div className="font-medium break-all">
+                        {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Valid Until</div>
+                      <div className="font-medium">
+                        {quotation.valid_until ? format(new Date(quotation.valid_until), "dd MMM yyyy") : "—"}
+                      </div>
+                    </div>
+
+                    {(quotation as any).building_survey && (
+                      <div className="pt-1">
+                        <Button
+                          variant="link"
+                          className="p-0 h-auto font-semibold"
+                          onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                        >
+                          View Survey Report
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               ) : (
                 <p className="text-muted-foreground">No linked survey</p>
               )}
-
-              {(quotation as any).building_survey && (
-                <Button
-                  variant="link"
-                  className="p-0 h-auto font-semibold"
-                  onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
-                >
-                  View Survey Report
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Calendar className="h-4 w-4" />Timeline</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p><span className="text-muted-foreground">Created: </span>{format(new Date(quotation.created_at), "dd MMM yyyy")}</p>
-              {(quotation as any).sent_at && <p><span className="text-muted-foreground">Sent: </span>{format(new Date((quotation as any).sent_at), "dd MMM yyyy")}</p>}
-              {(quotation as any).accepted_at && <p><span className="text-muted-foreground">Accepted: </span>{format(new Date((quotation as any).accepted_at), "dd MMM yyyy")}</p>}
-              {quotation.valid_until && <p><span className="text-muted-foreground">Valid Until: </span>{format(new Date(quotation.valid_until), "dd MMM yyyy")}</p>}
             </CardContent>
           </Card>
         </div>
@@ -379,7 +445,7 @@ export default function QuotationDetail() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-medium leading-6">
-                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}
+                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}
                       </div>
                       {(item.asset_type || item.checklist_item || item.description) && (
                         <div className="mt-1 text-sm text-muted-foreground">
@@ -393,7 +459,7 @@ export default function QuotationDetail() {
                         {formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}
                       </div>
                       <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} × {item.quantity || 0}
+                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} Ã— {item.quantity || 0}
                       </div>
                     </div>
                   </div>
@@ -435,7 +501,7 @@ export default function QuotationDetail() {
                 <TableBody>
                   {items?.map((item: any) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
+                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}</TableCell>
                       <TableCell className="space-y-2">
                         {item.sor_code && (
                           <div>
@@ -459,8 +525,8 @@ export default function QuotationDetail() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>{item.sor_category || item.component || "—"}</TableCell>
-                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
+                      <TableCell>{item.sor_category || item.component || "â€”"}</TableCell>
+                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "â€”"}</TableCell>
                       <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
                       <TableCell className="text-center">{item.quantity}</TableCell>
                       <TableCell className="text-right font-medium">{formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}</TableCell>
