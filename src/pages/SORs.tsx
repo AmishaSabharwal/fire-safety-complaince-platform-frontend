@@ -21,15 +21,15 @@ import { api, extractResults } from "@/lib/api";
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
 type SorApiItem = {
-	    id: string | number;
-	    user_id?: number;
-	    user_email?: string;
-	    sor_code: string;
-	    short_description?: string;
-	    category: string;
-	    long_description?: string;
-	    price: string;
-	    unit: string;
+    id: string | number;
+    user_id?: number;
+    user_email?: string;
+    sor_code: string;
+    short_description?: string;
+    category: string;
+    long_description?: string;
+    price: string;
+    unit: string;
     is_active?: boolean;
     created_at?: string;
     updated_at?: string;
@@ -276,10 +276,7 @@ export default function SORs() {
         let field = "";
         let inQuotes = false;
 
-        const pushField = () => {
-            row.push(field);
-            field = "";
-        };
+        const pushField = () => { row.push(field); field = ""; };
         const pushRow = () => {
             if (row.length === 1 && row[0] === "" && rows.length > 0) return;
             rows.push(row);
@@ -289,17 +286,11 @@ export default function SORs() {
         for (let i = 0; i < text.length; i++) {
             const ch = text[i];
             const next = text[i + 1];
-
             if (ch === '"') {
-                if (inQuotes && next === '"') {
-                    field += '"';
-                    i++;
-                } else {
-                    inQuotes = !inQuotes;
-                }
+                if (inQuotes && next === '"') { field += '"'; i++; }
+                else inQuotes = !inQuotes;
                 continue;
             }
-
             if (!inQuotes && (ch === "," || ch === "\n" || ch === "\r")) {
                 pushField();
                 if (ch === "\n") pushRow();
@@ -307,13 +298,10 @@ export default function SORs() {
                 if (ch === "\r") pushRow();
                 continue;
             }
-
             field += ch;
         }
-
         pushField();
         if (row.length > 0) pushRow();
-
         return rows;
     };
 
@@ -321,13 +309,10 @@ export default function SORs() {
         const normalized = (aoa || []).filter((r) => Array.isArray(r) && r.some((c) => `${c ?? ""}`.trim() !== ""));
         const headerRow = (normalized[0] ?? []).map((c) => `${c ?? ""}`.trim());
         const dataRows = normalized.slice(1).map((r) => (r ?? []).map((c) => `${c ?? ""}`));
-
         const maxCols = Math.max(headerRow.length, ...dataRows.map((r) => r.length), 0);
-        const headers =
-            headerRow.length > 0
-                ? Array.from({ length: maxCols }).map((_, idx) => headerRow[idx] || `Column ${idx + 1}`)
-                : Array.from({ length: maxCols }).map((_, idx) => `Column ${idx + 1}`);
-
+        const headers = headerRow.length > 0
+            ? Array.from({ length: maxCols }).map((_, idx) => headerRow[idx] || `Column ${idx + 1}`)
+            : Array.from({ length: maxCols }).map((_, idx) => `Column ${idx + 1}`);
         const rows = dataRows.map((r) => Array.from({ length: maxCols }).map((_, idx) => r[idx] ?? ""));
         return { fileName, sheetName, headers, rows };
     };
@@ -336,28 +321,23 @@ export default function SORs() {
         setBulkFile(file);
         setFilePreview(null);
         if (!file) return;
-
         try {
             const ext = file.name.split(".").pop()?.toLowerCase();
             if (ext === "csv") {
                 const text = await file.text();
                 const rows = parseCsv(text);
-                const preview = buildPreview(rows, file.name);
-                setFilePreview(preview);
+                setFilePreview(buildPreview(rows, file.name));
                 return;
             }
-
             if (ext === "xlsx" || ext === "xls") {
                 const buf = await file.arrayBuffer();
                 const wb = XLSX.read(buf, { type: "array" });
                 const firstSheetName = wb.SheetNames[0];
                 const ws = wb.Sheets[firstSheetName];
                 const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" }) as any[][];
-                const preview = buildPreview(aoa, file.name, firstSheetName);
-                setFilePreview(preview);
+                setFilePreview(buildPreview(aoa, file.name, firstSheetName));
                 return;
             }
-
             toast({ title: "Unsupported file type", description: "Please upload a .csv, .xlsx or .xls file.", variant: "destructive" });
         } catch (err: any) {
             toast({ title: "Preview failed", description: err?.message || "Could not preview this file.", variant: "destructive" });
@@ -365,49 +345,36 @@ export default function SORs() {
     };
 
     const normalizeHeaderKey = (value: string) =>
-        value
-            .trim()
-            .toLowerCase()
-            .replace(/[\s-]+/g, "_")
-            .replace(/[^a-z0-9_]/g, "");
+        value.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "");
 
     const normalizeMatchKey = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 
     const resolveCategoryValue = (raw: string) => {
         const cleaned = raw.trim();
         if (!cleaned) return "";
-
         const direct = categoryOptions.find((o) => o.value === cleaned);
         if (direct) return direct.value;
-
         const key = normalizeMatchKey(cleaned);
         const byValue = categoryOptions.find((o) => normalizeMatchKey(o.value) === key);
         if (byValue) return byValue.value;
-
         const byLabel = categoryOptions.find((o) => normalizeMatchKey(o.label) === key);
         if (byLabel) return byLabel.value;
-
         const singularKey = key.endsWith("s") ? key.slice(0, -1) : key;
         const bySingularValue = categoryOptions.find((o) => normalizeMatchKey(o.value) === singularKey);
         if (bySingularValue) return bySingularValue.value;
-
         return cleaned;
     };
 
     const resolveUnitValue = (raw: string) => {
         const cleaned = raw.trim();
         if (!cleaned) return "";
-
         const direct = unitOptions.find((o) => o.value === cleaned);
         if (direct) return direct.value;
-
         const key = normalizeMatchKey(cleaned);
         const byValue = unitOptions.find((o) => normalizeMatchKey(o.value) === key);
         if (byValue) return byValue.value;
-
         const byLabel = unitOptions.find((o) => normalizeMatchKey(o.label) === key);
         if (byLabel) return byLabel.value;
-
         return cleaned;
     };
 
@@ -443,37 +410,18 @@ export default function SORs() {
         if (idxUnit < 0) missing.push("unit");
 
         if (missing.length > 0) {
-            toast({
-                title: "Invalid template",
-                description: `Missing column(s): ${missing.join(", ")}`,
-                variant: "destructive",
-            });
+            toast({ title: "Invalid template", description: `Missing column(s): ${missing.join(", ")}`, variant: "destructive" });
             return;
         }
 
-        const existingSorCodes = new Set(
-            sorList
-                .map((i) => (i.sor_code ?? "").trim().toLowerCase())
-                .filter(Boolean),
-        );
+        const existingSorCodes = new Set(sorList.map((i) => (i.sor_code ?? "").trim().toLowerCase()).filter(Boolean));
         const seenSorCodes = new Set<string>();
-
-        const records: Array<{
-            rowNumber: number;
-            payload: {
-                short_description: string;
-                sor_code: string;
-                category: string;
-                price: string;
-                unit: string;
-            };
-        }> = [];
+        const records: Array<{ rowNumber: number; payload: { short_description: string; sor_code: string; category: string; price: string; unit: string } }> = [];
         const prepErrors: string[] = [];
 
         filePreview.rows.forEach((r, index) => {
             const rowNumber = index + 2;
             const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
-
             const description = get(idxDescription);
             const sor_code = get(idxSorCode);
             const categoryRaw = get(idxCategory);
@@ -500,31 +448,23 @@ export default function SORs() {
             const priceNumber = Number(priceClean);
             if (!Number.isFinite(priceNumber) || priceNumber <= 0) prepErrors.push(`Row ${rowNumber}: invalid price (${priceRaw}).`);
 
-            const category = resolveCategoryValue(categoryRaw);
-            const unit = resolveUnitValue(unitRaw);
-
             records.push({
                 rowNumber,
                 payload: {
                     short_description: description,
                     sor_code,
-                    category,
+                    category: resolveCategoryValue(categoryRaw),
                     price: priceClean,
-                    unit,
+                    unit: resolveUnitValue(unitRaw),
                 },
             });
         });
 
         const trimmedPrepErrors = prepErrors.slice(0, 10);
         if (trimmedPrepErrors.length > 0) {
-            toast({
-                title: "Fix file errors",
-                description: trimmedPrepErrors.join(" "),
-                variant: "destructive",
-            });
+            toast({ title: "Fix file errors", description: trimmedPrepErrors.join(" "), variant: "destructive" });
             return;
         }
-
         if (records.length === 0) {
             toast({ title: "No data", description: "No valid rows found in the uploaded file.", variant: "destructive" });
             return;
@@ -534,7 +474,6 @@ export default function SORs() {
         try {
             let created = 0;
             const failed: Array<{ rowNumber: number; message: string }> = [];
-
             const batchSize = 5;
             for (let i = 0; i < records.length; i += batchSize) {
                 const batch = records.slice(i, i + batchSize);
@@ -542,15 +481,11 @@ export default function SORs() {
                 settled.forEach((result, idx) => {
                     const meta = batch[idx];
                     if (!meta) return;
-                    if (result.status === "fulfilled") {
-                        created += 1;
-                        return;
-                    }
+                    if (result.status === "fulfilled") { created += 1; return; }
                     const err: any = result.reason;
-                    const message =
-                        err?.data?.sor_code?.[0]
-                            ? `SOR Code: ${String(err.data.sor_code[0])}`
-                            : err?.message || "Request failed.";
+                    const message = err?.data?.sor_code?.[0]
+                        ? `SOR Code: ${String(err.data.sor_code[0])}`
+                        : err?.message || "Request failed.";
                     failed.push({ rowNumber: meta.rowNumber, message });
                 });
             }
@@ -573,11 +508,7 @@ export default function SORs() {
                 variant: "destructive",
             });
         } catch (err: any) {
-            toast({
-                title: "Bulk upload failed",
-                description: err?.message || "Could not upload SORs.",
-                variant: "destructive",
-            });
+            toast({ title: "Bulk upload failed", description: err?.message || "Could not upload SORs.", variant: "destructive" });
         } finally {
             setIsBulkSaving(false);
         }
@@ -598,17 +529,12 @@ export default function SORs() {
         copy.sort((a, b) => {
             const aTime = a.created_at ? Date.parse(a.created_at) : Number.NaN;
             const bTime = b.created_at ? Date.parse(b.created_at) : Number.NaN;
-
             const aHasTime = Number.isFinite(aTime);
             const bHasTime = Number.isFinite(bTime);
-
             if (aHasTime && bHasTime && aTime !== bTime) return bTime - aTime;
             if (aHasTime && !bHasTime) return -1;
             if (!aHasTime && bHasTime) return 1;
-
-            const aCode = (a.sor_code ?? "").toUpperCase();
-            const bCode = (b.sor_code ?? "").toUpperCase();
-            return bCode.localeCompare(aCode);
+            return (b.sor_code ?? "").toUpperCase().localeCompare((a.sor_code ?? "").toUpperCase());
         });
         return copy;
     }, [sorList]);
@@ -616,9 +542,7 @@ export default function SORs() {
     const filteredSorList = useMemo(() => {
         const q = sorFilter.trim().toLowerCase();
         if (!q) return sortedSorList;
-        return sortedSorList.filter((item) =>
-            (item.sor_code ?? "").toLowerCase().includes(q)
-        );
+        return sortedSorList.filter((item) => (item.sor_code ?? "").toLowerCase().includes(q));
     }, [sortedSorList, sorFilter]);
 
     const totalPages = Math.max(1, Math.ceil(filteredSorList.length / listPageSize));
@@ -629,471 +553,574 @@ export default function SORs() {
     }, [safePage, filteredSorList]);
 
     const pageItems = useMemo(() => {
-        const pages: Array<number | null> = [];
         if (totalPages <= 7) return Array.from({ length: totalPages }, (_, idx) => idx + 1);
-
+        const pages: Array<number | null> = [];
         const start = Math.max(2, safePage - 1);
         const end = Math.min(totalPages - 1, safePage + 1);
-
         pages.push(1);
         if (start > 2) pages.push(null);
         for (let p = start; p <= end; p++) pages.push(p);
         if (end < totalPages - 1) pages.push(null);
         pages.push(totalPages);
-
         return pages;
     }, [safePage, totalPages]);
 
     return (
-        <AppLayout>
-            <Card className="mb-6">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-2xl font-semibold">Manage SOR</CardTitle>
-                    <div className="flex items-center gap-3">
-                        <Button variant="secondary" onClick={() => navigate(-1)}>
-                            BACK
-                        </Button>
-                        <Button
-                            className="bg-black text-white hover:bg-black/90"
-                            onClick={() => setBulkDialogOpen(true)}
-                        >
-                            BULK UPLOAD SOR
-                        </Button>
-                    </div>
-                </CardHeader>
+      <AppLayout>
+        {/* ── Manage SOR Card ── */}
+        <Card className="mb-6">
+          <CardHeader className="px-4 md:px-6">
+            {/* Header: stacks on mobile, row on md+ */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="text-xl md:text-2xl font-semibold">
+                Manage SOR
+              </CardTitle>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button variant="secondary" onClick={() => navigate(-1)}>
+                  BACK
+                </Button>
+                <Button
+                  className="bg-black text-white hover:bg-black/90"
+                  onClick={() => setBulkDialogOpen(true)}
+                >
+                  BULK UPLOAD SOR
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
 
-                <CardContent className="grid gap-6">
-                    <div className="grid gap-6 md:grid-cols-2 items-start">
-                        <div className="grid gap-2">
-                            <Label>
-                            Description{REQUIRED_MARK}
-                            </Label>
-                            <Input
-                            value={description}
-                                onChange={(e) => {
-                                setDescription(e.target.value);
-                                    if (!hasInteracted) setHasInteracted(true);
-                                }}
-                            onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
-                            aria-invalid={showDescriptionWarning}
-                            className={cn(showDescriptionWarning && warningInputClass)}
-                            />
-                        {showDescriptionWarning ? (
-                            <p className={warningTextClass}>{validation.warnings.description}</p>
-                            ) : null}
-                        </div>
+          <CardContent className="px-4 md:px-6 grid gap-6">
+            {/* Row 1: Description + SOR Code */}
+            <div className="grid gap-6 md:grid-cols-2 items-start">
+              <div className="grid gap-2">
+                <Label>Description{REQUIRED_MARK}</Label>
+                <Input
+                  value={description}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (!hasInteracted) setHasInteracted(true);
+                  }}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, description: true }))
+                  }
+                  aria-invalid={showDescriptionWarning}
+                  className={cn(showDescriptionWarning && warningInputClass)}
+                />
+                {showDescriptionWarning && (
+                  <p className={warningTextClass}>
+                    {validation.warnings.description}
+                  </p>
+                )}
+              </div>
 
-                        <div className="grid gap-2">
-                            <Label>
-                                SOR Code{REQUIRED_MARK}
-                            </Label>
-                            <Input
-                                value={sorCode}
-                                onChange={(e) => {
-                                    setSorCode(e.target.value);
-                                    if (!hasInteracted) setHasInteracted(true);
-                                    if (serverWarnings.sorCode) setServerWarnings({});
-                                }}
-                                onBlur={() => setTouched((prev) => ({ ...prev, sorCode: true }))}
-                                aria-invalid={showSorCodeWarning}
-                                className={cn(showSorCodeWarning && warningInputClass)}
-                            />
-                            {showSorCodeWarning ? (
-                                <p className={warningTextClass}>{sorCodeWarningText}</p>
-                            ) : null}
-                        </div>
+              <div className="grid gap-2">
+                <Label>SOR Code{REQUIRED_MARK}</Label>
+                <Input
+                  value={sorCode}
+                  onChange={(e) => {
+                    setSorCode(e.target.value);
+                    if (!hasInteracted) setHasInteracted(true);
+                    if (serverWarnings.sorCode) setServerWarnings({});
+                  }}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, sorCode: true }))
+                  }
+                  aria-invalid={showSorCodeWarning}
+                  className={cn(showSorCodeWarning && warningInputClass)}
+                />
+                {showSorCodeWarning && (
+                  <p className={warningTextClass}>{sorCodeWarningText}</p>
+                )}
+              </div>
 
-                        <div className="grid gap-2">
-                            <Label>
-                                Category{REQUIRED_MARK}
-                            </Label>
-                            <Popover
-                                open={categoryOpen}
-                                onOpenChange={(open) => {
-                                    setCategoryOpen(open);
-                                    if (!open) setTouched((prev) => ({ ...prev, category: true }));
-                                }}
-                            >
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        aria-expanded={categoryOpen}
-                                        className={cn("w-full justify-between font-normal h-10", showCategoryWarning && "border-red-500")}
-                                    >
-                                        {categoryOptions.find((o) => o.value === category)?.label ?? "Select category"}
-                                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                                    <Command>
-                                        <CommandInput placeholder="Search ...." />
-                                        <CommandList>
-                                            <CommandEmpty>No category found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {categoryOptions.map((o) => (
-                                                    <CommandItem
-                                                        key={o.value}
-                                                        value={o.label}
-                                                        onSelect={() => {
-                                                            setCategory(o.value);
-                                                            if (!hasInteracted) setHasInteracted(true);
-                                                            setCategoryOpen(false);
-                                                        }}
-                                                    >
-                                                        <Check
-                                                            className={cn("mr-2 h-4 w-4", category === o.value ? "opacity-100" : "opacity-0")}
-                                                        />
-                                                        {o.label}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                            {showCategoryWarning ? (
-                                <p className={warningTextClass}>{validation.warnings.category}</p>
-                            ) : null}
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>
-                                Price ( £ ){REQUIRED_MARK}
-                            </Label>
-                            <Input
-                                inputMode="decimal"
-                                value={price}
-                                onChange={(e) => {
-                                    setPrice(e.target.value);
-                                    if (!hasInteracted) setHasInteracted(true);
-                                }}
-                                onBlur={() => setTouched((prev) => ({ ...prev, price: true }))}
-                                aria-invalid={showPriceWarning}
-                                className={cn(showPriceWarning && warningInputClass)}
-                            />
-                            {showPriceWarning ? (
-                                <p className={warningTextClass}>{validation.warnings.price}</p>
-                            ) : null}
-                        </div>
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label>
-                            Long Description{REQUIRED_MARK}
-                        </Label>
-                        <div className={cn("rounded-md border border-input", showLongDescriptionWarning && "border-red-500")}>
-                            <div className="border-b border-input px-2 py-1">
-                                <ToggleGroup type="multiple" variant="default" size="sm" className="justify-start">
-                                    <ToggleGroupItem value="bold" aria-label="Bold">
-                                        <Bold className="h-4 w-4" />
-                                    </ToggleGroupItem>
-                                    <ToggleGroupItem value="italic" aria-label="Italic">
-                                        <Italic className="h-4 w-4" />
-                                    </ToggleGroupItem>
-                                    <ToggleGroupItem value="underline" aria-label="Underline">
-                                        <Underline className="h-4 w-4" />
-                                    </ToggleGroupItem>
-                                    <ToggleGroupItem value="list" aria-label="List">
-                                        <List className="h-4 w-4" />
-                                    </ToggleGroupItem>
-                                </ToggleGroup>
-                            </div>
-                            <Textarea
-                                value={longDescription}
-                                onChange={(e) => {
-                                    setLongDescription(e.target.value);
-                                    if (!hasInteracted) setHasInteracted(true);
-                                }}
-                                onBlur={() => setTouched((prev) => ({ ...prev, longDescription: true }))}
-                                aria-invalid={showLongDescriptionWarning}
-                                className="min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                            />
-                        </div>
-                        {showLongDescriptionWarning ? (
-                            <p className={warningTextClass}>{validation.warnings.longDescription}</p>
-                        ) : null}
-                    </div>
-
-                    <div className="grid gap-6 md:grid-cols-2 items-start">
-                        <div className="grid gap-2">
-                            <Label>Documents</Label>
-                            <input
-                                ref={documentsInputRef}
-                                type="file"
-                                multiple
-                                className="hidden"
-                                onChange={(e) => setDocumentFiles(Array.from(e.target.files ?? []))}
-                            />
-                            <div className="flex h-10 w-full box-border items-center overflow-hidden rounded-md border border-input bg-background">
-                                <button
-                                    type="button"
-                                    className="flex h-full shrink-0 items-center border-r border-input px-4 text-sm font-medium leading-none"
-                                    onClick={() => documentsInputRef.current?.click()}
-                                >
-                                    Choose Files
-                                </button>
-                                <div className="flex h-full flex-1 items-center px-3 text-sm text-muted-foreground leading-none">
-                                    {documentFiles.length > 0
-                                        ? documentFiles.length === 1
-                                            ? documentFiles[0]?.name
-                                            : `${documentFiles.length} files selected`
-                                        : "No file chosen"}
-                                </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                Note: Supported file extensions: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls, xlsx, zip
-                            </p>
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>
-                                Units {REQUIRED_MARK}
-                            </Label>
-                            <Popover
-                                open={unitsOpen}
-                                onOpenChange={(open) => {
-                                    setUnitsOpen(open);
-                                    if (!open) setTouched((prev) => ({ ...prev, unit: true }));
-                                }}
-                            >
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        aria-expanded={unitsOpen}
-                                        className={cn("w-full justify-between font-normal h-10", showUnitWarning && "border-red-500")}
-                                    >
-                                        {unitOptions.find((o) => o.value === unit)?.label ?? "Select units"}
-                                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                                    <Command>
-                                        <CommandInput placeholder="Search ...." />
-                                        <CommandList>
-                                            <CommandEmpty>No units found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {unitOptions.map((o) => (
-                                                    <CommandItem
-                                                        key={o.value}
-                                                        value={o.label}
-                                                        onSelect={() => {
-                                                            setUnit(o.value);
-                                                            if (!hasInteracted) setHasInteracted(true);
-                                                            setUnitsOpen(false);
-                                                        }}
-                                                    >
-                                                        <Check className={cn("mr-2 h-4 w-4", unit === o.value ? "opacity-100" : "opacity-0")} />
-                                                        {o.label}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                            {showUnitWarning ? (
-                                <p className={warningTextClass}>{validation.warnings.unit}</p>
-                            ) : null}
-                        </div>
-                    </div>
-                </CardContent>
-
-                <CardFooter className="justify-end">
-                    <Button className="bg-black text-white hover:bg-black/90" onClick={onSave} disabled={!canSave}>
-                        {isSaving ? "SAVING..." : "SAVE"}
+              {/* Row 2: Category + Price */}
+              <div className="grid gap-2">
+                <Label>Category{REQUIRED_MARK}</Label>
+                <Popover
+                  open={categoryOpen}
+                  onOpenChange={(open) => {
+                    setCategoryOpen(open);
+                    if (!open)
+                      setTouched((prev) => ({ ...prev, category: true }));
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={categoryOpen}
+                      className={cn(
+                        "w-full justify-between font-normal h-10",
+                        showCategoryWarning && "border-red-500",
+                      )}
+                    >
+                      {categoryOptions.find((o) => o.value === category)
+                        ?.label ?? "Select category"}
+                      <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                     </Button>
-                </CardFooter>
-            </Card>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-2xl font-semibold">SOR List</CardTitle>
-                    <div className="w-64">
-                        <Input
-                            placeholder="Search by SOR Code..."
-                            value={sorFilter}
-                            onChange={(e) => {
-                                setSorFilter(e.target.value);
-                                setListPage(1);
-                            }}
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <div className="rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="whitespace-nowrap">SOR CODE</TableHead>
-                                <TableHead className="whitespace-nowrap">DESCRIPTION</TableHead>
-                                    <TableHead className="whitespace-nowrap">CATEGORY</TableHead>
-                                    <TableHead className="whitespace-nowrap text-right">UNITS</TableHead>
-                                    <TableHead className="whitespace-nowrap text-right">PRICE ( £ )</TableHead>
-                                </TableRow>
-                            </TableHeader>
-	                            <TableBody>
-	                                {pagedItems.length === 0 ? (
-	                                    <TableRow>
-	                                        <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-	                                            {isListLoading
-	                                                ? "Loading SORs..."
-	                                                : sorFilter.trim()
-	                                                    ? "No SORs match your search."
-	                                                    : "No SORs yet."}
-	                                        </TableCell>
-	                                    </TableRow>
-	                                ) : (
-                                    pagedItems.map((row) => (
-                                        <TableRow key={String(row.id)}>
-                                            <TableCell className="font-medium whitespace-nowrap">{row.sor_code || "—"}</TableCell>
-                                            <TableCell className="min-w-[240px]">
-	                                            <div className="max-w-[520px] truncate">{row.short_description || row.long_description || "—"}</div>
-	                                            </TableCell>
-                                            <TableCell className="min-w-[200px]">
-                                                <div className="truncate">{categoryLabelByValue(row.category)}</div>
-                                            </TableCell>
-                                            <TableCell className="text-right whitespace-nowrap">{unitLabelByValue(row.unit)}</TableCell>
-                                            <TableCell className="text-right whitespace-nowrap">{row.price || "—"}</TableCell>
-                                        </TableRow>
-                                    ))
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-[--radix-popover-trigger-width] p-0"
+                    align="start"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Search ...." />
+                      <CommandList>
+                        <CommandEmpty>No category found.</CommandEmpty>
+                        <CommandGroup>
+                          {categoryOptions.map((o) => (
+                            <CommandItem
+                              key={o.value}
+                              value={o.label}
+                              onSelect={() => {
+                                setCategory(o.value);
+                                if (!hasInteracted) setHasInteracted(true);
+                                setCategoryOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  category === o.value
+                                    ? "opacity-100"
+                                    : "opacity-0",
                                 )}
-                            </TableBody>
-                        </Table>
-                    </div>
+                              />
+                              {o.label}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                {showCategoryWarning && (
+                  <p className={warningTextClass}>
+                    {validation.warnings.category}
+                  </p>
+                )}
+              </div>
 
-                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="text-sm text-muted-foreground">Showing {safePage} of {totalPages} pages</div>
-                        <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-                            <PaginationContent>
-                                <PaginationItem>
-                                    <PaginationPrevious
-                                        href="#"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            setListPage((p) => Math.max(1, p - 1));
-                                        }}
-                                        className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
-                                    />
-                                </PaginationItem>
-                                {pageItems.map((pageNumber, idx) => {
-                                    if (!pageNumber) {
-                                        return (
-                                            <PaginationItem key={`ellipsis-${idx}`}>
-                                                <PaginationLink href="#" onClick={(e) => e.preventDefault()} className="pointer-events-none opacity-70">
-                                                    ...
-                                                </PaginationLink>
-                                            </PaginationItem>
-                                        );
-                                    }
-                                    return (
-                                        <PaginationItem key={pageNumber}>
-                                            <PaginationLink
-                                                href="#"
-                                                isActive={safePage === pageNumber}
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setListPage(pageNumber);
-                                                }}
-                                            >
-                                                {pageNumber}
-                                            </PaginationLink>
-                                        </PaginationItem>
-                                    );
-                                })}
-                                <PaginationItem>
-                                    <PaginationNext
-                                        href="#"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            setListPage((p) => Math.min(totalPages, p + 1));
-                                        }}
-                                        className={safePage === totalPages ? "pointer-events-none opacity-50" : undefined}
-                                    />
-                                </PaginationItem>
-                            </PaginationContent>
-                        </Pagination>
-                    </div>
-                </CardContent>
-            </Card>
+              <div className="grid gap-2">
+                <Label>Price ( £ ){REQUIRED_MARK}</Label>
+                <Input
+                  inputMode="decimal"
+                  value={price}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    if (!hasInteracted) setHasInteracted(true);
+                  }}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, price: true }))
+                  }
+                  aria-invalid={showPriceWarning}
+                  className={cn(showPriceWarning && warningInputClass)}
+                />
+                {showPriceWarning && (
+                  <p className={warningTextClass}>
+                    {validation.warnings.price}
+                  </p>
+                )}
+              </div>
+            </div>
 
-            <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
-                <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
-                    <DialogHeader className="px-6 pt-6">
-                        <DialogTitle>Bulk Import SOR</DialogTitle>
-                    </DialogHeader>
-                    <div className="px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
-                        <div className="flex justify-end">
-                            <Button className="bg-black text-white hover:bg-black/90" onClick={downloadSampleCsv}>
-                                DOWNLOAD SAMPLE.CSV
-                            </Button>
-                        </div>
-                        <div className="mt-4">
-                            <Input
-                                type="file"
-                                accept=".csv,.xlsx,.xls"
-                                onChange={(e) => void handleBulkFileSelected(e.target.files?.[0] ?? null)}
-                            />
-                        </div>
-                        {filePreview ? (
-                            <div className="mt-5 min-w-0">
-                                <div className="text-sm text-muted-foreground">
-                                    Preview: {filePreview.fileName}
-                                    {filePreview.sheetName ? <span> • {filePreview.sheetName}</span> : null}
-                                </div>
-                                <div className="mt-2 w-full rounded-md border max-h-[52vh] overflow-auto">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                {filePreview.headers.map((h, idx) => (
-                                                    <TableHead key={`${h}-${idx}`} className="whitespace-nowrap">
-                                                        {h || `Column ${idx + 1}`}
-                                                    </TableHead>
-                                                ))}
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {filePreview.rows.slice(0, 50).map((r, rIdx) => (
-                                                <TableRow key={rIdx}>
-                                                    {filePreview.headers.map((_, cIdx) => (
-                                                        <TableCell key={cIdx} className="whitespace-nowrap">
-                                                            {r[cIdx] ?? ""}
-                                                        </TableCell>
-                                                    ))}
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                                <div className="mt-2 text-xs text-muted-foreground">
-                                    Showing first {Math.min(50, filePreview.rows.length)} of {filePreview.rows.length} rows.
-                                </div>
-                            </div>
-                        ) : null}
-                    </div>
-                    <DialogFooter className="border-t px-6 py-4">
-                        <Button
-                            variant="secondary"
-                            disabled={isBulkSaving}
-                            onClick={() => {
-                                setBulkDialogOpen(false);
-                                setBulkFile(null);
-                                setFilePreview(null);
-                            }}
+            {/* Long Description */}
+            <div className="grid gap-2">
+              <Label>Long Description{REQUIRED_MARK}</Label>
+              <div
+                className={cn(
+                  "rounded-md border border-input",
+                  showLongDescriptionWarning && "border-red-500",
+                )}
+              >
+                <div className="border-b border-input px-2 py-1">
+                  <ToggleGroup
+                    type="multiple"
+                    variant="default"
+                    size="sm"
+                    className="justify-start"
+                  >
+                    <ToggleGroupItem value="bold" aria-label="Bold">
+                      <Bold className="h-4 w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="italic" aria-label="Italic">
+                      <Italic className="h-4 w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="underline" aria-label="Underline">
+                      <Underline className="h-4 w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="list" aria-label="List">
+                      <List className="h-4 w-4" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
+                <Textarea
+                  value={longDescription}
+                  onChange={(e) => {
+                    setLongDescription(e.target.value);
+                    if (!hasInteracted) setHasInteracted(true);
+                  }}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, longDescription: true }))
+                  }
+                  aria-invalid={showLongDescriptionWarning}
+                  className="min-h-[200px] md:min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+              </div>
+              {showLongDescriptionWarning && (
+                <p className={warningTextClass}>
+                  {validation.warnings.longDescription}
+                </p>
+              )}
+            </div>
+
+            {/* Row 3: Documents + Units */}
+            <div className="grid gap-6 md:grid-cols-2 items-start">
+              <div className="grid gap-2">
+                <Label>Documents</Label>
+                <input
+                  ref={documentsInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) =>
+                    setDocumentFiles(Array.from(e.target.files ?? []))
+                  }
+                />
+                <div className="flex h-10 w-full box-border items-center overflow-hidden rounded-md border border-input bg-background">
+                  <button
+                    type="button"
+                    className="flex h-full shrink-0 items-center border-r border-input px-4 text-sm font-medium leading-none"
+                    onClick={() => documentsInputRef.current?.click()}
+                  >
+                    Choose Files
+                  </button>
+                  <div className="flex h-full flex-1 items-center px-3 text-sm text-muted-foreground leading-none truncate">
+                    {documentFiles.length > 0
+                      ? documentFiles.length === 1
+                        ? documentFiles[0]?.name
+                        : `${documentFiles.length} files selected`
+                      : "No file chosen"}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Supported: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls,
+                  xlsx, zip
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label>Units{REQUIRED_MARK}</Label>
+                <Popover
+                  open={unitsOpen}
+                  onOpenChange={(open) => {
+                    setUnitsOpen(open);
+                    if (!open) setTouched((prev) => ({ ...prev, unit: true }));
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={unitsOpen}
+                      className={cn(
+                        "w-full justify-between font-normal h-10",
+                        showUnitWarning && "border-red-500",
+                      )}
+                    >
+                      {unitOptions.find((o) => o.value === unit)?.label ??
+                        "Select units"}
+                      <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-[--radix-popover-trigger-width] p-0"
+                    align="start"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Search ...." />
+                      <CommandList>
+                        <CommandEmpty>No units found.</CommandEmpty>
+                        <CommandGroup>
+                          {unitOptions.map((o) => (
+                            <CommandItem
+                              key={o.value}
+                              value={o.label}
+                              onSelect={() => {
+                                setUnit(o.value);
+                                if (!hasInteracted) setHasInteracted(true);
+                                setUnitsOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  unit === o.value
+                                    ? "opacity-100"
+                                    : "opacity-0",
+                                )}
+                              />
+                              {o.label}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                {showUnitWarning && (
+                  <p className={warningTextClass}>{validation.warnings.unit}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+
+          <CardFooter className="px-4 md:px-6 justify-end">
+            <Button
+              className="w-full sm:w-auto bg-black text-white hover:bg-black/90"
+              onClick={onSave}
+              disabled={!canSave}
+            >
+              {isSaving ? "SAVING..." : "SAVE"}
+            </Button>
+          </CardFooter>
+        </Card>
+
+        {/* ── SOR List Card ── */}
+        <Card>
+          <CardHeader className="px-4 md:px-6">
+            {/* Header + search: stacks on mobile */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="text-xl md:text-2xl font-semibold">
+                SOR List
+              </CardTitle>
+              <div className="w-full sm:w-64">
+                <Input
+                  placeholder="Search by SOR Code..."
+                  value={sorFilter}
+                  onChange={(e) => {
+                    setSorFilter(e.target.value);
+                    setListPage(1);
+                  }}
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="px-4 md:px-6">
+            <div className="rounded-md border overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                        <TableHead className="whitespace-nowrap text-xs px-2">SOR CODE</TableHead>
+                        <TableHead className="whitespace-nowrap text-xs px-2">DESCRIPTION</TableHead>
+                        <TableHead className="whitespace-nowrap text-xs px-2">CATEGORY</TableHead>
+                        <TableHead className="whitespace-nowrap text-xs px-2">UNITS</TableHead>
+                        <TableHead className="whitespace-nowrap text-xs px-2 text-right">PRICE ( £ )</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedItems.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="py-10 text-center text-sm text-muted-foreground"
+                      >
+                        {isListLoading
+                          ? "Loading SORs..."
+                          : sorFilter.trim()
+                            ? "No SORs match your search."
+                            : "No SORs yet."}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    pagedItems.map((row) => (
+                      <TableRow key={String(row.id)}>
+                        <TableCell className="font-medium whitespace-nowrap text-xs px-2">
+                          {row.sor_code || "—"}
+                        </TableCell>
+                        <TableCell className="text-xs px-2">
+                          <div className="max-w-[100px] truncate">
+                            {row.short_description ||
+                              row.long_description ||
+                              "—"}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs px-2">
+                          <div className="max-w-[80px] truncate">
+                            {categoryLabelByValue(row.category)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs px-2 text-right whitespace-nowrap">
+                          {unitLabelByValue(row.unit)}
+                        </TableCell>
+                        <TableCell className="text-xs px-2 text-right whitespace-nowrap">
+                          {row.price || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Pagination */}
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-muted-foreground">
+                Showing {safePage} of {totalPages} pages
+              </div>
+              <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+                <PaginationContent className="flex-wrap gap-1">
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setListPage((p) => Math.max(1, p - 1));
+                      }}
+                      className={
+                        safePage === 1
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                    />
+                  </PaginationItem>
+                  {pageItems.map((pageNumber, idx) =>
+                    !pageNumber ? (
+                      <PaginationItem key={`ellipsis-${idx}`}>
+                        <PaginationLink
+                          href="#"
+                          onClick={(e) => e.preventDefault()}
+                          className="pointer-events-none opacity-70"
                         >
-                            CLOSE
-                        </Button>
-                        <Button
-                            className="bg-black text-white hover:bg-black/90"
-                            disabled={isBulkSaving}
-                            onClick={() => void onBulkSave()}
+                          ...
+                        </PaginationLink>
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={pageNumber}>
+                        <PaginationLink
+                          href="#"
+                          isActive={safePage === pageNumber}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setListPage(pageNumber);
+                          }}
                         >
-                            {isBulkSaving ? "SAVING..." : "SAVE"}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </AppLayout>
+                          {pageNumber}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ),
+                  )}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setListPage((p) => Math.min(totalPages, p + 1));
+                      }}
+                      className={
+                        safePage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Bulk Upload Dialog ── */}
+        <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+          <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
+            <DialogHeader className="px-4 md:px-6 pt-5 md:pt-6">
+              <DialogTitle>Bulk Import SOR</DialogTitle>
+            </DialogHeader>
+            <div className="px-4 md:px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
+              <div className="flex justify-end">
+                <Button
+                  className="bg-black text-white hover:bg-black/90 text-xs sm:text-sm"
+                  onClick={downloadSampleCsv}
+                >
+                  DOWNLOAD SAMPLE.CSV
+                </Button>
+              </div>
+              <div className="mt-4">
+                <Input
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  onChange={(e) =>
+                    void handleBulkFileSelected(e.target.files?.[0] ?? null)
+                  }
+                />
+              </div>
+              {filePreview && (
+                <div className="mt-5 min-w-0">
+                  <div className="text-sm text-muted-foreground">
+                    Preview: {filePreview.fileName}
+                    {filePreview.sheetName && (
+                      <span> • {filePreview.sheetName}</span>
+                    )}
+                  </div>
+                  <div className="mt-2 w-full rounded-md border max-h-[45vh] overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {filePreview.headers.map((h, idx) => (
+                            <TableHead
+                              key={`${h}-${idx}`}
+                              className="whitespace-nowrap"
+                            >
+                              {h || `Column ${idx + 1}`}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filePreview.rows.slice(0, 50).map((r, rIdx) => (
+                          <TableRow key={rIdx}>
+                            {filePreview.headers.map((_, cIdx) => (
+                              <TableCell
+                                key={cIdx}
+                                className="whitespace-nowrap"
+                              >
+                                {r[cIdx] ?? ""}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="mt-2 text-xs text-muted-foreground">
+                    Showing first {Math.min(50, filePreview.rows.length)} of{" "}
+                    {filePreview.rows.length} rows.
+                  </div>
+                </div>
+              )}
+            </div>
+            <DialogFooter className="border-t px-4 md:px-6 py-4 flex-row gap-2 sm:gap-0">
+              <Button
+                variant="secondary"
+                disabled={isBulkSaving}
+                onClick={() => {
+                  setBulkDialogOpen(false);
+                  setBulkFile(null);
+                  setFilePreview(null);
+                }}
+              >
+                CLOSE
+              </Button>
+              <Button
+                className="bg-black text-white hover:bg-black/90"
+                disabled={isBulkSaving}
+                onClick={() => void onBulkSave()}
+              >
+                {isBulkSaving ? "SAVING..." : "SAVE"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </AppLayout>
     );
 }
