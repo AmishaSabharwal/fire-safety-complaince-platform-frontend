@@ -950,7 +950,7 @@ export default function SORs() {
                             {categoryLabelByValue(row.category)}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs px-2 text-right whitespace-nowrap">
+                        <TableCell className="text-xs px-2 whitespace-nowrap">
                           {unitLabelByValue(row.unit)}
                         </TableCell>
                         <TableCell className="text-xs px-2 text-right whitespace-nowrap">
