@@ -1,22 +1,26 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+﻿import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation } from "@/services/quotations";
+import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
-import { api } from "@/lib/api";
+import { getCustomer } from "@/services/customers";
+import { getBuilding } from "@/services/buildings";
+import { getBuildingSurvey } from "@/services/surveys";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  ArrowLeft, Building2, Calendar, CheckCircle, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
+  ArrowLeft, Building2, CheckCircle, ChevronDown, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
 } from "lucide-react";
 
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useState } from "react";
 
 // Types are imported from services/quotations
 
@@ -38,6 +42,9 @@ export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [downloading, setDownloading] = useState(false);
+  const [isCustomerBuildingOpen, setIsCustomerBuildingOpen] = useState(false);
+  const [isSurveyDetailsOpen, setIsSurveyDetailsOpen] = useState(false);
 
   // Check if work orders already exist for this quotation
   const { data: existingWorkOrders } = useQuery({
@@ -45,12 +52,43 @@ export default function QuotationDetail() {
     queryFn: async () => {
       try {
         const orders = await listWorkOrders({ quotation: id });
-        return orders || [];
+        // Filter on the frontend just in case the backend API doesn't filter by 'quotation' yet
+        return orders.filter((wo: any) => wo.quotation === id || wo.quotation?.id === id);
       } catch {
         return [];
       }
     },
     enabled: !!id,
+  });
+
+  const { data: quotation, isLoading } = useQuery<QuotationDetailType>({
+    queryKey: ["quotation", id],
+    queryFn: async () => {
+      const data = await getQuotation(id!);
+      return data;
+    },
+    enabled: !!id,
+    refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+  });
+
+  const { data: customer } = useQuery({
+    queryKey: ["customer", quotation?.customer],
+    queryFn: async () => getCustomer((quotation as any).customer),
+    enabled: !!(quotation as any)?.customer,
+  });
+
+  const { data: buildingSurvey } = useQuery({
+    queryKey: ["building-survey", (quotation as any)?.building_survey],
+    queryFn: async () => getBuildingSurvey((quotation as any).building_survey),
+    enabled: !!(quotation as any)?.building_survey,
+  });
+
+  const buildingId = (quotation as any)?.building || (buildingSurvey as any)?.building;
+
+  const { data: building } = useQuery({
+    queryKey: ["building", buildingId],
+    queryFn: async () => getBuilding(buildingId),
+    enabled: !!buildingId,
   });
 
   const generateWorkOrdersMutation = useMutation({
@@ -64,25 +102,18 @@ export default function QuotationDetail() {
       await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
       await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["surveys"] });
+      await queryClient.invalidateQueries({ queryKey: ["survey"] });
       toast.success("Work order created for this quotation");
     },
     onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
   });
 
-  const { data: quotation, isLoading } = useQuery({
-    queryKey: ["quotation", id],
-    queryFn: async () => {
-      const data = await getQuotation(id!);
-      return data as any as QuotationDetailType;
-    },
-    enabled: !!id,
-  });
-
-  const { data: items } = useQuery({
+  const { data: items } = useQuery<QuotationItem[]>({
     queryKey: ["quotation-items", id],
     queryFn: async () => {
       const data = await getQuotation(id!);
-      return (data.items || []) as any as QuotationItem[];
+      return data.items || [];
     },
     enabled: !!id,
   });
@@ -91,11 +122,11 @@ export default function QuotationDetail() {
     mutationFn: async (newStatus: string) => {
       await updateQuotationStatus(id!, newStatus);
     },
-    onSuccess: async () => { 
-      await queryClient.invalidateQueries({ queryKey: ["quotation", id] }); 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
       await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", id] });
-      toast.success("Quotation status updated"); 
+      toast.success("Quotation status updated");
     },
     onError: () => { toast.error("Failed to update status"); },
   });
@@ -105,72 +136,302 @@ export default function QuotationDetail() {
   if (isLoading) return <AppLayout><div className="flex items-center justify-center min-h-[400px]"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div></AppLayout>;
   if (!quotation) return <AppLayout><div className="text-center py-12"><p className="text-muted-foreground">Quotation not found</p><Button variant="link" asChild><Link to="/quotations">Back to Quotations</Link></Button></div></AppLayout>;
 
+  const handlePrintPDF = async () => {
+    setDownloading(true);
+    try {
+      await downloadQuotationPdf(id);
+      setDownloading(false)
+    } catch (err) {
+      setDownloading(false)
+      console.error(err)
+    }
+  };
+
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="self-start"><ArrowLeft className="h-5 w-5" /></Button>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} • {(quotation as any).building_name || ""}</p>
+            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} â€¢ {(quotation as any).building_name || ""}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
               <>
-                <Button variant="outline" asChild><Link to={`/quotations/edit/${id}`}><Edit className="h-4 w-4 mr-2" />Edit</Link></Button>
-                <Button onClick={() => updateStatusMutation.mutate("sent")}><Mail className="h-4 w-4 mr-2" />Mark as Sent</Button>
+                <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
             {quotation.status === "sent" && (
-              <>
-                <Button variant="outline" onClick={() => updateStatusMutation.mutate("rejected")}><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
-                <Button onClick={() => updateStatusMutation.mutate("accepted")}><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
-              </>
+              <Button variant="secondary" disabled className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Sent</Button>
             )}
             {quotation.status === "accepted" && (
-              <Button
-                variant="default"
-                onClick={() => generateWorkOrdersMutation.mutate()}
-                disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
-              >
-                <Wrench className="h-4 w-4 mr-2" />
-                {existingWorkOrders && existingWorkOrders.length > 0
-                  ? "Work Order Created"
-                  : generateWorkOrdersMutation.isPending
-                    ? "Generating..."
-                    : "Generate Work Order"}
-              </Button>
+              <>
+                <Button variant="secondary" disabled className="w-full sm:w-auto"><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+                <Button
+                  variant="default"
+                  onClick={() => generateWorkOrdersMutation.mutate()}
+                  disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                  className="w-full sm:w-auto"
+                >
+                  <Wrench className="h-4 w-4 mr-2" />
+                  {existingWorkOrders && existingWorkOrders.length > 0
+                    ? "Work Order Created"
+                    : generateWorkOrdersMutation.isPending
+                      ? "Generating..."
+                      : "Generate Work Order"}
+                </Button>
+              </>
             )}
-            <Button variant="outline"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+            {quotation.status === "rejected" && (
+              <Button variant="secondary" disabled className="w-full sm:w-auto"><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
+            )}
+            <Button variant="outline" onClick={handlePrintPDF} className="w-full sm:w-auto"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
           </div>
         </div>
+        {downloading && (
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <p className="text-md mt-3">Preparing your quotation...</p>
+          </div>
+        )}
+        {/* Mobile: collapsible cards */}
+        <div className="grid gap-4 md:hidden">
+          <Collapsible open={isCustomerBuildingOpen} onOpenChange={setIsCustomerBuildingOpen}>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                  <CardTitle className="text-sm font-semibold">Customer & Building</CardTitle>
+                </div>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 data-[state=open]:[&>svg]:rotate-180">
+                    <ChevronDown className="h-4 w-4 transition-transform" />
+                  </Button>
+                </CollapsibleTrigger>
+              </CardHeader>
+              <CollapsibleContent>
+                <CardContent className="pt-0">
+                  <div className="grid gap-4">
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">
+                          {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {(customer as any)?.account_reference || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground break-all">
+                          {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                        </div>
+                      </div>
+                    </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+                    <Separator />
+
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">
+                          {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {((building as any)?.city || (building as any)?.postcode)
+                            ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
+                            : ((building as any)?.address || "—")}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
+
+          <Collapsible open={isSurveyDetailsOpen} onOpenChange={setIsSurveyDetailsOpen}>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <CardTitle className="text-sm font-semibold">Survey Details</CardTitle>
+                </div>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 data-[state=open]:[&>svg]:rotate-180">
+                    <ChevronDown className="h-4 w-4 transition-transform" />
+                  </Button>
+                </CollapsibleTrigger>
+              </CardHeader>
+              <CollapsibleContent>
+                <CardContent className="pt-0">
+                  {(quotation as any).building_survey ? (
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Surveyor</div>
+                          <div className="font-medium truncate">
+                            {(buildingSurvey as any)?.surveyor_name || "—"}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Survey Date</div>
+                          <div className="font-medium">
+                            {(buildingSurvey as any)?.survey_date
+                              ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                              : "—"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Separator />
+
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Report ID</div>
+                          <div className="font-medium break-all">
+                            {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="text-muted-foreground">Valid Until</div>
+                          <div className="font-medium">
+                            {quotation.valid_until ? format(new Date(quotation.valid_until), "dd MMM yyyy") : "—"}
+                          </div>
+                        </div>
+
+                        {(quotation as any).building_survey && (
+                          <div className="pt-1">
+                            <Button
+                              variant="link"
+                              className="p-0 h-auto font-semibold"
+                              onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                            >
+                              View Survey Report
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">No linked survey</p>
+                  )}
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
+        </div>
+
+        {/* Desktop: always expanded */}
+        <div className="hidden gap-6 md:grid md:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Building2 className="h-4 w-4" />Customer Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="font-medium">{(quotation as any).customer_name || ""}</p>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <CardTitle className="text-sm font-semibold">Customer & Building</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium">
+                      {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {(customer as any)?.account_reference || "—"}
+                    </div>
+                    <div className="text-sm text-muted-foreground break-all">
+                      {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2 sm:border-l sm:pl-6">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium">
+                      {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {((building as any)?.city || (building as any)?.postcode)
+                        ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
+                        : ((building as any)?.address || "—")}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><FileText className="h-4 w-4" />Survey Details</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="font-medium">{(quotation as any).building_name || ""}</p>
-              {(quotation as any).building_survey && <Button variant="link" className="p-0 h-auto" asChild><Link to={`/surveys/building/${(quotation as any).building_survey}`}>View Survey</Link></Button>}
-            </CardContent>
-          </Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <CardTitle className="text-sm font-semibold">Survey Details</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {(quotation as any).building_survey ? (
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Surveyor</div>
+                      <div className="font-medium truncate">
+                        {(buildingSurvey as any)?.surveyor_name || "—"}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Survey Date</div>
+                      <div className="font-medium">
+                        {(buildingSurvey as any)?.survey_date
+                          ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                          : "—"}
+                      </div>
+                    </div>
+                  </div>
 
-          <Card>
-            <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Calendar className="h-4 w-4" />Timeline</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p><span className="text-muted-foreground">Created: </span>{format(new Date(quotation.created_at), "dd MMM yyyy")}</p>
-              {(quotation as any).sent_at && <p><span className="text-muted-foreground">Sent: </span>{format(new Date((quotation as any).sent_at), "dd MMM yyyy")}</p>}
-              {(quotation as any).accepted_at && <p><span className="text-muted-foreground">Accepted: </span>{format(new Date((quotation as any).accepted_at), "dd MMM yyyy")}</p>}
-              {quotation.valid_until && <p><span className="text-muted-foreground">Valid Until: </span>{format(new Date(quotation.valid_until), "dd MMM yyyy")}</p>}
+                  <div className="space-y-2 sm:border-l sm:pl-6">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Report ID</div>
+                      <div className="font-medium break-all">
+                        {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="text-muted-foreground">Valid Until</div>
+                      <div className="font-medium">
+                        {quotation.valid_until ? format(new Date(quotation.valid_until), "dd MMM yyyy") : "—"}
+                      </div>
+                    </div>
+
+                    {(quotation as any).building_survey && (
+                      <div className="pt-1">
+                        <Button
+                          variant="link"
+                          className="p-0 h-auto font-semibold"
+                          onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                        >
+                          View Survey Report
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">No linked survey</p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -178,12 +439,58 @@ export default function QuotationDetail() {
         <Card>
           <CardHeader><CardTitle>Quotation Items</CardTitle></CardHeader>
           <CardContent>
-            <div className="rounded-md border">
-              <Table>
+            <div className="space-y-3 sm:hidden">
+              {items?.map((item: any) => (
+                <div key={item.id} className="rounded-md border bg-background p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium leading-6">
+                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}
+                      </div>
+                      {(item.asset_type || item.checklist_item || item.description) && (
+                        <div className="mt-1 text-sm text-muted-foreground">
+                          {item.asset_type ? <span className="font-medium text-foreground/90">{item.asset_type}: </span> : null}
+                          <span>{item.checklist_item || item.description}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-semibold tabular-nums">
+                        {formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}
+                      </div>
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} Ã— {item.quantity || 0}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {item.sor_code && (
+                      <Badge variant="outline" className="text-[11px] font-medium">
+                        {item.sor_code}
+                      </Badge>
+                    )}
+                    {item.severity && (
+                      <Badge className={severityColors[item.severity]}>
+                        {item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}
+                      </Badge>
+                    )}
+                    {(item.sor_category || item.component) && (
+                      <Badge variant="secondary">
+                        {item.sor_category || item.component}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden sm:block w-full overflow-x-auto rounded-md border">
+              <Table className="min-w-[900px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Asset</TableHead>
-                    <TableHead>Description</TableHead>
+                    <TableHead>SOR / Description</TableHead>
                     <TableHead>Component</TableHead>
                     <TableHead>Severity</TableHead>
                     <TableHead className="text-right">Unit Price</TableHead>
@@ -194,10 +501,32 @@ export default function QuotationDetail() {
                 <TableBody>
                   {items?.map((item: any) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell>{item.component || "—"}</TableCell>
-                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
+                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}</TableCell>
+                      <TableCell className="space-y-2">
+                        {item.sor_code && (
+                          <div>
+                            <Badge variant="outline" className="text-[11px] font-medium">{item.sor_code}</Badge>
+                          </div>
+                        )}
+                        {(item.asset_type || item.checklist_item || item.description) && (
+                          <div className="space-y-1">
+                            {item.asset_type && <div className="text-sm font-medium">{item.asset_type}</div>}
+                            <div className="text-sm text-muted-foreground">{item.checklist_item || item.description}</div>
+                          </div>
+                        )}
+                        {Array.isArray(item.rectification) && item.rectification.length > 0 && (
+                          <div className="text-xs text-muted-foreground">
+                            <div className="font-medium text-[11px] text-foreground/80">RECTIFICATION ACTIONS:</div>
+                            <ul className="list-disc pl-4 space-y-0.5">
+                              {item.rectification.map((r: string, idx: number) => (
+                                <li key={idx}>{r}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>{item.sor_category || item.component || "â€”"}</TableCell>
+                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "â€”"}</TableCell>
                       <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
                       <TableCell className="text-center">{item.quantity}</TableCell>
                       <TableCell className="text-right font-medium">{formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}</TableCell>
@@ -207,8 +536,8 @@ export default function QuotationDetail() {
               </Table>
             </div>
 
-            <div className="mt-6 flex justify-end">
-              <div className="w-72 space-y-2">
+            <div className="mt-6 flex justify-start sm:justify-end">
+              <div className="w-full sm:w-72 space-y-2">
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(parseFloat((quotation as any).subtotal || "0"))}</span></div>
                 {parseFloat((quotation as any).discount_percentage || "0") > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({(quotation as any).discount_percentage}%)</span><span className="text-destructive">-{formatCurrency(parseFloat((quotation as any).discount_amount || "0"))}</span></div>)}
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(parseFloat((quotation as any).tax_amount || "0"))}</span></div>

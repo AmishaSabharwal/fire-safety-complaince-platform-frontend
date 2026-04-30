@@ -102,30 +102,32 @@ const Users = () => {
                 <p className="text-muted-foreground">No users found</p>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                {/* Mobile: stacked cards (no horizontal scroll) */}
+                <div className="space-y-3 sm:hidden">
                   {users?.map((u) => {
                     const currentRole = getUserRole(u);
 
                     return (
-                      <TableRow key={u.id}>
-                        <TableCell className="font-medium">
-                          {u.full_name || "Unnamed"}
-                        </TableCell>
-                        <TableCell>{u.email}</TableCell>
-                        <TableCell>
+                      <div key={u.id} className="rounded-lg border bg-background p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-medium leading-6">{u.full_name || "Unnamed"}</div>
+                            <div className="text-sm text-muted-foreground truncate">{u.email}</div>
+                          </div>
+                          {currentRole && (
+                            <Badge variant="secondary" className="shrink-0">
+                              {formatRole(currentRole)}
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="mt-3">
                           <Select
                             value={currentRole || ""}
                             onValueChange={(value) => handleChangeRole(u.id, value as AppRole)}
                           >
-                            <SelectTrigger className="w-44">
+                            <SelectTrigger className="w-full">
                               <SelectValue placeholder="Assign role..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -136,12 +138,56 @@ const Users = () => {
                               ))}
                             </SelectContent>
                           </Select>
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                      </div>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </div>
+
+                {/* Desktop/Tablet: table */}
+                <div className="hidden sm:block w-full overflow-x-auto">
+                  <Table className="min-w-[640px]">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead className="whitespace-nowrap">Role</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users?.map((u) => {
+                        const currentRole = getUserRole(u);
+
+                        return (
+                          <TableRow key={u.id}>
+                            <TableCell className="font-medium">{u.full_name || "Unnamed"}</TableCell>
+                            <TableCell className="max-w-[520px]">
+                              <span className="block truncate">{u.email}</span>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              <Select
+                                value={currentRole || ""}
+                                onValueChange={(value) => handleChangeRole(u.id, value as AppRole)}
+                              >
+                                <SelectTrigger className="w-44">
+                                  <SelectValue placeholder="Assign role..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {allRoleOptions.map((role) => (
+                                    <SelectItem key={role} value={role}>
+                                      {formatRole(role)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

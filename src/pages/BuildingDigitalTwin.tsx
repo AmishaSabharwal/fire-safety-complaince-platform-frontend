@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -12,12 +12,14 @@ import { listFloors } from "@/services/floors";
 import { listAssets } from "@/services/assets";
 import { ArrowLeft, Loader2, Layers, Box } from "lucide-react";
 import { DigitalTwinViewer } from "@/components/floorplan/DigitalTwinViewer";
+import { DigitalTwinInfoCard } from "@/components/floorplan/DigitalTwinInfoCard";
 
 const BuildingDigitalTwin = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [exploded, setExploded] = useState(false);
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 
   const { data: building, isLoading: buildingLoading } = useQuery({
     queryKey: ["building", id],
@@ -42,6 +44,18 @@ const BuildingDigitalTwin = () => {
     },
     enabled: floors.length > 0,
   });
+
+  const twinAssets = useMemo(() => {
+    return (assets as any[]).map((a) => ({
+      id: a.id,
+      asset_reference: a.asset_reference,
+      asset_type: a.asset_type,
+      compliance_status: a.compliance_status,
+      floor_id: a.floor_id ?? a.floor,
+      floor_plan_x: a.floor_plan_x ?? a.position_x ?? null,
+      floor_plan_y: a.floor_plan_y ?? a.position_y ?? null,
+    }));
+  }, [assets]);
 
   if (buildingLoading) {
     return (
@@ -80,7 +94,7 @@ const BuildingDigitalTwin = () => {
               Digital Twin — {building.name}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Interactive 2.5D view • {floors.length} floors • {assets.length} assets
+              Interactive 2.5D view • {floors.length} floors • {twinAssets.length} assets
             </p>
           </div>
         </div>
@@ -103,6 +117,11 @@ const BuildingDigitalTwin = () => {
                     Show All Floors
                   </Button>
                 )}
+                {selectedAssetId && (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedAssetId(null)}>
+                    Clear Asset Selection
+                  </Button>
+                )}
               </CardContent>
             </Card>
 
@@ -115,7 +134,7 @@ const BuildingDigitalTwin = () => {
               </CardHeader>
               <CardContent className="space-y-1">
                 {floors.map((floor) => {
-                  const floorAssets = assets.filter((a: any) => (a.floor_id || a.floor) === floor.id);
+                  const floorAssets = twinAssets.filter((a) => a.floor_id === floor.id);
                   const isSelected = selectedFloorId === floor.id;
                   return (
                     <button
@@ -143,6 +162,17 @@ const BuildingDigitalTwin = () => {
                 })}
               </CardContent>
             </Card>
+
+            {/* Building/Asset Info */}
+            {id && (
+              <DigitalTwinInfoCard
+                buildingId={id}
+                selectedAssetId={selectedAssetId}
+                onClearAsset={() => setSelectedAssetId(null)}
+                floorsCount={floors.length}
+                assetsCount={twinAssets.length}
+              />
+            )}
 
             {/* Legend */}
             <Card>
@@ -180,18 +210,18 @@ const BuildingDigitalTwin = () => {
                 </Button>
               </div>
             ) : (
-              <DigitalTwinViewer
-                floors={floors}
-                assets={assets}
-                exploded={exploded}
-                selectedFloorId={selectedFloorId}
-                onAssetClick={(assetId) => navigate(`/assets/${assetId}`)}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-    </AppLayout>
+               <DigitalTwinViewer
+                 floors={floors}
+                 assets={twinAssets}
+                 exploded={exploded}
+                 selectedFloorId={selectedFloorId}
+                 onAssetClick={(assetId) => setSelectedAssetId(assetId)}
+               />
+             )}
+           </div>
+         </div>
+       </div>
+     </AppLayout>
   );
 };
 

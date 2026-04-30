@@ -1,24 +1,31 @@
 import { api, extractResults } from '@/lib/api';
 
-export interface ComplianceProfile {
+// Backend-driven profile record used by the settings UI.
+// JSON-ish fields are left as `unknown` because the API can return objects or JSON strings.
+export interface ComplianceDbProfile {
   id: string;
-  name: string;
-  country: string;
-  standard_reference: string | null;
-  description: string | null;
-  gap_tolerance_mm: number | null;
-  inspection_frequency_months: number | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  country_code: string;
+  country_name: string;
+  standards: unknown;
+  gap_tolerances: unknown;
+  inspection_frequencies: unknown;
+  compliance_rules: unknown;
+  report_config: unknown;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface OrganisationCompliance {
   id: string;
   compliance_profile: string;
   compliance_profile_name?: string;
-  is_active: boolean;
-  created_at: string;
+  enabled?: boolean;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+  // Some endpoints return an embedded profile object under these keys.
+  compliance_profile_detail?: Partial<ComplianceDbProfile> & { id?: string };
+  compliance_profiles?: Partial<ComplianceDbProfile> & { id?: string };
 }
 
 export interface ComplianceDashboardData {
@@ -40,18 +47,18 @@ export async function getComplianceDashboard(): Promise<ComplianceDashboardData>
   return res.data;
 }
 
-export async function listComplianceProfiles(): Promise<ComplianceProfile[]> {
-  const res = await api.get<{ count: number; results: ComplianceProfile[] }>('/api/compliance/profiles/');
+export async function listComplianceProfiles(): Promise<ComplianceDbProfile[]> {
+  const res = await api.get<{ count: number; results: ComplianceDbProfile[] }>('/api/compliance/profiles/');
   return extractResults(res);
 }
 
-export async function createComplianceProfile(data: Partial<ComplianceProfile>): Promise<ComplianceProfile> {
-  const res = await api.post<{ data: ComplianceProfile }>('/api/compliance/profiles/', data);
+export async function createComplianceProfile(data: Partial<ComplianceDbProfile>): Promise<ComplianceDbProfile> {
+  const res = await api.post<{ data: ComplianceDbProfile }>('/api/compliance/profiles/', data);
   return res.data;
 }
 
-export async function updateComplianceProfile(id: string, data: Partial<ComplianceProfile>): Promise<ComplianceProfile> {
-  const res = await api.patch<{ data: ComplianceProfile }>(`/api/compliance/profiles/${id}/`, data);
+export async function updateComplianceProfile(id: string, data: Partial<ComplianceDbProfile>): Promise<ComplianceDbProfile> {
+  const res = await api.patch<{ data: ComplianceDbProfile }>(`/api/compliance/profiles/${id}/`, data);
   return res.data;
 }
 
@@ -64,7 +71,7 @@ export async function listOrganisationCompliance(): Promise<OrganisationComplian
   return extractResults(res);
 }
 
-export async function createOrganisationCompliance(data: { compliance_profile: string }): Promise<OrganisationCompliance> {
+export async function createOrganisationCompliance(data: { compliance_profile: string; enabled?: boolean }): Promise<OrganisationCompliance> {
   const res = await api.post<{ data: OrganisationCompliance }>('/api/compliance/organisation/', data);
   return res.data;
 }

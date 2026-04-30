@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   ArrowLeft, Building2, ClipboardCheck, FileText, History, Edit, Trash2,
-  Mail, Phone, MapPin, Globe, CreditCard, CalendarDays, ShieldCheck,
+  Mail, Phone, MapPin, Globe, CreditCard, CalendarDays,
 } from "lucide-react";
 import { getCustomer, deleteCustomer } from "@/services/customers";
 import { listBuildings } from "@/services/buildings";
@@ -31,7 +31,7 @@ const CustomerDetail = () => {
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
-  const { data: customer, isLoading, refetch } = useQuery({
+  const { data: customer, isLoading } = useQuery({
     queryKey: ["customer", id],
     queryFn: async () => {
       return await getCustomer(id!);
@@ -98,43 +98,95 @@ const CustomerDetail = () => {
     }
   };
 
-  const contractEndDays = c.contract_end_date
-    ? differenceInDays(parseISO(c.contract_end_date), new Date())
+  const contractEndDays = c?.contract_end_date
+    ? differenceInDays(parseISO(c?.contract_end_date), new Date())
     : null;
 
-  const hasContactInfo = customer.primary_contact_name || customer.primary_contact_email || customer.primary_contact_phone;
-  const hasSecondaryContact = c.secondary_contact_name || c.secondary_contact_email;
-  const hasFinancialInfo = c.payment_terms || c.credit_limit || c.invoice_email || c.vat_number || c.purchase_order_required;
+  const hasContactInfo = customer?.primary_contact_name || customer?.primary_contact_email || customer?.primary_contact_phone;
+  const hasSecondaryContact = c?.secondary_contact_name || c?.secondary_contact_email;
+  const hasFinancialInfo = c?.payment_terms || c?.credit_limit || c?.invoice_email || c?.vat_number || c?.purchase_order_required;
 
   return (
     <AppLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/customers")}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold">{customer.name}</h1>
-              <Badge variant={getStatusVariant(customer.contract_status)}>
-                {customer.contract_status}
-              </Badge>
-              {c.industry_sector && (
-                <Badge variant="outline">{c.industry_sector}</Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              {customer.account_reference && <span>Ref: {customer.account_reference}</span>}
-              {c.company_reg_number && <span>• Co. #{c.company_reg_number}</span>}
-              {c.website && (
-                <a href={c.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
-                  <Globe className="h-3 w-3" /> Website
-                </a>
-              )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/customers")}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+
+            {/* Mobile actions */}
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
+              <Button variant="outline" size="sm" onClick={() => navigate(`/customers/${id}/edit`)}>
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete {customer?.name} and all associated data. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      {deleting ? "Deleting..." : "Delete"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-3">
+              {/* Logo */}
+              {customer?.company_logo && (
+                <img
+                  src={typeof customer?.company_logo === "string" ? customer?.company_logo : URL.createObjectURL(customer?.company_logo)}
+                  alt={customer?.name}
+                  className="h-10 w-24 rounded-md object-contain bg-white"
+                />
+              )}
+
+              {/* Name + badges */}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold break-words">{customer?.name}</h1>
+                  <Badge variant={getStatusVariant(customer?.contract_status)} className="capitalize">
+                    {customer?.contract_status}
+                  </Badge>
+                  {c?.industry_sector && (
+                    <Badge variant="outline">{c?.industry_sector}</Badge>
+                  )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                  {customer?.account_reference && <span>Ref: {customer?.account_reference}</span>}
+                  {c?.company_reg_number && <span>• Co. #{c?.company_reg_number}</span>}
+                  {c?.website && (
+                    <a
+                      href={c?.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 hover:underline"
+                    >
+                      <Globe className="h-3 w-3" /> Website
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop/tablet actions */}
+          <div className="hidden items-center gap-2 sm:flex">
             <Button variant="outline" onClick={() => navigate(`/customers/${id}/edit`)}>
               <Edit className="mr-2 h-4 w-4" /> Edit
             </Button>
@@ -148,7 +200,7 @@ const CustomerDetail = () => {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Customer</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete {customer.name} and all associated data. This action cannot be undone.
+                    This will permanently delete {customer?.name} and all associated data. This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -163,7 +215,7 @@ const CustomerDetail = () => {
         </div>
 
         {/* Stats Cards */}
-        <CustomerStatsCards customerId={customer.id} buildingIds={buildingIds} />
+        <CustomerStatsCards customerId={customer?.id} buildingIds={buildingIds} />
 
         {/* Info Cards - 4 column grid */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -176,17 +228,17 @@ const CustomerDetail = () => {
               {hasContactInfo ? (
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-muted-foreground">Primary</p>
-                  {customer.primary_contact_name && <p className="font-medium">{customer.primary_contact_name}</p>}
-                  {customer.primary_contact_email && (
+                  {customer?.primary_contact_name && <p className="font-medium">{customer?.primary_contact_name}</p>}
+                  {customer?.primary_contact_email && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Mail className="h-3 w-3" />
-                      <a href={`mailto:${customer.primary_contact_email}`} className="hover:underline text-xs">{customer.primary_contact_email}</a>
+                      <a href={`mailto:${customer?.primary_contact_email}`} className="hover:underline text-xs">{customer?.primary_contact_email}</a>
                     </div>
                   )}
-                  {customer.primary_contact_phone && (
+                  {customer?.primary_contact_phone && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Phone className="h-3 w-3" />
-                      <a href={`tel:${customer.primary_contact_phone}`} className="hover:underline text-xs">{customer.primary_contact_phone}</a>
+                      <a href={`tel:${customer?.primary_contact_phone}`} className="hover:underline text-xs">{customer?.primary_contact_phone}</a>
                     </div>
                   )}
                 </div>
@@ -196,25 +248,25 @@ const CustomerDetail = () => {
               {hasSecondaryContact && (
                 <div className="space-y-1 pt-2 border-t">
                   <p className="text-xs font-medium text-muted-foreground">Secondary</p>
-                  {c.secondary_contact_name && <p className="font-medium">{c.secondary_contact_name}</p>}
-                  {c.secondary_contact_email && (
+                  {c?.secondary_contact_name && <p className="font-medium">{c?.secondary_contact_name}</p>}
+                  {c?.secondary_contact_email && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Mail className="h-3 w-3" />
-                      <span className="text-xs">{c.secondary_contact_email}</span>
+                      <span className="text-xs">{c?.secondary_contact_email}</span>
                     </div>
                   )}
-                  {c.secondary_contact_phone && (
+                  {c?.secondary_contact_phone && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Phone className="h-3 w-3" />
-                      <span className="text-xs">{c.secondary_contact_phone}</span>
+                      <span className="text-xs">{c?.secondary_contact_phone}</span>
                     </div>
                   )}
                 </div>
               )}
-              {customer.billing_address && (
+              {c?.billing_address && (
                 <div className="flex items-start gap-2 text-muted-foreground pt-2 border-t">
                   <MapPin className="h-3 w-3 mt-0.5" />
-                  <span className="text-xs">{customer.billing_address}</span>
+                  <span className="text-xs">{c?.billing_address}</span>
                 </div>
               )}
             </CardContent>
@@ -230,34 +282,34 @@ const CustomerDetail = () => {
             <CardContent className="space-y-2 text-sm">
               {hasFinancialInfo ? (
                 <>
-                  {c.vat_number && (
+                  {c?.vat_number && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-xs">VAT Number</span>
-                      <span className="text-xs font-medium">{c.vat_number}</span>
+                      <span className="text-xs font-medium">{c?.vat_number}</span>
                     </div>
                   )}
-                  {c.payment_terms && (
+                  {c?.payment_terms && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-xs">Payment Terms</span>
-                      <span className="text-xs font-medium">{c.payment_terms}</span>
+                      <span className="text-xs font-medium">{c?.payment_terms}</span>
                     </div>
                   )}
-                  {c.credit_limit && (
+                  {c?.credit_limit && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-xs">Credit Limit</span>
-                      <span className="text-xs font-medium">£{Number(c.credit_limit).toLocaleString("en-GB")}</span>
+                      <span className="text-xs font-medium">£{Number(c?.credit_limit).toLocaleString("en-GB")}</span>
                     </div>
                   )}
-                  {c.invoice_email && (
+                  {c?.invoice_email && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-xs">Invoice Email</span>
-                      <span className="text-xs font-medium truncate ml-2">{c.invoice_email}</span>
+                      <span className="text-xs font-medium truncate ml-2">{c?.invoice_email}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground text-xs">PO Required</span>
-                    <Badge variant={c.purchase_order_required ? "default" : "outline"} className="text-xs h-5">
-                      {c.purchase_order_required ? "Yes" : "No"}
+                    <Badge variant={c?.purchase_order_required ? "default" : "outline"} className="text-xs h-5">
+                      {c?.purchase_order_required ? "Yes" : "No"}
                     </Badge>
                   </div>
                 </>
@@ -277,23 +329,23 @@ const CustomerDetail = () => {
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground text-xs">Service Tier</span>
-                {customer.service_tier ? (
-                  <Badge variant="secondary" className="text-xs h-5">{customer.service_tier}</Badge>
+                {customer?.service_tier ? (
+                  <Badge variant="secondary" className="text-xs h-5">{customer?.service_tier}</Badge>
                 ) : (
                   <span className="text-xs">-</span>
                 )}
               </div>
-              {c.contract_start_date && (
+              {c?.contract_start_date && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground text-xs">Start Date</span>
-                  <span className="text-xs">{format(parseISO(c.contract_start_date), "dd MMM yyyy")}</span>
+                  <span className="text-xs">{format(parseISO(c?.contract_start_date), "dd MMM yyyy")}</span>
                 </div>
               )}
-              {c.contract_end_date && (
+              {c?.contract_end_date && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground text-xs">End Date</span>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs">{format(parseISO(c.contract_end_date), "dd MMM yyyy")}</span>
+                    <span className="text-xs">{format(parseISO(c?.contract_end_date), "dd MMM yyyy")}</span>
                     {contractEndDays !== null && contractEndDays <= 30 && contractEndDays >= 0 && (
                       <Badge variant="destructive" className="text-[10px] h-4">
                         {contractEndDays}d left
@@ -305,16 +357,16 @@ const CustomerDetail = () => {
                   </div>
                 </div>
               )}
-              {c.contract_value && (
+              {c?.contract_value && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground text-xs">Annual Value</span>
-                  <span className="text-xs font-medium">£{Number(c.contract_value).toLocaleString("en-GB")}</span>
+                  <span className="text-xs font-medium">£{Number(c?.contract_value).toLocaleString("en-GB")}</span>
                 </div>
               )}
-              {c.renewal_type && (
+              {c?.renewal_type && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground text-xs">Renewal</span>
-                  <span className="text-xs capitalize">{c.renewal_type.replace("_", "-")}</span>
+                  <span className="text-xs capitalize">{c?.renewal_type.replace("_", "-")}</span>
                 </div>
               )}
             </CardContent>
@@ -327,7 +379,7 @@ const CustomerDetail = () => {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                {customer.notes || "No notes"}
+                {customer?.notes || "No notes"}
               </p>
             </CardContent>
           </Card>
@@ -335,7 +387,7 @@ const CustomerDetail = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="buildings">
-          <TabsList>
+          <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="buildings">
               <Building2 className="mr-2 h-4 w-4" />
               Buildings ({buildings?.length || 0})
@@ -354,16 +406,16 @@ const CustomerDetail = () => {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="buildings" className="mt-4">
-            <BuildingsList customerId={customer.id} buildings={buildings || []} />
+            <BuildingsList customerId={customer?.id} buildings={buildings || []} />
           </TabsContent>
           <TabsContent value="surveys" className="mt-4">
             <CustomerSurveysTab buildingIds={buildingIds} />
           </TabsContent>
           <TabsContent value="quotations" className="mt-4">
-            <CustomerQuotationsTab customerId={customer.id} />
+            <CustomerQuotationsTab customerId={customer?.id} />
           </TabsContent>
           <TabsContent value="activity" className="mt-4">
-            <CustomerActivityTab customerId={customer.id} buildingIds={buildingIds} />
+            <CustomerActivityTab customerId={customer?.id} buildingIds={buildingIds} />
           </TabsContent>
         </Tabs>
       </div>

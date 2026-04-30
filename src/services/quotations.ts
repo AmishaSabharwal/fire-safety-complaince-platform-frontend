@@ -13,8 +13,12 @@ export interface Quotation {
   tax_amount: string;
   total_amount: string;
   discount_percentage: string | null;
+  discount_amount?: string | null;
   notes: string | null;
+  terms_and_conditions?: string | null;
   valid_until: string | null;
+  sent_at?: string | null;
+  accepted_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -63,4 +67,22 @@ export async function deleteQuotation(id: string): Promise<void> {
 export async function generateWorkOrdersFromQuotation(quotationId: string): Promise<any> {
   const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`);
   return res.data;
+}
+
+export async function downloadQuotationPdf(id: string): Promise<void> {
+  const { blob, filename } = await api.getBlob(
+    `/api/quotations/${id}/pdf/`
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || `Quotation_${id}.pdf`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

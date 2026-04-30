@@ -31,6 +31,9 @@ export const FloorPlanViewer = ({
   const [isPanning, setIsPanning] = useState(false);
   const panStart = useRef({ x: 0, y: 0 });
   const translateStart = useRef({ x: 0, y: 0 });
+  const activePanPointerId = useRef<number | null>(null);
+  const hasPanned = useRef(false);
+  const activePlacePointerId = useRef<number | null>(null);
 
   const MIN_SCALE = 0.5;
   const MAX_SCALE = 4;
@@ -56,49 +59,102 @@ export const FloorPlanViewer = ({
 
   // Pan handlers
   const handlePanStart = useCallback(
-    (e: React.MouseEvent) => {
-      if (isPlacingAsset || e.button !== 0) return;
-      // Only start pan if not clicking on a marker
+    (e: React.PointerEvent) => {
+      if (isPlacingAsset) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // Only start pan if not interacting with a marker
       const target = e.target as HTMLElement;
       if (target.closest("[data-asset-marker]")) return;
+
+      activePanPointerId.current = e.pointerId;
       setIsPanning(true);
+      hasPanned.current = false;
       panStart.current = { x: e.clientX, y: e.clientY };
       translateStart.current = { ...translate };
+
+      // Capture the pointer so we keep receiving events even if the finger leaves the element
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     },
-    [isPlacingAsset, translate]
+    [isPlacingAsset, translate],
   );
 
   useEffect(() => {
     if (!isPanning) return;
 
-    const handleMove = (e: MouseEvent) => {
+    const handleMove = (e: PointerEvent) => {
+      if (activePanPointerId.current !== null && e.pointerId !== activePanPointerId.current) return;
+      const dx = e.clientX - panStart.current.x;
+      const dy = e.clientY - panStart.current.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasPanned.current = true;
       setTranslate({
-        x: translateStart.current.x + (e.clientX - panStart.current.x),
-        y: translateStart.current.y + (e.clientY - panStart.current.y),
+        x: translateStart.current.x + dx,
+        y: translateStart.current.y + dy,
       });
     };
 
-    const handleUp = () => setIsPanning(false);
+    const handleUp = (e: PointerEvent) => {
+      if (activePanPointerId.current !== null && e.pointerId !== activePanPointerId.current) return;
+      activePanPointerId.current = null;
+      setIsPanning(false);
+    };
 
-    window.addEventListener("mousemove", handleMove);
-    window.addEventListener("mouseup", handleUp);
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
     return () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleUp);
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
     };
   }, [isPanning]);
 
-  const handleClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!isPlacingAsset || !containerRef.current) return;
+  // Reset pan flag when entering placement mode so taps don't get ignored after a previous pan.
+  useEffect(() => {
+    if (isPlacingAsset) {
+      hasPanned.current = false;
+      activePlacePointerId.current = null;
+    }
+  }, [isPlacingAsset]);
 
+  const placeAtClientPoint = useCallback(
+    (clientX: number, clientY: number) => {
+      if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const x = ((e.clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
-      const y = ((e.clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
-
+      const x = ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
+      const y = ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
       onFloorPlanClick(x, y);
     },
-    [isPlacingAsset, onFloorPlanClick, scale, translate]
+    [onFloorPlanClick, scale, translate],
+  );
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isPlacingAsset) {
+        // Track this pointer for placement; don't pan.
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const target = e.target as HTMLElement;
+        if (target.closest("[data-asset-marker]")) return;
+        activePlacePointerId.current = e.pointerId;
+        return;
+      }
+      handlePanStart(e);
+    },
+    [handlePanStart, isPlacingAsset],
+  );
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isPlacingAsset || activePlacePointerId.current === null) return;
+      if (e.pointerId !== activePlacePointerId.current) return;
+      activePlacePointerId.current = null;
+      // If we recently panned, ignore accidental tap; otherwise place.
+      if (hasPanned.current) {
+        hasPanned.current = false;
+        return;
+      }
+      placeAtClientPoint(e.clientX, e.clientY);
+    },
+    [isPlacingAsset, placeAtClientPoint],
   );
 
   const handleAssetDragEnd = useCallback(
@@ -174,12 +230,13 @@ export const FloorPlanViewer = ({
       {/* Viewport */}
       <div
         ref={containerRef}
-        className={`relative w-full aspect-video bg-muted rounded-lg overflow-hidden ${
+        className={`relative w-full h-[48vh] max-h-[520px] sm:h-auto sm:aspect-video bg-muted rounded-lg overflow-hidden ${
           isPlacingAsset ? "cursor-crosshair" : isPanning ? "cursor-grabbing" : "cursor-grab"
         }`}
-        onClick={handleClick}
-        onMouseDown={handlePanStart}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
         onWheel={handleWheel}
+        style={{ touchAction: isPlacingAsset ? "manipulation" : "none" }}
       >
         <div
           style={{

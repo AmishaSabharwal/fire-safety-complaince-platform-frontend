@@ -35,6 +35,7 @@ export interface Survey {
   gap_measurements: any;
   checklist_data: any;
   overall_condition: string | null;
+  overall_notes?: string | null;
   notes: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
@@ -61,6 +62,15 @@ export interface SurveyPhoto {
   caption: string | null;
   component: string | null;
   taken_at: string | null;
+  created_at: string;
+}
+
+export interface AiSurveyResult {
+  id: number;
+  checklist_item: string;
+  rectification: string[];
+  sor: any[];
+  image_url?: string | null;
   created_at: string;
 }
 
@@ -166,4 +176,57 @@ export async function listSurveyPhotos(surveyId: string): Promise<SurveyPhoto[]>
 
 export async function deleteSurveyPhoto(photoId: string): Promise<void> {
   await api.delete(`/api/surveys/photos/${photoId}/`);
+}
+
+export async function getDefectAnalysis(
+  surveyId: string,
+  file: File,
+  checklistItem: string
+): Promise<any> {
+  const formData = new FormData();
+  formData.append("image", file);
+  formData.append("checklist_item", checklistItem);
+
+  const res = await api.post(`/api/ai/survey_analyzer/${surveyId}/`, formData);
+
+  return res.data;
+}
+
+export async function saveAiSurveyResults(
+  surveyId: string,
+  payload: any
+): Promise<{ ids: number[] }> {
+  const res = await api.post<{ data: { ids: number[] } }>(
+    `/api/ai/survey_analyzer/${surveyId}/save/`,
+    payload
+  );
+
+  return res.data;
+}
+
+export async function fetchAiSurveyResults(
+  surveyId: string,
+): Promise<AiSurveyResult[]> {
+  const res = await api.get<{ data: AiSurveyResult[] }>(
+    `/api/ai/survey_analyzer/${surveyId}/list/`);
+
+  return res.data;
+}
+
+export async function downloadBuildingSurveyReportPdf(id: string): Promise<void> {
+  const { blob, filename } = await api.getBlob(
+    `/api/reports/surveys/${id}/pdf/`
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || `Survey_Report_${id}.pdf`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

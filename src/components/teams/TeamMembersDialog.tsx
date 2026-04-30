@@ -17,7 +17,7 @@ export function TeamMembersDialog({ open, onOpenChange, team }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl rounded-xl">
         <DialogHeader>
           <DialogTitle>Add Team Members — {team.name}</DialogTitle>
         </DialogHeader>

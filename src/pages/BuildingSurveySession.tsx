@@ -19,7 +19,6 @@ import {
   MapPin,
   ArrowLeft,
   CheckCircle2,
-  AlertCircle,
   Clock,
   Layers,
   Send,
@@ -28,8 +27,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
-import { api } from "@/lib/api";
 
 type FloorWithAssets = {
   id: string;
@@ -232,8 +229,9 @@ export default function BuildingSurveySession() {
       await queryClient.invalidateQueries({
         queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
       });
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to sync building survey status.");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Failed to sync building survey status.";
+      toast.error(message);
     }
   };
 
@@ -276,13 +274,13 @@ export default function BuildingSurveySession() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/surveys")}>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/surveys")}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
-              <h1 className="text-2xl font-bold">{buildingSurvey.buildings.name}</h1>
+              <h1 className="min-w-0 break-words text-xl font-bold sm:text-2xl">{buildingSurvey.buildings.name}</h1>
               <Badge
                 variant={
                   buildingSurvey.status === "submitted" ? "default"
@@ -293,14 +291,14 @@ export default function BuildingSurveySession() {
                 {buildingSurvey.status.replace("_", " ")}
               </Badge>
             </div>
-            <p className="text-muted-foreground flex items-center gap-1 ml-10">
+            <p className="ml-0 flex items-center gap-1 text-sm text-muted-foreground sm:ml-10">
               <MapPin className="h-4 w-4" />
-              {buildingSurvey.buildings.address}
+              <span className="break-words">{buildingSurvey.buildings.address || "No address available"}</span>
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
             {(buildingSurvey.status === "submitted" || buildingSurvey.status === "completed") && (
-              <Button variant="outline" asChild>
+              <Button variant="outline" className="w-full sm:w-auto" asChild>
                 <Link to={`/quotations/generate/${id}`}>
                   <Receipt className="h-4 w-4 mr-2" />
                   Generate Quotation
@@ -308,6 +306,7 @@ export default function BuildingSurveySession() {
               </Button>
             )}
             <Button
+              className="w-full sm:w-auto"
               onClick={() => submitMutation.mutate()}
               disabled={!allAssetsCompleted || submitMutation.isPending || buildingSurvey.status === "submitted"}
             >
@@ -319,7 +318,7 @@ export default function BuildingSurveySession() {
 
         <Card>
           <CardContent className="py-4">
-            <div className="flex items-center justify-between mb-2">
+            <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-sm font-medium">Overall Progress</span>
               <span className="text-sm text-muted-foreground">
                 {completedAssets} of {totalAssets} assets surveyed
@@ -331,11 +330,15 @@ export default function BuildingSurveySession() {
 
         {floors && floors.length > 0 ? (
           <Tabs value={selectedFloorId || ""} onValueChange={setSelectedFloorId}>
-            <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 overflow-visible rounded-lg bg-muted/50 p-1">
               {floors.map((floor) => {
                 const { total, completed } = getFloorProgress(floor);
                 return (
-                  <TabsTrigger key={floor.id} value={floor.id} className="flex items-center gap-2">
+                  <TabsTrigger
+                    key={floor.id}
+                    value={floor.id}
+                    className="flex h-auto min-h-10 items-center gap-2 whitespace-normal px-3 py-2 text-left"
+                  >
                     <Layers className="h-4 w-4" />
                     {floor.name}
                     <Badge variant={completed === total && total > 0 ? "default" : "secondary"} className="ml-1 text-xs">
@@ -350,7 +353,7 @@ export default function BuildingSurveySession() {
               <TabsContent key={floor.id} value={floor.id} className="mt-4">
                 <Card>
                   <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <CardTitle className="text-lg">{floor.name}</CardTitle>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
@@ -360,15 +363,17 @@ export default function BuildingSurveySession() {
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-4">
                     {floor.floor_plan_url ? (
-                      <SurveyFloorPlanViewer
-                        imageUrl={floor.floor_plan_url}
-                        assets={floor.assets}
-                        onAssetClick={handleAssetClick}
-                        getAssetStatus={getAssetSurveyStatus}
-                        selectedAssetId={selectedAssetId}
-                      />
+                      <>
+                        <SurveyFloorPlanViewer
+                          imageUrl={floor.floor_plan_url}
+                          assets={floor.assets}
+                          onAssetClick={handleAssetClick}
+                          getAssetStatus={getAssetSurveyStatus}
+                          selectedAssetId={selectedAssetId}
+                        />
+                      </>
                     ) : (
                       <div className="border-2 border-dashed rounded-lg p-8 text-center">
                         <Layers className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -405,7 +410,7 @@ export default function BuildingSurveySession() {
                       </div>
                     )}
 
-                    <div className="flex items-center gap-6 mt-4 text-sm justify-center">
+                    <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-sm sm:gap-6">
                       <div className="flex items-center gap-2">
                         <div className="w-4 h-4 rounded-full bg-muted border-2 border-muted-foreground/50" />
                         <span>Not Started</span>
@@ -434,10 +439,9 @@ export default function BuildingSurveySession() {
       </div>
 
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
-        <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+        <SheetContent className="w-[50vw] max-w-none overflow-y-auto p-4 sm:w-[50vw] sm:max-w-none sm:p-6">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
+            <SheetTitle className="sr-only">
               {selectedAsset?.asset_reference || "Asset Survey"}
             </SheetTitle>
           </SheetHeader>
@@ -457,7 +461,7 @@ export default function BuildingSurveySession() {
                   await queryClient.invalidateQueries({
                     queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
                   });
-                } catch (e: any) {
+                } catch (e: unknown) {
                   console.error("Failed to sync:", e);
                 }
               }}

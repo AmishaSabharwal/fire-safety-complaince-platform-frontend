@@ -7,6 +7,7 @@ export interface Asset {
   building_name?: string;
   customer_name?: string;
   name: string;
+  label?: string;
   asset_reference: string;
   asset_type: string;
   manufacturer: string | null;
@@ -51,6 +52,11 @@ export async function listAssets(params?: Record<string, any>): Promise<Asset[]>
 
 export async function getAsset(id: string): Promise<AssetDetail> {
   const res = await api.get<{ data: AssetDetail }>(`/api/assets/${id}/`);
+  return res.data;
+}
+
+export async function getAssetReference(): Promise<{ asset_reference: string }> {
+  const res = await api.get<{ data }>(`/api/assets/generate-asset-reference/`);
   return res.data;
 }
 

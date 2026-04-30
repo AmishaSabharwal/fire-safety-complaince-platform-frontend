@@ -103,7 +103,7 @@ const FloorDetail = () => {
       <div className="space-y-6">
         {/* Breadcrumb */}
         <Breadcrumb>
-          <BreadcrumbList>
+          <BreadcrumbList className="flex flex-wrap gap-y-1">
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
                 <Link to="/customers">Customers</Link>
@@ -137,19 +137,19 @@ const FloorDetail = () => {
         </Breadcrumb>
 
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold">{floor?.name} (Floor {floor?.floor_number})</h1>
-            <p className="text-muted-foreground">{building?.name} • {customer?.name}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold leading-tight">{floor?.name} (Floor {floor?.floor_number})</h1>
+            <p className="text-muted-foreground break-words">{building?.name} • {customer?.name}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
-            <Button variant="outline" onClick={() => fileInputRef?.current?.click()} disabled={uploading}>
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => fileInputRef?.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
               {floor?.floor_plan_url ? "Replace Plan" : "Upload Plan"}
             </Button>
             {floor?.floor_plan_url && (
-              <Button variant={placingAsset ? "secondary" : "default"} onClick={() => setPlacingAsset(!placingAsset)}>
+              <Button className="w-full sm:w-auto" variant={placingAsset ? "secondary" : "default"} onClick={() => setPlacingAsset(!placingAsset)}>
                 <Plus className="mr-2 h-4 w-4" />
                 {placingAsset ? "Cancel Placement" : "Tag Asset"}
               </Button>
@@ -203,41 +203,98 @@ const FloorDetail = () => {
                 {floor?.floor_plan_url && " Click 'Tag Asset' and place it on the floor plan."}
               </p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10"></TableHead>
-                    <TableHead>Reference</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="hidden sm:table-cell">Fire Rating</TableHead>
-                    <TableHead>Compliance</TableHead>
-                    <TableHead className="hidden md:table-cell">Last Inspected</TableHead>
-                    <TableHead className="w-10"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                {/* Mobile: card list (no horizontal scroll) */}
+                <div className="space-y-3 p-4 sm:hidden">
                   {assets?.map((asset: any) => {
+                    const isSelected = selectedAssetId === asset?.id;
                     const complianceLabel = asset?.compliance_status?.replace(/_/g, " ") || "Not inspected";
+                    const lastInspected = asset?.last_service_date
+                      ? format(new Date(asset?.last_service_date), "dd MMM yyyy")
+                      : "—";
+
                     return (
-                      <TableRow
+                      <button
                         key={asset?.id}
-                        className={`cursor-pointer transition-colors ${selectedAssetId === asset?.id ? "bg-primary/5" : ""}`}
+                        type="button"
                         onClick={() => setSelectedAssetId(asset?.id)}
+                        className={`w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          isSelected ? "border-primary/40 bg-primary/5" : ""
+                        }`}
                       >
-                        <TableCell className="px-3"><StatusDot status={asset?.compliance_status} /></TableCell>
-                        <TableCell className="font-medium text-sm">{asset?.asset_reference}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{getAssetTypeLabel(asset?.asset_type)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">{asset?.fire_rating || "—"}</TableCell>
-                        <TableCell><Badge variant="outline" className="text-[10px] capitalize">{complianceLabel}</Badge></TableCell>
-                        <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
-                          {asset?.last_service_date ? format(new Date(asset?.last_service_date), "dd MMM yyyy") : "—"}
-                        </TableCell>
-                        <TableCell className="px-3">{asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}</TableCell>
-                      </TableRow>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <StatusDot status={asset?.compliance_status} />
+                              <p className="truncate text-sm font-medium">{asset?.asset_reference || "—"}</p>
+                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {getAssetTypeLabel(asset?.asset_type)}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            {asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}
+                            <Badge variant="outline" className="text-[10px] capitalize">
+                              {complianceLabel}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-3">
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground">Fire Rating</p>
+                            <p className="mt-1 text-xs">{asset?.fire_rating || "—"}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-medium text-muted-foreground">Last Inspected</p>
+                            <p className="mt-1 text-xs">{lastInspected}</p>
+                          </div>
+                        </div>
+                      </button>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </div>
+
+                {/* Desktop/tablet: table */}
+                <div className="hidden sm:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-10"></TableHead>
+                        <TableHead>Reference</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Fire Rating</TableHead>
+                        <TableHead>Compliance</TableHead>
+                        <TableHead className="hidden md:table-cell">Last Inspected</TableHead>
+                        <TableHead className="w-10"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assets?.map((asset: any) => {
+                        const complianceLabel = asset?.compliance_status?.replace(/_/g, " ") || "Not inspected";
+                        return (
+                          <TableRow
+                            key={asset?.id}
+                            className={`cursor-pointer transition-colors ${selectedAssetId === asset?.id ? "bg-primary/5" : ""}`}
+                            onClick={() => setSelectedAssetId(asset?.id)}
+                          >
+                            <TableCell className="px-3"><StatusDot status={asset?.compliance_status} /></TableCell>
+                            <TableCell className="font-medium text-sm">{asset?.asset_reference}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{getAssetTypeLabel(asset?.asset_type)}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{asset?.fire_rating || "—"}</TableCell>
+                            <TableCell><Badge variant="outline" className="text-[10px] capitalize">{complianceLabel}</Badge></TableCell>
+                            <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
+                              {asset?.last_service_date ? format(new Date(asset?.last_service_date), "dd MMM yyyy") : "—"}
+                            </TableCell>
+                            <TableCell className="px-3">{asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

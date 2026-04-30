@@ -103,8 +103,8 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
         <CardTitle className="text-sm font-medium">Compliance Summary</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-4">
-          <div className="w-32 h-32">
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
+          <div className="h-28 w-28 sm:h-32 sm:w-32">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={chartData} dataKey="value" cx="50%" cy="50%" innerRadius={25} outerRadius={50} paddingAngle={2}>
@@ -116,10 +116,10 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex-1 space-y-1">
+          <div className="w-full flex-1 space-y-1">
             <p className="text-2xl font-bold">{rate}%</p>
             <p className="text-xs text-muted-foreground">Compliance Rate</p>
-            <div className="mt-2 space-y-1">
+            <div className="mx-auto mt-2 w-full max-w-xs space-y-1 sm:mx-0 sm:max-w-none">
               {chartData.map((d) => (
                 <div key={d.name} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1.5">

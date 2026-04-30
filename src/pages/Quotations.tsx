@@ -163,8 +163,54 @@ export default function Quotations() {
               </p>
             </div>
           ) : (
-            <div className="rounded-md border">
-              <Table>
+            <>
+              <div className="space-y-3 sm:hidden">
+                {sortedQuotations.map((quotation) => (
+                  <div key={quotation.id} className="rounded-lg border bg-background p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold truncate">{quotation.quotation_number}</div>
+                        <div className="text-sm text-muted-foreground truncate">{quotation.customer_name || "—"}</div>
+                        <div className="text-sm text-muted-foreground truncate">{quotation.building_name || "—"}</div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <Badge className={statusColors[quotation.status]}>
+                          {quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}
+                        </Badge>
+                        <div className="mt-2 text-sm font-semibold tabular-nums">
+                          {formatCurrency(parseFloat(quotation.total_amount || "0"))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                      <div className="min-w-0 truncate">
+                        Valid Until:{" "}
+                        {quotation.valid_until ? format(new Date(quotation.valid_until), "dd MMM yyyy") : "—"}
+                      </div>
+                      <div className="shrink-0">
+                        Created: {format(new Date(quotation.created_at), "dd MMM yyyy")}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex justify-end gap-2">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/quotations/${quotation.id}`}>
+                          <Eye className="h-4 w-4 mr-2" />
+                          View
+                        </Link>
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <Download className="h-4 w-4 mr-2" />
+                        PDF
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden sm:block w-full overflow-x-auto rounded-md border">
+                <Table className="min-w-[980px]">
                 <TableHeader>
                   <TableRow>
                     <SortableTableHead column="number" label="Quotation #" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
@@ -219,8 +265,9 @@ export default function Quotations() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
-            </div>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
