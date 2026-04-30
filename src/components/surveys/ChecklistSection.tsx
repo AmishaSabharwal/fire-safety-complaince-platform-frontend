@@ -6,17 +6,15 @@ import { Check, X, Minus, Info, Upload, ChevronDown, ChevronRight } from "lucide
 import { cn } from "@/lib/utils";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "../ui/button";
-import { getDefectAnalysis } from "@/services/surveys";
 import { AnalysisModal } from "../modals/AnalysisModal";
-import { toast } from "sonner";
+import { ImageUpload } from "./form/ImageUpload";
+import { ImageAnalyze } from "./form/ImageAnalyze";
 
 type ChecklistValue = "pass" | "fail" | "na" | "";
 
 interface ChecklistSectionProps {
   title: string;
   description?: string;
-  defect_id?: string;
-  category?: string;
   items: ChecklistItem[];
   values: Record<string, ChecklistValue>;
   onChange: (itemId: string, value: ChecklistValue) => void;
@@ -41,8 +39,6 @@ interface ChecklistSectionProps {
 export function ChecklistSection({
   title,
   description,
-  defect_id,
-  category,
   items,
   values,
   onChange,
@@ -408,8 +404,9 @@ export function ChecklistSection({
 
         }}
 
-        checklistItem={activeItem ? { id: activeItem.id, label: activeItem.label, description: activeItem.description } : null}
+        checklistItem={activeItem ? { id: activeItem.id, label: activeItem.label } : null}
         assetInfo={assetInfo || { code: "N/A", type: "Unknown", status: "Unknown" }}
+        surveyId={surveyId}
         initialState={activeItem ? {
           image: images[activeItem.id] || null,
           aiResults: mergedAiResults[activeItem.id] || null,
@@ -437,232 +434,6 @@ export function ChecklistSection({
             // before the parent reads the data for saving.
             setTimeout(() => onSaveDraft(), 100);
           }
-        }}
-        renderFooterActions={(modalState, updateModalState) => {
-          const isAnalyzing = activeItem ? loadingItems[activeItem.id] : false;
-          if (!modalState.image || modalState.aiResults) return null;
-
-          return (
-            <Button
-              type="button"
-              className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
-              onClick={async () => {
-                if (!activeItem || !surveyId) {
-                  toast.error("Please save the inspection first before analyzing an image.");
-                  return;
-                }
-
-                setLoadingItems((prev) => ({
-                  ...prev,
-                  [activeItem.id]: true,
-                }));
-
-                try {
-                  const data = await getDefectAnalysis(
-                    surveyId,
-                    modalState.image,
-                    activeItem.label
-                  );
-                  let parsed = data?.data?.analysis_result;
-
-                  // Try parsing if string
-                  if (typeof parsed === "string") {
-                    try {
-                      parsed = JSON.parse(parsed.trim());
-                    } catch {
-                      toast.error("Analysis failed");
-                      return;
-                    }
-                  }
-
-                  updateModalState({ aiResults: data });
-                } catch (err: any) {
-                  console.error(err);
-                  toast.error(err?.message || "Analysis failed");
-                } finally {
-                  setLoadingItems((prev) => ({
-                    ...prev,
-                    [activeItem.id]: false,
-                  }));
-                }
-              }}
-            >
-              {isAnalyzing ? "Analyzing..." : "Analyze Image"}
-            </Button>
-          );
-        }}
-        renderUploadAndAnalysis={(modalState, updateModalState) => {
-          const isAnalyzing = activeItem ? loadingItems[activeItem.id] : false;
-          const readOnly = isReadOnly(activeItem?.id || "");
-
-
-          return (
-            <div className="w-full">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-3">
-                  <div className="relative w-full h-[220px] rounded-lg border bg-muted/20 flex items-center justify-center overflow-hidden">
-                    {modalState.image ? (
-                      <>
-                        <img
-                          src={URL.createObjectURL(modalState.image)}
-                          className="w-full h-full object-cover"
-                        />
-
-                        {!readOnly && (
-                          <button
-                            onClick={() => updateModalState({ image: null, aiResults: null })}
-                            className="absolute top-2 right-2 bg-black/70 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs"
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">No image</span>
-                    )}
-                  </div>
-
-                  {!readOnly && !modalState.image && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        const input = document.createElement("input");
-                        input.type = "file";
-                        input.accept = "image/*";
-                        input.onchange = (e) => {
-                          const file = (e.target as HTMLInputElement).files?.[0];
-                          if (file && activeItem) {
-                            updateModalState({ image: file, aiResults: null });
-                          }
-                        };
-                        input.click();
-                      }}
-                    >
-                      <Upload className="h-4 w-4 mr-2" />
-                      Upload Image
-                    </Button>
-                  )}
-
-                </div>
-                <div className="space-y-4">
-                  {/* DEFECT DETAILS */}
-                  <div className="rounded-md p-3 space-y-2">
-
-                    <h3 className="font-semibold text-sm mb-2">Defect Details</h3>
-
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-muted-foreground min-w-[80px]">Defect ID</span>
-                      <span className="font-medium">{defect_id || assetInfo?.code}</span>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-xs">
-                      <span className="text-muted-foreground min-w-[80px]">Category</span>
-                      <span className="font-medium capitalize">
-                        {category || assetInfo?.type?.replace(/_/g, " ")}
-                      </span>
-                    </div>
-                  </div>
-                  {isAnalyzing && (
-                    <div className="text-xs animate-pulse text-muted-foreground">
-                      Analyzing defect image...
-                    </div>
-                  )}
-                  {modalState.aiResults?.analysis_result && (
-                    <div className="space-y-4">
-                      {/* RECTIFICATIONS */}
-                      {modalState.aiResults.analysis_result.Rectification?.length > 0 && (
-                        <div className="border border-red-200 bg-red-50 rounded-lg p-3">
-                          <div className="font-semibold text-red-700 text-xs mb-2">
-                            Rectifications
-                          </div>
-
-                          {readOnly ? (
-                            <ul className="list-disc pl-5 text-xs space-y-1">
-                              {modalState.aiResults.analysis_result.Rectification.map((opt: string, i: number) => (
-                                <li key={i}>{opt}</li>
-                              ))}
-                            </ul>
-                          ) : (
-                            modalState.aiResults.analysis_result.Rectification.map((option: string, idx: number) => {
-                              const allSelected = modalState.selectedRectifications || [];
-                              const isChecked = allSelected.includes(option);
-
-                              return (
-                                <div key={idx} className="flex items-start gap-2 mb-2">
-                                  <input
-                                    type="checkbox"
-                                    checked={isChecked}
-                                    onChange={() => {
-                                      const updated = isChecked
-                                        ? allSelected.filter(s => s !== option)
-                                        : [...allSelected, option];
-                                      updateModalState({ selectedRectifications: updated });
-                                    }}
-                                  />
-                                  <span className="text-xs">{option}</span>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      )}
-
-                      {/* SOR */}
-                      {modalState.aiResults.analysis_result.SOR?.length > 0 && (
-                        <div className="border border-green-200 bg-green-50 rounded-lg p-3">
-                          <div className="font-semibold text-green-700 text-xs mb-2">
-                            SOR
-                          </div>
-                          <table className="w-full text-xs">
-                            <thead>
-                              <tr className="border-b border-border">
-                                {!readOnly && <th className="w-8 px-2 py-1.5"></th>}
-                                <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Code</th>
-                                <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Description</th>
-                                <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Category</th>
-                                <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">Price</th>
-                                <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Unit</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {modalState.aiResults.analysis_result.SOR.map((sor: any, idx: number) => {
-                                const id = sor?.id ?? String(idx);
-                                const selected = modalState.selectedSOR.includes(id);
-
-                                return (
-                                  <tr key={id}
-                                    className="cursor-pointer hover:bg-muted/40"
-                                    onClick={() => {
-                                      const updated = selected
-                                        ? modalState.selectedSOR.filter(s => s !== id)
-                                        : [...modalState.selectedSOR, id];
-                                      updateModalState({ selectedSOR: updated });
-                                    }}
-                                  >
-                                    <td className="px-2 py-1">
-                                      {!readOnly && (
-                                        <input type="checkbox" checked={selected} readOnly />
-                                      )}
-                                    </td>
-                                    <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code}</td>
-                                    <td className="px-3 py-1.5">{sor?.short_description}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground capitalize">{sor?.category?.replace(/_/g, " ")}</td>
-                                    <td className="px-3 py-1.5 text-right font-medium">£{sor?.price}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground">{sor?.unit}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
         }}
       />
     </div>

@@ -213,12 +213,26 @@ export function AssetSurveyPanel({
         ? editableSOR[itemId].split("\n").filter(Boolean)
         : [];
 
+      const manualSor = selectedSorIds
+        .filter((s: string) => s.startsWith("manual:"))
+        .map((value: string) => {
+          try {
+            return JSON.parse(decodeURIComponent(value.slice("manual:".length)));
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+
+      const selectedSorObjectIds = selectedSorIds.filter((s: string) => !s.startsWith("manual:"));
       const sor = Array.isArray(result?.SOR)
-        ? result.SOR.filter((s: any) => selectedSorIds.includes(s?.id ?? ""))
+        ? result.SOR.filter((s: any) => selectedSorObjectIds.includes(s?.id ?? ""))
         : [];
 
+      const combinedSor = [...sor, ...manualSor];
+
       // Skip items with nothing selected
-      if (rectification?.length === 0 && sor?.length === 0) return;
+      if (rectification?.length === 0 && combinedSor?.length === 0) return;
 
       const imageUrl = data?.image_url;
 
@@ -226,7 +240,7 @@ export function AssetSurveyPanel({
         id: data?.id,
         checklist_item: data?.label || itemId, 
         rectification, 
-        sor 
+        sor: combinedSor 
       });
     });
 
@@ -325,7 +339,6 @@ export function AssetSurveyPanel({
       } else {
         toast.success("Survey saved");
         if (onDraftSaved) onDraftSaved();
-        onClose();
       }
     },
     onError: (error: any) => {
