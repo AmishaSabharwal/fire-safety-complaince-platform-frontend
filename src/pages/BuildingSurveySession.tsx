@@ -441,8 +441,7 @@ export default function BuildingSurveySession() {
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
         <SheetContent className="w-[50vw] max-w-none overflow-y-auto p-4 sm:w-[50vw] sm:max-w-none sm:p-6">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
+            <SheetTitle className="sr-only">
               {selectedAsset?.asset_reference || "Asset Survey"}
             </SheetTitle>
           </SheetHeader>
