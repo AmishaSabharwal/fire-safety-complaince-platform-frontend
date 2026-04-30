@@ -68,7 +68,7 @@ export default function QuotationDetail() {
       return data;
     },
     enabled: !!id,
-    refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+    refetchInterval: false,
   });
 
   const { data: customer } = useQuery({
@@ -165,12 +165,12 @@ export default function QuotationDetail() {
                 <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
-            {quotation.status === "sent" && (
-              <Button variant="secondary" disabled className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Sent</Button>
-            )}
-            {quotation.status === "accepted" && (
+            {(quotation.status === "sent" || quotation.status === "accepted") && (
               <>
-                <Button variant="secondary" disabled className="w-full sm:w-auto"><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+                <Button variant="secondary" disabled className="w-full sm:w-auto">
+                  {(quotation.status === "accepted") ? <CheckCircle className="h-4 w-4 mr-2" /> : <Mail className="h-4 w-4 mr-2" />}
+                  {quotation.status === "accepted" ? "Accepted" : "Sent"}
+                </Button>
                 <Button
                   variant="default"
                   onClick={() => generateWorkOrdersMutation.mutate()}
