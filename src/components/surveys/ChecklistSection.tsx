@@ -2,13 +2,11 @@ import { ChecklistItem } from "@/lib/inspectionChecklists";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Check, X, Minus, Info, Upload, ChevronDown, ChevronRight } from "lucide-react";
+import { Check, X, Minus, Info, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { AnalysisModal } from "../modals/AnalysisModal";
-import { ImageUpload } from "./form/ImageUpload";
-import { ImageAnalyze } from "./form/ImageAnalyze";
 
 type ChecklistValue = "pass" | "fail" | "na" | "";
 
@@ -58,7 +56,6 @@ export function ChecklistSection({
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
   const progressPercent = items.length > 0 ? (checkedCount / items.length) * 100 : 0;
   const [images, setImages] = useState<Record<string, File | null>>({});
-  const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({});
   const [aiResults, setAiResults] = useState<Record<string, any>>({});
   const [activeItem, setActiveItem] = useState<ChecklistItem | null>(null);
   const closedBySaveRef = useRef(false);
@@ -404,14 +401,14 @@ export function ChecklistSection({
 
         }}
 
-        checklistItem={activeItem ? { id: activeItem.id, label: activeItem.label } : null}
+        checklistItem={activeItem ? { id: activeItem?.id, label: activeItem?.label } : null}
         assetInfo={assetInfo || { code: "N/A", type: "Unknown", status: "Unknown" }}
         surveyId={surveyId}
         initialState={activeItem ? {
-          image: images[activeItem.id] || null,
-          aiResults: mergedAiResults[activeItem.id] || null,
-          selectedRectifications: editableRectification[activeItem.id] ? editableRectification[activeItem.id].split("\n").filter(Boolean) : [],
-          selectedSOR: editableSOR[activeItem.id] ? editableSOR[activeItem.id].split("\n").filter(Boolean) : [],
+          image: images[activeItem?.id] || null,
+          aiResults: mergedAiResults[activeItem?.id] || null,
+          selectedRectifications: editableRectification[activeItem?.id] ? editableRectification[activeItem?.id].split("\n").filter(Boolean) : [],
+          selectedSOR: editableSOR[activeItem?.id] ? editableSOR[activeItem?.id].split("\n").filter(Boolean) : [],
         } : undefined}
         onSave={(checklistId, newState) => {
           const hasAnything =

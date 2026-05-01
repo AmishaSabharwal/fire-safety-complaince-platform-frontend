@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Package, XCircle, Loader2 } from "lucide-react";
-
 import { ConfirmActionModal } from "./ConfirmActionModal";
 import { toast } from "../ui/sonner";
 import { getDefectAnalysis } from "@/services/surveys";
 import { ImageUpload } from "../surveys/form/ImageUpload";
+import { CustomerFormStepper } from "../customers/form/CustomerFormStepper";
+import { AnalysisResponse } from "../surveys/form/ImageAnalyze";
 import { AnalysisPreview } from "../surveys/form/AnalysisPreview";
 
 export function AnalysisModal({
@@ -33,19 +34,28 @@ export function AnalysisModal({
   });
 
   const [showConfirm, setShowConfirm] = useState(false);
+  const steps = [
+    { label: "Upload", description: "" },
+    { label: "Analyze", description: "" },
+    { label: "Preview", description: "" },
+  ];
 
   useEffect(() => {
     if (!isOpen) return;
 
+    const hasExisting = !!initialState?.aiResults;
     setState({
-      image: initialState?.image || null,
-      aiResults: initialState?.aiResults || null,
-      selectedRectifications: initialState?.selectedRectifications || [],
-      selectedSOR: initialState?.selectedSOR || [],
+      image: hasExisting ? initialState.image : null,
+      aiResults: hasExisting ? initialState.aiResults : null,
+      selectedRectifications: hasExisting
+        ? initialState.selectedRectifications || []
+        : [],
+      selectedSOR: hasExisting
+        ? initialState.selectedSOR || []
+        : [],
     });
-
-    setStep(initialState?.aiResults ? 2 : 1);
-  }, [isOpen]);
+    setStep(hasExisting ? 2 : 1);
+  }, [isOpen, checklistItem?.id]);
 
   const updateState = (updates) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -66,14 +76,11 @@ export function AnalysisModal({
         checklistItem?.label
       );
 
-      const analysis = res?.data?.analysis_result;
-
+      const analysis = res?.data?.analysis_result || res?.analysis_result;
       updateState({
-        aiResults: res?.data,
-        selectedRectifications: analysis?.Rectification || [],
-        selectedSOR: (analysis?.SOR || []).map(
-          (s, i) => s.id ?? String(i)
-        ),
+        aiResults: res?.data || res,
+        selectedRectifications: [],
+        selectedSOR: [],
       });
 
       setStep(2);
@@ -96,81 +103,120 @@ export function AnalysisModal({
     onSave(checklistItem.id, state);
     setStep(3);
     setShowConfirm(false);
+    handleClose();
   };
 
   if (!checklistItem || !assetInfo) return null;
 
+  const handleClose = () => {
+    setState({
+      image: null,
+      aiResults: null,
+      selectedRectifications: [],
+      selectedSOR: [],
+    });
+
+    setStep(1);
+    setLoading(false);
+    setShowConfirm(false);
+    onClose();
+  };
+
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
+      <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+        <DialogContent onPointerDownOutside={(e) => e.preventDefault()} className="w-[95vw] max-w-5xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden [&>button]:hidden rounded-md ">
 
           {/* HEADER */}
-          <DialogHeader className="p-6">
-            <div className="flex justify-between">
-              <DialogTitle>{checklistItem.label}</DialogTitle>
-              <Badge variant="destructive">
+          <DialogHeader className="p-2 sm:p-6 space-y-2 sm:space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <DialogTitle className="text-sm sm:text-base leading-tight">
+                {checklistItem.label}
+              </DialogTitle>
+
+              <Badge
+                variant="destructive"
+                className="text-[10px] sm:text-xs px-2 py-0.5"
+              >
                 <XCircle className="h-3 w-3 mr-1" /> Fail
               </Badge>
             </div>
 
-            <div className="flex items-center gap-2 text-xs mt-2">
+            <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs text-muted-foreground">
               <Package className="h-3 w-3" />
-              {assetInfo.code} | {assetInfo.type}
+              <span className="truncate">
+                {assetInfo.code} | {assetInfo.type}
+              </span>
             </div>
           </DialogHeader>
 
           <Separator />
 
           {/* STEP INDICATOR */}
-          <div className="px-6 py-3 flex gap-2 text-xs">
-            <span className={step >= 1 ? "font-bold" : ""}>Upload</span> →
-            <span className={step >= 2 ? "font-bold" : ""}>Analyze</span> →
-            <span className={step === 3 ? "font-bold" : ""}>Preview</span>
+          <div className="px-2 py-2">
+            <CustomerFormStepper
+              steps={steps}
+              currentStep={step - 1}
+              onStepClick={(s) => {
+                if (s === 0) setStep(1);
+                if (s === 1 && state.aiResults) setStep(2);
+                if (s === 2 && state.aiResults) setStep(3);
+              }}
+            />
           </div>
 
-          <Separator />
-
           {/* BODY */}
-          <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-
+          <div className="flex-1 p-2 sm:p-6 space-y-4 overflow-y-auto">
             {/* STEP 1 */}
             {step === 1 && (
-              <>
+              <div className="flex flex-col flex-1">
                 <ImageUpload
                   file={state.image}
                   onChange={(file) =>
                     updateState({ image: file, aiResults: null })
                   }
                 />
-              </>
+              </div>
             )}
-
             {/* STEP 2 */}
             {step === 2 && state.aiResults && (
-              <AnalysisPreview
+              <AnalysisResponse
                 aiResults={state.aiResults}
                 selectedRectifications={state.selectedRectifications}
                 selectedSOR={state.selectedSOR}
                 onChange={({ rectifications, sor }) => {
-                  if (rectifications)
-                    updateState({ selectedRectifications: rectifications });
+                  if (rectifications) updateState({ selectedRectifications: rectifications });
                   if (sor) updateState({ selectedSOR: sor });
+                }}
+                onResultsChange={({ rectifications, sorList }) => {
+                  // Merge back into aiResults so AnalysisPreview sees the full list
+                  updateState({
+                    aiResults: {
+                      ...state.aiResults,
+                      analysis_result: {
+                        ...(state.aiResults?.analysis_result ?? state.aiResults),
+                        Rectification: rectifications,
+                        SOR: sorList,
+                      },
+                    },
+                  });
                 }}
               />
             )}
-
             {/* STEP 3 */}
             {step === 3 && (
-              <div className="text-center text-sm">
-                ✅ Analysis saved successfully
-              </div>
+              <AnalysisPreview
+                aiResults={state.aiResults}
+                selectedRectifications={state.selectedRectifications}
+                selectedSOR={state.selectedSOR}
+                showOnlySelected
+              />
             )}
 
             {loading && (
-              <div className="flex items-center gap-2 text-sm">
+              <div className="absolute inset-0 z-50 gap-2 flex items-center justify-center bg-background/50 backdrop-blur-sm">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Analyzing...
+                <span>Analyzing your defect image...</span>
               </div>
             )}
           </div>
@@ -178,30 +224,43 @@ export function AnalysisModal({
           <Separator />
 
           {/* FOOTER */}
-          <DialogFooter className="p-4 flex justify-between">
-
-            <Button variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-
+          <DialogFooter className="p-2 gap-2 flex justify-between">
             {step === 1 && (
-              <Button onClick={handleAnalyze}>
-                Analyze
-              </Button>
+              <>
+                <Button variant="outline" onClick={handleClose}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAnalyze}>
+                  Analyze
+                </Button></>
             )}
-
             {step === 2 && (
-              <Button onClick={handleSave}>
-                Save
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => setStep(1)}>
+                  Back
+                </Button>
+                <Button onClick={() => {
+                  if (!state.selectedRectifications.length && !state.selectedSOR.length) {
+                    toast.error("Select at least one item");
+                    return;
+                  }
+                  setStep(3);
+                }}>
+                  Preview
+                </Button>
+              </>
             )}
-
             {step === 3 && (
-              <Button onClick={onClose}>
-                Close
-              </Button>
-            )}
+              <>
+                <Button variant="outline" onClick={() => setStep(2)}>
+                  Back to Edit
+                </Button>
 
+                <Button onClick={handleSave}>
+                  Confirm & Save
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

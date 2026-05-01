@@ -7,8 +7,6 @@ import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SurveyFormSection } from "./SurveyFormSection";
-// import { DefectSelector } from "./DefectSelector";
-// import { PhotoCapture } from "./PhotoCapture";
 import { ChecklistSection } from "./ChecklistSection";
 import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -468,10 +466,8 @@ export function AssetSurveyPanel({
             <div key={checklist?.code} className="space-y-4">
               <ChecklistSection
                 onSaveDraft={() => saveMutation.mutate(false)}
-                defect_id={checklist?.code}
                 title={checklist?.name}
                 description={checklist?.description}
-                category={checklist?.assetTypes?.join(", ") || checklist?.description}
                 items={checklist?.items}
                 values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                 onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
