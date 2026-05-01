@@ -52,7 +52,7 @@ type PinchState = { distance: number; zoom: number };
 
 const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-const getTouchDistance = (touches: TouchList) => {
+const getTouchDistance = (touches: React.TouchList) => {
   if (touches.length < 2) return 0;
   const [first, second] = [touches[0], touches[1]];
   return Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);

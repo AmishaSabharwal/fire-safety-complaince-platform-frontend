@@ -6,6 +6,8 @@ export interface Asset {
   floor_name?: string;
   building_name?: string;
   customer_name?: string;
+  image_url?: string | null;
+  image_file?: string | null;
   name: string;
   label?: string;
   asset_reference: string;

@@ -456,16 +456,18 @@ export default function BuildingSurveySession() {
           <div className="flex h-full w-full flex-col lg:flex-row overflow-hidden">
             <div
               className={[
-                "hidden lg:flex lg:w-1/2 flex-col border-r bg-background p-4",
+                "hidden lg:flex lg:w-1/2 flex-col border-r bg-background p-0",
                 "transition-all duration-300 ease-out",
                 showSplitView ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-6 pointer-events-none",
               ].join(" ")}
             >
-              <SheetHeader>
+              <div className="px-4 pt-4">
+                <SheetHeader>
                 <SheetTitle className="text-base">
                   {selectedAsset?.asset_reference ? `Floor map — ${selectedAsset.asset_reference}` : "Floor map"}
                 </SheetTitle>
-              </SheetHeader>
+                </SheetHeader>
+              </div>
               <div className="mt-4 flex-1">
                 {currentFloor?.floor_plan_url ? (
                   <SurveyFloorPlanViewer
@@ -491,7 +493,7 @@ export default function BuildingSurveySession() {
               className={[
                 "w-full overflow-y-auto p-4 sm:p-6",
                 "transition-all duration-300 ease-out",
-                showSplitView ? "lg:w-1/2 translate-x-0" : "lg:w-full translate-x-0",
+                showSplitView  ? "lg:w-1/2 translate-x-0" : "lg:w-full translate-x-0",                
               ].join(" ")}
             >
               <SheetHeader>
