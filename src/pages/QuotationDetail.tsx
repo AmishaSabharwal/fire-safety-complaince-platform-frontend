@@ -68,7 +68,7 @@ export default function QuotationDetail() {
       return data;
     },
     enabled: !!id,
-    refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+    refetchInterval: false,
   });
 
   const { data: customer } = useQuery({
@@ -157,7 +157,7 @@ export default function QuotationDetail() {
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} â€¢ {(quotation as any).building_name || ""}</p>
+          <p className="text-muted-foreground">{(quotation as any).customer_name || ""} - {(quotation as any).building_name || ""}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
@@ -165,12 +165,12 @@ export default function QuotationDetail() {
                 <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
               </>
             )}
-            {quotation.status === "sent" && (
-              <Button variant="secondary" disabled className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Sent</Button>
-            )}
-            {quotation.status === "accepted" && (
+            {(quotation.status === "sent" || quotation.status === "accepted") && (
               <>
-                <Button variant="secondary" disabled className="w-full sm:w-auto"><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
+                <Button variant="secondary" disabled className="w-full sm:w-auto">
+                  {(quotation.status === "accepted") ? <CheckCircle className="h-4 w-4 mr-2" /> : <Mail className="h-4 w-4 mr-2" />}
+                  {quotation.status === "accepted" ? "Accepted" : "Sent"}
+                </Button>
                 <Button
                   variant="default"
                   onClick={() => generateWorkOrdersMutation.mutate()}
@@ -445,7 +445,7 @@ export default function QuotationDetail() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-medium leading-6">
-                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}
+                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}
                       </div>
                       {(item.asset_type || item.checklist_item || item.description) && (
                         <div className="mt-1 text-sm text-muted-foreground">
@@ -459,7 +459,7 @@ export default function QuotationDetail() {
                         {formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}
                       </div>
                       <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} Ã— {item.quantity || 0}
+                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} × {item.quantity || 0}
                       </div>
                     </div>
                   </div>
@@ -501,7 +501,7 @@ export default function QuotationDetail() {
                 <TableBody>
                   {items?.map((item: any) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}</TableCell>
+                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
                       <TableCell className="space-y-2">
                         {item.sor_code && (
                           <div>
@@ -525,8 +525,8 @@ export default function QuotationDetail() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>{item.sor_category || item.component || "â€”"}</TableCell>
-                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "â€”"}</TableCell>
+                      <TableCell>{item.sor_category || item.component || "—"}</TableCell>
+                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
                       <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
                       <TableCell className="text-center">{item.quantity}</TableCell>
                       <TableCell className="text-right font-medium">{formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}</TableCell>
