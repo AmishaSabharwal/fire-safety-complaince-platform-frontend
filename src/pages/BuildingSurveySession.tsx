@@ -47,6 +47,7 @@ export default function BuildingSurveySession() {
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [showSplitView, setShowSplitView] = useState(false);
 
   const { data: buildingSurvey, isLoading: loadingSurvey } = useQuery({
     queryKey: ["building-survey", id],
@@ -110,6 +111,18 @@ export default function BuildingSurveySession() {
       setSelectedFloorId(floors[0].id);
     }
   }, [floors, selectedFloorId]);
+
+  useEffect(() => {
+    if (!isPanelOpen) {
+      setShowSplitView(false);
+      return;
+    }
+    if (!selectedAssetId) return;
+
+    // Let the Sheet mount first, then animate into split view.
+    const timeoutId = window.setTimeout(() => setShowSplitView(true), 30);
+    return () => window.clearTimeout(timeoutId);
+  }, [isPanelOpen, selectedAssetId]);
 
   const currentFloor = floors?.find((f) => f.id === selectedFloorId);
   const selectedAsset = currentFloor?.assets.find((a) => a.id === selectedAssetId);
@@ -439,34 +452,77 @@ export default function BuildingSurveySession() {
       </div>
 
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
-        <SheetContent className="w-[50vw] max-w-none overflow-y-auto p-4 sm:w-[50vw] sm:max-w-none sm:p-6">
-          <SheetHeader>
-            <SheetTitle className="sr-only">
-              {selectedAsset?.asset_reference || "Asset Survey"}
-            </SheetTitle>
-          </SheetHeader>
-          {selectedAssetId && (
-            <AssetSurveyPanel
-              assetId={selectedAssetId}
-              buildingSurveyId={id!}
-              existingSurveyId={currentAssetSurvey?.id}
-              onComplete={handlePanelClose}
-              onClose={handlePanelClose}
-              onDraftSaved={async () => {
-                try {
-                  await syncBuildingSurveyStatus();
-                  await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
-                  await queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
-                  await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
-                  await queryClient.invalidateQueries({
-                    queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
-                  });
-                } catch (e: unknown) {
-                  console.error("Failed to sync:", e);
-                }
-              }}
-            />
-          )}
+        <SheetContent className="w-screen max-w-none p-0 sm:w-screen sm:max-w-none">
+          <div className="flex h-full w-full flex-col lg:flex-row overflow-hidden">
+            <div
+              className={[
+                "hidden lg:flex lg:w-1/2 flex-col border-r bg-background p-4",
+                "transition-all duration-300 ease-out",
+                showSplitView ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-6 pointer-events-none",
+              ].join(" ")}
+            >
+              <SheetHeader>
+                <SheetTitle className="text-base">
+                  {selectedAsset?.asset_reference ? `Floor map — ${selectedAsset.asset_reference}` : "Floor map"}
+                </SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 flex-1">
+                {currentFloor?.floor_plan_url ? (
+                  <SurveyFloorPlanViewer
+                    imageUrl={currentFloor.floor_plan_url}
+                    assets={currentFloor.assets as any}
+                    onAssetClick={handleAssetClick}
+                    getAssetStatus={getAssetSurveyStatus as any}
+                    selectedAssetId={selectedAssetId}
+                    fill
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-lg border bg-muted/20 p-6 text-center">
+                    <div>
+                      <h3 className="font-medium mb-2">No Floor Plan Available</h3>
+                      <p className="text-sm text-muted-foreground">Add a floor plan to view the asset location.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div
+              className={[
+                "w-full overflow-y-auto p-4 sm:p-6",
+                "transition-all duration-300 ease-out",
+                showSplitView ? "lg:w-1/2 translate-x-0" : "lg:w-full translate-x-0",
+              ].join(" ")}
+            >
+              <SheetHeader>
+                <SheetTitle className="sr-only">
+                  {selectedAsset?.asset_reference || "Asset Survey"}
+                </SheetTitle>
+              </SheetHeader>
+              {selectedAssetId && (
+                <AssetSurveyPanel
+                  assetId={selectedAssetId}
+                  buildingSurveyId={id!}
+                  existingSurveyId={currentAssetSurvey?.id}
+                  onComplete={handlePanelClose}
+                  onClose={handlePanelClose}
+                  onDraftSaved={async () => {
+                    try {
+                      await syncBuildingSurveyStatus();
+                      await queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
+                      await queryClient.invalidateQueries({ queryKey: ["building-surveys-list"] });
+                      await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
+                      await queryClient.invalidateQueries({
+                        queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
+                      });
+                    } catch (e: unknown) {
+                      console.error("Failed to sync:", e);
+                    }
+                  }}
+                />
+              )}
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </AppLayout>

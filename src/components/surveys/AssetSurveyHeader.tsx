@@ -1,17 +1,9 @@
-import { useMemo, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 import type { AssetDetail } from "@/services/assets";
-import { Calendar, ChevronDown, Clock, ExternalLink, Users, Building2 } from "lucide-react";
+import { Building2 } from "lucide-react";
 
 type ChecklistStats = {
   checked: number;
@@ -36,26 +28,11 @@ function getStatusStyles(status?: string | null) {
   return { dot: "bg-slate-400", label: status ? String(status).replace(/_/g, " ") : "Unknown" };
 }
 
-function InfoTile({
-  icon,
-  label,
-  value,
-  valueClassName,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-  valueClassName?: string;
-}) {
+function StatPair({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2 shadow-sm">
-      <div className="h-9 w-9 rounded-md bg-muted/50 flex items-center justify-center shrink-0">
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className={cn("text-xs font-semibold text-foreground truncate", valueClassName)}>{value}</p>
-      </div>
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-semibold text-foreground truncate">{value}</p>
     </div>
   );
 }
@@ -71,9 +48,6 @@ export function AssetSurveyHeader({
   primaryChecklistName?: string | null;
   stats: ChecklistStats;
 }) {
-  const navigate = useNavigate();
-  const showViewDetails = false;
-
   const statusMeta = useMemo(() => getStatusStyles(asset?.compliance_status), [asset?.compliance_status]);
   const lastServiceDate = formatDate(asset?.last_service_date);
   const surveyStarted = formatDate(surveyStartedAt);
@@ -84,19 +58,44 @@ export function AssetSurveyHeader({
     return normalized === "not_inspected" || normalized === "not inspected";
   }, [asset?.compliance_status]);
 
+  const assetImageUrl = useMemo(() => {
+    const asAny = asset as any;
+    const direct = asAny?.image_url || asAny?.photo_url || asAny?.thumbnail_url;
+    if (direct) return String(direct);
+
+    const parts = Array.isArray(asAny?.parts) ? asAny.parts : [];
+    for (const part of parts) {
+      const partImages = (part as any)?.images;
+      if (Array.isArray(partImages) && partImages[0]?.image_url) return String(partImages[0].image_url);
+    }
+
+    return null;
+  }, [asset]);
+
   return (
     <div className="rounded-xl border bg-gradient-to-b from-sky-50/60 to-background p-3 sm:p-4">
-      <div className="flex items-start justify-between gap-3 pr-10">
-        <div className="flex gap-3 min-w-0">
-          <div className="h-12 w-12 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-            <AssetIcon className="h-6 w-6" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        <div className="flex gap-4 min-w-0 sm:flex-1">
+          <div className="relative h-20 w-20 overflow-hidden rounded-xl bg-muted/40 flex items-center justify-center shrink-0">
+            {assetImageUrl ? (
+              <img src={assetImageUrl} alt="Asset" className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center bg-red-500/10 text-red-600 dark:text-red-400">
+                <AssetIcon className="h-8 w-8" />
+              </div>
+            )}
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex flex-col justify-center">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Asset ID</p>
+            <h2 className="text-xl font-semibold text-foreground leading-none truncate">{asset.asset_reference}</h2>
 
-            <div className="flex items-center flex-wrap min-w-0 gap-x-3 gap-y-2">
-              <h2 className="text-lg font-semibold text-foreground leading-none truncate">{asset.asset_reference}</h2>
+            <div className="mt-2 flex items-center flex-wrap gap-x-2 gap-y-2">
+              <span className="text-sm font-medium text-foreground">{assetTypeLabel}</span>
+              {asset?.fire_rating && <span className="text-sm font-medium text-foreground">{asset.fire_rating}</span>}
+            </div>
+
+            <div className="mt-2 flex items-center flex-wrap gap-2">
               <Badge
                 variant="secondary"
                 className={cn(
@@ -119,72 +118,34 @@ export function AssetSurveyHeader({
                 </Badge>
               )}
             </div>
-
-            <div className="flex items-center flex-wrap mt-1 gap-x-3 gap-y-2">
-              <span className="text-sm font-medium text-foreground">{assetTypeLabel}</span>
-              {asset?.fire_rating && (
-                <span className="text-sm font-medium text-foreground">{asset.fire_rating}</span>
-              )}
-            </div>
-
-            <div className="h-2" />
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-2">
-            {stats.fails > 0 && (
+        <div className="hidden sm:block w-px bg-border self-stretch" />
+
+        <div className="sm:w-[320px] flex flex-col justify-center gap-3">
+          <div className="flex items-center justify-between">
+            {stats.fails > 0 ? (
               <Badge variant="destructive" className="text-[10px]">
                 {stats.fails} fail{stats.fails !== 1 ? "s" : ""}
               </Badge>
+            ) : (
+              <span />
             )}
             <span className="text-xs text-muted-foreground whitespace-nowrap">
               {stats.checked}/{stats.total}
             </span>
           </div>
 
-          {showViewDetails && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8">
-                  View Details
-                  <ChevronDown className="h-4 w-4 ml-1" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => navigate(`/assets/${asset.id}`)}>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Open Asset Details
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+            <StatPair label="Last Service Date" value={lastServiceDate || "Never Serviced"} />
+            <StatPair label="Inspection Interval" value={`Every ${asset.service_interval_months || 6} Months`} />
+            <StatPair label="Client / Contract" value={asset.customer_name || "N/A"} />
+            <StatPair label="Survey Started" value={surveyStarted || "New Session"} />
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoTile
-          icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
-          label="Last Service Date"
-          value={lastServiceDate || "Never Serviced"}
-        />
-        <InfoTile
-          icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-          label="Inspection Interval"
-          value={`Every ${asset.service_interval_months || 6} Months`}
-        />
-        <InfoTile
-          icon={<Users className="h-4 w-4 text-muted-foreground" />}
-          label="Client / Contract"
-          value={asset.customer_name || "N/A"}
-        />
-        <InfoTile
-          icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
-          label="Survey Started"
-          value={surveyStarted || "New Session"}
-          valueClassName={surveyStarted ? "text-foreground" : "text-primary"}
-        />
-      </div>
     </div>
   );
 }
