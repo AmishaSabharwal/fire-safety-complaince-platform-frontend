@@ -1,55 +1,18 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Package, XCircle } from "lucide-react";
-
+import { Package, XCircle, Loader2 } from "lucide-react";
 import { ConfirmActionModal } from "./ConfirmActionModal";
 import { toast } from "../ui/sonner";
-
-export interface AnalysisState {
-  image: any;
-  aiResults: any;
-  selectedRectifications: string[];
-  selectedSOR: string[];
-}
-
-export interface AssetInfoContext {
-  code: string;
-  type: string;
-  label?: string;
-  status: string;
-}
-
-export interface ChecklistItemContext {
-  id: string;
-  label: string;
-  description: string;
-}
-
-interface AnalysisModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSave: (checklistId: string, state: AnalysisState) => void;
-  checklistItem: ChecklistItemContext | null;
-  assetInfo: AssetInfoContext | null;
-  initialState?: AnalysisState;
-  renderUploadAndAnalysis: (
-    modalState: AnalysisState,
-    updateModalState: (updates: Partial<AnalysisState>) => void
-  ) => React.ReactNode;
-  renderFooterActions?: (
-    modalState: AnalysisState,
-    updateModalState: (updates: Partial<AnalysisState>) => void
-  ) => React.ReactNode;
-}
+import { getDefectAnalysis } from "@/services/surveys";
+import { ImageUpload } from "../surveys/form/ImageUpload";
+import { CustomerFormStepper } from "../customers/form/CustomerFormStepper";
+import { AnalysisResponse } from "../surveys/form/ImageAnalyze";
+import { AnalysisPreview } from "../surveys/form/AnalysisPreview";
 
 export function AnalysisModal({
   isOpen,
@@ -57,144 +20,246 @@ export function AnalysisModal({
   onSave,
   checklistItem,
   assetInfo,
+  surveyId,
   initialState,
-  renderUploadAndAnalysis,
-  renderFooterActions
-}: AnalysisModalProps) {
-  const [state, setState] = useState<AnalysisState>({
+}) {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [loading, setLoading] = useState(false);
+
+  const [state, setState] = useState({
     image: null,
     aiResults: null,
     selectedRectifications: [],
     selectedSOR: [],
   });
+
   const [showConfirm, setShowConfirm] = useState(false);
+  const steps = [
+    { label: "Upload", description: "" },
+    { label: "Analyze", description: "" },
+    { label: "Preview", description: "" },
+  ];
 
   useEffect(() => {
-    if (!isOpen || !checklistItem) return;
+    if (!isOpen) return;
+
+    const hasExisting = !!initialState?.aiResults;
     setState({
-      image: initialState?.image || null,
-      aiResults: initialState?.aiResults || null,
-      selectedRectifications: initialState?.selectedRectifications || [],
-      selectedSOR: initialState?.selectedSOR || [],
+      image: hasExisting ? initialState.image : null,
+      aiResults: hasExisting ? initialState.aiResults : null,
+      selectedRectifications: hasExisting
+        ? initialState.selectedRectifications || []
+        : [],
+      selectedSOR: hasExisting
+        ? initialState.selectedSOR || []
+        : [],
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setStep(hasExisting ? 2 : 1);
   }, [isOpen, checklistItem?.id]);
 
-  const handleStateUpdate = (updates: Partial<AnalysisState>) => {
+  const updateState = (updates) => {
     setState((prev) => ({ ...prev, ...updates }));
   };
 
-  const handleSaveClick = () => {
-    const hasRectifications = (state.selectedRectifications?.length || 0) > 0;
-    const hasSOR = (state.selectedSOR?.length || 0) > 0;
-
-    // Block confirm modal
-    if (!hasRectifications && !hasSOR) {
-      toast.error("Please select at least one Rectification or SOR before saving.");
+  // ─── ANALYZE ───
+  const handleAnalyze = async () => {
+    if (!state.image) {
+      toast.error("Upload image first");
       return;
     }
 
+    setLoading(true);
+    try {
+      const res = await getDefectAnalysis(
+        surveyId,
+        state.image,
+        checklistItem?.label
+      );
+
+      const analysis = res?.data?.analysis_result || res?.analysis_result;
+      updateState({
+        aiResults: res?.data || res,
+        selectedRectifications: [],
+        selectedSOR: [],
+      });
+
+      setStep(2);
+    } catch (e) {
+      toast.error("Analysis failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = () => {
+    if (!state.selectedRectifications.length && !state.selectedSOR.length) {
+      toast.error("Select at least one item");
+      return;
+    }
     setShowConfirm(true);
   };
 
-  const confirmFinalSave = () => {
-    if (checklistItem) {
-      onSave(checklistItem.id, state);
-    }
+  const confirmSave = () => {
+    onSave(checklistItem.id, state);
+    setStep(3);
     setShowConfirm(false);
-    onClose();
+    handleClose();
   };
 
   if (!checklistItem || !assetInfo) return null;
 
-  const statusVariant =
-    assetInfo.status === "compliant"
-      ? "default"
-      : assetInfo.status === "not_inspected" || assetInfo.status === "not inspected"
-        ? "secondary"
-        : "destructive";
+  const handleClose = () => {
+    setState({
+      image: null,
+      aiResults: null,
+      selectedRectifications: [],
+      selectedSOR: [],
+    });
+
+    setStep(1);
+    setLoading(false);
+    setShowConfirm(false);
+    onClose();
+  };
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="w-[95vw] max-w-5xl max-h-[95vh] flex flex-col gap-0 p-0 overflow-hidden rounded-xl shadow-2xl border border-border/60">
+      <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+        <DialogContent onPointerDownOutside={(e) => e.preventDefault()} className="w-[95vw] max-w-5xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden [&>button]:hidden rounded-md ">
 
-          {/* ── HEADER ── */}
-          <DialogHeader className="px-7 pt-7 pb-5 space-y-4 bg-background">
-            <div className="flex items-start gap-2">
+          {/* HEADER */}
+          <DialogHeader className="p-2 sm:p-6 space-y-2 sm:space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <DialogTitle className="text-sm sm:text-base leading-tight">
+                {checklistItem.label}
+              </DialogTitle>
+
               <Badge
                 variant="destructive"
-                className="shrink-0 mt-0.5 gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide rounded-md"
+                className="text-[10px] sm:text-xs px-2 py-0.5"
               >
-                <XCircle className="h-3 w-3" />
-                Fail
+                <XCircle className="h-3 w-3 mr-1" /> Fail
               </Badge>
-              {/* Title row */}
-              <div >
-                <DialogTitle className="text-[17px] font-semibold leading-snug tracking-tight text-foreground">
-                  {checklistItem.label}
-                </DialogTitle>
-                <p className="text-xs"> {checklistItem.description}</p>
-              </div>
-
             </div>
-            {/* Asset info row */}
-            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/50">
-              <div className="flex items-center gap-1.5">
-                <Package className="h-3.5 w-3.5 text-muted-foreground/70" />
-                <span className="text-[13px] font-semibold text-foreground tracking-tight">{assetInfo.code}</span>
-              </div>
 
-              <span className="text-muted-foreground/30 text-xs select-none">|</span>
-
-              <span className="text-[12px] text-muted-foreground capitalize">
-                {assetInfo.type.replace(/_/g, " ")}
+            <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs text-muted-foreground">
+              <Package className="h-3 w-3" />
+              <span className="truncate">
+                {assetInfo.code} | {assetInfo.type}
               </span>
-
-              {assetInfo.label && (
-                <>
-                  <span className="text-muted-foreground/30 text-xs select-none">|</span>
-                  <span className="text-[12px] text-muted-foreground">{assetInfo.label}</span>
-                </>
-              )}
-
-              <Badge
-                variant={statusVariant}
-                className="ml-auto capitalize text-[11px] font-medium bg-red-100 px-2.5 py-0.5 rounded-md"
-              >
-                {assetInfo.status.replace(/_/g, " ")}
-              </Badge>
             </div>
           </DialogHeader>
 
-          <Separator className="opacity-60" />
+          <Separator />
 
-          {/* ── BODY (scrollable) ── */}
-          <div className="flex-1 overflow-y-auto px-7 py-6 bg-background">
-            <div className="flex flex-col items-center justify-center min-h-[90px] space-y-4">
-              {renderUploadAndAnalysis(state, handleStateUpdate)}
-            </div>
+          {/* STEP INDICATOR */}
+          <div className="px-2 py-2">
+            <CustomerFormStepper
+              steps={steps}
+              currentStep={step - 1}
+              onStepClick={(s) => {
+                if (s === 0) setStep(1);
+                if (s === 1 && state.aiResults) setStep(2);
+                if (s === 2 && state.aiResults) setStep(3);
+              }}
+            />
           </div>
 
-          <Separator className="opacity-60" />
+          {/* BODY */}
+          <div className="flex-1 p-2 sm:p-6 space-y-4 overflow-y-auto">
+            {/* STEP 1 */}
+            {step === 1 && (
+              <div className="flex flex-col flex-1">
+                <ImageUpload
+                  file={state.image}
+                  onChange={(file) =>
+                    updateState({ image: file, aiResults: null })
+                  }
+                />
+              </div>
+            )}
+            {/* STEP 2 */}
+            {step === 2 && state.aiResults && (
+              <AnalysisResponse
+                aiResults={state.aiResults}
+                selectedRectifications={state.selectedRectifications}
+                selectedSOR={state.selectedSOR}
+                onChange={({ rectifications, sor }) => {
+                  if (rectifications) updateState({ selectedRectifications: rectifications });
+                  if (sor) updateState({ selectedSOR: sor });
+                }}
+                onResultsChange={({ rectifications, sorList }) => {
+                  // Merge back into aiResults so AnalysisPreview sees the full list
+                  updateState({
+                    aiResults: {
+                      ...state.aiResults,
+                      analysis_result: {
+                        ...(state.aiResults?.analysis_result ?? state.aiResults),
+                        Rectification: rectifications,
+                        SOR: sorList,
+                      },
+                    },
+                  });
+                }}
+              />
+            )}
+            {/* STEP 3 */}
+            {step === 3 && (
+              <AnalysisPreview
+                aiResults={state.aiResults}
+                selectedRectifications={state.selectedRectifications}
+                selectedSOR={state.selectedSOR}
+                showOnlySelected
+              />
+            )}
 
-          {/* ── FOOTER ── */}
-          <DialogFooter className="px-7 py-4 bg-muted/30 flex flex-row justify-end gap-2.5">
-            <Button
-              variant="outline"
-              onClick={onClose}
-              className="h-9 px-5 text-sm font-medium rounded-lg border-border/70 hover:bg-muted/60"
-            >
-              Cancel
-            </Button>
-            {renderFooterActions?.(state, handleStateUpdate)}
-            {state.aiResults?.analysis_result && (
-              <Button
-                onClick={handleSaveClick}
-                className="h-9 px-5 text-sm font-medium rounded-lg shadow-sm"
-              >
-                Save
-              </Button>
+            {loading && (
+              <div className="absolute inset-0 z-50 gap-2 flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Analyzing your defect image...</span>
+              </div>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* FOOTER */}
+          <DialogFooter className="p-2 gap-2 flex justify-between">
+            {step === 1 && (
+              <>
+                <Button variant="outline" onClick={handleClose}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAnalyze}>
+                  Analyze
+                </Button></>
+            )}
+            {step === 2 && (
+              <>
+                <Button variant="outline" onClick={() => setStep(1)}>
+                  Back
+                </Button>
+                <Button onClick={() => {
+                  if (!state.selectedRectifications.length && !state.selectedSOR.length) {
+                    toast.error("Select at least one item");
+                    return;
+                  }
+                  setStep(3);
+                }}>
+                  Preview
+                </Button>
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <Button variant="outline" onClick={() => setStep(2)}>
+                  Back to Edit
+                </Button>
+
+                <Button onClick={handleSave}>
+                  Confirm & Save
+                </Button>
+              </>
             )}
           </DialogFooter>
         </DialogContent>
@@ -203,7 +268,7 @@ export function AnalysisModal({
       <ConfirmActionModal
         isOpen={showConfirm}
         onClose={() => setShowConfirm(false)}
-        onConfirm={confirmFinalSave}
+        onConfirm={confirmSave}
         title="Confirm Defect Analysis"
         description={
           <>
@@ -215,8 +280,6 @@ export function AnalysisModal({
             it further for this item.
           </>
         }
-        confirmText="Confirm & Save"
-        cancelText="Go Back"
       />
     </>
   );

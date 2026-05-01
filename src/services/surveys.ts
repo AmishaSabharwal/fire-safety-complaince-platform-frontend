@@ -89,9 +89,14 @@ export async function createBuildingSurvey(data: any): Promise<BuildingSurvey> {
   const res = await api.post<{ data: BuildingSurvey }>('/api/building-surveys/', data);
   return res.data;
 }
-
-export async function updateBuildingSurveyStatus(id: string, statusValue: string): Promise<BuildingSurvey> {
-  const res = await api.patch<{ data: BuildingSurvey }>(`/api/building-surveys/${id}/status/`, { status: statusValue });
+export async function updateBuildingSurveyStatus(id: string, statusValue: string, extra?: { signature?: string }
+): Promise<BuildingSurvey> {
+  const res = await api.patch<{ data: BuildingSurvey }>(`/api/building-surveys/${id}/status/`,
+    {
+      status: statusValue,
+      ...extra,
+    }
+  );
   return res.data;
 }
 
