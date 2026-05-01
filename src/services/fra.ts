@@ -1,0 +1,53 @@
+import { api, extractResults, extractData } from "@/lib/api";
+
+export interface FRA {
+  id: string;
+  job_number: string;
+  fra_type: string;
+  customer_name: string;
+  building_name: string;
+  due_date: string;
+  status: 'draft' | 'assigned' | 'in_progress' | 'completed' | 'on_hold';
+  progress_percentage: number;
+  created_at: string;
+  documents?: any[];
+  site_address?: string;
+  survey_type?: string;
+  rlo_required?: boolean;
+  action_required?: string;
+  description?: string;
+  customer?: string;
+  building?: string;
+  floors?: string[];
+  assets_scope?: any[];
+}
+
+export const listFRAs = async (params?: any) => {
+  const response = await api.get("/api/fra/", params);
+  return extractResults(response);
+};
+
+export const getFRA = async (id: string) => {
+  const response = await api.get(`/api/fra/${id}/`);
+  return extractData(response);
+};
+
+export const createFRA = async (data: any) => {
+  const response = await api.post("/api/fra/create/", data);
+  return extractData(response);
+};
+
+export const updateFRA = async (id: string, data: any) => {
+  const response = await api.patch(`/api/fra/${id}/update/`, data);
+  return extractData(response);
+};
+
+export const deleteFRA = async (id: string) => {
+  const response = await api.delete(`/api/fra/${id}/delete/`);
+  return extractData(response);
+};
+
+export const uploadFRADocument = async (file: File) => {
+  const response = await api.upload("/api/fra/upload-document/", file);
+  return extractData(response);
+};
