@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getBuildingSurvey, updateBuildingSurveyStatus } from "@/services/surveys";
 import { listFloors } from "@/services/floors";
-import { listAssets, Asset } from "@/services/assets";
-import { useAuth } from "@/hooks/useAuth";
+import { listAssets } from "@/services/assets";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +26,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { SubmitSurveyDialog } from "@/components/modals/SubmitSurveyDialog";
+import SignatureCanvas from "react-signature-canvas";
 
 type FloorWithAssets = {
   id: string;
@@ -42,11 +43,12 @@ type Survey = any;
 export default function BuildingSurveySession() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const sigCanvas = useRef<SignatureCanvas | null>(null)
   const [showSplitView, setShowSplitView] = useState(false);
 
   const { data: buildingSurvey, isLoading: loadingSurvey } = useQuery({
@@ -57,10 +59,10 @@ export default function BuildingSurveySession() {
       return {
         ...data,
         buildings: {
-          id: data.building,
-          name: data.building_name || "",
+          id: data?.building,
+          name: data?.building_name || "",
           address: "",
-          customers: data.customer_name ? { name: data.customer_name } : null,
+          customers: data?.customer_name ? { name: data?.customer_name } : null,
         },
       };
     },
@@ -70,7 +72,7 @@ export default function BuildingSurveySession() {
   const { data: floors, isLoading: loadingFloors } = useQuery({
     queryKey: ["building-floors-with-surveys", buildingSurvey?.buildings?.id, id],
     queryFn: async () => {
-      const buildingId = buildingSurvey!.buildings.id;
+      const buildingId = buildingSurvey!.buildings?.id;
 
       // 1. Fetch all floors to get names/floor_plan_urls
       const floorsData = await listFloors({ building: buildingId });
@@ -88,13 +90,13 @@ export default function BuildingSurveySession() {
 
       // 4. Merge them into the expected shape
       const floorsWithAssets: FloorWithAssets[] = floorsData.map((floor) => {
-        const fbData = breakdownMap.get(floor.id) || { assets: [] };
+        const fbData = breakdownMap.get(floor?.id) || { assets: [] };
 
-        const floorAssets = allAssets.filter((a) => a.floor === floor.id || (a.floor as any)?.id === floor.id);
+        const floorAssets = allAssets.filter((a) => a?.floor === floor?.id || (a?.floor as any)?.id === floor?.id);
 
         const assetsWithSurveys = floorAssets.map((asset) => {
-          const surveyInfo = fbData.assets.find((sa: any) => sa.asset_id === asset.id);
-          const surveys = surveyInfo ? [{ id: surveyInfo.survey_id, status: surveyInfo.status }] : [];
+          const surveyInfo = fbData.assets?.find((sa: any) => sa.asset_id === asset?.id);
+          const surveys = surveyInfo ? [{ id: surveyInfo?.survey_id, status: surveyInfo?.status }] : [];
           return { ...asset, surveys };
         });
 
@@ -107,7 +109,7 @@ export default function BuildingSurveySession() {
   });
 
   useEffect(() => {
-    if (floors && floors.length > 0 && !selectedFloorId) {
+    if (floors && floors?.length > 0 && !selectedFloorId) {
       setSelectedFloorId(floors[0].id);
     }
   }, [floors, selectedFloorId]);
@@ -125,15 +127,15 @@ export default function BuildingSurveySession() {
   }, [isPanelOpen, selectedAssetId]);
 
   const currentFloor = floors?.find((f) => f.id === selectedFloorId);
-  const selectedAsset = currentFloor?.assets.find((a) => a.id === selectedAssetId);
+  const selectedAsset = currentFloor?.assets?.find((a) => a?.id === selectedAssetId);
   const currentAssetSurvey = selectedAsset?.surveys[0];
 
   const floorTotals = {
-    total: floors?.reduce((acc, f) => acc + f.assets.length, 0) || 0,
+    total: floors?.reduce((acc, f) => acc + f.assets?.length, 0) || 0,
     completed:
       floors?.reduce(
         (acc, f) =>
-          acc + f.assets.filter((a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)).length,
+          acc + f.assets?.filter((a) => a?.surveys?.length > 0 && !["draft", "in_progress"].includes(a?.surveys[0].status)).length,
         0
       ) || 0,
   };
@@ -145,10 +147,10 @@ export default function BuildingSurveySession() {
 
     const totals = floorBreakdown.reduce(
       (acc: { total: number; completed: number; started: number }, floor: any) => {
-        const assets = Array.isArray(floor?.assets) ? floor.assets : [];
-        acc.total += assets.length;
-        acc.completed += assets.filter((a: any) => a?.status && !["draft", "in_progress"].includes(a.status)).length;
-        acc.started += assets.filter((a: any) => a?.status && a.status !== "not_started").length;
+        const assets = Array.isArray(floor?.assets) ? floor?.assets : [];
+        acc.total += assets?.length;
+        acc.completed += assets?.filter((a: any) => a?.status && !["draft", "in_progress"].includes(a?.status)).length;
+        acc.started += assets?.filter((a: any) => a?.status && a?.status !== "not_started").length;
         return acc;
       },
       { total: 0, completed: 0, started: 0 }
@@ -158,8 +160,8 @@ export default function BuildingSurveySession() {
   };
 
   const breakdownTotals = getProgressFromBreakdown(buildingSurvey);
-  const totalAssets = breakdownTotals.total > 0 ? breakdownTotals.total : floorTotals.total;
-  const completedAssets = breakdownTotals.total > 0 ? breakdownTotals.completed : floorTotals.completed;
+  const totalAssets = breakdownTotals?.total > 0 ? breakdownTotals?.total : floorTotals?.total;
+  const completedAssets = breakdownTotals?.total > 0 ? breakdownTotals?.completed : floorTotals?.completed;
   const progressPercentage = totalAssets > 0 ? (completedAssets / totalAssets) * 100 : 0;
   const allAssetsCompleted = totalAssets > 0 && completedAssets === totalAssets;
 
@@ -187,9 +189,8 @@ export default function BuildingSurveySession() {
     }
   };
 
-
   const submitMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (signature?: string) => {
       const latest = await getBuildingSurvey(id!);
       const { total, completed, started } = getProgressFromBreakdown(latest);
       let currentStatus = latest.status;
@@ -209,8 +210,7 @@ export default function BuildingSurveySession() {
       if (currentStatus !== "completed") {
         throw new Error("Complete all asset surveys before submitting the building survey.");
       }
-
-      await updateBuildingSurveyStatus(id!, "submitted");
+      await updateBuildingSurveyStatus(id!, "submitted", { signature });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
@@ -248,17 +248,40 @@ export default function BuildingSurveySession() {
     }
   };
 
-  const getAssetSurveyStatus = (asset: Asset & { surveys: Survey[] }) => {
-    if (asset.surveys.length === 0) return "not_started" as const;
-    const survey = asset.surveys[0];
+  const getAssetSurveyStatus = (asset: any) => {
+    if (asset?.surveys?.length === 0) return "not_started" as const;
+    const survey = asset?.surveys[0];
     if (survey.status === "draft" || survey.status === "in_progress") return "in_progress" as const;
     return "completed" as const;
   };
 
+  const submitDialogSections = useMemo(() => {
+    if (!floors) return [];
+
+    return floors?.map((floor) => ({
+      code: floor?.id,
+      name: floor?.name,
+      items: (floor?.assets || []).map((asset) => {
+        const status = getAssetSurveyStatus(asset);
+
+        return {
+          id: asset?.id,
+          label: asset?.asset_reference || asset?.name || asset?.id,
+          value:
+            status === "completed"
+              ? ("pass" as const)
+              : status === "in_progress"
+                ? ("na" as const)
+                : ("" as const),
+        };
+      }),
+    }));
+  }, [floors]);
+
   const getFloorProgress = (floor: FloorWithAssets) => {
-    const total = floor.assets.length;
-    const completed = floor.assets.filter(
-      (a) => a.surveys.length > 0 && !["draft", "in_progress"].includes(a.surveys[0].status)
+    const total = floor?.assets?.length;
+    const completed = floor?.assets?.filter(
+      (a) => a?.surveys?.length > 0 && !["draft", "in_progress"].includes(a?.surveys[0].status)
     ).length;
     return { total, completed };
   };
@@ -293,24 +316,24 @@ export default function BuildingSurveySession() {
               <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/surveys")}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
-              <h1 className="min-w-0 break-words text-xl font-bold sm:text-2xl">{buildingSurvey.buildings.name}</h1>
+              <h1 className="min-w-0 break-words text-xl font-bold sm:text-2xl">{buildingSurvey?.buildings?.name}</h1>
               <Badge
                 variant={
-                  buildingSurvey.status === "submitted" ? "default"
-                    : buildingSurvey.status === "completed" ? "secondary"
+                  buildingSurvey?.status === "submitted" ? "default"
+                    : buildingSurvey?.status === "completed" ? "secondary"
                       : "outline"
                 }
               >
-                {buildingSurvey.status.replace("_", " ")}
+                {buildingSurvey?.status.replace("_", " ")}
               </Badge>
             </div>
             <p className="ml-0 flex items-center gap-1 text-sm text-muted-foreground sm:ml-10">
               <MapPin className="h-4 w-4" />
-              <span className="break-words">{buildingSurvey.buildings.address || "No address available"}</span>
+              <span className="break-words">{buildingSurvey?.buildings?.address || "No address available"}</span>
             </p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
-            {(buildingSurvey.status === "submitted" || buildingSurvey.status === "completed") && (
+            {(buildingSurvey?.status === "submitted" || buildingSurvey?.status === "completed") && (
               <Button variant="outline" className="w-full sm:w-auto" asChild>
                 <Link to={`/quotations/generate/${id}`}>
                   <Receipt className="h-4 w-4 mr-2" />
@@ -320,11 +343,11 @@ export default function BuildingSurveySession() {
             )}
             <Button
               className="w-full sm:w-auto"
-              onClick={() => submitMutation.mutate()}
-              disabled={!allAssetsCompleted || submitMutation.isPending || buildingSurvey.status === "submitted"}
+              onClick={() => setShowSubmitDialog(true)}
+              disabled={!allAssetsCompleted || submitMutation.isPending || buildingSurvey?.status === "submitted"}
             >
               <Send className="h-4 w-4 mr-2" />
-              {buildingSurvey.status === "submitted" ? "Submitted" : "Submit Survey"}
+              {buildingSurvey?.status === "submitted" ? "Submitted" : "Submit Survey"}
             </Button>
           </div>
         </div>
@@ -341,19 +364,19 @@ export default function BuildingSurveySession() {
           </CardContent>
         </Card>
 
-        {floors && floors.length > 0 ? (
+        {floors && floors?.length > 0 ? (
           <Tabs value={selectedFloorId || ""} onValueChange={setSelectedFloorId}>
             <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 overflow-visible rounded-lg bg-muted/50 p-1">
-              {floors.map((floor) => {
+              {floors?.map((floor) => {
                 const { total, completed } = getFloorProgress(floor);
                 return (
                   <TabsTrigger
-                    key={floor.id}
-                    value={floor.id}
+                    key={floor?.id}
+                    value={floor?.id}
                     className="flex h-auto min-h-10 items-center gap-2 whitespace-normal px-3 py-2 text-left"
                   >
                     <Layers className="h-4 w-4" />
-                    {floor.name}
+                    {floor?.name}
                     <Badge variant={completed === total && total > 0 ? "default" : "secondary"} className="ml-1 text-xs">
                       {completed}/{total}
                     </Badge>
@@ -362,26 +385,26 @@ export default function BuildingSurveySession() {
               })}
             </TabsList>
 
-            {floors.map((floor) => (
-              <TabsContent key={floor.id} value={floor.id} className="mt-4">
+            {floors?.map((floor) => (
+              <TabsContent key={floor?.id} value={floor?.id} className="mt-4">
                 <Card>
                   <CardHeader className="pb-2">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <CardTitle className="text-lg">{floor.name}</CardTitle>
+                      <CardTitle className="text-lg">{floor?.name}</CardTitle>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Package className="h-4 w-4" />
-                          {floor.assets.length} assets
+                          {floor?.assets?.length} assets
                         </span>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {floor.floor_plan_url ? (
+                    {floor?.floor_plan_url ? (
                       <>
                         <SurveyFloorPlanViewer
-                          imageUrl={floor.floor_plan_url}
-                          assets={floor.assets}
+                          imageUrl={floor?.floor_plan_url}
+                          assets={floor?.assets}
                           onAssetClick={handleAssetClick}
                           getAssetStatus={getAssetSurveyStatus}
                           selectedAssetId={selectedAssetId}
@@ -395,16 +418,16 @@ export default function BuildingSurveySession() {
                           Select assets from the list below to survey them
                         </p>
                         <div className="grid gap-2 max-w-md mx-auto">
-                          {floor.assets.map((asset) => {
+                          {floor?.assets?.map((asset) => {
                             const status = getAssetSurveyStatus(asset);
                             return (
                               <Button
-                                key={asset.id}
+                                key={asset?.id}
                                 variant="outline"
                                 className="justify-between"
-                                onClick={() => handleAssetClick(asset.id)}
+                                onClick={() => handleAssetClick(asset?.id)}
                               >
-                                <span>{asset.asset_reference}</span>
+                                <span>{asset?.asset_reference}</span>
                                 <Badge
                                   variant={
                                     status === "completed" ? "default"
@@ -527,6 +550,18 @@ export default function BuildingSurveySession() {
           </div>
         </SheetContent>
       </Sheet>
+      <SubmitSurveyDialog
+        isOpen={showSubmitDialog}
+        onClose={() => setShowSubmitDialog(false)}
+        onConfirm={(signatureDataUrl) => {
+          submitMutation.mutate(signatureDataUrl);
+          setShowSubmitDialog(false);
+        }}
+        isSubmitting={submitMutation.isPending}
+        checklistSections={submitDialogSections}
+        assetCode={buildingSurvey?.buildings?.name}
+        assetType={buildingSurvey?.buildings?.address || undefined}
+      />
     </AppLayout>
   );
 }

@@ -72,8 +72,8 @@ export function AssetSurveyHeader({
             )}
           </div>
 
-          <div className="min-w-0 flex flex-col justify-center">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-0">
+          <div className="min-w-0 flex flex-col justify-center" style={{ marginTop: "16px"}}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-0">
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Asset ID</p>
                 <h2 className="text-xl font-semibold text-foreground leading-none truncate">{asset.asset_reference}</h2>
