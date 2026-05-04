@@ -5,10 +5,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
-import { Minus, Plus } from "lucide-react";
 
 type SurveyAssetStatus = "not_started" | "in_progress" | "completed";
 
@@ -50,6 +48,7 @@ const statusTextColors: Record<SurveyAssetStatus, string> = {
 
 type Offset = { x: number; y: number };
 type DragState = { startX: number; startY: number; originX: number; originY: number };
+type PinchState = { startDistance: number; startZoom: number };
 
 const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
@@ -84,6 +83,7 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const dragStateRef = useRef<DragState | null>(null);
+  const pinchStateRef = useRef<PinchState | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [imageLoaded, setImageLoaded] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -193,6 +193,23 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     setOffset((current) => clampOffset(current, clampedZoom, dimensions));
   };
 
+  const applyZoomAtPoint = (nextZoom: number, point: { x: number; y: number }) => {
+    const clampedZoom = clampZoom(nextZoom);
+    if (clampedZoom === zoom) return;
+
+    const center = { x: dimensions.width / 2, y: dimensions.height / 2 };
+    const ratio = clampedZoom / zoom;
+
+    setZoom(clampedZoom);
+    setOffset((current) => {
+      const nextOffset = {
+        x: ratio * current.x + (1 - ratio) * (point.x - center.x),
+        y: ratio * current.y + (1 - ratio) * (point.y - center.y),
+      };
+      return clampOffset(nextOffset, clampedZoom, dimensions);
+    });
+  };
+
   const isMarkerTarget = (target: EventTarget | null) => {
     return target instanceof HTMLElement && !!target.closest("[data-asset-marker='true']");
   };
@@ -219,8 +236,30 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     startDragging(event.clientX, event.clientY);
   };
 
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    if (!containerRef.current) return;
+    if (dimensions.width === 0 || dimensions.height === 0) return;
+
+    event.preventDefault();
+
+    const rect = containerRef.current.getBoundingClientRect();
+    const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+
+    const direction = event.deltaY < 0 ? 1 : -1;
+    const nextZoom = zoom + direction * ZOOM_STEP;
+    applyZoomAtPoint(nextZoom, point);
+  };
+
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (event.touches.length === 2) return;
+    if (event.touches.length === 2) {
+      event.preventDefault();
+      pinchStateRef.current = {
+        startDistance: getTouchDistance(event.touches),
+        startZoom: zoom,
+      };
+      stopDragging();
+      return;
+    }
 
     if (event.touches.length === 1 && !isMarkerTarget(event.target)) {
       const touch = event.touches[0];
@@ -229,7 +268,14 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   };
 
   const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (event.touches.length === 2) return;
+    if (event.touches.length === 2 && pinchStateRef.current) {
+      event.preventDefault();
+      const distance = getTouchDistance(event.touches);
+      const start = pinchStateRef.current.startDistance || 1;
+      const ratio = start > 0 ? distance / start : 1;
+      applyZoom(pinchStateRef.current.startZoom * ratio);
+      return;
+    }
 
     if (event.touches.length !== 1 || !dragStateRef.current) return;
 
@@ -249,6 +295,9 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   };
 
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length < 2) {
+      pinchStateRef.current = null;
+    }
     if (event.touches.length === 0) {
       stopDragging();
     }
@@ -267,53 +316,12 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
           )}
           style={{ touchAction: "none" }}
           onMouseDown={handleMouseDown}
+          onWheel={handleWheel}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
         >
-          <div
-            className="absolute bottom-3 left-3 z-20 flex h-28 w-8 flex-col items-center rounded-full border bg-background/70 p-1 shadow-md backdrop-blur sm:top-3 sm:right-3 sm:left-auto sm:bottom-auto sm:h-40 sm:w-10 lg:h-44"
-            onMouseDown={(event) => event.stopPropagation()}
-            onTouchStart={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="flex h-5 w-5 items-center justify-center rounded-md bg-muted text-muted-foreground shadow-sm hover:bg-muted/80 sm:h-7 sm:w-7"
-              onClick={() => applyZoom(zoom + ZOOM_STEP)}
-              aria-label="Zoom in"
-            >
-              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </button>
-
-            <div className="flex flex-1 items-center justify-center py-2">
-              <SliderPrimitive.Root
-                orientation="vertical"
-                min={MIN_ZOOM}
-                max={MAX_ZOOM}
-                step={ZOOM_STEP}
-                value={[zoom]}
-                onValueChange={(value) => applyZoom(value[0] ?? MIN_ZOOM)}
-                className="relative flex h-full w-4 touch-none select-none items-center justify-center sm:w-5"
-                aria-label="Zoom level"
-              >
-                <SliderPrimitive.Track className="relative h-full w-1.5 overflow-hidden rounded-full bg-muted/70 sm:w-2">
-                  <SliderPrimitive.Range className="absolute w-full bg-transparent" />
-                </SliderPrimitive.Track>
-                <SliderPrimitive.Thumb className="block h-2.5 w-2.5 rounded-full bg-muted-foreground/60 shadow sm:h-3 sm:w-3" />
-              </SliderPrimitive.Root>
-            </div>
-
-            <button
-              type="button"
-              className="flex h-5 w-5 items-center justify-center rounded-md bg-muted text-muted-foreground shadow-sm hover:bg-muted/80 sm:h-7 sm:w-7"
-              onClick={() => applyZoom(zoom - ZOOM_STEP)}
-              aria-label="Zoom out"
-            >
-              <Minus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </button>
-          </div>
-
           <div
             className="absolute inset-0"
             style={{
