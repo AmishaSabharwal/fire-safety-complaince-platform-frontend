@@ -14,16 +14,20 @@ interface FloorPlanAsset {
   id: string;
   asset_reference: string;
   asset_type: string;
-  floor_plan_x: number | null;
-  floor_plan_y: number | null;
+  floor_plan_x?: number | null;
+  floor_plan_y?: number | null;
+  // Some APIs use `position_x/position_y` for floor-plan coordinates.
+  position_x?: number | null;
+  position_y?: number | null;
 }
 
-interface SurveyFloorPlanViewerProps {
+interface SurveyFloorPlanViewerProps<TAsset extends FloorPlanAsset> {
   imageUrl: string;
-  assets: FloorPlanAsset[];
+  assets: TAsset[];
   onAssetClick: (assetId: string) => void;
-  getAssetStatus: (asset: FloorPlanAsset) => SurveyAssetStatus;
+  getAssetStatus: (asset: TAsset) => SurveyAssetStatus;
   selectedAssetId?: string | null;
+  fill?: boolean;
 }
 
 const MIN_ZOOM = 1;
@@ -48,7 +52,7 @@ type PinchState = { distance: number; zoom: number };
 
 const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-const getTouchDistance = (touches: TouchList) => {
+const getTouchDistance = (touches: React.TouchList) => {
   if (touches.length < 2) return 0;
   const [first, second] = [touches[0], touches[1]];
   return Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
@@ -68,13 +72,14 @@ const clampOffset = (offset: Offset, zoom: number, dimensions: { width: number; 
   };
 };
 
-export function SurveyFloorPlanViewer({
+export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   imageUrl,
   assets,
   onAssetClick,
   getAssetStatus,
   selectedAssetId,
-}: SurveyFloorPlanViewerProps) {
+  fill = false,
+}: SurveyFloorPlanViewerProps<TAsset>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const dragStateRef = useRef<DragState | null>(null);
   const pinchStateRef = useRef<PinchState | null>(null);
@@ -143,7 +148,12 @@ export function SurveyFloorPlanViewer({
   }, [dimensions, isDragging, zoom]);
 
   const positionedAssets = useMemo(
-    () => assets.filter((asset) => asset.floor_plan_x !== null && asset.floor_plan_y !== null),
+    () =>
+      assets.filter((asset) => {
+        const x = asset.floor_plan_x ?? asset.position_x;
+        const y = asset.floor_plan_y ?? asset.position_y;
+        return x != null && y != null;
+      }),
     [assets],
   );
 
@@ -243,11 +253,13 @@ export function SurveyFloorPlanViewer({
 
   return (
     <TooltipProvider>
-      <div className="space-y-3">
+      <div className={fill ? "h-full" : "space-y-3"}>
         <div
           ref={containerRef}
           className={cn(
-            "relative w-full overflow-hidden rounded-lg bg-muted min-h-[240px] aspect-[4/3] sm:min-h-[320px] lg:min-h-[420px] lg:aspect-[16/9]",
+            fill
+              ? "relative h-full w-full overflow-hidden rounded-lg bg-muted min-h-0 aspect-auto"
+              : "relative w-full overflow-hidden rounded-lg bg-muted min-h-[240px] aspect-[4/3] sm:min-h-[320px] lg:min-h-[420px] lg:aspect-[16/9]",
             zoom > 1 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default",
           )}
           style={{ touchAction: "none" }}
@@ -278,8 +290,10 @@ export function SurveyFloorPlanViewer({
               positionedAssets.map((asset) => {
                 const status = getAssetStatus(asset);
                 const isSelected = asset.id === selectedAssetId;
-                const x = ((asset.floor_plan_x ?? 0) / 100) * dimensions.width;
-                const y = ((asset.floor_plan_y ?? 0) / 100) * dimensions.height;
+                const xCoord = asset.floor_plan_x ?? asset.position_x ?? 0;
+                const yCoord = asset.floor_plan_y ?? asset.position_y ?? 0;
+                const x = (xCoord / 100) * dimensions.width;
+                const y = (yCoord / 100) * dimensions.height;
                 const Icon = getAssetTypeIcon(asset.asset_type);
 
                 return (

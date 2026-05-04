@@ -5,7 +5,8 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getAsset, getAssetSurveyHistory } from "@/services/assets";
+import { getAsset, getAssetSurveyHistory, updateAsset } from "@/services/assets";
+import { uploadAndGetUrl } from "@/services/files";
 import { api } from "@/lib/api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -45,6 +46,8 @@ const AssetDetail = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const assetImageInputRef = useRef<HTMLInputElement>(null);
+  const [assetImageUploading, setAssetImageUploading] = useState(false);
 
   const { data: asset, isLoading } = useQuery({
     queryKey: ["asset", id],
@@ -56,6 +59,26 @@ const AssetDetail = () => {
     queryKey: ["asset-surveys", id],
     queryFn: () => getAssetSurveyHistory(id!),
     enabled: !!id,
+  });
+
+  const updateAssetImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      setAssetImageUploading(true);
+      const uploaded = await uploadAndGetUrl(file, "asset_image");
+      await updateAsset(id!, { image_file: uploaded.id } as any);
+      return uploaded;
+    },
+    onSuccess: async () => {
+      toast({ title: "Asset image updated" });
+      await queryClient.invalidateQueries({ queryKey: ["asset", id] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      setAssetImageUploading(false);
+      if (assetImageInputRef.current) assetImageInputRef.current.value = "";
+    },
   });
 
   if (isLoading) {
@@ -107,8 +130,8 @@ const AssetDetail = () => {
         </div>
 
         {/* Asset Info Cards */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
                 <AssetIcon className="h-4 w-4" />
@@ -225,48 +248,96 @@ const AssetDetail = () => {
               </CardContent>
             </Card>
 
-            {/* QR Code Card */}
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <QrCode className="h-4 w-4" />
-                  QR Code
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center gap-3">
-                <div className="bg-white p-3 rounded-lg" id="qr-code-container">
-                  <QRCodeSVG
-                    value={`${window.location.origin}/assets/${id}`}
-                    size={140}
-                    level="M"
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* QR Code Card */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <QrCode className="h-4 w-4" />
+                    QR Code
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center gap-3">
+                  <div className="bg-white p-3 rounded-lg" id="qr-code-container">
+                    <QRCodeSVG value={`${window.location.origin}/assets/${id}`} size={140} level="M" />
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">{asset.asset_reference}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const svg = document.querySelector("#qr-code-container svg");
+                      if (!svg) return;
+                      const svgData = new XMLSerializer().serializeToString(svg);
+                      const win = window.open("", "_blank");
+                      if (win) {
+                        win.document.write(`
+                          <html><head><title>QR - ${asset.asset_reference}</title>
+                          <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;}
+                          p{margin-top:12px;font-size:14px;}</style></head>
+                          <body>${svgData}<p>${asset.asset_reference}</p>
+                          <script>window.print();</script></body></html>
+                        `);
+                        win.document.close();
+                      }
+                    }}
+                  >
+                    <Printer className="mr-2 h-4 w-4" />
+                    Print QR
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Asset Image Card */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <AssetIcon className="h-4 w-4" />
+                    Asset Image
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="aspect-square w-full overflow-hidden rounded-lg border bg-muted/20">
+                    {(asset as any)?.image_url ? (
+                      <img
+                        src={(asset as any).image_url}
+                        alt="Asset"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">
+                        No image
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    ref={assetImageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      updateAssetImageMutation.mutate(file);
+                    }}
                   />
-                </div>
-                <p className="text-xs text-muted-foreground text-center">{asset.asset_reference}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const svg = document.querySelector("#qr-code-container svg");
-                    if (!svg) return;
-                    const svgData = new XMLSerializer().serializeToString(svg);
-                    const win = window.open("", "_blank");
-                    if (win) {
-                      win.document.write(`
-                        <html><head><title>QR - ${asset.asset_reference}</title>
-                        <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;}
-                        p{margin-top:12px;font-size:14px;}</style></head>
-                        <body>${svgData}<p>${asset.asset_reference}</p>
-                        <script>window.print();</script></body></html>
-                      `);
-                      win.document.close();
-                    }
-                  }}
-                >
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print QR
-                </Button>
-              </CardContent>
-            </Card>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={assetImageUploading || updateAssetImageMutation.isPending}
+                    onClick={() => assetImageInputRef.current?.click()}
+                  >
+                    {assetImageUploading || updateAssetImageMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    {((asset as any)?.image_url ? "Change Image" : "Upload Image")}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
 
