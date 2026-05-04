@@ -236,6 +236,52 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     startDragging(event.clientX, event.clientY);
   };
 
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const handleWheelRaw = (e: WheelEvent) => {
+      e.preventDefault();
+      applyZoom(zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+    };
+
+    const handleTouchMoveRaw = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStateRef.current) {
+        e.preventDefault();
+        const distance = getTouchDistance(e.touches);
+        if (distance === 0) return;
+
+        const nextZoom = pinchStateRef.current.zoom * (distance / pinchStateRef.current.distance);
+        applyZoom(nextZoom);
+        return;
+      }
+
+      if (e.touches.length !== 1 || !dragStateRef.current) return;
+
+      e.preventDefault();
+      const touch = e.touches[0];
+      const state = dragStateRef.current;
+      setOffset(
+        clampOffset(
+          {
+            x: state.originX + (touch.clientX - state.startX),
+            y: state.originY + (touch.clientY - state.startY),
+          },
+          zoom,
+          dimensions,
+        ),
+      );
+    };
+
+    element.addEventListener("wheel", handleWheelRaw, { passive: false });
+    element.addEventListener("touchmove", handleTouchMoveRaw, { passive: false });
+
+    return () => {
+      element.removeEventListener("wheel", handleWheelRaw);
+      element.removeEventListener("touchmove", handleTouchMoveRaw);
+    };
+  }, [zoom, dimensions]);
+
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
     if (!containerRef.current) return;
     if (dimensions.width === 0 || dimensions.height === 0) return;
@@ -318,7 +364,6 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
           onMouseDown={handleMouseDown}
           onWheel={handleWheel}
           onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
         >

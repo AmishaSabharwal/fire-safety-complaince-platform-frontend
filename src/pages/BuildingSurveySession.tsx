@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getBuildingSurvey, updateBuildingSurveyStatus } from "@/services/surveys";
 import { listFloors } from "@/services/floors";
-import { listAssets } from "@/services/assets";
+import { getBuilding } from "@/services/buildings";
+import { listAssets, Asset } from "@/services/assets";
+import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,10 +46,12 @@ type Survey = any;
 export default function BuildingSurveySession() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [showMyAssetsOnly, setShowMyAssetsOnly] = useState(true);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const [showSplitView, setShowSplitView] = useState(false);
@@ -92,12 +96,18 @@ export default function BuildingSurveySession() {
     queryKey: ["building-survey", id],
     queryFn: async () => {
       const data = await getBuildingSurvey(id!);
+      let address = "";
+      try {
+        const buildingData = await getBuilding(data.building);
+        address = buildingData.address || "";
+      } catch (e) {}
+
       return {
         ...data,
         buildings: {
           id: data?.building,
           name: data?.building_name || "",
-          address: "",
+          address: address,
           customers: data?.customer_name ? { name: data?.customer_name } : null,
         },
       };
@@ -120,23 +130,37 @@ export default function BuildingSurveySession() {
         });
       }
 
-      const floorsWithAssets: FloorWithAssets[] = floorsData.map((floor) => {
-        const fbData = breakdownMap.get(floor?.id) || { assets: [] };
+      // 4. Determine the valid scope of floors and assets from the breakdown
+      const scopedFloorIds = new Set(breakdownMap.keys());
+      const scopedAssetIds = new Set();
+      breakdownMap.forEach((fb: any) => {
+        fb.assets?.forEach((a: any) => scopedAssetIds.add(a.asset_id));
+      });
 
-        const floorAssets = allAssets.filter(
-          (a) => a?.floor === floor?.id || (a?.floor as any)?.id === floor?.id
-        );
+      // 5. Merge and filter into the expected shape
+      const floorsWithAssets: FloorWithAssets[] = floorsData
+        .filter(floor => scopedFloorIds.has(floor.id)) // Only show floors that are in scope
+        .map((floor) => {
+          const fbData = breakdownMap.get(floor.id) || { assets: [] };
 
-        const assetsWithSurveys = floorAssets.map((asset) => {
-          const surveyInfo = fbData.assets?.find((sa: any) => sa.asset_id === asset?.id);
-          const surveys = surveyInfo
+          // Only include assets that are actually in the survey scope
+          const floorAssets = allAssets.filter(
+          (a) => 
+            (a?.floor === floor?.id || (a?.floor as any)?.id === floor?.id
+        ) &&
+            scopedAssetIds.has(a.id)
+          );
+
+          const assetsWithSurveys = floorAssets.map((asset) => {
+            const surveyInfo = fbData.assets?.find((sa: any) => sa.asset_id === asset?.id);
+            const surveys = surveyInfo
             ? [{ id: surveyInfo?.survey_id, status: surveyInfo?.status }]
             : [];
-          return { ...asset, surveys };
-        });
+            return { ...asset, surveys };
+          });
 
-        return { ...floor, assets: assetsWithSurveys } as FloorWithAssets;
-      });
+          return { ...floor, assets: assetsWithSurveys } as FloorWithAssets;
+        });
 
       return floorsWithAssets;
     },
@@ -162,14 +186,57 @@ export default function BuildingSurveySession() {
     return () => window.clearTimeout(timeoutId);
   }, [isPanelOpen, selectedAssetId]);
 
-  const currentFloor = floors?.find((f) => f.id === selectedFloorId);
-  const selectedAsset = currentFloor?.assets?.find((a) => a?.id === selectedAssetId);
+  // Auto-open asset sheet if ?asset= is present in URL
+  useEffect(() => {
+    const assetIdParam = searchParams.get("asset");
+    if (assetIdParam && floors && floors.length > 0) {
+      const floorWithAsset = floors.find((f: any) => 
+        f.assets.some((a: any) => a.id === assetIdParam || a.id === Number(assetIdParam))
+      );
+      if (floorWithAsset) {
+        setSelectedFloorId(floorWithAsset.id);
+        setSelectedAssetId(assetIdParam);
+        setIsPanelOpen(true);
+      }
+    }
+  }, [searchParams, floors]);
+
+  // Detect if this survey has multiple surveyors (FRA flow)
+  const hasMultipleSurveyors = (() => {
+    const breakdown = (buildingSurvey as any)?.floor_breakdown || [];
+    const surveyorIds = new Set<string>();
+    breakdown.forEach((f: any) => f.assets?.forEach((a: any) => { if (a.surveyor_id) surveyorIds.add(a.surveyor_id); }));
+    return surveyorIds.size > 1;
+  })();
+
+  // Filter floors/assets based on My Assets toggle OR specific asset param
+  const filteredFloors = floors?.map((floor) => {
+    const assetIdParam = searchParams.get("asset");
+    let visibleAssets = floor.assets;
+
+    if (assetIdParam) {
+      // STRICT FILTER: If an asset was specified, hide everything else!
+      visibleAssets = visibleAssets.filter((a: any) => a.id === assetIdParam || a.id === Number(assetIdParam));
+    } else if (hasMultipleSurveyors && showMyAssetsOnly) {
+      visibleAssets = visibleAssets.filter((asset) => {
+        const surveyInfo = (buildingSurvey as any)?.floor_breakdown
+          ?.find((f: any) => f.assets?.some((a: any) => a.asset_id === asset.id))
+          ?.assets?.find((a: any) => a.asset_id === asset.id);
+        return surveyInfo?.surveyor_id === user?.id;
+      });
+    }
+
+    return { ...floor, assets: visibleAssets };
+  }).filter(floor => floor.assets.length > 0); // Hide floors that have no visible assets in current view
+
+  const currentFloor = filteredFloors?.find((f) => f.id === selectedFloorId);
+  const selectedAsset = currentFloor?.assets.find((a) => a.id === selectedAssetId);
   const currentAssetSurvey = selectedAsset?.surveys[0];
 
   const floorTotals = {
-    total: floors?.reduce((acc, f) => acc + f.assets?.length, 0) || 0,
+    total: filteredFloors?.reduce((acc, f) => acc + f.assets.length, 0) || 0,
     completed:
-      floors?.reduce(
+      filteredFloors?.reduce(
         (acc, f) =>
           acc +
           f.assets?.filter(
@@ -229,7 +296,7 @@ export default function BuildingSurveySession() {
     }
 
     if (
-      (currentStatus === "completed" || currentStatus === "submitted") &&
+      currentStatus === "completed" &&
       completed < total
     ) {
       await updateBuildingSurveyStatus(id, "in_progress");
@@ -395,6 +462,29 @@ export default function BuildingSurveySession() {
                 {buildingSurvey?.buildings?.address || "No address available"}
               </span>
             </p>
+            {/* My Assets / All Assets toggle — only shown in multi-surveyor (FRA) surveys */}
+            {hasMultipleSurveyors && (
+              <div className="ml-0 flex items-center gap-1 sm:ml-10">
+                <div className="flex items-center bg-muted rounded-md p-1">
+                  <Button
+                    type="button" size="sm"
+                    variant={showMyAssetsOnly ? "default" : "ghost"}
+                    className="h-7 text-xs"
+                    onClick={() => setShowMyAssetsOnly(true)}
+                  >
+                    My Assets
+                  </Button>
+                  <Button
+                    type="button" size="sm"
+                    variant={!showMyAssetsOnly ? "default" : "ghost"}
+                    className="h-7 text-xs"
+                    onClick={() => setShowMyAssetsOnly(false)}
+                  >
+                    All Assets
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
             {(buildingSurvey?.status === "submitted" ||
@@ -433,10 +523,10 @@ export default function BuildingSurveySession() {
           </CardContent>
         </Card>
 
-        {floors && floors?.length > 0 ? (
+        {filteredFloors && filteredFloors.length > 0 ? (
           <Tabs value={selectedFloorId || ""} onValueChange={setSelectedFloorId}>
             <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 overflow-visible rounded-lg bg-muted/50 p-1">
-              {floors?.map((floor) => {
+              {filteredFloors.map((floor) => {
                 const { total, completed } = getFloorProgress(floor);
                 return (
                   <TabsTrigger
@@ -459,8 +549,8 @@ export default function BuildingSurveySession() {
               })}
             </TabsList>
 
-            {floors?.map((floor) => (
-              <TabsContent key={floor?.id} value={floor?.id} className="mt-4">
+            {filteredFloors.map((floor) => (
+              <TabsContent key={floor.id} value={floor.id} className="mt-4">
                 <Card>
                   <CardHeader className="pb-2">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

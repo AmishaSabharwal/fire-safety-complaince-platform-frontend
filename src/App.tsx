@@ -39,6 +39,9 @@ import PartsLibrary from "./pages/PartsLibrary";
 import PartDetail from "./pages/PartDetail";
 import Timesheets from "./pages/Timesheets";
 import SORs from "./pages/SORs";
+import FRAs from "./pages/FRAs";
+import FRADetail from "./pages/FRADetail";
+import FRAForm from "./pages/FRAForm";
 
 
 import ForgotPassword from "./pages/ForgotPassword";
@@ -98,6 +101,10 @@ const App = () => (
             <Route path="/parts" element={<ProtectedRoute><PartsLibrary /></ProtectedRoute>} />
             <Route path="/parts/:id" element={<ProtectedRoute><PartDetail /></ProtectedRoute>} />
             <Route path="/sors" element={<ProtectedRoute><SORs /></ProtectedRoute>} />
+            <Route path="/fra" element={<ProtectedRoute><FRAs /></ProtectedRoute>} />
+            <Route path="/fra/new" element={<ProtectedRoute><FRAForm /></ProtectedRoute>} />
+            <Route path="/fra/:id" element={<ProtectedRoute><FRADetail /></ProtectedRoute>} />
+            <Route path="/fra/:id/edit" element={<ProtectedRoute><FRAForm /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
 

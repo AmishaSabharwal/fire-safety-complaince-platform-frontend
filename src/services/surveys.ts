@@ -126,6 +126,11 @@ export async function generateQuotationFromSurvey(buildingSurveyId: string): Pro
 }
 
 // Asset Surveys
+export async function listAssetSurveys(params?: Record<string, any>): Promise<Survey[]> {
+  const res = await api.get<{ count: number; results: Survey[] }>('/api/asset-surveys/list/', params);
+  return extractResults(res);
+}
+
 export async function getSurvey(id: string): Promise<Survey> {
   const res = await api.get<{ data: Survey }>(`/api/surveys/${id}/`);
   return res.data;
