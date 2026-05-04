@@ -35,6 +35,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { createAsset, getAssetReference, linkPartToAsset, removePartFromAsset, updateAsset } from "@/services/assets";
+import { uploadAndGetUrl } from "@/services/files";
 import { listParts } from "@/services/parts";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -133,6 +134,9 @@ export const AssetDialog = ({
   const [manualOpen, setManualOpen] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<string>(asset?.model_id || "");
   const [scanning, setScanning] = useState(false);
+  const [assetImageFile, setAssetImageFile] = useState<File | null>(null);
+  const [assetImagePreviewUrl, setAssetImagePreviewUrl] = useState<string | null>(null);
+  const [uploadedAssetImage, setUploadedAssetImage] = useState<{ id: string; file_url: string } | null>(null);
   const scannerRef = useRef<any>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -292,6 +296,10 @@ export const AssetDialog = ({
       setSelectedPartIds([]);
       setManualOpen(false);
       setSelectedModelId("");
+      setAssetImageFile(null);
+      if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
+      setAssetImagePreviewUrl(null);
+      setUploadedAssetImage(null);
 
       let cancelled = false;
       (async () => {
@@ -319,6 +327,40 @@ export const AssetDialog = ({
       };
     }
   }, [open, isEditing, form, toast]);
+
+  useEffect(() => {
+    if (!open) {
+      setAssetImageFile(null);
+      if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
+      setAssetImagePreviewUrl(null);
+      setUploadedAssetImage(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const handleAssetImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+
+    setUploadedAssetImage(null);
+
+    if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
+    setAssetImagePreviewUrl(null);
+
+    setAssetImageFile(file);
+    if (file) {
+      setAssetImagePreviewUrl(URL.createObjectURL(file));
+    }
+
+    // allow re-selecting same file
+    e.target.value = "";
+  };
+
+  const removeAssetImage = () => {
+    setAssetImageFile(null);
+    setUploadedAssetImage(null);
+    if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
+    setAssetImagePreviewUrl(null);
+  };
 
   useEffect(() => {
     if (existingLinkedParts) {
@@ -353,6 +395,24 @@ export const AssetDialog = ({
   const onSubmit = async (data: AssetFormValues) => {
     setLoading(true);
     try {
+      if (!isEditing && !assetImageFile && !uploadedAssetImage) {
+        toast({
+          title: "Asset image required",
+          description: "Please upload an image of the asset to continue.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      let assetImageId: string | null = null;
+      if (assetImageFile && !uploadedAssetImage) {
+        const uploaded = await uploadAndGetUrl(assetImageFile, "asset_image");
+        setUploadedAssetImage({ id: uploaded.id, file_url: uploaded.file_url });
+        assetImageId = uploaded.id;
+      } else if (uploadedAssetImage) {
+        assetImageId = uploadedAssetImage.id;
+      }
+
       const payload: any = {
         asset_reference: data?.asset_reference,
         asset_type: data?.asset_type,
@@ -373,6 +433,10 @@ export const AssetDialog = ({
         floor_plan_y: initialPosition?.y ?? asset?.floor_plan_y ?? asset?.position_y ?? null,
         model_id: selectedModelId && selectedModelId !== "none" ? selectedModelId : null,
       };
+
+      if (assetImageId) {
+        payload.image_file = assetImageId;
+      }
 
       let assetId = asset?.id;
 
@@ -461,6 +525,47 @@ export const AssetDialog = ({
 
         <Form {...form}>
           <form onSubmit={form?.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Asset Image (mandatory when tagging/creating) */}
+            {!isEditing && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Asset Image *</span>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="relative h-20 w-20 overflow-hidden rounded-lg border bg-muted/20 flex items-center justify-center shrink-0">
+                    {assetImagePreviewUrl ? (
+                      <img src={assetImagePreviewUrl} alt="Asset preview" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="text-xs text-muted-foreground">No image</div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 space-y-2">
+                    <Input type="file" accept="image/*" onChange={handleAssetImageChange} />
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={removeAssetImage}
+                        disabled={!assetImageFile && !uploadedAssetImage}
+                      >
+                        <X className="mr-2 h-4 w-4" />
+                        Remove
+                      </Button>
+                      <p className="text-xs text-muted-foreground">Upload a clear photo of the asset.</p>
+                    </div>
+                  </div>
+                </div>
+
+                {!assetImageFile && !uploadedAssetImage && (
+                  <p className="text-xs text-destructive">Asset image is required.</p>
+                )}
+              </div>
+            )}
+
             {/* Assembly Selector */}
             {assetModels && assetModels?.length > 0 && (
               <div>
@@ -810,7 +915,10 @@ export const AssetDialog = ({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading}>
+              <Button
+                type="submit"
+                disabled={loading || (!isEditing && !assetImageFile && !uploadedAssetImage)}
+              >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isEditing ? "Update" : "Create"}
               </Button>
