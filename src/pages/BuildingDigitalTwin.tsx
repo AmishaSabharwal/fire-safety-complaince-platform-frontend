@@ -99,7 +99,50 @@ const BuildingDigitalTwin = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4">
+          {/* 3D Viewer */}
+          <div className="h-[600px]">
+            {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
+              <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
+                <Layers className="h-12 w-12 text-muted-foreground mb-3" />
+                <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
+                <p className="text-muted-foreground text-xs mb-4">
+                  Upload floor plans in the building form to see them here in 3D
+                </p>
+                <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
+                  Upload Blueprints
+                </Button>
+              </div>
+            ) : (
+               <DigitalTwinViewer
+                 floors={floors}
+                 assets={twinAssets}
+                 exploded={exploded}
+                 selectedFloorId={selectedFloorId}
+                 onAssetClick={(assetId) => setSelectedAssetId(assetId)}
+               />
+             )}
+             {/* Legend */}
+            <Card style={{ marginTop: "8px"}}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Legend</CardTitle>
+              </CardHeader>
+              <CardContent style={{ display: "flex", gap: "2rem"}} className="space-y-1 text-xs">
+                {[
+                  { label: "Compliant", color: "#22c55e" },
+                  { label: "Non-Compliant", color: "#ef4444" },
+                  { label: "Requires Inspection", color: "#f59e0b" },
+                  { label: "Not Inspected", color: "#94a3b8" },
+                  { label: "Work in Progress", color: "#3b82f6" },
+                ].map(({ label, color }) => (
+                  <div key={label} className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+           </div>
           {/* Sidebar */}
           <div className="space-y-4">
             {/* Controls */}
@@ -174,51 +217,8 @@ const BuildingDigitalTwin = () => {
               />
             )}
 
-            {/* Legend */}
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Legend</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1 text-xs">
-                {[
-                  { label: "Compliant", color: "#22c55e" },
-                  { label: "Non-Compliant", color: "#ef4444" },
-                  { label: "Requires Inspection", color: "#f59e0b" },
-                  { label: "Not Inspected", color: "#94a3b8" },
-                  { label: "Work in Progress", color: "#3b82f6" },
-                ].map(({ label, color }) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+            
           </div>
-
-          {/* 3D Viewer */}
-          <div className="h-[600px]">
-            {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
-              <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
-                <Layers className="h-12 w-12 text-muted-foreground mb-3" />
-                <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
-                <p className="text-muted-foreground text-xs mb-4">
-                  Upload floor plans in the building form to see them here in 3D
-                </p>
-                <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
-                  Upload Blueprints
-                </Button>
-              </div>
-            ) : (
-               <DigitalTwinViewer
-                 floors={floors}
-                 assets={twinAssets}
-                 exploded={exploded}
-                 selectedFloorId={selectedFloorId}
-                 onAssetClick={(assetId) => setSelectedAssetId(assetId)}
-               />
-             )}
-           </div>
          </div>
        </div>
      </AppLayout>
