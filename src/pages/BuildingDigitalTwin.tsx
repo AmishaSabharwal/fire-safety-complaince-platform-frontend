@@ -38,7 +38,6 @@ const BuildingDigitalTwin = () => {
     queryFn: async () => {
       const floorIds = floors.map((f) => f.id);
       if (floorIds.length === 0) return [];
-      // Fetch assets for all floors in this building
       const allAssets = await listAssets({ building: id });
       return allAssets;
     },
@@ -100,49 +99,63 @@ const BuildingDigitalTwin = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4">
-          {/* 3D Viewer */}
-          <div className="h-[600px]">
-            {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
-              <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
-                <Layers className="h-12 w-12 text-muted-foreground mb-3" />
-                <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
-                <p className="text-muted-foreground text-xs mb-4">
-                  Upload floor plans in the building form to see them here in 3D
-                </p>
-                <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
-                  Upload Blueprints
-                </Button>
-              </div>
-            ) : (
-               <DigitalTwinViewer
-                 floors={floors}
-                 assets={twinAssets}
-                 exploded={exploded}
-                 selectedFloorId={selectedFloorId}
-                 onAssetClick={(assetId) => setSelectedAssetId(assetId)}
-               />
-             )}
-             {/* Legend */}
-            <Card style={{ marginTop: "8px"}}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Legend</CardTitle>
+          {/* 3D Viewer + Legend column */}
+          <div className="flex flex-col gap-2">
+            {/* Fixed-height viewer */}
+            <div className="h-[600px]">
+              {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
+                <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
+                  <Layers className="h-12 w-12 text-muted-foreground mb-3" />
+                  <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
+                  <p className="text-muted-foreground text-xs mb-4">
+                    Upload floor plans in the building form to see them here in 3D
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
+                    Upload Blueprints
+                  </Button>
+                </div>
+              ) : (
+                <DigitalTwinViewer
+                  floors={floors}
+                  assets={twinAssets}
+                  exploded={exploded}
+                  selectedFloorId={selectedFloorId}
+                  onAssetClick={(assetId) => setSelectedAssetId(assetId)}
+                />
+              )}
+            </div>
+
+            {/* Legend — always visible below viewer, wraps on small screens */}
+            <Card>
+              <CardHeader className="pb-1 pt-3 px-3">
+                <CardTitle className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">
+                  Legend
+                </CardTitle>
               </CardHeader>
-              <CardContent style={{ display: "flex", gap: "2rem"}} className="space-y-1 text-xs">
-                {[
-                  { label: "Compliant", color: "#22c55e" },
-                  { label: "Non-Compliant", color: "#ef4444" },
-                  { label: "Requires Inspection", color: "#f59e0b" },
-                  { label: "Not Inspected", color: "#94a3b8" },
-                  { label: "Work in Progress", color: "#3b82f6" },
-                ].map(({ label, color }) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-                    <span>{label}</span>
-                  </div>
-                ))}
+              <CardContent className="px-3 pb-3 pt-0">
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {[
+                    { label: "Compliant", color: "#22c55e" },
+                    { label: "Non-Compliant", color: "#ef4444" },
+                    { label: "Requires Inspection", color: "#f59e0b" },
+                    { label: "Not Inspected", color: "#94a3b8" },
+                    { label: "Work in Progress", color: "#3b82f6" },
+                  ].map(({ label, color }) => (
+                    <div key={label} className="flex items-center gap-1.5">
+                      <div
+                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
+                      <span className="text-[11px] leading-none whitespace-nowrap text-muted-foreground">
+                        {label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
-           </div>
+          </div>
+
           {/* Sidebar */}
           <div className="space-y-4">
             {/* Controls */}
@@ -193,9 +206,25 @@ const BuildingDigitalTwin = () => {
                         <span>{floor.name}</span>
                         <div className="flex items-center gap-1">
                           {floor.floor_plan_url && (
-                            <Badge variant="outline" className="text-[10px] px-1">BP</Badge>
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] px-1 ${
+                                isSelected
+                                  ? "border-primary-foreground/50 text-primary-foreground"
+                                  : ""
+                              }`}
+                            >
+                              BP
+                            </Badge>
                           )}
-                          <Badge variant="secondary" className="text-[10px] px-1">
+                          <Badge
+                            variant="secondary"
+                            className={`text-[10px] px-1 ${
+                              isSelected
+                                ? "bg-primary-foreground/20 text-primary-foreground"
+                                : ""
+                            }`}
+                          >
                             {floorAssets.length}
                           </Badge>
                         </div>
@@ -216,12 +245,10 @@ const BuildingDigitalTwin = () => {
                 assetsCount={twinAssets.length}
               />
             )}
-
-            
           </div>
-         </div>
-       </div>
-     </AppLayout>
+        </div>
+      </div>
+    </AppLayout>
   );
 };
 
