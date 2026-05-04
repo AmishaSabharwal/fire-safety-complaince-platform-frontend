@@ -11,8 +11,7 @@ import { Form } from "@/components/ui/form";
 import { getBuilding, createBuilding, updateBuilding, getReferenceCode } from "@/services/buildings";
 import { listFloors, createFloor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, Loader2, Building2, User, Layers, FileText } from "lucide-react";
-import { CustomerFormStepper } from "@/components/customers/form/CustomerFormStepper";
+import { ArrowLeft, ArrowRight, Loader2, Building2, User, Layers, FileText, Check } from "lucide-react";
 import { BuildingInfoStep } from "@/components/buildings/form/BuildingInfoStep";
 import { ResponsiblePersonStep } from "@/components/buildings/form/ResponsiblePersonStep";
 import { FloorsStep, type FloorEntry } from "@/components/buildings/form/FloorsStep";
@@ -48,6 +47,9 @@ const BuildingForm = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+  const [animating, setAnimating] = useState(false);
+  const [slideDirection, setSlideDirection] = useState<"left" | "right">("right");
   const [floors, setFloors] = useState<FloorEntry[]>([]);
   const isEditing = !!id;
 
@@ -76,20 +78,16 @@ const BuildingForm = () => {
   });
 
   useEffect(() => {
-  const fetchReferenceCode = async () => {
-    try {
-      const referenceCodeData = await getReferenceCode();
-      form?.setValue(
-        "reference_code",
-        referenceCodeData?.reference_code || ""
-      );
-    } catch (err) {
-      console.error("Failed to fetch reference code:", err);
-    }
-  };
-
-  fetchReferenceCode();
-}, [form]);
+    const fetchReferenceCode = async () => {
+      try {
+        const referenceCodeData = await getReferenceCode();
+        form?.setValue("reference_code", referenceCodeData?.reference_code || "");
+      } catch (err) {
+        console.error("Failed to fetch reference code:", err);
+      }
+    };
+    fetchReferenceCode();
+  }, [form]);
 
   useEffect(() => {
     if (building) {
@@ -121,7 +119,6 @@ const BuildingForm = () => {
     }
   }, [existingFloors]);
 
-  // Auto-generate default floors when total_floors changes (new building only)
   const totalFloors = form?.watch("total_floors");
   useEffect(() => {
     if (!isEditing && totalFloors > 0 && floors.length === 0) {
@@ -133,7 +130,6 @@ const BuildingForm = () => {
     }
   }, [totalFloors, isEditing]);
 
-  // Mutation for updating building data
   const updateMutation = useMutation({
     mutationFn: async (data: BuildingFormValues) => {
       const payload = {
@@ -170,7 +166,7 @@ const BuildingForm = () => {
 
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep].fields as (keyof BuildingFormValues)[];
-    if (fields.length === 0) return true; // Floors step has no form fields
+    if (fields.length === 0) return true;
     return await form?.trigger(fields);
   };
 
@@ -180,7 +176,6 @@ const BuildingForm = () => {
 
     try {
       const data = form?.getValues();
-
       let buildingId: string;
 
       if (isEditing) {
@@ -193,13 +188,11 @@ const BuildingForm = () => {
 
       form?.clearErrors();
       return true;
-
     } catch (err: any) {
       const fieldErrors = err?.data;
 
       if (fieldErrors) {
         form?.clearErrors();
-
         Object.entries(fieldErrors).forEach(([field, messages]) => {
           form?.setError(field as any, {
             type: "server",
@@ -207,54 +200,49 @@ const BuildingForm = () => {
           });
         });
 
-        // move to step with error
         const errorFields = Object.keys(fieldErrors);
-
-        //  check if error belongs to CURRENT STEP
         const currentStepFields = STEPS[currentStep].fields;
+        const hasErrorInCurrentStep = currentStepFields?.some((f) => errorFields?.includes(f));
 
-        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
-          errorFields?.includes(f)
-        );
-
-        // if current step has error → DO NOTHING (stay here)
-        if (hasErrorInCurrentStep) {
-          return;
-        }
-
-        // if no error in current step → still allow next
-        if (currentStep < STEPS.length - 1) {
-          setCurrentStep((prev) => prev + 1);
-        }
+        if (hasErrorInCurrentStep) return;
+        if (currentStep < STEPS.length - 1) setCurrentStep((prev) => prev + 1);
       }
 
       return false;
     }
   };
 
+  const transitionTo = (nextStep: number, direction: "left" | "right") => {
+    setAnimating(true);
+    setSlideDirection(direction);
+    setTimeout(() => {
+      setCurrentStep(nextStep);
+      setAnimating(false);
+    }, 220);
+  };
+
   const handleNext = async () => {
     const success = await processStep();
     if (success) {
-      setCurrentStep((prev) => prev + 1);
+      setCompletedSteps((prev) => new Set([...prev, currentStep]));
+      transitionTo(currentStep + 1, "right");
     }
   };
 
-
-  useEffect(() => {
-    form?.clearErrors();       // remove old errors
-  }, [currentStep]);
+  useEffect(() => { form?.clearErrors(); }, [currentStep]);
 
   const handleBack = () => {
-    if (currentStep > 0) setCurrentStep(currentStep - 1);
+    if (currentStep > 0) transitionTo(currentStep - 1, "left");
   };
 
   const handleStepClick = async (step: number) => {
     if (step < currentStep) {
-      setCurrentStep(step);
+      transitionTo(step, "left");
     } else if (step > currentStep) {
       const success = await processStep();
       if (success) {
-        setCurrentStep(step);
+        setCompletedSteps((prev) => new Set([...prev, currentStep]));
+        transitionTo(step, "right");
       }
     }
   };
@@ -290,7 +278,6 @@ const BuildingForm = () => {
         buildingId = newBuilding?.id;
       }
 
-      // Insert floors
       if (floors.length > 0) {
         for (const f of floors) {
           await createFloor({
@@ -304,7 +291,6 @@ const BuildingForm = () => {
         }
       }
 
-      // Invalidate all related queries to ensure fresh data on navigation
       await queryClient.invalidateQueries({ queryKey: ["building", buildingId] });
       await queryClient.invalidateQueries({ queryKey: ["building-floors", buildingId] });
       await queryClient.invalidateQueries({ queryKey: ["buildings"] });
@@ -322,8 +308,11 @@ const BuildingForm = () => {
   if (isEditing && buildingLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-6 w-6 rounded-full border-2 border-zinc-300 border-t-zinc-800 animate-spin" />
+            <p className="text-sm text-zinc-400">Loading building…</p>
+          </div>
         </div>
       </AppLayout>
     );
@@ -332,70 +321,215 @@ const BuildingForm = () => {
   const step = STEPS[currentStep];
   const StepIcon = step?.icon;
   const isLastStep = currentStep === STEPS?.length - 1;
+  const progressPercent = Math.round(((currentStep) / (STEPS.length - 1)) * 100);
 
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">
-              {isEditing ? "Edit Building" : "New Building"}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              {isEditing ? `Editing ${building?.name}` : "Create a new building"}
-            </p>
-          </div>
-        </div>
+      <style>{`
+        @keyframes slideInRight {
+          from { opacity: 0; transform: translateX(28px); }
+          to   { opacity: 1; transform: translateX(0);    }
+        }
+        @keyframes slideInLeft {
+          from { opacity: 0; transform: translateX(-28px); }
+          to   { opacity: 1; transform: translateX(0);     }
+        }
+        @keyframes fadeOut {
+          from { opacity: 1; }
+          to   { opacity: 0; }
+        }
+        .step-enter-right { animation: slideInRight 0.22s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+        .step-enter-left  { animation: slideInLeft  0.22s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+        .step-exit        { animation: fadeOut      0.18s ease forwards; }
+      `}</style>
 
-        <CustomerFormStepper
-          steps={STEPS}
-          currentStep={currentStep}
-          onStepClick={handleStepClick}
-        />
+      <div className="min-h-screen bg-[#f8f8f7] py-8 px-4">
+        <div className="max-w-5xl mx-auto space-y-6">
 
-        <Form {...form}>
-          <form onSubmit={form?.handleSubmit(onSubmit)}>
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <StepIcon className="h-4 w-4" /> {step.label}
-                </CardTitle>
-                <CardDescription>{step.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {currentStep === 0 && <BuildingInfoStep form={form} />}
-                {currentStep === 1 && <ResponsiblePersonStep form={form} />}
-                {currentStep === 2 && <FloorsStep floors={floors} onFloorsChange={setFloors} />}
-                {currentStep === 3 && <BuildingNotesStep form={form} />}
-              </CardContent>
-            </Card>
-
-            <div className="flex justify-between pt-6 pb-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={currentStep === 0 ? () => navigate(-1) : handleBack}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                {currentStep === 0 ? "Cancel" : "Back"}
-              </Button>
-              {isLastStep ? (
-                <Button type="submit" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isEditing ? "Update Building" : "Create Building"}
-                </Button>
-              ) : (
-                <Button type="button" onClick={handleNext}>
-                  Next
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              )}
+          {/* ── Page Header ─────────────────────────────────────────────── */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center justify-center h-8 w-8 rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-colors shadow-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <h1 className="text-lg font-semibold text-zinc-900 leading-tight">
+                {isEditing ? "Edit Building" : "New Building"}
+              </h1>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                {isEditing ? `Editing ${building?.name}` : "Create a new building"}
+              </p>
             </div>
-          </form>
-        </Form>
+          </div>
+
+          {/* ── Enhanced Stepper ────────────────────────────────────────── */}
+          <div className="bg-white rounded-xl border border-zinc-200 shadow-sm px-6 py-5">
+            {/* Progress bar */}
+            <div className="mb-5">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Step {currentStep + 1} of {STEPS.length}
+                </span>
+                <span className="text-[11px] font-semibold text-zinc-500">
+                  {progressPercent}% complete
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-zinc-900 rounded-full transition-all duration-500 ease-out"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Step indicators */}
+            <div className="relative flex items-start justify-between">
+              {/* Connecting line behind steps */}
+              <div className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0" style={{ left: "2rem", right: "2rem" }} />
+
+              {STEPS.map((s, index) => {
+                const isCompleted = completedSteps.has(index);
+                const isActive = index === currentStep;
+                const isPast = index < currentStep;
+                const Icon = s.icon;
+
+                return (
+                  <button
+                    key={index}
+                    onClick={() => handleStepClick(index)}
+                    disabled={index > currentStep && !completedSteps.has(index - 1)}
+                    className="relative z-10 flex flex-col items-center gap-2 group flex-1 disabled:cursor-not-allowed"
+                  >
+                    {/* Circle */}
+                    <div
+                      className={`
+                        flex items-center justify-center h-8 w-8 rounded-full border-2 text-sm font-semibold
+                        transition-all duration-300 ease-out
+                        ${isCompleted || isPast
+                          ? "bg-zinc-900 border-zinc-900 text-white"
+                          : isActive
+                          ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
+                          : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
+                        }
+                      `}
+                    >
+                      {isCompleted || isPast ? (
+                        <Check className="h-4 w-4 stroke-[2.5]" />
+                      ) : (
+                        <span className="text-xs">{index + 1}</span>
+                      )}
+                    </div>
+
+                    {/* Label */}
+                    <div className="text-center">
+                      <div
+                        className={`text-xs font-semibold transition-colors duration-200 ${
+                          isActive ? "text-zinc-900" : isPast || isCompleted ? "text-zinc-600" : "text-zinc-400"
+                        }`}
+                      >
+                        {s.label}
+                      </div>
+                      <div className="text-[10px] text-zinc-400 mt-0.5 hidden sm:block leading-tight max-w-[80px]">
+                        {s.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Form Card ───────────────────────────────────────────────── */}
+          <Form {...form}>
+            <form onSubmit={form?.handleSubmit(onSubmit)}>
+              <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+                {/* Card header */}
+                <div className="flex items-center gap-3 px-6 py-4 border-b border-zinc-100 bg-zinc-50/50">
+                  <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-zinc-900 text-white">
+                    <StepIcon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-zinc-900">{step?.label}</div>
+                    <div className="text-xs text-zinc-400">{step?.description}</div>
+                  </div>
+                </div>
+
+                {/* Animated step content */}
+                <div className="overflow-hidden">
+                  <div
+                    key={currentStep}
+                    className={
+                      animating
+                        ? "step-exit"
+                        : slideDirection === "right"
+                        ? "step-enter-right"
+                        : "step-enter-left"
+                    }
+                  >
+                    <div className="px-6 py-6">
+                      {currentStep === 0 && <BuildingInfoStep form={form} />}
+                      {currentStep === 1 && <ResponsiblePersonStep form={form} />}
+                      {currentStep === 2 && <FloorsStep floors={floors} onFloorsChange={setFloors} />}
+                      {currentStep === 3 && <BuildingNotesStep form={form} />}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer navigation — inside the card */}
+                <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-100 bg-zinc-50/30">
+                  <button
+                    type="button"
+                    onClick={currentStep === 0 ? () => navigate(-1) : handleBack}
+                    className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800 border border-zinc-200 bg-white hover:bg-zinc-50 rounded-lg px-4 py-2 transition-all font-medium shadow-sm"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    {currentStep === 0 ? "Cancel" : "Back"}
+                  </button>
+
+                  {/* Step dots */}
+                  <div className="flex items-center gap-1.5">
+                    {STEPS.map((_, i) => (
+                      <div
+                        key={i}
+                        className={`rounded-full transition-all duration-300 ${
+                          i === currentStep
+                            ? "w-4 h-1.5 bg-zinc-900"
+                            : i < currentStep
+                            ? "w-1.5 h-1.5 bg-zinc-400"
+                            : "w-1.5 h-1.5 bg-zinc-200"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {isLastStep ? (
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex items-center gap-1.5 text-sm font-medium bg-zinc-900 hover:bg-zinc-700 text-white rounded-lg px-5 py-2 transition-all shadow-sm disabled:opacity-60"
+                    >
+                      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {isEditing ? "Update Building" : "Create Building"}
+                      {!loading && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      className="flex items-center gap-1.5 text-sm font-medium bg-zinc-900 hover:bg-zinc-700 text-white rounded-lg px-5 py-2 transition-all shadow-sm"
+                    >
+                      Next
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </form>
+          </Form>
+
+        </div>
       </div>
     </AppLayout>
   );
