@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useToast } from "@/hooks/use-toast";
@@ -70,6 +71,7 @@ export default function SORs() {
         [],
     );
 
+    const [activeTab, setActiveTab] = useState("manage");
     const [description, setDescription] = useState("");
     const [longDescription, setLongDescription] = useState("");
     const [sorCode, setSorCode] = useState("");
@@ -239,6 +241,8 @@ export default function SORs() {
             });
             setHasInteracted(false);
             toast({ title: "Saved" });
+            // Switch to list tab to show the newly created SOR
+            setActiveTab("list");
         } catch (err: any) {
             const sorCodeError = err?.data?.sor_code?.[0];
             if (sorCodeError) {
@@ -498,6 +502,8 @@ export default function SORs() {
                 setBulkDialogOpen(false);
                 setBulkFile(null);
                 setFilePreview(null);
+                // Switch to list tab after successful bulk upload
+                setActiveTab("list");
                 return;
             }
 
@@ -566,561 +572,529 @@ export default function SORs() {
     }, [safePage, totalPages]);
 
     return (
-      <AppLayout>
-        {/* ── Manage SOR Card ── */}
-        <Card className="mb-6">
-          <CardHeader className="px-4 md:px-6">
-            {/* Header: stacks on mobile, row on md+ */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-xl md:text-2xl font-semibold">
-                Manage SOR
-              </CardTitle>
-              <div className="flex items-center gap-2 flex-wrap">
-                <Button variant="secondary" onClick={() => navigate(-1)}>
-                  BACK
-                </Button>
-                <Button
-                  className="bg-black text-white hover:bg-black/90"
-                  onClick={() => setBulkDialogOpen(true)}
-                >
-                  BULK UPLOAD SOR
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
+        <AppLayout>
+            {/*
+              Outer wrapper: fills the available viewport height minus whatever
+              AppLayout's header/nav consumes. `h-[calc(100vh-VAR)]` keeps the
+              whole page scroll-free. Adjust the offset (e.g. 4rem) to match
+              your AppLayout header height.
+            */}
+            <div className="flex flex-col h-[calc(100vh-8rem)] overflow-hidden">
 
-          <CardContent className="px-4 md:px-6 grid gap-6">
-            {/* Row 1: Description + SOR Code */}
-            <div className="grid gap-6 md:grid-cols-2 items-start">
-              <div className="grid gap-2">
-                <Label>Description{REQUIRED_MARK}</Label>
-                <Input
-                  value={description}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
-                    if (!hasInteracted) setHasInteracted(true);
-                  }}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, description: true }))
-                  }
-                  aria-invalid={showDescriptionWarning}
-                  className={cn(showDescriptionWarning && warningInputClass)}
-                />
-                {showDescriptionWarning && (
-                  <p className={warningTextClass}>
-                    {validation.warnings.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid gap-2">
-                <Label>SOR Code{REQUIRED_MARK}</Label>
-                <Input
-                  value={sorCode}
-                  onChange={(e) => {
-                    setSorCode(e.target.value);
-                    if (!hasInteracted) setHasInteracted(true);
-                    if (serverWarnings.sorCode) setServerWarnings({});
-                  }}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, sorCode: true }))
-                  }
-                  aria-invalid={showSorCodeWarning}
-                  className={cn(showSorCodeWarning && warningInputClass)}
-                />
-                {showSorCodeWarning && (
-                  <p className={warningTextClass}>{sorCodeWarningText}</p>
-                )}
-              </div>
-
-              {/* Row 2: Category + Price */}
-              <div className="grid gap-2">
-                <Label>Category{REQUIRED_MARK}</Label>
-                <Popover
-                  open={categoryOpen}
-                  onOpenChange={(open) => {
-                    setCategoryOpen(open);
-                    if (!open)
-                      setTouched((prev) => ({ ...prev, category: true }));
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={categoryOpen}
-                      className={cn(
-                        "w-full justify-between font-normal h-10",
-                        showCategoryWarning && "border-red-500",
-                      )}
-                    >
-                      {categoryOptions.find((o) => o.value === category)
-                        ?.label ?? "Select category"}
-                      <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-[--radix-popover-trigger-width] p-0"
-                    align="start"
-                  >
-                    <Command>
-                      <CommandInput placeholder="Search ...." />
-                      <CommandList>
-                        <CommandEmpty>No category found.</CommandEmpty>
-                        <CommandGroup>
-                          {categoryOptions.map((o) => (
-                            <CommandItem
-                              key={o.value}
-                              value={o.label}
-                              onSelect={() => {
-                                setCategory(o.value);
-                                if (!hasInteracted) setHasInteracted(true);
-                                setCategoryOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  category === o.value
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                              />
-                              {o.label}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                {showCategoryWarning && (
-                  <p className={warningTextClass}>
-                    {validation.warnings.category}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid gap-2">
-                <Label>Price ( £ ){REQUIRED_MARK}</Label>
-                <Input
-                  inputMode="decimal"
-                  value={price}
-                  onChange={(e) => {
-                    setPrice(e.target.value);
-                    if (!hasInteracted) setHasInteracted(true);
-                  }}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, price: true }))
-                  }
-                  aria-invalid={showPriceWarning}
-                  className={cn(showPriceWarning && warningInputClass)}
-                />
-                {showPriceWarning && (
-                  <p className={warningTextClass}>
-                    {validation.warnings.price}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Long Description */}
-            <div className="grid gap-2">
-              <Label>Long Description{REQUIRED_MARK}</Label>
-              <div
-                className={cn(
-                  "rounded-md border border-input",
-                  showLongDescriptionWarning && "border-red-500",
-                )}
-              >
-                <div className="border-b border-input px-2 py-1">
-                  <ToggleGroup
-                    type="multiple"
-                    variant="default"
-                    size="sm"
-                    className="justify-start"
-                  >
-                    <ToggleGroupItem value="bold" aria-label="Bold">
-                      <Bold className="h-4 w-4" />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="italic" aria-label="Italic">
-                      <Italic className="h-4 w-4" />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="underline" aria-label="Underline">
-                      <Underline className="h-4 w-4" />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="list" aria-label="List">
-                      <List className="h-4 w-4" />
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                </div>
-                <Textarea
-                  value={longDescription}
-                  onChange={(e) => {
-                    setLongDescription(e.target.value);
-                    if (!hasInteracted) setHasInteracted(true);
-                  }}
-                  onBlur={() =>
-                    setTouched((prev) => ({ ...prev, longDescription: true }))
-                  }
-                  aria-invalid={showLongDescriptionWarning}
-                  className="min-h-[200px] md:min-h-[260px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                />
-              </div>
-              {showLongDescriptionWarning && (
-                <p className={warningTextClass}>
-                  {validation.warnings.longDescription}
-                </p>
-              )}
-            </div>
-
-            {/* Row 3: Documents + Units */}
-            <div className="grid gap-6 md:grid-cols-2 items-start">
-              <div className="grid gap-2">
-                <Label>Documents</Label>
-                <input
-                  ref={documentsInputRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={(e) =>
-                    setDocumentFiles(Array.from(e.target.files ?? []))
-                  }
-                />
-                <div className="flex h-10 w-full box-border items-center overflow-hidden rounded-md border border-input bg-background">
-                  <button
-                    type="button"
-                    className="flex h-full shrink-0 items-center border-r border-input px-4 text-sm font-medium leading-none"
-                    onClick={() => documentsInputRef.current?.click()}
-                  >
-                    Choose Files
-                  </button>
-                  <div className="flex h-full flex-1 items-center px-3 text-sm text-muted-foreground leading-none truncate">
-                    {documentFiles.length > 0
-                      ? documentFiles.length === 1
-                        ? documentFiles[0]?.name
-                        : `${documentFiles.length} files selected`
-                      : "No file chosen"}
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Supported: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls,
-                  xlsx, zip
-                </p>
-              </div>
-
-              <div className="grid gap-2">
-                <Label>Units{REQUIRED_MARK}</Label>
-                <Popover
-                  open={unitsOpen}
-                  onOpenChange={(open) => {
-                    setUnitsOpen(open);
-                    if (!open) setTouched((prev) => ({ ...prev, unit: true }));
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={unitsOpen}
-                      className={cn(
-                        "w-full justify-between font-normal h-10",
-                        showUnitWarning && "border-red-500",
-                      )}
-                    >
-                      {unitOptions.find((o) => o.value === unit)?.label ??
-                        "Select units"}
-                      <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-[--radix-popover-trigger-width] p-0"
-                    align="start"
-                  >
-                    <Command>
-                      <CommandInput placeholder="Search ...." />
-                      <CommandList>
-                        <CommandEmpty>No units found.</CommandEmpty>
-                        <CommandGroup>
-                          {unitOptions.map((o) => (
-                            <CommandItem
-                              key={o.value}
-                              value={o.label}
-                              onSelect={() => {
-                                setUnit(o.value);
-                                if (!hasInteracted) setHasInteracted(true);
-                                setUnitsOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  unit === o.value
-                                    ? "opacity-100"
-                                    : "opacity-0",
-                                )}
-                              />
-                              {o.label}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                {showUnitWarning && (
-                  <p className={warningTextClass}>{validation.warnings.unit}</p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-
-          <CardFooter className="px-4 md:px-6 justify-end">
-            <Button
-              className="w-full sm:w-auto bg-black text-white hover:bg-black/90"
-              onClick={onSave}
-              disabled={!canSave}
-            >
-              {isSaving ? "SAVING..." : "SAVE"}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* ── SOR List Card ── */}
-        <Card>
-          <CardHeader className="px-4 md:px-6">
-            {/* Header + search: stacks on mobile */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-xl md:text-2xl font-semibold">
-                SOR List
-              </CardTitle>
-              <div className="w-full sm:w-64">
-                <Input
-                  placeholder="Search by SOR Code..."
-                  value={sorFilter}
-                  onChange={(e) => {
-                    setSorFilter(e.target.value);
-                    setListPage(1);
-                  }}
-                />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="px-4 md:px-6">
-            <div className="rounded-md border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                        <TableHead className="whitespace-nowrap text-xs px-2">SOR CODE</TableHead>
-                        <TableHead className="whitespace-nowrap text-xs px-2">DESCRIPTION</TableHead>
-                        <TableHead className="whitespace-nowrap text-xs px-2">CATEGORY</TableHead>
-                        <TableHead className="whitespace-nowrap text-xs px-2">UNITS</TableHead>
-                        <TableHead className="whitespace-nowrap text-xs px-2 text-right">PRICE ( £ )</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pagedItems.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="py-10 text-center text-sm text-muted-foreground"
-                      >
-                        {isListLoading
-                          ? "Loading SORs..."
-                          : sorFilter.trim()
-                            ? "No SORs match your search."
-                            : "No SORs yet."}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    pagedItems.map((row) => (
-                      <TableRow key={String(row.id)}>
-                        <TableCell className="font-medium whitespace-nowrap text-xs px-2">
-                          {row.sor_code || "—"}
-                        </TableCell>
-                        <TableCell className="text-xs px-2">
-                          <div className="max-w-[100px] truncate">
-                            {row.short_description ||
-                              row.long_description ||
-                              "—"}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs px-2">
-                          <div className="max-w-[80px] truncate">
-                            {categoryLabelByValue(row.category)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs px-2 whitespace-nowrap">
-                          {unitLabelByValue(row.unit)}
-                        </TableCell>
-                        <TableCell className="text-xs px-2 text-right whitespace-nowrap">
-                          {row.price || "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-muted-foreground">
-                Showing {safePage} of {totalPages} pages
-              </div>
-              <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-                <PaginationContent className="flex-wrap gap-1">
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setListPage((p) => Math.max(1, p - 1));
-                      }}
-                      className={
-                        safePage === 1
-                          ? "pointer-events-none opacity-50"
-                          : undefined
-                      }
-                    />
-                  </PaginationItem>
-                  {pageItems.map((pageNumber, idx) =>
-                    !pageNumber ? (
-                      <PaginationItem key={`ellipsis-${idx}`}>
-                        <PaginationLink
-                          href="#"
-                          onClick={(e) => e.preventDefault()}
-                          className="pointer-events-none opacity-70"
+                {/* ── Page header: title + action buttons ── */}
+                <div className="flex flex-col gap-2 px-4 pt-4 pb-3 sm:flex-row sm:items-center sm:justify-between shrink-0">
+                    <h1 className="text-xl font-semibold md:text-2xl">Manage SOR</h1>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <Button variant="secondary" size="sm" onClick={() => navigate(-1)}>
+                            BACK
+                        </Button>
+                        <Button
+                            size="sm"
+                            className="bg-black text-white hover:bg-black/90"
+                            onClick={() => setBulkDialogOpen(true)}
                         >
-                          ...
-                        </PaginationLink>
-                      </PaginationItem>
-                    ) : (
-                      <PaginationItem key={pageNumber}>
-                        <PaginationLink
-                          href="#"
-                          isActive={safePage === pageNumber}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setListPage(pageNumber);
-                          }}
-                        >
-                          {pageNumber}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ),
-                  )}
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setListPage((p) => Math.min(totalPages, p + 1));
-                      }}
-                      className={
-                        safePage === totalPages
-                          ? "pointer-events-none opacity-50"
-                          : undefined
-                      }
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ── Bulk Upload Dialog ── */}
-        <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
-          <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
-            <DialogHeader className="px-4 md:px-6 pt-5 md:pt-6">
-              <DialogTitle>Bulk Import SOR</DialogTitle>
-            </DialogHeader>
-            <div className="px-4 md:px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
-              <div className="flex justify-end">
-                <Button
-                  className="bg-black text-white hover:bg-black/90 text-xs sm:text-sm"
-                  onClick={downloadSampleCsv}
-                >
-                  DOWNLOAD SAMPLE.CSV
-                </Button>
-              </div>
-              <div className="mt-4">
-                <Input
-                  type="file"
-                  accept=".csv,.xlsx,.xls"
-                  onChange={(e) =>
-                    void handleBulkFileSelected(e.target.files?.[0] ?? null)
-                  }
-                />
-              </div>
-              {filePreview && (
-                <div className="mt-5 min-w-0">
-                  <div className="text-sm text-muted-foreground">
-                    Preview: {filePreview.fileName}
-                    {filePreview.sheetName && (
-                      <span> • {filePreview.sheetName}</span>
-                    )}
-                  </div>
-                  <div className="mt-2 w-full rounded-md border max-h-[45vh] overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          {filePreview.headers.map((h, idx) => (
-                            <TableHead
-                              key={`${h}-${idx}`}
-                              className="whitespace-nowrap"
-                            >
-                              {h || `Column ${idx + 1}`}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filePreview.rows.slice(0, 50).map((r, rIdx) => (
-                          <TableRow key={rIdx}>
-                            {filePreview.headers.map((_, cIdx) => (
-                              <TableCell
-                                key={cIdx}
-                                className="whitespace-nowrap"
-                              >
-                                {r[cIdx] ?? ""}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  <div className="mt-2 text-xs text-muted-foreground">
-                    Showing first {Math.min(50, filePreview.rows.length)} of{" "}
-                    {filePreview.rows.length} rows.
-                  </div>
+                            BULK UPLOAD SOR
+                        </Button>
+                    </div>
                 </div>
-              )}
+
+                {/* ── Tabs: fills remaining height, inner areas scroll independently ── */}
+                <Tabs
+                    value={activeTab}
+                    onValueChange={setActiveTab}
+                    className="flex flex-col flex-1 min-h-0 px-4 pb-4"
+                >
+                    <TabsList className="shrink-0 w-full sm:w-auto self-start mb-3">
+                        <TabsTrigger value="manage" className="flex-1 sm:flex-none">
+                            Manage SOR
+                        </TabsTrigger>
+                        <TabsTrigger value="list" className="flex-1 sm:flex-none">
+                            SOR List
+                            {sorList.length > 0 && (
+                                <span className="ml-1.5 rounded-full bg-black text-white text-[10px] font-semibold px-1.5 py-0.5 leading-none">
+                                    {sorList.length}
+                                </span>
+                            )}
+                        </TabsTrigger>
+                    </TabsList>
+
+                    {/* ════════════════════════════════
+                        TAB 1 — Manage SOR (form)
+                    ════════════════════════════════ */}
+                    <TabsContent
+                        value="manage"
+                        className="flex-1 min-h-0 overflow-y-auto mt-0"
+                    >
+                        <Card className="h-full flex flex-col">
+                            <CardContent className="flex-1 min-h-0 overflow-y-auto px-4 md:px-6 pt-5 grid gap-5 content-start">
+
+                                {/* Row 1: Description + SOR Code */}
+                                <div className="grid gap-5 md:grid-cols-2 items-start">
+                                    <div className="grid gap-2">
+                                        <Label>Description{REQUIRED_MARK}</Label>
+                                        <Input
+                                            value={description}
+                                            onChange={(e) => {
+                                                setDescription(e.target.value);
+                                                if (!hasInteracted) setHasInteracted(true);
+                                            }}
+                                            onBlur={() =>
+                                                setTouched((prev) => ({ ...prev, description: true }))
+                                            }
+                                            aria-invalid={showDescriptionWarning}
+                                            className={cn(showDescriptionWarning && warningInputClass)}
+                                        />
+                                        {showDescriptionWarning && (
+                                            <p className={warningTextClass}>{validation.warnings.description}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label>SOR Code{REQUIRED_MARK}</Label>
+                                        <Input
+                                            value={sorCode}
+                                            onChange={(e) => {
+                                                setSorCode(e.target.value);
+                                                if (!hasInteracted) setHasInteracted(true);
+                                                if (serverWarnings.sorCode) setServerWarnings({});
+                                            }}
+                                            onBlur={() =>
+                                                setTouched((prev) => ({ ...prev, sorCode: true }))
+                                            }
+                                            aria-invalid={showSorCodeWarning}
+                                            className={cn(showSorCodeWarning && warningInputClass)}
+                                        />
+                                        {showSorCodeWarning && (
+                                            <p className={warningTextClass}>{sorCodeWarningText}</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Row 2: Category + Price */}
+                                <div className="grid gap-5 md:grid-cols-2 items-start">
+                                    <div className="grid gap-2">
+                                        <Label>Category{REQUIRED_MARK}</Label>
+                                        <Popover
+                                            open={categoryOpen}
+                                            onOpenChange={(open) => {
+                                                setCategoryOpen(open);
+                                                if (!open) setTouched((prev) => ({ ...prev, category: true }));
+                                            }}
+                                        >
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    aria-expanded={categoryOpen}
+                                                    className={cn(
+                                                        "w-full justify-between font-normal h-10",
+                                                        showCategoryWarning && "border-red-500",
+                                                    )}
+                                                >
+                                                    {categoryOptions.find((o) => o.value === category)?.label ?? "Select category"}
+                                                    <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                                <Command>
+                                                    <CommandInput placeholder="Search ...." />
+                                                    <CommandList>
+                                                        <CommandEmpty>No category found.</CommandEmpty>
+                                                        <CommandGroup>
+                                                            {categoryOptions.map((o) => (
+                                                                <CommandItem
+                                                                    key={o.value}
+                                                                    value={o.label}
+                                                                    onSelect={() => {
+                                                                        setCategory(o.value);
+                                                                        if (!hasInteracted) setHasInteracted(true);
+                                                                        setCategoryOpen(false);
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", category === o.value ? "opacity-100" : "opacity-0")} />
+                                                                    {o.label}
+                                                                </CommandItem>
+                                                            ))}
+                                                        </CommandGroup>
+                                                    </CommandList>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                        {showCategoryWarning && (
+                                            <p className={warningTextClass}>{validation.warnings.category}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label>Price ( £ ){REQUIRED_MARK}</Label>
+                                        <Input
+                                            inputMode="decimal"
+                                            value={price}
+                                            onChange={(e) => {
+                                                setPrice(e.target.value);
+                                                if (!hasInteracted) setHasInteracted(true);
+                                            }}
+                                            onBlur={() =>
+                                                setTouched((prev) => ({ ...prev, price: true }))
+                                            }
+                                            aria-invalid={showPriceWarning}
+                                            className={cn(showPriceWarning && warningInputClass)}
+                                        />
+                                        {showPriceWarning && (
+                                            <p className={warningTextClass}>{validation.warnings.price}</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Long Description */}
+                                <div className="grid gap-2">
+                                    <Label>Long Description{REQUIRED_MARK}</Label>
+                                    <div className={cn("rounded-md border border-input", showLongDescriptionWarning && "border-red-500")}>
+                                        <div className="border-b border-input px-2 py-1">
+                                            <ToggleGroup type="multiple" variant="default" size="sm" className="justify-start">
+                                                <ToggleGroupItem value="bold" aria-label="Bold"><Bold className="h-4 w-4" /></ToggleGroupItem>
+                                                <ToggleGroupItem value="italic" aria-label="Italic"><Italic className="h-4 w-4" /></ToggleGroupItem>
+                                                <ToggleGroupItem value="underline" aria-label="Underline"><Underline className="h-4 w-4" /></ToggleGroupItem>
+                                                <ToggleGroupItem value="list" aria-label="List"><List className="h-4 w-4" /></ToggleGroupItem>
+                                            </ToggleGroup>
+                                        </div>
+                                        <Textarea
+                                            value={longDescription}
+                                            onChange={(e) => {
+                                                setLongDescription(e.target.value);
+                                                if (!hasInteracted) setHasInteracted(true);
+                                            }}
+                                            onBlur={() =>
+                                                setTouched((prev) => ({ ...prev, longDescription: true }))
+                                            }
+                                            aria-invalid={showLongDescriptionWarning}
+                                            className="min-h-[120px] md:min-h-[150px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                        />
+                                    </div>
+                                    {showLongDescriptionWarning && (
+                                        <p className={warningTextClass}>{validation.warnings.longDescription}</p>
+                                    )}
+                                </div>
+
+                                {/* Row 3: Documents + Units */}
+                                <div className="grid gap-5 md:grid-cols-2 items-start">
+                                    <div className="grid gap-2">
+                                        <Label>Documents</Label>
+                                        <input
+                                            ref={documentsInputRef}
+                                            type="file"
+                                            multiple
+                                            className="hidden"
+                                            onChange={(e) => setDocumentFiles(Array.from(e.target.files ?? []))}
+                                        />
+                                        <div className="flex h-10 w-full box-border items-center overflow-hidden rounded-md border border-input bg-background">
+                                            <button
+                                                type="button"
+                                                className="flex h-full shrink-0 items-center border-r border-input px-4 text-sm font-medium leading-none"
+                                                onClick={() => documentsInputRef.current?.click()}
+                                            >
+                                                Choose Files
+                                            </button>
+                                            <div className="flex h-full flex-1 items-center px-3 text-sm text-muted-foreground leading-none truncate">
+                                                {documentFiles.length > 0
+                                                    ? documentFiles.length === 1
+                                                        ? documentFiles[0]?.name
+                                                        : `${documentFiles.length} files selected`
+                                                    : "No file chosen"}
+                                            </div>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Supported: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls, xlsx, zip
+                                        </p>
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label>Units{REQUIRED_MARK}</Label>
+                                        <Popover
+                                            open={unitsOpen}
+                                            onOpenChange={(open) => {
+                                                setUnitsOpen(open);
+                                                if (!open) setTouched((prev) => ({ ...prev, unit: true }));
+                                            }}
+                                        >
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    aria-expanded={unitsOpen}
+                                                    className={cn(
+                                                        "w-full justify-between font-normal h-10",
+                                                        showUnitWarning && "border-red-500",
+                                                    )}
+                                                >
+                                                    {unitOptions.find((o) => o.value === unit)?.label ?? "Select units"}
+                                                    <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                                <Command>
+                                                    <CommandInput placeholder="Search ...." />
+                                                    <CommandList>
+                                                        <CommandEmpty>No units found.</CommandEmpty>
+                                                        <CommandGroup>
+                                                            {unitOptions.map((o) => (
+                                                                <CommandItem
+                                                                    key={o.value}
+                                                                    value={o.label}
+                                                                    onSelect={() => {
+                                                                        setUnit(o.value);
+                                                                        if (!hasInteracted) setHasInteracted(true);
+                                                                        setUnitsOpen(false);
+                                                                    }}
+                                                                >
+                                                                    <Check className={cn("mr-2 h-4 w-4", unit === o.value ? "opacity-100" : "opacity-0")} />
+                                                                    {o.label}
+                                                                </CommandItem>
+                                                            ))}
+                                                        </CommandGroup>
+                                                    </CommandList>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                        {showUnitWarning && (
+                                            <p className={warningTextClass}>{validation.warnings.unit}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </CardContent>
+
+                            {/* Sticky footer with Save button */}
+                            <CardFooter className="shrink-0 border-t px-4 md:px-6 py-3 justify-end bg-background">
+                                <Button
+                                    className="w-full sm:w-auto bg-black text-white hover:bg-black/90"
+                                    onClick={onSave}
+                                    disabled={!canSave}
+                                >
+                                    {isSaving ? "SAVING..." : "SAVE"}
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    </TabsContent>
+
+                    {/* ════════════════════════════════
+                        TAB 2 — SOR List
+                    ════════════════════════════════ */}
+                    <TabsContent
+                        value="list"
+                        className="flex-1 min-h-0 overflow-hidden mt-0"
+                    >
+                        <Card className="h-full flex flex-col">
+                            <CardHeader className="shrink-0 px-4 md:px-6 py-4">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <CardTitle className="text-lg md:text-xl font-semibold">SOR List</CardTitle>
+                                    <div className="w-full sm:w-64">
+                                        <Input
+                                            placeholder="Search by SOR Code..."
+                                            value={sorFilter}
+                                            onChange={(e) => {
+                                                setSorFilter(e.target.value);
+                                                setListPage(1);
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            </CardHeader>
+
+                            {/* Table area: scrolls independently */}
+                            <CardContent className="flex-1 min-h-0 overflow-y-auto px-4 md:px-6 pb-0">
+                                <div className="rounded-md border overflow-x-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="whitespace-nowrap text-xs px-2">SOR CODE</TableHead>
+                                                <TableHead className="whitespace-nowrap text-xs px-2">DESCRIPTION</TableHead>
+                                                <TableHead className="whitespace-nowrap text-xs px-2">CATEGORY</TableHead>
+                                                <TableHead className="whitespace-nowrap text-xs px-2">UNITS</TableHead>
+                                                <TableHead className="whitespace-nowrap text-xs px-2 text-right">PRICE ( £ )</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {pagedItems.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+                                                        {isListLoading
+                                                            ? "Loading SORs..."
+                                                            : sorFilter.trim()
+                                                                ? "No SORs match your search."
+                                                                : "No SORs yet."}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : (
+                                                pagedItems.map((row) => (
+                                                    <TableRow key={String(row.id)}>
+                                                        <TableCell className="font-medium whitespace-nowrap text-xs px-2">
+                                                            {row.sor_code || "—"}
+                                                        </TableCell>
+                                                        <TableCell className="text-xs px-2">
+                                                            <div className="max-w-[120px] truncate">
+                                                                {row.short_description || row.long_description || "—"}
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell className="text-xs px-2">
+                                                            <div className="max-w-[100px] truncate">
+                                                                {categoryLabelByValue(row.category)}
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell className="text-xs px-2 whitespace-nowrap">
+                                                            {unitLabelByValue(row.unit)}
+                                                        </TableCell>
+                                                        <TableCell className="text-xs px-2 text-right whitespace-nowrap">
+                                                            {row.price || "—"}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </CardContent>
+
+                            {/* Sticky pagination footer */}
+                            <div className="shrink-0 border-t px-4 md:px-6 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between bg-background">
+                                <div className="text-sm text-muted-foreground">
+                                    Showing {safePage} of {totalPages} pages
+                                </div>
+                                <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+                                    <PaginationContent className="flex-wrap gap-1">
+                                        <PaginationItem>
+                                            <PaginationPrevious
+                                                href="#"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setListPage((p) => Math.max(1, p - 1));
+                                                }}
+                                                className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
+                                            />
+                                        </PaginationItem>
+                                        {pageItems.map((pageNumber, idx) =>
+                                            !pageNumber ? (
+                                                <PaginationItem key={`ellipsis-${idx}`}>
+                                                    <PaginationLink
+                                                        href="#"
+                                                        onClick={(e) => e.preventDefault()}
+                                                        className="pointer-events-none opacity-70"
+                                                    >
+                                                        ...
+                                                    </PaginationLink>
+                                                </PaginationItem>
+                                            ) : (
+                                                <PaginationItem key={pageNumber}>
+                                                    <PaginationLink
+                                                        href="#"
+                                                        isActive={safePage === pageNumber}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            setListPage(pageNumber);
+                                                        }}
+                                                    >
+                                                        {pageNumber}
+                                                    </PaginationLink>
+                                                </PaginationItem>
+                                            ),
+                                        )}
+                                        <PaginationItem>
+                                            <PaginationNext
+                                                href="#"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setListPage((p) => Math.min(totalPages, p + 1));
+                                                }}
+                                                className={safePage === totalPages ? "pointer-events-none opacity-50" : undefined}
+                                            />
+                                        </PaginationItem>
+                                    </PaginationContent>
+                                </Pagination>
+                            </div>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
             </div>
-            <DialogFooter className="border-t px-4 md:px-6 py-4 flex-row gap-2 sm:gap-0">
-              <Button
-                variant="secondary"
-                disabled={isBulkSaving}
-                onClick={() => {
-                  setBulkDialogOpen(false);
-                  setBulkFile(null);
-                  setFilePreview(null);
-                }}
-              >
-                CLOSE
-              </Button>
-              <Button
-                className="bg-black text-white hover:bg-black/90"
-                disabled={isBulkSaving}
-                onClick={() => void onBulkSave()}
-              >
-                {isBulkSaving ? "SAVING..." : "SAVE"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </AppLayout>
+
+            {/* ── Bulk Upload Dialog (unchanged) ── */}
+            <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+                <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
+                    <DialogHeader className="px-4 md:px-6 pt-5 md:pt-6">
+                        <DialogTitle>Bulk Import SOR</DialogTitle>
+                    </DialogHeader>
+                    <div className="px-4 md:px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
+                        <div className="flex justify-end">
+                            <Button
+                                className="bg-black text-white hover:bg-black/90 text-xs sm:text-sm"
+                                onClick={downloadSampleCsv}
+                            >
+                                DOWNLOAD SAMPLE.CSV
+                            </Button>
+                        </div>
+                        <div className="mt-4">
+                            <Input
+                                type="file"
+                                accept=".csv,.xlsx,.xls"
+                                onChange={(e) => void handleBulkFileSelected(e.target.files?.[0] ?? null)}
+                            />
+                        </div>
+                        {filePreview && (
+                            <div className="mt-5 min-w-0">
+                                <div className="text-sm text-muted-foreground">
+                                    Preview: {filePreview.fileName}
+                                    {filePreview.sheetName && <span> • {filePreview.sheetName}</span>}
+                                </div>
+                                <div className="mt-2 w-full rounded-md border max-h-[45vh] overflow-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                {filePreview.headers.map((h, idx) => (
+                                                    <TableHead key={`${h}-${idx}`} className="whitespace-nowrap">
+                                                        {h || `Column ${idx + 1}`}
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {filePreview.rows.slice(0, 50).map((r, rIdx) => (
+                                                <TableRow key={rIdx}>
+                                                    {filePreview.headers.map((_, cIdx) => (
+                                                        <TableCell key={cIdx} className="whitespace-nowrap">
+                                                            {r[cIdx] ?? ""}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                                <div className="mt-2 text-xs text-muted-foreground">
+                                    Showing first {Math.min(50, filePreview.rows.length)} of {filePreview.rows.length} rows.
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter className="border-t px-4 md:px-6 py-4 flex-row gap-2 sm:gap-0">
+                        <Button
+                            variant="secondary"
+                            disabled={isBulkSaving}
+                            onClick={() => {
+                                setBulkDialogOpen(false);
+                                setBulkFile(null);
+                                setFilePreview(null);
+                            }}
+                        >
+                            CLOSE
+                        </Button>
+                        <Button
+                            className="bg-black text-white hover:bg-black/90"
+                            disabled={isBulkSaving}
+                            onClick={() => void onBulkSave()}
+                        >
+                            {isBulkSaving ? "SAVING..." : "SAVE"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </AppLayout>
     );
 }
