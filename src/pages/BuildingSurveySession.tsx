@@ -562,10 +562,6 @@ export default function BuildingSurveySession() {
                 </div>
               </div>
             </div>
-
-            {/* ── RIGHT: Asset-survey form panel ───────────────────────────────
-                Starts at full width, shrinks to 50% as the map grows in.
-            ──────────────────────────────────────────────────────────────────── */}
             <div
               className={[
                 "w-full overflow-y-auto p-4 sm:p-6",
