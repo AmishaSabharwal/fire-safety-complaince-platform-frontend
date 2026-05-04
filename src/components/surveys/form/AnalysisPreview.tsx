@@ -33,7 +33,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
 
   // FILTER FOR PREVIEW MODE
   const filteredRectifications = showOnlySelected
-    ? rectifications.filter((r) => selectedRectifications.includes(r))
+    ? rectifications?.filter((r) => selectedRectifications?.includes(r))
     : rectifications;
 
   const filteredSOR = showOnlySelected

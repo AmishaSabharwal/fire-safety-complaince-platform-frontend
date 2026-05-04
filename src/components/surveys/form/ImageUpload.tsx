@@ -33,7 +33,7 @@ export const ImageUpload = ({
 
   return (
     <div className="space-y-3 w-full">
-      <div className="group relative  w-full h-[200px] sm:h-[250px] md:h-[400px] rounded-xl border border-border/80 bg-muted/50 overflow-hidden flex items-center justify-center">
+      <div className="group relative  w-full h-[200px] sm:h-[200px] md:h-[350px] rounded-xl border border-border/80 bg-muted/50 overflow-hidden flex items-center justify-center">
         {file && previewUrl ? (
           <>
             <img

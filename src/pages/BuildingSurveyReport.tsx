@@ -34,6 +34,7 @@ type AssetSurveyResult = {
   glass_panel_condition: string | null;
   ironmongery_condition: string | null;
   overall_notes: string | null;
+  signature: string | null;
   defects: Array<{
     id: string;
     defect_name: string;
@@ -248,10 +249,10 @@ function AssetAccordion({
 
       {open && (
         <div className="border-t border-gray-200 divide-y divide-gray-100">
-            <div className="p-4 sm:p-5">
-              <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
-                Asset Details
-              </div>
+          <div className="p-4 sm:p-5">
+            <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
+              Asset Details
+            </div>
             <table className="w-full text-xs border-collapse">
               <tbody>
                 {asset?.asset_reference && (
@@ -790,6 +791,24 @@ export default function BuildingSurveyReport() {
             </div>
           );
         })}
+
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3 border-b border-gray-100">
+            <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Signature</h2>
+          </div>
+
+          <div className="space-y-6">
+            <label className="flex p-3 items-center gap-2 text-sm text-gray-600">
+              I'm being the responsible person to confirm that the survey done is accurate and up to marks.
+            </label>
+            <div className="rounded-md p-4">
+              <img
+                src={report?.survey?.signature}
+                className="max-w-[200px] max-h-[120px] object-contain"
+              />
+            </div>
+          </div>
+        </div>
       </div>
     </AppLayout>
   );
