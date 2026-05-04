@@ -202,6 +202,21 @@ export async function getDefectAnalysis(
   return res.data;
 }
 
+export async function getSorAnalysis(
+  surveyId: string,
+  checklistItem: string,
+  rectifications: string[]
+): Promise<any> {
+  const formData = new FormData();
+  formData.append("checklist_item", checklistItem);
+  formData.append("rectifications", JSON.stringify(rectifications));
+
+  const res = await api.post(`/api/ai/sor_analyzer/${surveyId}/`, formData);
+
+  return res.data;
+}
+
+
 export async function saveAiSurveyResults(
   surveyId: string,
   payload: any
