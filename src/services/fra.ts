@@ -12,8 +12,6 @@ export interface FRA {
   created_at: string;
   documents?: any[];
   site_address?: string;
-  survey_type?: string;
-  rlo_required?: boolean;
   action_required?: string;
   description?: string;
   customer?: string;
@@ -29,6 +27,11 @@ export const listFRAs = async (params?: any) => {
 
 export const getFRA = async (id: string) => {
   const response = await api.get(`/api/fra/${id}/`);
+  return extractData(response);
+};
+
+export const getJobNumber = async () => {
+  const response = await api.get("/api/fra/generate-job-number/");
   return extractData(response);
 };
 

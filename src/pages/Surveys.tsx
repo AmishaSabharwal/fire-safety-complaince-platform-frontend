@@ -23,12 +23,11 @@ import {
 } from "@/components/ui/table";
 import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
 import {
-  ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText, FileSignature
+  ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText, Plus
 } from "lucide-react";
 import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
-import { listQuotations } from "@/services/quotations";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -61,47 +60,41 @@ const statusLabel = (status: string) => {
 const getPrimarySurveyAction = (survey: BuildingSurvey) => {
   if (survey.status === "draft" || survey.status === "in_progress" || survey.status === "completed") {
     return {
-      label: survey.status === "completed" ? "Review Survey" : "Continue Survey",
+      label: survey.status === "completed" ? "Review" : "Execute",
       icon: Play,
-      title: "Continue Survey",
+      title: "Execute Survey",
       onClickPath: `/building-survey/${survey.id}`,
     };
   }
 
-  if (survey.status === "submitted") {
+  if (survey.status === "submitted" || survey.status === "work_order_created") {
     return {
-      label: "View Report",
+      label: "Report",
       icon: FileText,
       title: "View Report",
       onClickPath: `/building-survey/${survey.id}/report`,
     };
   }
 
-  return null;
+  return {
+    label: "View",
+    icon: Eye,
+    title: "View Detail",
+    onClickPath: `/building-survey/${survey.id}`,
+  };
 };
 
 const Surveys = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [customerFilter, setCustomerFilter] = useState<string>("all");
   const { sortColumn, sortDirection, handleSort } = useSort("date");
 
-  // Fetch all building surveys from Django API
+  // Fetch building surveys from Django API
   const { data: surveys, isLoading } = useQuery({
     queryKey: ["building-surveys-list"],
     queryFn: () => listBuildingSurveys(),
   });
-
-  const customers = useMemo(() => {
-    return surveys?.reduce((acc: { id: string; name: string }[], s) => {
-      const customerName = s.customer_name;
-      if (customerName && !acc.find(c => c.name === customerName)) {
-        acc.push({ id: customerName, name: customerName });
-      }
-      return acc;
-    }, []) || [];
-  }, [surveys]);
 
   // Filter surveys
   const filteredSurveys = useMemo(() => {
@@ -112,11 +105,10 @@ const Surveys = () => {
         survey.surveyor_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesStatus = statusFilter === "all" || survey.status === statusFilter;
-      const matchesCustomer = customerFilter === "all" || survey.customer_name === customerFilter;
 
-      return matchesSearch && matchesStatus && matchesCustomer;
+      return matchesSearch && matchesStatus;
     }) || [];
-  }, [surveys, searchTerm, statusFilter, customerFilter]);
+  }, [surveys, searchTerm, statusFilter]);
 
   // Sort filtered surveys
   const sortedSurveys = useMemo(() => {
@@ -127,79 +119,26 @@ const Surveys = () => {
         case "building": cmp = (a.building_name || "").localeCompare(b.building_name || ""); break;
         case "customer": cmp = (a.customer_name || "").localeCompare(b.customer_name || ""); break;
         case "surveyor": cmp = (a.surveyor_name || "").localeCompare(b.surveyor_name || ""); break;
-        case "date": cmp = parseISO(a.survey_date).getTime() - parseISO(b.survey_date).getTime(); break;
-        case "progress": cmp = ((a.surveyed_assets || 0) / (a.total_assets || 1)) - ((b.surveyed_assets || 0) / (b.total_assets || 1)); break;
+        case "date": cmp = new Date(a.survey_date).getTime() - new Date(b.survey_date).getTime(); break;
         case "status": cmp = a.status.localeCompare(b.status); break;
+        case "progress": cmp = (a.progress_percentage || 0) - (b.progress_percentage || 0); break;
       }
       return sortDirection === "asc" ? cmp : -cmp;
     });
     return sorted;
   }, [filteredSurveys, sortColumn, sortDirection]);
 
-  // Calculate summary stats
-  const groupedByStatus = useMemo(() => ({
-    draft: filteredSurveys.filter((s) => s.status === "draft"),
-    in_progress: filteredSurveys.filter((s) => s.status === "in_progress"),
-    completed: filteredSurveys.filter((s) => s.status === "completed"),
-    submitted: filteredSurveys.filter((s) => s.status === "submitted"),
-  }), [filteredSurveys]);
-
-  const handleViewQuotation = async (survey: BuildingSurvey) => {
-    try {
-      const quotations = await listQuotations({ building_survey: survey.id });
-      if (!quotations?.length) {
-        toast.error("No quotation found for this survey.");
-        return;
-      }
-      navigate(`/quotations/${quotations[0].id}`);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to load quotation.";
-      toast.error(message);
-    }
-  };
-
-  const renderSurveyActions = (survey: BuildingSurvey, compact = false) => {
-    const primaryAction = getPrimarySurveyAction(survey);
-
-    return (
-      <div className={`flex items-center gap-2 ${compact ? "w-full" : "justify-end"}`}>
-        {primaryAction && (
-          <Button
-            variant={compact ? "outline" : "ghost"}
-            size="sm"
-            className={compact ? "flex-1" : undefined}
-            onClick={() => navigate(primaryAction.onClickPath)}
-            title={primaryAction.title}
-          >
-            <primaryAction.icon className="h-4 w-4" />
-            {compact ? <span>{primaryAction.label}</span> : null}
-          </Button>
-        )}
-        {survey.status === "work_order_created" && (
-          <Button
-            variant={compact ? "outline" : "ghost"}
-            size="sm"
-            className={compact ? "flex-1" : undefined}
-            onClick={() => handleViewQuotation(survey)}
-            title="View Quotation"
-          >
-            <FileSignature className="h-4 w-4" />
-            {compact ? <span>View Quotation</span> : null}
-          </Button>
-        )}
-        <Button
-          variant={compact ? "default" : "ghost"}
-          size="sm"
-          className={compact ? "flex-1" : undefined}
-          onClick={() => navigate(`/buildings/${survey.building}`)}
-          title="View Building"
-        >
-          <Eye className="h-4 w-4" />
-          {compact ? <span>View Building</span> : null}
-        </Button>
-      </div>
-    );
-  };
+  // Summary stats for the cards
+  const stats = useMemo(() => {
+    const counts = { draft: 0, in_progress: 0, completed: 0, submitted: 0 };
+    surveys?.forEach(s => {
+      if (s.status === 'draft') counts.draft++;
+      else if (s.status === 'in_progress') counts.in_progress++;
+      else if (s.status === 'completed') counts.completed++;
+      else if (s.status === 'submitted' || s.status === 'work_order_created') counts.submitted++;
+    });
+    return counts;
+  }, [surveys]);
 
   return (
     <AppLayout>
@@ -214,10 +153,6 @@ const Surveys = () => {
               Fire door inspection surveys by building
             </p>
           </div>
-          <Button className="w-full sm:w-auto" onClick={() => navigate("/building-survey")}>
-            <Building className="h-4 w-4 mr-2" />
-            Start New Survey
-          </Button>
         </div>
 
         {/* Filters */}
@@ -231,17 +166,7 @@ const Surveys = () => {
               className="pl-10"
             />
           </div>
-          <Select value={customerFilter} onValueChange={setCustomerFilter}>
-            <SelectTrigger className="w-full lg:w-52">
-              <SelectValue placeholder="Customer" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Customers</SelectItem>
-              {customers.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-full lg:w-52">
               <SelectValue placeholder="Filter by status" />
@@ -259,111 +184,61 @@ const Surveys = () => {
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
           <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold">{groupedByStatus.draft.length}</div>
-              <p className="text-sm text-muted-foreground">Draft</p>
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.draft}</div>
+              <p className="text-sm text-muted-foreground mt-1">Draft</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold">{groupedByStatus.in_progress.length}</div>
-              <p className="text-sm text-muted-foreground">In Progress</p>
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.in_progress}</div>
+              <p className="text-sm text-muted-foreground mt-1">In Progress</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold text-primary">{groupedByStatus.completed.length}</div>
-              <p className="text-sm text-muted-foreground">Completed</p>
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold text-primary">{stats.completed}</div>
+              <p className="text-sm text-muted-foreground mt-1">Completed</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold">{groupedByStatus.submitted.length}</div>
-              <p className="text-sm text-muted-foreground">Submitted</p>
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.submitted}</div>
+              <p className="text-sm text-muted-foreground mt-1">Submitted</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Surveys Table */}
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Building className="h-4 w-4" />
-              All Building Surveys ({filteredSurveys.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Card className="border-none shadow-none bg-transparent">
+          <CardContent className="p-0">
             {isLoading ? (
-              <div className="flex justify-center py-8">
+              <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
             ) : filteredSurveys.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No surveys found matching your criteria.
+              <div className="text-center py-12 text-muted-foreground border rounded-xl bg-card">
+                No building surveys found matching your criteria.
               </div>
             ) : (
-              <>
-                <div className="grid gap-3 lg:hidden">
-                  {sortedSurveys.map((survey) => (
-                    <Card key={survey.id} className="border-border/70 shadow-none">
-                      <CardContent className="space-y-4 p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="truncate text-base font-semibold">
-                              {survey.building_name || "—"}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                              {survey.customer_name || "—"}
-                            </p>
-                          </div>
-                          <Badge
-                            variant={surveyStatusBadge(survey.status)}
-                            className={surveyStatusBadgeClassName(survey.status)}
-                          >
-                            {statusLabel(survey.status)}
-                          </Badge>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3 text-sm">
-                          <div className="space-y-1">
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">Surveyor</p>
-                            <p className="font-medium">{survey.surveyor_name || "—"}</p>
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">Progress</p>
-                            <p className="font-medium">
-                              {survey.surveyed_assets || 0}/{survey.total_assets || 0} doors
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Calendar className="h-4 w-4" />
-                          {format(parseISO(survey.survey_date), "dd MMM yyyy")}
-                        </div>
-
-                        {renderSurveyActions(survey, true)}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-
-                <div className="hidden overflow-x-auto lg:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <SortableTableHead column="building" label="Building" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <SortableTableHead column="customer" label="Customer" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <SortableTableHead column="surveyor" label="Surveyor" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <SortableTableHead column="date" label="Date" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <SortableTableHead column="progress" label="Progress" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <SortableTableHead column="status" label="Status" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sortedSurveys.map((survey) => (
-                        <TableRow key={survey.id}>
+              <div className="rounded-xl border bg-card overflow-hidden">
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow>
+                      <SortableTableHead column="building" label="Building" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead column="customer" label="Customer" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead column="surveyor" label="Surveyor" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead column="date" label="Date" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead column="progress" label="Progress" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead column="status" label="Status" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sortedSurveys.map((survey) => {
+                      const primaryAction = getPrimarySurveyAction(survey);
+                      return (
+                        <TableRow key={survey.id} className="hover:bg-muted/20 transition-colors">
                           <TableCell className="font-medium">
                             {survey.building_name || "—"}
                           </TableCell>
@@ -371,36 +246,55 @@ const Surveys = () => {
                             {survey.customer_name || "—"}
                           </TableCell>
                           <TableCell>
-                            {survey.surveyor_name || "—"}
+                            {survey.surveyor_name || <span className="text-muted-foreground italic">Unassigned</span>}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                              <Calendar className="h-3 w-3" />
-                              {format(parseISO(survey.survey_date), "dd MMM yyyy")}
+                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                              <Calendar className="h-3.5 w-3.5" />
+                              {survey.survey_date ? format(parseISO(survey.survey_date), "dd MMM yyyy") : "—"}
                             </div>
                           </TableCell>
                           <TableCell>
-                            <span className="text-sm">
+                            <div className="text-sm font-medium">
                               {survey.surveyed_assets || 0}/{survey.total_assets || 0} doors
-                            </span>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Badge
                               variant={surveyStatusBadge(survey.status)}
-                              className={surveyStatusBadgeClassName(survey.status)}
+                              className={cn("px-2.5 py-0.5", surveyStatusBadgeClassName(survey.status))}
                             >
                               {statusLabel(survey.status)}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            {renderSurveyActions(survey)}
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => navigate(primaryAction.onClickPath)}
+                                title={primaryAction.title}
+                              >
+                                <primaryAction.icon className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => navigate(`/building-survey/${survey.id}`)}
+                                title="View Detail"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>

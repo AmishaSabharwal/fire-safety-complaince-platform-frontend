@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -8,7 +9,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { createFRA, updateFRA, getFRA } from "@/services/fra";
+import { createFRA, updateFRA, getFRA, getJobNumber } from "@/services/fra";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, Loader2, Target, FileEdit, UserCheck } from "lucide-react";
 import { CustomerFormStepper } from "@/components/customers/form/CustomerFormStepper";
@@ -17,31 +18,43 @@ import { FRADetailsStep } from "@/components/fra/form/FRADetailsStep";
 import { FRAAssignmentsStep } from "@/components/fra/form/FRAAssignmentsStep";
 
 const fraSchema = z.object({
+  job_number: z.string().optional(),
   customer: z.string().min(1, "Customer is required"),
   building: z.string().min(1, "Building is required"),
-  floors: z.array(z.string()).min(1, "Select at least one floor"),
+  floors: z.array(z.string()).default([]),
   fra_type: z.string().min(1, "FRA Type is required"),
-  survey_type: z.string().min(1, "Survey Type is required"),
   due_date: z.string().min(1, "Due date is required"),
   description: z.string().min(1, "Description is required"),
   action_required: z.string().min(1, "Action required is required"),
-  rlo_required: z.boolean().default(false),
   documents: z.array(z.any()).default([]),
   assets_scope: z.array(z.object({
-    asset: z.string(),
-    surveyor: z.string().optional().nullable(),
-    due_date: z.string(),
+    asset: z.union([z.string(), z.number()]),
+    surveyor: z.union([z.string(), z.number()]).optional().nullable(),
+    due_date: z.string().optional().nullable(),
     status: z.string().default("draft"),
   })).min(1, "Select at least one asset"),
+  
+  // New Global Assignment Fields
+  surveyor: z.union([z.string(), z.number()]).refine(val => !!val, "You forgot to assign the surveyor"),
+  survey_date: z.string().min(1, "Please select a survey date"),
+  
   status: z.string().default("draft"),
+}).refine((data) => {
+  if (data.survey_date && data.due_date) {
+    return new Date(data.survey_date) <= new Date(data.due_date);
+  }
+  return true;
+}, {
+  message: "Survey date must be on or before the due date",
+  path: ["survey_date"],
 });
 
 type FRAFormValues = z.infer<typeof fraSchema>;
 
 const STEPS = [
   { label: "Scope", description: "Select customer, building & assets", icon: Target, fields: ["customer", "building", "floors", "assets_scope"] },
-  { label: "Details", description: "Assessment information", icon: FileEdit, fields: ["fra_type", "survey_type", "due_date", "description", "action_required", "rlo_required", "documents"] },
-  { label: "Assignments", description: "Assign surveyors to assets", icon: UserCheck, fields: ["assets_scope"] },
+  { label: "Details", description: "Assessment information", icon: FileEdit, fields: ["fra_type", "due_date", "description", "action_required", "documents"] },
+  { label: "Assignments", description: "Assign surveyors to assets", icon: UserCheck, fields: ["assets_scope", "surveyor"] },
 ];
 
 const FRAForm = () => {
@@ -59,20 +72,27 @@ const FRAForm = () => {
     enabled: isEditing,
   });
 
+  const { data: fraJobNumber } = useQuery({
+    queryKey: ["fra-job-number"],
+    queryFn: () => getJobNumber(),
+    enabled: !isEditing,
+  });
+
   const form = useForm<FRAFormValues>({
     resolver: zodResolver(fraSchema),
     defaultValues: {
+      job_number: "",
       customer: "",
       building: "",
       floors: [],
       fra_type: "general_risk_assessment",
-      survey_type: "actual_survey",
-      due_date: new Date().toISOString().split("T")[0],
+      due_date: "",
       description: "",
       action_required: "",
-      rlo_required: false,
       documents: [],
       assets_scope: [],
+      surveyor: "",
+      survey_date: "",
       status: "draft",
     },
   });
@@ -84,26 +104,61 @@ const FRAForm = () => {
         building: fra.building || "",
         floors: fra.floors || [],
         fra_type: fra.fra_type || "general_risk_assessment",
-        survey_type: fra.survey_type || "actual_survey",
         due_date: fra.due_date || "",
         description: fra.description || "",
         action_required: fra.action_required || "",
-        rlo_required: fra.rlo_required || false,
         documents: fra.documents || [],
         assets_scope: fra.assets_scope || [],
+        surveyor: fra.surveyor || "",
+        survey_date: fra.survey_date || "",
+        job_number: fra.job_number || "",
         status: fra.status || "draft",
       });
+    } else if (fraJobNumber && !isEditing) {
+      form.setValue("job_number", fraJobNumber.job_number);
     }
-  }, [fra, form]);
+  }, [fra, fraJobNumber, form, isEditing]);
 
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep].fields as (keyof FRAFormValues)[];
     return await form.trigger(fields);
   };
 
-  const handleNext = async () => {
+  const autoSave = async (data: FRAFormValues) => {
+    try {
+      const payload = {
+        ...data,
+        due_date: data.due_date ? format(new Date(data.due_date), "yyyy-MM-dd") : null,
+        floors: data.floors || [],
+        surveyor: data.surveyor || null,
+        survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
+        status: data.status || "draft",
+      };
+
+      if (isEditing) {
+        await updateFRA(id!, payload);
+      } else {
+        const result = await createFRA(payload);
+        // Navigate to the correct edit URL defined in App.tsx
+        navigate(`/fra/${result.id}/edit`, { replace: true });
+        queryClient.invalidateQueries({ queryKey: ["fra", result.id] });
+      }
+    } catch (error) {
+      console.error("Auto-save failed:", error);
+    }
+  };
+
+  const handleNext = async (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const isValid = await validateCurrentStep();
     if (isValid) {
+      // Auto-save the current progress to the DB as a draft
+      const currentValues = form.getValues();
+      await autoSave(currentValues);
+      
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -122,19 +177,57 @@ const FRAForm = () => {
   };
 
   const onSubmit = async (data: FRAFormValues) => {
+    if (currentStep !== 2) {
+      handleNext();
+      return;
+    }
+
     setLoading(true);
     try {
+      // Map frontend fields to backend fields
+      const payload = {
+        ...data,
+        due_date: data.due_date ? format(new Date(data.due_date), "yyyy-MM-dd") : null,
+        floors: data.floors || [],
+        surveyor: data.surveyor || null,
+        survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
+        status: 'draft',
+      };
+      
+      // Clean up UI-only fields
+      delete (payload as any).hours;
+
       if (isEditing) {
-        await updateFRA(id!, data);
+        await updateFRA(id!, payload);
         toast({ title: "FRA updated successfully" });
+        navigate("/fra");
       } else {
-        const result = await createFRA(data);
+        const result = await createFRA(payload);
         toast({ title: "FRA created successfully" });
-        navigate(`/fra/${result.id}`);
+        navigate("/fra");
       }
       queryClient.invalidateQueries({ queryKey: ["fras"] });
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      if (error.data && typeof error.data === 'object') {
+        // Map backend field errors to React Hook Form
+        Object.entries(error.data).forEach(([key, value]) => {
+          form.setError(key as any, {
+            type: "manual",
+            message: Array.isArray(value) ? value[0] : (typeof value === 'string' ? value : "Invalid value"),
+          });
+        });
+        toast({ 
+          title: "Validation Error", 
+          description: "Please check the highlighted fields.", 
+          variant: "destructive" 
+        });
+      } else {
+        toast({ 
+          title: "Error", 
+          description: error.message || "An unexpected error occurred", 
+          variant: "destructive" 
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -178,7 +271,7 @@ const FRAForm = () => {
         />
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(onSubmit, (err) => console.log('FORM ERRORS:', err))}>
             <Card>
               <CardHeader className="pb-4 border-b mb-6">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -190,11 +283,28 @@ const FRAForm = () => {
                 <CardDescription>{step.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                {currentStep === 0 && <FRAScopeStep form={form} />}
+                {currentStep === 0 && <FRAScopeStep form={form} onAutoSave={autoSave} />}
                 {currentStep === 1 && <FRADetailsStep form={form} />}
                 {currentStep === 2 && <FRAAssignmentsStep form={form} />}
               </CardContent>
             </Card>
+            
+            {/* Global Error Summary for all steps */}
+            {Object.keys(form.formState.errors).length > 0 && (
+              <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <p className="text-sm font-semibold text-destructive mb-2">Please fix the following errors before creating the FRA:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  {Object.entries(form.formState.errors).map(([key, error]: [string, any]) => {
+                    const fieldLabel = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    return (
+                      <li key={key} className="text-xs text-destructive">
+                        <span className="font-medium">{fieldLabel}:</span> {error.message}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
 
             <div className="flex justify-between pt-6">
               <Button
@@ -208,7 +318,7 @@ const FRAForm = () => {
               {isLastStep ? (
                 <Button type="submit" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isEditing ? "Update FRA" : "Create FRA"}
+                  Create FRA
                 </Button>
               ) : (
                 <Button type="button" onClick={handleNext}>

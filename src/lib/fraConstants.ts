@@ -17,13 +17,6 @@ export const FRA_TYPE_CHOICES = [
   { value: "evacuation_plan_review", label: "Evacuation Plan Review" },
 ];
 
-export const SURVEY_TYPE_CHOICES = [
-  { value: "actual_survey", label: "Actual Survey" },
-  { value: "desktop_audit", label: "Desktop Audit" },
-  { value: "re_inspection", label: "Re-Inspection" },
-  { value: "validation_survey", label: "Validation Survey" },
-];
-
 export const FRA_STATUS_CHOICES = [
   { value: "draft", label: "Draft" },
   { value: "assigned", label: "Assigned" },

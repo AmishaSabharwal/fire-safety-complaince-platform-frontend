@@ -148,14 +148,6 @@ const FRADetail = () => {
                 <span className="text-muted-foreground">Type</span>
                 <span className="font-medium">{fra.fra_type.replace(/_/g, ' ')}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Survey Type</span>
-                <span>{fra.survey_type.replace(/_/g, ' ')}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">RLO Required</span>
-                <span>{fra.rlo_required ? "Yes" : "No"}</span>
-              </div>
             </CardContent>
           </Card>
 
@@ -170,8 +162,14 @@ const FRADetail = () => {
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Calendar className="h-4 w-4" />
-                <span>Due: {new Date(fra.due_date).toLocaleDateString()}</span>
+                <span>Due: {fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}</span>
               </div>
+              {fra.survey_date && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Survey: {new Date(fra.survey_date).toLocaleDateString()}</span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -218,7 +216,7 @@ const FRADetail = () => {
                       <TableHead>Asset Reference</TableHead>
                       <TableHead>Surveyor</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Due Date</TableHead>
+                      <TableHead>Survey Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -239,7 +237,7 @@ const FRADetail = () => {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-muted-foreground">
-                          {new Date(asset.due_date).toLocaleDateString()}
+                          {fra.survey_date ? new Date(fra.survey_date).toLocaleDateString() : (asset.due_date ? new Date(asset.due_date).toLocaleDateString() : "—")}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -278,10 +276,10 @@ const FRADetail = () => {
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                     {fra.documents.map((doc: any, index: number) => (
-                      <a 
+                      <a
                         key={index}
-                        href={doc.url} 
-                        target="_blank" 
+                        href={doc.url}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors group"
                       >

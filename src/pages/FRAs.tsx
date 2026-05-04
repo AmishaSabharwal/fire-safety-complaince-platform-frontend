@@ -156,7 +156,7 @@ const FRAs = () => {
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">
-                          {new Date(fra.due_date).toLocaleDateString()}
+                          {fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}
                         </TableCell>
                       </TableRow>
                     ))}
