@@ -574,6 +574,38 @@ export default function BuildingSurveySession() {
                   {selectedAsset?.asset_reference || "Asset Survey"}
                 </SheetTitle>
               </SheetHeader>
+
+              <div className="lg:hidden mb-4">
+                <div className="mb-2">
+                  <h3 className="text-sm font-medium">
+                    {selectedAsset?.asset_reference
+                      ? `Floor map — ${selectedAsset.asset_reference}`
+                      : "Floor map"}
+                  </h3>
+                </div>
+                <div className="h-[40vh] min-h-[260px]">
+                  {currentFloor?.floor_plan_url ? (
+                    <SurveyFloorPlanViewer
+                      imageUrl={currentFloor.floor_plan_url}
+                      assets={currentFloor.assets as any}
+                      onAssetClick={handleAssetClick}
+                      getAssetStatus={getAssetSurveyStatus as any}
+                      selectedAssetId={selectedAssetId}
+                      fill
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center rounded-lg border bg-muted/20 p-6 text-center">
+                      <div>
+                        <h3 className="font-medium mb-2">No Floor Plan Available</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add a floor plan to view the asset location.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {selectedAssetId && (
                 <AssetSurveyPanel
                   assetId={selectedAssetId}
