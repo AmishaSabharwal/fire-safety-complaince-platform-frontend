@@ -1,6 +1,8 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 1024;
+// Treat tablets (incl. iPad landscape ~1024px) as "mobile" so the sidebar
+// opens via the header button instead of being pinned.
+const MOBILE_BREAKPOINT = 1280;
 
 export function useIsMobile() {
   const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined);

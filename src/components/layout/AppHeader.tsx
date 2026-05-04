@@ -46,12 +46,12 @@ export const AppHeader = () => {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
       <div className="flex items-center gap-2">
-        <SidebarTrigger className="lg:hidden">
+        <SidebarTrigger className="xl:hidden">
           <Menu className="h-5 w-5" />
         </SidebarTrigger>
 
         {!openMobile && (
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <Shield className="h-5 w-5" />
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold">Fire Safety</span>

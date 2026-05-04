@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+﻿import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 import type { AssetDetail } from "@/services/assets";
@@ -59,9 +59,19 @@ export function AssetSurveyHeader({
   return (
     // FIX 1: replaced from-sky-50/60 to-background with from-sky-50 to-white
     // so the gradient renders reliably across all Tailwind setups
-    <div className="rounded-xl border bg-gradient-to-b from-sky-50 to-white p-3 sm:p-4">
+    <div className="relative rounded-xl border bg-gradient-to-b from-sky-50 to-white p-3 sm:p-4 sm:mr-8">
+      <div className="absolute right-3 top-3 flex items-center gap-2">
+        {stats.fails > 0 && (
+          <Badge variant="destructive" className="text-[10px]">
+            {stats.fails} fail{stats.fails !== 1 ? "s" : ""}
+          </Badge>
+        )}
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+          {stats.checked}/{stats.total}
+        </span>
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-        <div className="flex gap-4 min-w-0 sm:w-[520px] lg:w-[560px] sm:flex-none">
+        <div className="flex gap-4 min-w-0 sm:w-[460px] lg:w-[500px] sm:flex-none">
           <div className="relative h-24 w-24 sm:h-28 sm:w-28 overflow-hidden rounded-xl bg-muted/40 flex items-center justify-center shrink-0 self-stretch">
             {assetImageUrl ? (
               <img src={assetImageUrl} alt="Asset" className="h-full w-full object-cover" />
@@ -72,7 +82,7 @@ export function AssetSurveyHeader({
             )}
           </div>
 
-          <div className="min-w-0 flex flex-col justify-center" style={{ marginTop: "16px"}}>
+          <div className="min-w-0 flex flex-col justify-center pt-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-0">
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Asset ID</p>
@@ -91,18 +101,19 @@ export function AssetSurveyHeader({
             </div>
 
             {asset?.building_name && (
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-0 items-center min-w-0">
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-0 sm:items-center min-w-0">
                 <div className="hidden sm:block" />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:self-center">
-                  Building
-                </p>
-                <Badge
-                  variant="secondary"
-                  className="bg-background border text-foreground/90 font-medium inline-flex items-center gap-2.5 px-2.5 py-0.5 text-xs min-w-0 max-w-full justify-start"
-                >
-                  <Building2 className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{asset.building_name}</span>
-                </Badge>
+                <div className="min-w-0 sm:col-start-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Building</p>
+                  <Badge
+                    variant="secondary"
+                    className="mt-1 inline-flex items-center gap-2 bg-transparent p-0 text-sm font-medium text-foreground shadow-none border-0 min-w-0 max-w-full"
+                  >
+                    <Building2 className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{asset.building_name}</span>
+                  </Badge>
+                </div>
+                <div className="hidden sm:block" />
               </div>
             )}
           </div>
@@ -111,19 +122,8 @@ export function AssetSurveyHeader({
         <div className="hidden sm:block w-px bg-border self-stretch" />
 
       
-        <div className="sm:w-[360px] lg:w-[420px] flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-end">
-            {stats.fails > 0 && (
-              <Badge variant="destructive" className="text-[10px] mr-auto">
-                {stats.fails} fail{stats.fails !== 1 ? "s" : ""}
-              </Badge>
-            )}
-            <span className="text-xs text-muted-foreground whitespace-nowrap">
-              {stats.checked}/{stats.total}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+        <div className="min-w-0 sm:flex-1 flex flex-col gap-3 sm:pl-3 pt-4">
+          <div className="grid grid-cols-2 gap-x-10 gap-y-4">
             <StatPair label="Last Service Date" value={lastServiceDate || "Never Serviced"} />
             <StatPair label="Inspection Interval" value={`Every ${asset.service_interval_months || 6} Months`} />
             <StatPair label="Client / Contract" value={asset.customer_name || "N/A"} />
@@ -134,3 +134,5 @@ export function AssetSurveyHeader({
     </div>
   );
 }
+
+
