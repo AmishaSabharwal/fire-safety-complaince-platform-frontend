@@ -23,6 +23,7 @@ import {
   Send,
   Receipt,
   Package,
+  GripVertical,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
@@ -50,6 +51,42 @@ export default function BuildingSurveySession() {
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const [showSplitView, setShowSplitView] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const [splitRatio, setSplitRatio] = useState(0.5);
+  const splitDragRef = useRef<{
+    pointerId: number;
+    containerLeft: number;
+    containerWidth: number;
+  } | null>(null);
+
+  const beginSplitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!splitContainerRef.current) return;
+    const rect = splitContainerRef.current.getBoundingClientRect();
+    splitDragRef.current = {
+      pointerId: event.pointerId,
+      containerLeft: rect.left,
+      containerWidth: rect.width,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const updateSplitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = splitDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const next = (event.clientX - drag.containerLeft) / (drag.containerWidth || 1);
+    const clamped = Math.min(0.75, Math.max(0.25, next));
+    setSplitRatio(clamped);
+    event.preventDefault();
+  };
+
+  const endSplitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = splitDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    splitDragRef.current = null;
+    event.preventDefault();
+  };
 
   const { data: buildingSurvey, isLoading: loadingSurvey } = useQuery({
     queryKey: ["building-survey", id],
@@ -115,6 +152,7 @@ export default function BuildingSurveySession() {
   useEffect(() => {
     if (!isPanelOpen) {
       setShowSplitView(false);
+      setSplitRatio(0.5);
       return;
     }
     if (!selectedAssetId) return;
@@ -518,18 +556,26 @@ export default function BuildingSurveySession() {
 
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
         <SheetContent className="w-screen max-w-none p-0 sm:w-screen sm:max-w-none">
-          <div className="flex h-full w-full flex-col lg:flex-row overflow-hidden">
+          <div
+            ref={splitContainerRef}
+            className="flex h-full w-full flex-col lg:flex-row overflow-hidden"
+          >
 
             <div
               className={[
                 "hidden lg:flex flex-col border-r bg-background p-0 overflow-hidden",
                 "transition-all duration-500 ease-[cubic-bezier(0.32,0,0.2,1)]",
                 showSplitView
-                  ? "lg:w-1/2 opacity-100"   
+                  ? "opacity-100"
                   : "lg:w-0   opacity-0",
               ].join(" ")}
+              style={
+                showSplitView
+                  ? { width: `${Math.round(splitRatio * 1000) / 10}%`, minWidth: 360 }
+                  : undefined
+              }
             >
-              <div className="flex h-full flex-col" style={{ minWidth: "50vw" }}>
+              <div className="flex h-full flex-col min-w-0">
                 <div className="px-4 pt-4">
                   <SheetHeader>
                     <SheetTitle className="text-base">
@@ -562,11 +608,32 @@ export default function BuildingSurveySession() {
                 </div>
               </div>
             </div>
+
+            {showSplitView && (
+              <div
+                className="hidden lg:flex w-3 shrink-0 items-stretch justify-center bg-background"
+                onPointerDown={beginSplitDrag}
+                onPointerMove={updateSplitDrag}
+                onPointerUp={endSplitDrag}
+                onPointerCancel={endSplitDrag}
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize panels"
+                style={{ cursor: "col-resize", touchAction: "none" }}
+              >
+                <div className="relative flex h-full w-full items-center justify-center">
+                  <div className="absolute inset-y-2 w-px bg-border" />
+                  <div className="z-10 rounded-full border bg-background px-1.5 py-1 shadow-sm">
+                    <GripVertical className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </div>
+              </div>
+            )}
             <div
               className={[
                 "w-full overflow-y-auto p-4 sm:p-6",
                 "transition-all duration-500 ease-[cubic-bezier(0.32,0,0.2,1)]",
-                showSplitView ? "lg:w-1/2" : "lg:w-full",
+                showSplitView ? "lg:flex-1" : "lg:w-full",
               ].join(" ")}
             >
               <SheetHeader>
@@ -574,6 +641,38 @@ export default function BuildingSurveySession() {
                   {selectedAsset?.asset_reference || "Asset Survey"}
                 </SheetTitle>
               </SheetHeader>
+
+              <div className="lg:hidden mb-4">
+                <div className="mb-2">
+                  <h3 className="text-sm font-medium">
+                    {selectedAsset?.asset_reference
+                      ? `Floor map — ${selectedAsset.asset_reference}`
+                      : "Floor map"}
+                  </h3>
+                </div>
+                <div className="h-[40vh] min-h-[260px]">
+                  {currentFloor?.floor_plan_url ? (
+                    <SurveyFloorPlanViewer
+                      imageUrl={currentFloor.floor_plan_url}
+                      assets={currentFloor.assets as any}
+                      onAssetClick={handleAssetClick}
+                      getAssetStatus={getAssetSurveyStatus as any}
+                      selectedAssetId={selectedAssetId}
+                      fill
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center rounded-lg border bg-muted/20 p-6 text-center">
+                      <div>
+                        <h3 className="font-medium mb-2">No Floor Plan Available</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add a floor plan to view the asset location.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {selectedAssetId && (
                 <AssetSurveyPanel
                   assetId={selectedAssetId}
