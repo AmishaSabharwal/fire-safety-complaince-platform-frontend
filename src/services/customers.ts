@@ -3,7 +3,7 @@ import { api, extractResults } from '@/lib/api';
 export interface Customer {
   id: string;
   name: string;
-  company_logo: File;
+  company_logo: string | null;
   account_reference: string | null;
   primary_contact_name: string | null;
   primary_contact_email: string | null;
