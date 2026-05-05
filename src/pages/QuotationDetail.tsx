@@ -162,7 +162,23 @@ export default function QuotationDetail() {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
               <>
-                <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
+                <Button
+                  onClick={() => updateStatusMutation.mutate("sent")}
+                  disabled={updateStatusMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {updateStatusMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="h-4 w-4 mr-2" />
+                      Send mail
+                    </>
+                  )}
+                </Button>
               </>
             )}
             {(quotation.status === "sent" || quotation.status === "accepted") && (
