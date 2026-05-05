@@ -73,6 +73,7 @@ interface AssetDrawerProps {
   assetsLoading: boolean;
   selectedIds: Set<string>;
   onSave: (ids: Set<string>) => void;
+  selectedFloors?: string[];
 }
 
 export const AssetDrawer = ({
@@ -84,6 +85,7 @@ export const AssetDrawer = ({
   assetsLoading,
   selectedIds,
   onSave,
+  selectedFloors = [],
 }: AssetDrawerProps) => {
   // Local draft state – only committed when "Save Selection" is clicked
   const [draftSelected, setDraftSelected] = useState<Set<string>>(
@@ -110,13 +112,20 @@ export const AssetDrawer = ({
         !q ||
         a.asset_reference?.toLowerCase().includes(q) ||
         a.name?.toLowerCase().includes(q);
-      // If no floors selected → show all; else asset must match ANY selected floor
-      const matchesFloor =
+      
+      // Filter by the floors selected in step 2 (Building & Floor step)
+      const matchesFormFloor =
+        selectedFloors.length === 0 ||
+        selectedFloors.includes(a.floor);
+
+      // If no floors selected from dropdown filter → show all; else asset must match ANY selected floor
+      const matchesFloorFilter =
         selectedFloorFilters.length === 0 ||
         selectedFloorFilters.includes(a.floor);
-      return matchesSearch && matchesFloor;
+
+      return matchesSearch && matchesFormFloor && matchesFloorFilter;
     });
-  }, [assets, search, selectedFloorFilters]);
+  }, [assets, search, selectedFloorFilters, selectedFloors]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -198,7 +207,8 @@ export const AssetDrawer = ({
               />
             </div>
 
-            {/* Multi-select Floor Popover */}
+            {/* Multi-select Floor Popover - Commented out for now as requested */}
+            {/*
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -217,7 +227,6 @@ export const AssetDrawer = ({
               </PopoverTrigger>
               <PopoverContent className="w-[220px] p-2" align="start">
                 <div className="space-y-1">
-                  {/* Clear All option */}
                   {selectedFloorFilters.length > 0 && (
                     <button
                       className="w-full text-left text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded hover:bg-muted transition-colors"
@@ -255,6 +264,7 @@ export const AssetDrawer = ({
                 </div>
               </PopoverContent>
             </Popover>
+            */}
 
             {draftSelected.size > 0 && (
               <Badge variant="secondary" className="px-3 py-1">
@@ -264,7 +274,8 @@ export const AssetDrawer = ({
             )}
           </div>
 
-          {/* Row 2: Dismissible floor filter chips */}
+          {/* Row 2: Dismissible floor filter chips - Commented out for now */}
+          {/*
           {selectedFloorFilters.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {selectedFloorFilters.map((floorId) => {
@@ -300,6 +311,7 @@ export const AssetDrawer = ({
               </button>
             </div>
           )}
+          */}
         </div>
 
         {/* ── Data Grid ── */}
@@ -822,6 +834,7 @@ export const FRAScopeStep = ({
         assetsLoading={assetsLoading || saveMutation.isPending}
         selectedIds={selectedAssetIds}
         onSave={handleSaveSelection}
+        selectedFloors={selectedFloors}
       />
     </div>
   );

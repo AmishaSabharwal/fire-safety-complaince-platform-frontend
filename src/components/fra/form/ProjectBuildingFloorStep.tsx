@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listBuildings } from "@/services/buildings";
 import { listFloors } from "@/services/floors";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, MapPin, BuildingIcon } from "lucide-react";
+import { Loader2, MapPin, BuildingIcon, CheckCheck } from "lucide-react";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 
@@ -90,13 +90,18 @@ export const ProjectBuildingFloorStep = ({ form }: { form: UseFormReturn<any> })
 
             {selectedBuilding && (
                 <div className="space-y-4 pt-4 border-t">
-                    <h3 className="text-lg font-semibold">Select Floor(s)</h3>
                     {floorsLoading ? (
-                        <div className="flex justify-center py-4">
-                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                        </div>
+                        <>
+                            <h3 className="text-lg font-semibold">Select Floor(s)</h3>
+                            <div className="flex justify-center py-4">
+                                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                            </div>
+                        </>
                     ) : floors?.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No floors found for this building.</p>
+                        <>
+                            <h3 className="text-lg font-semibold">Select Floor(s)</h3>
+                            <p className="text-sm text-muted-foreground">No floors found for this building.</p>
+                        </>
                     ) : (
                         <FormField
                             control={form.control}
@@ -115,19 +120,36 @@ export const ProjectBuildingFloorStep = ({ form }: { form: UseFormReturn<any> })
                                     field.onChange(floors.map(f => f.id));
                                 };
 
+                                const deselectAll = () => {
+                                    field.onChange([]);
+                                };
+
                                 const isAllSelected = floors.length > 0 && currentSelections.length === floors.length;
 
                                 return (
                                     <FormItem>
-                                        <div className="flex flex-wrap gap-2 mb-2">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-lg font-semibold">Select Floor(s)</h3>
                                             <Button
                                                 type="button"
-                                                variant={isAllSelected && floors.length > 0 ? "default" : "outline"}
+                                                variant="outline"
                                                 size="sm"
-                                                onClick={selectAll}
+                                                className={`text-xs font-medium rounded-full px-4 py-1 h-auto transition-all duration-300 border ${isAllSelected ? "bg-primary text-primary-foreground border-primary shadow-sm hover:bg-primary/90" : "bg-background text-foreground border-border hover:border-primary/50 hover:bg-primary/5 hover:text-primary"}`}
+                                                onClick={isAllSelected ? deselectAll : selectAll}
                                             >
-                                                All Floors
+                                                <div className="flex items-center gap-1.5">
+                                                    {isAllSelected ? (
+                                                        <>
+                                                            <CheckCheck className="h-3.5 w-3.5" />
+                                                            <span>All Selected</span>
+                                                        </>
+                                                    ) : (
+                                                        <span>Select All</span>
+                                                    )}
+                                                </div>
                                             </Button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2 mb-2">
                                             {floors.map((floor) => (
                                                 <Button
                                                     key={floor.id}
@@ -135,6 +157,7 @@ export const ProjectBuildingFloorStep = ({ form }: { form: UseFormReturn<any> })
                                                     variant={currentSelections.includes(floor.id) ? "default" : "outline"}
                                                     size="sm"
                                                     onClick={() => toggleFloor(floor.id)}
+                                                    className="transition-all duration-200"
                                                 >
                                                     {floor.name}
                                                 </Button>

@@ -217,6 +217,7 @@ export const ProjectDetailsAssetsStep = ({
                 assetsLoading={assetsLoading}
                 selectedIds={selectedAssetIds}
                 onSave={handleSaveSelection}
+                selectedFloors={selectedFloors}
             />
         </div>
     );
