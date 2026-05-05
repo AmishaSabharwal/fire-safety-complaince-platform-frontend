@@ -498,8 +498,14 @@ export default function SORs() {
                         {isManageView ? "Manage SOR" : "SOR"}
                     </h1>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <Button variant="secondary" size="sm" onClick={() => navigate(-1)}>
-                            BACK
+                        <Button variant="secondary" size="sm" onClick={() => {
+                          if(isManageView) {
+                            setIsManageView(false);
+                            return
+                          }
+                          navigate(-1)
+                        }}>
+                            {isManageView ? `BACK TO SOR` : `BACK`}
                         </Button>
 
                         {/* SOR List view → "MANAGE SOR" button */}
