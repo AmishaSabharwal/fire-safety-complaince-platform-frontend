@@ -64,12 +64,12 @@ const FRAs = () => {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Fire Risk Assessments</h1>
-            <p className="text-muted-foreground">Manage and track building fire risk assessments</p>
+            <h1 className="text-2xl font-bold">Projects</h1>
+            <p className="text-muted-foreground">Manage and track building projects & assessments</p>
           </div>
           <Button onClick={() => navigate("/fra/new")} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
-            Add FRA
+            Add Project
           </Button>
         </div>
 
@@ -119,7 +119,7 @@ const FRAs = () => {
                     <TableRow>
                       <TableHead>Job No</TableHead>
                       <TableHead>Customer & Building</TableHead>
-                      <TableHead>FRA Type</TableHead>
+                      <TableHead>Project Type</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Progress</TableHead>
                       <TableHead>Due Date</TableHead>

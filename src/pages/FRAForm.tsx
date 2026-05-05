@@ -13,9 +13,11 @@ import { createFRA, updateFRA, getFRA, getJobNumber } from "@/services/fra";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, Loader2, Target, FileEdit, UserCheck } from "lucide-react";
 import { CustomerFormStepper } from "@/components/customers/form/CustomerFormStepper";
-import { FRAScopeStep } from "@/components/fra/form/FRAScopeStep";
-import { FRADetailsStep } from "@/components/fra/form/FRADetailsStep";
-import { FRAAssignmentsStep } from "@/components/fra/form/FRAAssignmentsStep";
+import { ProjectCustomerStep } from "@/components/fra/form/ProjectCustomerStep";
+import { ProjectBuildingFloorStep } from "@/components/fra/form/ProjectBuildingFloorStep";
+import { ProjectDetailsAssetsStep } from "@/components/fra/form/ProjectDetailsAssetsStep";
+import { ProjectReviewStep } from "@/components/fra/form/ProjectReviewStep";
+import { Users, Building2, Package, CheckSquare } from "lucide-react";
 
 const fraSchema = z.object({
   job_number: z.string().optional(),
@@ -33,28 +35,21 @@ const fraSchema = z.object({
     due_date: z.string().optional().nullable(),
     status: z.string().default("draft"),
   })).min(1, "Select at least one asset"),
-  
+
   // New Global Assignment Fields
-  surveyor: z.union([z.string(), z.number()]).refine(val => !!val, "You forgot to assign the surveyor"),
-  survey_date: z.string().min(1, "Please select a survey date"),
-  
+  surveyor: z.union([z.string(), z.number()]).optional().nullable(),
+  survey_date: z.string().optional().nullable(),
+
   status: z.string().default("draft"),
-}).refine((data) => {
-  if (data.survey_date && data.due_date) {
-    return new Date(data.survey_date) <= new Date(data.due_date);
-  }
-  return true;
-}, {
-  message: "Survey date must be on or before the due date",
-  path: ["survey_date"],
 });
 
 type FRAFormValues = z.infer<typeof fraSchema>;
 
 const STEPS = [
-  { label: "Scope", description: "Select customer, building & assets", icon: Target, fields: ["customer", "building", "floors", "assets_scope"] },
-  { label: "Details", description: "Assessment information", icon: FileEdit, fields: ["fra_type", "due_date", "description", "action_required", "documents"] },
-  { label: "Assignments", description: "Assign surveyors to assets", icon: UserCheck, fields: ["assets_scope", "surveyor"] },
+  { label: "Customer", description: "Select customer", icon: Users, fields: ["customer"] },
+  { label: "Building & Floor", description: "Select building", icon: Building2, fields: ["building", "floors"] },
+  { label: "Assets & Info", description: "Assessment structure", icon: Package, fields: ["fra_type", "due_date", "description", "action_required", "assets_scope"] },
+  { label: "Review", description: "Review and submit", icon: CheckSquare, fields: [] },
 ];
 
 const FRAForm = () => {
@@ -64,6 +59,8 @@ const FRAForm = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const isEditing = !!id;
 
   const { data: fra, isLoading: fraLoading } = useQuery({
@@ -158,7 +155,7 @@ const FRAForm = () => {
       // Auto-save the current progress to the DB as a draft
       const currentValues = form.getValues();
       await autoSave(currentValues);
-      
+
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -177,7 +174,7 @@ const FRAForm = () => {
   };
 
   const onSubmit = async (data: FRAFormValues) => {
-    if (currentStep !== 2) {
+    if (currentStep !== 3) {
       handleNext();
       return;
     }
@@ -193,18 +190,19 @@ const FRAForm = () => {
         survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
         status: 'draft',
       };
-      
+
       // Clean up UI-only fields
       delete (payload as any).hours;
 
       if (isEditing) {
         await updateFRA(id!, payload);
-        toast({ title: "FRA updated successfully" });
-        navigate("/fra");
+        setCreatedId(id!);
+        setIsSuccess(true);
       } else {
         const result = await createFRA(payload);
-        toast({ title: "FRA created successfully" });
-        navigate("/fra");
+        toast({ title: "Project created successfully" });
+        setCreatedId(result.id);
+        setIsSuccess(true);
       }
       queryClient.invalidateQueries({ queryKey: ["fras"] });
     } catch (error: any) {
@@ -216,22 +214,48 @@ const FRAForm = () => {
             message: Array.isArray(value) ? value[0] : (typeof value === 'string' ? value : "Invalid value"),
           });
         });
-        toast({ 
-          title: "Validation Error", 
-          description: "Please check the highlighted fields.", 
-          variant: "destructive" 
+        toast({
+          title: "Validation Error",
+          description: "Please check the highlighted fields.",
+          variant: "destructive"
         });
       } else {
-        toast({ 
-          title: "Error", 
-          description: error.message || "An unexpected error occurred", 
-          variant: "destructive" 
+        toast({
+          title: "Error",
+          description: error.message || "An unexpected error occurred",
+          variant: "destructive"
         });
       }
     } finally {
       setLoading(false);
     }
   };
+
+  if (isSuccess && createdId) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center py-20 px-4 space-y-6">
+          <div className="bg-primary/10 p-6 rounded-full flex items-center justify-center">
+            <CheckSquare className="h-12 w-12 text-primary" />
+          </div>
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-bold">Project Created Successfully!</h2>
+            <p className="text-muted-foreground max-w-md mx-auto">
+              The project has been created and is ready for further details.
+            </p>
+          </div>
+          <div className="flex gap-4 mt-8">
+            <Button variant="outline" onClick={() => navigate("/fra")}>
+              Save Project
+            </Button>
+            <Button onClick={() => navigate(`/fra/${createdId}`)}>
+              Assign Project
+            </Button>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   if (isEditing && fraLoading) {
     return (
@@ -249,26 +273,22 @@ const FRAForm = () => {
 
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-4xl mx-auto pb-12">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">
-              {isEditing ? "Edit FRA" : "New Fire Risk Assessment"}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              {isEditing ? `Editing Job ${fra?.job_number}` : "Complete the 3-step process to create a new FRA"}
-            </p>
+      <div className="space-y-6 pb-12">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">
+                {isEditing ? "Edit Project" : "New Project"}
+              </h1>
+              <p className="text-muted-foreground text-sm font-medium">
+                Step {currentStep + 1} of {STEPS.length}: {step.label}
+              </p>
+            </div>
           </div>
         </div>
-
-        <CustomerFormStepper
-          steps={STEPS}
-          currentStep={currentStep}
-          onStepClick={handleStepClick}
-        />
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, (err) => console.log('FORM ERRORS:', err))}>
@@ -283,16 +303,17 @@ const FRAForm = () => {
                 <CardDescription>{step.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                {currentStep === 0 && <FRAScopeStep form={form} onAutoSave={autoSave} />}
-                {currentStep === 1 && <FRADetailsStep form={form} />}
-                {currentStep === 2 && <FRAAssignmentsStep form={form} />}
+                {currentStep === 0 && <ProjectCustomerStep form={form} />}
+                {currentStep === 1 && <ProjectBuildingFloorStep form={form} />}
+                {currentStep === 2 && <ProjectDetailsAssetsStep form={form} onAutoSave={autoSave} />}
+                {currentStep === 3 && <ProjectReviewStep form={form} />}
               </CardContent>
             </Card>
-            
+
             {/* Global Error Summary for all steps */}
             {Object.keys(form.formState.errors).length > 0 && (
               <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-                <p className="text-sm font-semibold text-destructive mb-2">Please fix the following errors before creating the FRA:</p>
+                <p className="text-sm font-semibold text-destructive mb-2">Please fix the following errors before creating the project:</p>
                 <ul className="list-disc list-inside space-y-1">
                   {Object.entries(form.formState.errors).map(([key, error]: [string, any]) => {
                     const fieldLabel = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -318,7 +339,7 @@ const FRAForm = () => {
               {isLastStep ? (
                 <Button type="submit" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create FRA
+                  Review & Submit
                 </Button>
               ) : (
                 <Button type="button" onClick={handleNext}>
