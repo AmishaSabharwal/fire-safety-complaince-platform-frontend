@@ -495,7 +495,7 @@ export default function SORs() {
                 {/* Shared header — title + BACK + context-aware action button */}
                 <div className="flex flex-col gap-2 px-4 pt-4 pb-3 sm:flex-row sm:items-center sm:justify-between shrink-0">
                     <h1 className="text-xl font-semibold md:text-2xl">
-                        {isManageView ? "Manage SOR" : "SOR"}
+                        {isManageView ? "Manage SOR" : "SOR List"}
                     </h1>
                     <div className="flex items-center gap-2 flex-wrap">
                         <Button variant="secondary" size="sm" onClick={() => {
@@ -539,8 +539,8 @@ export default function SORs() {
                     <div className="flex flex-col flex-1 min-h-0 px-4 pb-4">
                         <Card className="h-full flex flex-col">
                             <CardHeader className="shrink-0 px-4 md:px-6 py-4">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <CardTitle className="text-lg md:text-xl font-semibold">SOR List</CardTitle>
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style={{ justifyContent: "end"}}>
+                                    {/* <CardTitle className="text-lg md:text-xl font-semibold">SOR List</CardTitle> */}
                                     <div className="w-full sm:w-64">
                                         <Input
                                             placeholder="Search by SOR Code..."
