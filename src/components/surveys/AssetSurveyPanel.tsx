@@ -238,7 +238,8 @@ export function AssetSurveyPanel({
         id: data?.id,
         checklist_item: data?.label || itemId, 
         rectification, 
-        sor: combinedSor 
+        sor: combinedSor,
+        image_url: imageUrl,
       });
     });
 

@@ -205,11 +205,13 @@ export async function getDefectAnalysis(
 export async function getSorAnalysis(
   surveyId: string,
   checklistItem: string,
-  rectifications: string[]
+  rectifications: string[],
+  imageUrl?: string 
 ): Promise<any> {
   const formData = new FormData();
   formData.append("checklist_item", checklistItem);
   formData.append("rectifications", JSON.stringify(rectifications));
+  formData.append("image_url", imageUrl);
 
   const res = await api.post(`/api/ai/sor_analyzer/${surveyId}/`, formData);
 
