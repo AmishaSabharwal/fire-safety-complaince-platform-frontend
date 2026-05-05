@@ -400,7 +400,7 @@ export function AnalysisModal({
                   }
                   handleSorAnalyze();
                 }}>
-                  Analyze
+                  Get SOR
                 </Button>
                 {sorGenerated && (
                   <Button
@@ -416,13 +416,7 @@ export function AnalysisModal({
                 <Button variant="outline" onClick={() => setStep(1)}>
                   Back
                 </Button>
-                <Button onClick={() => {
-                  if (!state?.selectedSOR?.length) {
-                    toast.error("Select at least one item");
-                    return;
-                  }
-                  setStep(3);
-                }}>
+                <Button onClick={() => setStep(3)}>
                   Preview
                 </Button>
               </>
