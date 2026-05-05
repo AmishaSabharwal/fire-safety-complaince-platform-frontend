@@ -106,10 +106,27 @@ const FRADetail = () => {
                   {fra.status.replace('_', ' ')}
                 </Badge>
               </div>
-              <p className="text-muted-foreground">{fra.customer_name} • {fra.building_name}</p>
+              <div className="flex items-center gap-2 text-muted-foreground mt-1">
+                <p>{fra.customer_name} • {fra.building_name}</p>
+                {fra.surveyor_name && (
+                  <>
+                    <span className="mx-1">•</span>
+                    <div className="flex items-center gap-1 bg-primary/5 text-primary px-2 py-0.5 rounded text-xs font-medium border border-primary/20">
+                      <User className="h-3 w-3" />
+                      {fra.surveyor_name}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {!fra.surveyor && (
+              <Button variant="outline" onClick={() => navigate(`/fra/${id}/edit?step=4`)}>
+                <User className="mr-2 h-4 w-4" />
+                Assign Surveyor
+              </Button>
+            )}
             <Button variant="outline" onClick={() => navigate(`/fra/${id}/edit`)}>
               <Edit className="mr-2 h-4 w-4" />
               Edit
@@ -228,7 +245,15 @@ const FRADetail = () => {
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <User className="h-3 w-3 text-muted-foreground" />
-                            {asset.surveyor_name || "Unassigned"}
+                            {asset.surveyor_name || (
+                              <Button
+                                variant="link"
+                                className="h-auto p-0 text-primary text-xs font-normal"
+                                onClick={() => navigate(`/fra/${id}/edit?step=3`)}
+                              >
+                                Assign
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>

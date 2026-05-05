@@ -20,7 +20,9 @@ import { listCustomers } from "@/services/customers";
 import { listBuildings } from "@/services/buildings";
 import { listFloors } from "@/services/floors";
 import { listAssets } from "@/services/assets";
-import { Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ChevronsUpDown, Calendar as CalendarIcon } from "lucide-react";
+import { listBuildingSurveys } from "@/services/surveys";
+import { listFRAs } from "@/services/fra";
+import { Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ChevronsUpDown, Calendar as CalendarIcon, ClipboardCheck, Layout, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
@@ -41,10 +43,10 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   // Calculate calendar grid days based on viewMode
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(monthStart);
-  
+
   const weekStart = startOfWeek(viewMode === "month" ? monthStart : currentDate, { weekStartsOn: 0 }); // Sunday
   const calendarEnd = viewMode === "month" ? endOfWeek(monthEnd, { weekStartsOn: 0 }) : addDays(weekStart, 6);
-  
+
   const calendarDays = eachDayOfInterval({ start: weekStart, end: calendarEnd });
 
   const handlePrev = () => setCurrentDate((prev) => viewMode === "month" ? subMonths(prev, 1) : subWeeks(prev, 1));
@@ -123,7 +125,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
     groups.sort((g1, g2) => (g1.floor_name || "").localeCompare(g2.floor_name || ""));
     return groups;
   }, [selectedAssets, floors, selectedFloorIds, selectedCustomerObj, selectedBuildingObj]);
-  
+
   // Fetch Schedule (Site Visits) for the selected surveyor
   const { data: siteVisits, isLoading: visitsLoading } = useQuery({
     queryKey: ["site-visits", viewMode, format(weekStart, "yyyy-MM-dd"), selectedSurveyor],
@@ -132,15 +134,79 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
         date_from: format(weekStart, "yyyy-MM-dd"),
         date_to: format(calendarEnd, "yyyy-MM-dd"),
       };
-      
-      if (selectedSurveyor) {
-        params.user = selectedSurveyor;
-      }
-      
+      if (selectedSurveyor) params.user = selectedSurveyor;
       return await listSiteVisits(params);
     },
     enabled: true,
   });
+
+  // Fetch Building Surveys for the selected surveyor
+  const { data: surveysList } = useQuery({
+    queryKey: ["surveyor-surveys", selectedSurveyor],
+    queryFn: () => listBuildingSurveys({ surveyor_id: selectedSurveyor }),
+    enabled: !!selectedSurveyor,
+  });
+
+  // Fetch FRAs (Projects) for the selected surveyor
+  const { data: frasList } = useQuery({
+    queryKey: ["surveyor-fras", selectedSurveyor],
+    queryFn: () => listFRAs({ surveyor: selectedSurveyor }),
+    enabled: !!selectedSurveyor,
+  });
+
+  // Consolidate all events for the calendar
+  const calendarEvents = useMemo(() => {
+    const events: any[] = [];
+
+    // Add Site Visits
+    siteVisits?.forEach((v) => {
+      events.push({
+        id: `visit-${v.id}`,
+        type: "Visit",
+        title: v.visit_type || "Site Visit",
+        date: v.scheduled_date || (v as any).visit_date,
+        building: v.building_name,
+        color: "bg-blue-100 text-blue-700 border-blue-200",
+        icon: CalendarIcon,
+      });
+    });
+
+    // Add Surveys
+    surveysList?.forEach((s) => {
+      if (s.survey_date) {
+        events.push({
+          id: `survey-${s.id}`,
+          type: "Survey",
+          title: "Building Survey",
+          date: s.survey_date,
+          building: s.building_name,
+          color: "bg-emerald-100 text-emerald-700 border-emerald-200",
+          icon: ClipboardCheck,
+        });
+      }
+    });
+
+    // Add FRAs
+    frasList?.forEach((f) => {
+      // Use survey_date or due_date
+      const date = f.survey_date || f.due_date;
+      if (date) {
+        events.push({
+          id: `fra-${f.id}`,
+          type: "Project",
+          title: "Project Assessment",
+          date: date,
+          building: f.building_name,
+          color: "bg-purple-100 text-purple-700 border-purple-200",
+          icon: Layout,
+        });
+      }
+    });
+
+    return events;
+  }, [siteVisits, surveysList, frasList]);
+
+  const [openUserPopover, setOpenUserPopover] = useState(false);
 
   if (usersLoading) {
     return (
@@ -161,7 +227,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel className="text-sm font-semibold mb-1">Surveyor *</FormLabel>
-                <Popover>
+                <Popover open={openUserPopover} onOpenChange={setOpenUserPopover}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
@@ -191,6 +257,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                               value={user.id}
                               onSelect={() => {
                                 form.setValue("surveyor", user.id);
+                                setOpenUserPopover(false);
                               }}
                             >
                               <Check
@@ -278,35 +345,35 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                   return (
                     <Fragment key={g.floor_id}>
                       <TableRow>
-                      <TableCell className="font-medium">
-                        {g.customer_name || "—"}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {g.building_name || "—"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-between gap-2">
-                          <span>{g.floor_name || "—"}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 transition-transform"
-                            aria-label={`Toggle assets for ${g.floor_name || "floor"}`}
-                            onClick={() =>
-                              setOpenFloors((prev) => {
-                                const next = new Set(prev);
-                                const key = String(g.floor_id);
-                                next.has(key) ? next.delete(key) : next.add(key);
-                                return next;
-                              })
-                            }
-                          >
-                            <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
+                        <TableCell className="font-medium">
+                          {g.customer_name || "—"}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {g.building_name || "—"}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-between gap-2">
+                            <span>{g.floor_name || "—"}</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 transition-transform"
+                              aria-label={`Toggle assets for ${g.floor_name || "floor"}`}
+                              onClick={() =>
+                                setOpenFloors((prev) => {
+                                  const next = new Set(prev);
+                                  const key = String(g.floor_id);
+                                  next.has(key) ? next.delete(key) : next.add(key);
+                                  return next;
+                                })
+                              }
+                            >
+                              <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
                       {isOpen && (
                         <TableRow className="bg-muted/20">
                           <TableCell colSpan={3} className="py-3">
@@ -345,8 +412,8 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
           <div className="flex flex-col gap-1">
             <h3 className="text-lg font-semibold">Availability Viewer</h3>
             <p className="text-xs text-muted-foreground">
-              {viewMode === "month" 
-                ? format(currentDate, "MMMM yyyy") 
+              {viewMode === "month"
+                ? format(currentDate, "MMMM yyyy")
                 : `${format(weekStart, "d MMM")} - ${format(calendarEnd, "d MMM yyyy")}`}
             </p>
           </div>
@@ -392,15 +459,20 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                   </div>
 
                   <div className="flex-1 overflow-y-auto space-y-1.5 no-scrollbar mt-1">
-                    {dayVisits.map((visit, vIdx) => (
-                      <div key={vIdx} className="p-2 rounded-md bg-primary/10 border border-primary/20 text-xs shadow-sm">
-                        <div className="font-semibold text-primary truncate capitalize">{visit.visit_type}</div>
-                        <div className="text-muted-foreground mt-0.5 truncate text-[10px]">
-                          {visit.building_name || "Building Visit"}
+                    {calendarEvents
+                      .filter(e => isSameDay(new Date(e.date), day))
+                      .map((event) => (
+                        <div key={event.id} className={cn("p-2 rounded-md border text-xs shadow-sm", event.color)}>
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <event.icon className="h-3 w-3" />
+                            <span className="font-bold uppercase text-[9px] tracking-wider">{event.type}</span>
+                          </div>
+                          <div className="font-semibold truncate">{event.title}</div>
+                          <div className="opacity-80 mt-0.5 truncate text-[10px]">
+                            {event.building || "Location Attached"}
+                          </div>
                         </div>
-                        <div className="text-muted-foreground mt-1 uppercase text-[9px] font-semibold tracking-wider">{visit.status}</div>
-                      </div>
-                    ))}
+                      ))}
                     {visitsLoading && i === 0 && (
                       <div className="flex justify-center p-4">
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -445,11 +517,14 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                     )}>
                       {format(day, "d")}
                     </div>
-                    {dayVisits.slice(0, 2).map((visit, vIdx) => (
-                      <div key={vIdx} className="px-1.5 py-0.5 rounded text-[9px] bg-primary/10 text-primary font-medium truncate mb-0.5 capitalize">
-                        {visit.visit_type}
-                      </div>
-                    ))}
+                    {calendarEvents
+                      .filter(e => isSameDay(new Date(e.date), day))
+                      .slice(0, 3)
+                      .map((event) => (
+                        <div key={event.id} className={cn("px-1.5 py-0.5 rounded text-[9px] font-medium truncate mb-0.5 border", event.color)}>
+                          {event.type === 'Visit' ? event.title : event.type}
+                        </div>
+                      ))}
                   </div>
                 );
               })}

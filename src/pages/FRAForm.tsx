@@ -16,6 +16,7 @@ import { CustomerFormStepper } from "@/components/customers/form/CustomerFormSte
 import { ProjectCustomerStep } from "@/components/fra/form/ProjectCustomerStep";
 import { ProjectBuildingFloorStep } from "@/components/fra/form/ProjectBuildingFloorStep";
 import { ProjectDetailsAssetsStep } from "@/components/fra/form/ProjectDetailsAssetsStep";
+import { FRAAssignmentsStep } from "@/components/fra/form/FRAAssignmentsStep";
 import { ProjectReviewStep } from "@/components/fra/form/ProjectReviewStep";
 import { Users, Building2, Package, CheckSquare } from "lucide-react";
 
@@ -48,8 +49,9 @@ type FRAFormValues = z.infer<typeof fraSchema>;
 const STEPS = [
   { label: "Customer", description: "Select customer", icon: Users, fields: ["customer"] },
   { label: "Building & Floor", description: "Select building", icon: Building2, fields: ["building", "floors"] },
-  { label: "Assets & Info", description: "Assessment structure", icon: Package, fields: ["fra_type", "due_date", "description", "action_required", "assets_scope"] },
+  { label: "Details & Assets", description: "Assessment info", icon: Package, fields: ["fra_type", "due_date", "description", "action_required", "assets_scope"] },
   { label: "Review", description: "Review and submit", icon: CheckSquare, fields: [] },
+  { label: "Assignments", description: "Assign surveyor", icon: UserCheck, fields: ["surveyor", "survey_date"] },
 ];
 
 const FRAForm = () => {
@@ -58,7 +60,10 @@ const FRAForm = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return parseInt(params.get("step") || "0", 10);
+  });
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const isEditing = !!id;
@@ -152,10 +157,6 @@ const FRAForm = () => {
     }
     const isValid = await validateCurrentStep();
     if (isValid) {
-      // Auto-save the current progress to the DB as a draft
-      const currentValues = form.getValues();
-      await autoSave(currentValues);
-
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -174,11 +175,13 @@ const FRAForm = () => {
   };
 
   const onSubmit = async (data: FRAFormValues) => {
-    if (currentStep !== 3) {
+    // We only submit on the Review step (Index 3)
+    if (currentStep < 3) {
       handleNext();
       return;
     }
 
+    // If we are on the Review step or Assignments step, save the project
     setLoading(true);
     try {
       // Map frontend fields to backend fields
@@ -188,21 +191,29 @@ const FRAForm = () => {
         floors: data.floors || [],
         surveyor: data.surveyor || null,
         survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
-        status: 'draft',
+        status: currentStep === 4 ? 'assigned' : 'draft',
       };
 
       // Clean up UI-only fields
       delete (payload as any).hours;
 
-      if (isEditing) {
-        await updateFRA(id!, payload);
-        setCreatedId(id!);
-        setIsSuccess(true);
-      } else {
-        const result = await createFRA(payload);
-        toast({ title: "Project created successfully" });
-        setCreatedId(result.id);
-        setIsSuccess(true);
+      if (currentStep === 3) {
+        if (isEditing) {
+          await updateFRA(id!, payload);
+          setCreatedId(id!);
+          setIsSuccess(true);
+        } else {
+          const result = await createFRA(payload);
+          toast({ title: "Project created successfully" });
+          setCreatedId(result.id);
+          setIsSuccess(true);
+        }
+      } else if (currentStep === 4) {
+        // Handle saving from the Assignments step
+        const savedId = id || createdId!;
+        await updateFRA(savedId, payload);
+        toast({ title: "Assignments saved successfully" });
+        navigate(`/fra/${savedId}`);
       }
       queryClient.invalidateQueries({ queryKey: ["fras"] });
     } catch (error: any) {
@@ -248,7 +259,11 @@ const FRAForm = () => {
             <Button variant="outline" onClick={() => navigate("/fra")}>
               Save Project
             </Button>
-            <Button onClick={() => navigate(`/fra/${createdId}`)}>
+            <Button onClick={() => {
+              setIsSuccess(false);
+              setCurrentStep(4); // Go to Assignments step
+              if (createdId) navigate(`/fra/${createdId}/edit?step=4`, { replace: true });
+            }}>
               Assign Project
             </Button>
           </div>
@@ -284,7 +299,7 @@ const FRAForm = () => {
                 {isEditing ? "Edit Project" : "New Project"}
               </h1>
               <p className="text-muted-foreground text-sm font-medium">
-                Step {currentStep + 1} of {STEPS.length}: {step.label}
+                {currentStep < 4 ? `Step ${currentStep + 1} of 4` : "Step 5"}: {step.label}
               </p>
             </div>
           </div>
@@ -305,8 +320,48 @@ const FRAForm = () => {
               <CardContent>
                 {currentStep === 0 && <ProjectCustomerStep form={form} />}
                 {currentStep === 1 && <ProjectBuildingFloorStep form={form} />}
-                {currentStep === 2 && <ProjectDetailsAssetsStep form={form} onAutoSave={autoSave} />}
-                {currentStep === 3 && <ProjectReviewStep form={form} />}
+                {currentStep === 2 && <ProjectDetailsAssetsStep form={form} />}
+                {currentStep === 3 && (
+                  <ProjectReviewStep
+                    form={form}
+                    onSubmit={form.handleSubmit((data) => onSubmit(data))}
+                    onAssign={form.handleSubmit(async (data) => {
+                      // Submit first, then set up for assignment
+                      setLoading(true);
+                      try {
+                        const payload = {
+                          ...data,
+                          due_date: data.due_date ? format(new Date(data.due_date), "yyyy-MM-dd") : null,
+                          floors: data.floors || [],
+                          surveyor: data.surveyor || null,
+                          survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
+                          status: 'draft',
+                        };
+                        delete (payload as any).hours;
+
+                        let savedId = id;
+                        if (isEditing) {
+                          await updateFRA(id!, payload);
+                        } else {
+                          const result = await createFRA(payload);
+                          setCreatedId(result.id);
+                          savedId = result.id;
+                        }
+                        queryClient.invalidateQueries({ queryKey: ["fras"] });
+
+                        // Proceed to assignment step instead of success screen
+                        setIsSuccess(false);
+                        setCurrentStep(4);
+                        if (savedId) navigate(`/fra/${savedId}/edit?step=4`, { replace: true });
+                      } catch (error: any) {
+                        toast({ title: "Error", description: error.message, variant: "destructive" });
+                      } finally {
+                        setLoading(false);
+                      }
+                    })}
+                  />
+                )}
+                {currentStep === 4 && <FRAAssignmentsStep form={form} />}
               </CardContent>
             </Card>
 
@@ -336,16 +391,18 @@ const FRAForm = () => {
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 {currentStep === 0 ? "Cancel" : "Back"}
               </Button>
-              {isLastStep ? (
-                <Button type="submit" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Review & Submit
-                </Button>
-              ) : (
-                <Button type="button" onClick={handleNext}>
-                  Next Step
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+              {currentStep !== 3 && (
+                isLastStep ? (
+                  <Button type="submit" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Confirm Assignment
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={handleNext}>
+                    Next Step
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )
               )}
             </div>
           </form>
