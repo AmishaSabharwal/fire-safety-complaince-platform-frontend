@@ -68,7 +68,7 @@ export const AppSidebar = () => {
 
   const surveyItems = [
     {
-      title: "FRA",
+      title: "Projects",
       url: "/fra",
       icon: FileText,
       show: isSurveyor || isComplianceOfficer || isAdmin || isManagement,

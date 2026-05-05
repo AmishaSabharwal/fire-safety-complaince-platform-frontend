@@ -75,7 +75,7 @@ interface AssetDrawerProps {
   onSave: (ids: Set<string>) => void;
 }
 
-const AssetDrawer = ({
+export const AssetDrawer = ({
   open,
   onClose,
   buildingName,
@@ -350,9 +350,8 @@ const AssetDrawer = ({
                   return (
                     <TableRow
                       key={asset.id}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"
-                      }`}
+                      className={`cursor-pointer transition-colors ${isSelected ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"
+                        }`}
                       onClick={() => toggleOne(asset.id)}
                     >
                       <TableCell onClick={(e) => e.stopPropagation()}>
@@ -381,8 +380,8 @@ const AssetDrawer = ({
                             asset.compliance_status === "compliant"
                               ? "default"
                               : asset.compliance_status === "non_compliant"
-                              ? "destructive"
-                              : "secondary"
+                                ? "destructive"
+                                : "secondary"
                           }
                           className="text-xs capitalize"
                         >
@@ -449,10 +448,10 @@ const AssetDrawer = ({
 };
 
 // ─── Main Scope Step ───────────────────────────────────────────────────────────
-export const FRAScopeStep = ({ 
-  form, 
-  onAutoSave 
-}: { 
+export const FRAScopeStep = ({
+  form,
+  onAutoSave
+}: {
   form: UseFormReturn<any>;
   onAutoSave?: (data: any) => Promise<void>;
 }) => {
@@ -522,7 +521,7 @@ export const FRAScopeStep = ({
       status: "draft",
       due_date: dueDate,
     }));
-    
+
     // Update local form state
     form.setValue("assets_scope", newScope, { shouldValidate: true });
     // Also persist selected floors based on selected assets (used in Step 3 summary table)
