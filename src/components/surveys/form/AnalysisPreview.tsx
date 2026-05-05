@@ -88,7 +88,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {sorList?.map((sor: any, idx: number) => (
+                {filteredSOR?.map((sor: any, idx: number) => (
                   <tr key={sor?.id ?? sor?.sor_code ?? idx} className="border-b border-border last:border-0">
                     <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code ?? sor?.code ?? String(sor)}</td>
                     <td className="px-3 py-1.5">{sor?.short_description ?? sor?.description ?? ""}</td>

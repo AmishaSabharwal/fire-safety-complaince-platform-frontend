@@ -126,7 +126,8 @@ export function AnalysisModal({
       const res = await getSorAnalysis(
         surveyId,
         checklistItem?.label,
-        state?.selectedRectifications
+        state?.selectedRectifications,
+        state?.aiResults?.image_url
       );
 
       const analysis = res?.data?.analysis_result || res?.analysis_result;

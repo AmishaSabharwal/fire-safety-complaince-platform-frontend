@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import { Check, X, Pencil } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 export interface AnalysisPreviewProps {
     aiResults: any;
@@ -20,11 +19,6 @@ interface SORItem {
     category: string;
     price: string | number;
     unit: string;
-}
-
-interface PendingRect {
-    uid: string;
-    text: string;
 }
 
 const EMPTY_SOR: Omit<SORItem, "id"> = {
@@ -56,11 +50,9 @@ const unitOptions = [
 
 export const SORResponse: React.FC<AnalysisPreviewProps> = ({
     aiResults,
-    selectedRectifications = [],
     selectedSOR = [],
     onChange,
     onAddSOR,
-    onAddRectification,
     onResultsChange,
     readOnly = false,
 }) => {
@@ -75,19 +67,6 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
     const [sorList, setSorList] = useState<SORItem[]>(
         Array.isArray(analysis?.SOR) ? analysis.SOR : []
     );
-
-    // Which rectification index is actively being edited
-    const [editingRectIdx, setEditingRectIdx] = useState<number | null>(null);
-    // Draft value while editing a rectification
-    const [editingRectVal, setEditingRectVal] = useState("");
-
-    // Which SOR id is being edited
-    const [editingSORId, setEditingSORId] = useState<string | null>(null);
-    // Draft SOR while editing
-    const [editingSORVal, setEditingSORVal] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
-
-    // Multiple pending rect inputs
-    const [pendingRects, setPendingRects] = useState<PendingRect[]>([]);
 
     const [showAddSOR, setShowAddSOR] = useState(false);
     const [newSOR, setNewSOR] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
@@ -105,71 +84,6 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
     if (!aiResults) return null;
 
     const imageUrl = aiResults.image_url || aiResults.image;
-
-    // ── Rectification edit handlers ────────────────────────────────────────────
-
-    const startEditRect = (idx: number) => {
-        setEditingRectIdx(idx);
-        setEditingRectVal(rectifications[idx]);
-    };
-
-    const cancelEditRect = () => {
-        setEditingRectIdx(null);
-        setEditingRectVal("");
-    };
-
-    const confirmEditRect = (idx: number) => {
-        const oldVal = rectifications[idx];
-        const newVal = editingRectVal.trim();
-        const updatedRects = rectifications?.map((r, i) => (i === idx ? newVal : r));
-        setRectifications(updatedRects);
-
-        // Update selectedRectifications to reflect the renamed value
-        const updatedSelected = selectedRectifications.map((s) =>
-            s === oldVal ? newVal : s
-        );
-        onChange?.({ rectifications: updatedSelected });
-        onResultsChange?.({ rectifications: updatedRects, sorList });
-
-        setEditingRectIdx(null);
-        setEditingRectVal("");
-    };
-
-    // ── Pending rect handlers ──────────────────────────────────────────────────
-
-    const addPendingRect = () => {
-        setPendingRects((prev) => [
-            ...prev,
-            { uid: `rect-${Date.now()}-${Math.random()}`, text: "" },
-        ]);
-    };
-
-    const updatePendingRect = (uid: string, text: string) => {
-        setPendingRects((prev) =>
-            prev.map((p) => (p.uid === uid ? { ...p, text } : p))
-        );
-    };
-
-    const cancelPendingRect = (uid: string) => {
-        setPendingRects((prev) => prev.filter((p) => p.uid !== uid));
-    };
-
-    const confirmPendingRect = (uid: string) => {
-        const pending = pendingRects.find((p) => p.uid === uid);
-        if (!pending) return;
-
-        const text = pending?.text.trim();
-        const updatedRects = [...rectifications, text];
-        setRectifications(updatedRects);
-
-        const updatedSelected = [...selectedRectifications, text];
-        onChange?.({ rectifications: updatedSelected });
-
-        if (onAddRectification) onAddRectification(text);
-        onResultsChange?.({ rectifications: updatedRects, sorList });
-
-        setPendingRects((prev) => prev.filter((p) => p.uid !== uid));
-    };
 
     // ── Add SOR handler ─────────────────────────────────────────────────────────
     const handleAddSOR = () => {
@@ -319,10 +233,14 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                                         <td className="px-1 py-1">
                                             <input
                                                 type="number"
+                                                min="0"
                                                 placeholder="0.00"
                                                 value={newSOR?.price}
-                                                onChange={(e) =>
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (Number(val) < 0) return;
                                                     setNewSOR((s) => ({ ...s, price: e.target.value }))
+                                                }
                                                 }
                                                 className="w-full bg-transparent border-b border-border outline-none text-xs text-right placeholder:text-muted-foreground"
                                             />

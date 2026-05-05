@@ -27,39 +27,10 @@ interface PendingRect {
   text: string;
 }
 
-const EMPTY_SOR: Omit<SORItem, "id"> = {
-  sor_code: "",
-  short_description: "",
-  category: "",
-  price: "",
-  unit: "",
-};
-
-const categoryOptions = [
-  { value: "access_panel", label: "Access Panels" },
-  { value: "access_tower", label: "Access Tower" },
-  { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
-  { value: "associated_works", label: "Associated Works" },
-  { value: "decoration", label: "Decoration" },
-];
-
-const unitOptions = [
-  { value: "no", label: "No" },
-  { value: "week", label: "Week" },
-  { value: "sqm", label: "SqM" },
-  { value: "lm", label: "LM" },
-  { value: "unit", label: "Unit" },
-  { value: "it", label: "IT" },
-  { value: "pr", label: "PR" },
-  { value: "sm", label: "SM" },
-];
-
 export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
   aiResults,
   selectedRectifications = [],
-  selectedSOR = [],
   onChange,
-  onAddSOR,
   onAddRectification,
   onResultsChange,
   readOnly = false,
@@ -81,17 +52,8 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
   // Draft value while editing a rectification
   const [editingRectVal, setEditingRectVal] = useState("");
 
-  // Which SOR id is being edited
-  const [editingSORId, setEditingSORId] = useState<string | null>(null);
-  // Draft SOR while editing
-  const [editingSORVal, setEditingSORVal] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
-
   // Multiple pending rect inputs
   const [pendingRects, setPendingRects] = useState<PendingRect[]>([]);
-
-  const [showAddSOR, setShowAddSOR] = useState(false);
-  const [newSOR, setNewSOR] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
-  const [sorError, setSorError] = useState("");
 
   useEffect(() => {
     const a =
@@ -169,32 +131,6 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
     onResultsChange?.({ rectifications: updatedRects, sorList });
 
     setPendingRects((prev) => prev.filter((p) => p.uid !== uid));
-  };
-
-  // ── Add SOR handler ─────────────────────────────────────────────────────────
-  const handleAddSOR = () => {
-    if (!newSOR?.sor_code?.trim()) { setSorError("SOR Code is required"); return; }
-    if (!newSOR?.short_description?.trim()) { setSorError("Description is required"); return; }
-    if (!newSOR?.category?.trim()) { setSorError("Select category"); return; }
-    if (!newSOR?.price) { setSorError("Enter price"); return; }
-    if (!newSOR?.unit?.trim()) { setSorError("Select units"); return; }
-    setSorError("");
-
-    const created: SORItem = {
-      ...newSOR,
-      id: `custom-${Date.now()}`,
-      price: newSOR?.price === "" ? 0 : newSOR?.price,
-    };
-
-    const updated = [...sorList, created];
-    setSorList(updated);
-
-    if (onAddSOR) onAddSOR(created);
-    onChange?.({ sor: [...selectedSOR, created.id] });
-    onResultsChange?.({ rectifications, sorList: updated });
-
-    setNewSOR(EMPTY_SOR);
-    setShowAddSOR(false);
   };
 
   return (
