@@ -24,7 +24,7 @@ const fraSchema = z.object({
   job_number: z.string().optional(),
   customer: z.string().min(1, "Customer is required"),
   building: z.string().min(1, "Building is required"),
-  floors: z.array(z.string()).default([]),
+  floors: z.array(z.string()).min(1, "Select at least one floor"),
   fra_type: z.string().min(1, "FRA Type is required"),
   due_date: z.string().min(1, "Due date is required"),
   description: z.string().min(1, "Description is required"),
