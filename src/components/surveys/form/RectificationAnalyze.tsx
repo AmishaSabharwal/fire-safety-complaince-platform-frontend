@@ -138,7 +138,7 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                     <div className="font-semibold text-xs text-primary">SOR</div>
                 </div>
 
-                {(sorList?.length > 0 || showAddSOR) && (
+                {(sorList || showAddSOR) && (
                     <div className="rounded-md border overflow-hidden">
                         <table className="w-full text-xs">
                             <thead>

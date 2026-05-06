@@ -29,6 +29,7 @@ import GenerateQuotation from "./pages/GenerateQuotation";
 import AuditTrail from "./pages/AuditTrail";
 import Users from "./pages/Users";
 import WorkOrders from "./pages/WorkOrders";
+import WorkOrdersList from "./pages/WorkOrdersList";
 import WorkOrderDetail from "./pages/WorkOrderDetail";
 import Teams from "./pages/Teams";
 import Reports from "./pages/Reports";
@@ -88,16 +89,17 @@ const App = () => (
             <Route path="/building-survey" element={<ProtectedRoute><BuildingSurvey /></ProtectedRoute>} />
             <Route path="/building-survey/:id" element={<ProtectedRoute><BuildingSurveySession /></ProtectedRoute>} />
             <Route path="/building-survey/:id/report" element={<ProtectedRoute><BuildingSurveyReport /></ProtectedRoute>} />
-            <Route path="/quotations" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
-            <Route path="/quotations/:id" element={<ProtectedRoute><QuotationDetail /></ProtectedRoute>} />
-            <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
-            <Route path="/work-orders" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
-            <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
-            <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
-            <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-            <Route path="/compliance" element={<ProtectedRoute><ComplianceDashboard /></ProtectedRoute>} />
-            <Route path="/analytics" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
-            <Route path="/audit-trail" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
+             <Route path="/quotations" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
+             <Route path="/quotations/:id" element={<ProtectedRoute><QuotationDetail /></ProtectedRoute>} />
+             <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
+             <Route path="/work-orders" element={<ProtectedRoute><WorkOrdersList /></ProtectedRoute>} />
+             <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
+             <Route path="/work-orders/:id/detail" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
+             <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
+             <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+             <Route path="/compliance" element={<ProtectedRoute><ComplianceDashboard /></ProtectedRoute>} />
+             <Route path="/analytics" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
+             <Route path="/audit-trail" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
             <Route path="/parts" element={<ProtectedRoute><PartsLibrary /></ProtectedRoute>} />
             <Route path="/parts/:id" element={<ProtectedRoute><PartDetail /></ProtectedRoute>} />
             <Route path="/sors" element={<ProtectedRoute><SORs /></ProtectedRoute>} />
