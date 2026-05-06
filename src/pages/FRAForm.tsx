@@ -213,9 +213,22 @@ const FRAForm = () => {
         const savedId = id || createdId!;
         await updateFRA(savedId, payload);
         toast({ title: "Assignments saved successfully" });
+        
+        // Invalidate all relevant caches before navigating
+        queryClient.invalidateQueries({ queryKey: ["fra", savedId] });
+        queryClient.invalidateQueries({ queryKey: ["fras"] });
+        queryClient.invalidateQueries({ queryKey: ["surveys"] });
+        
         navigate(`/fra/${savedId}`);
+        return; // Exit early as we already invalidated and navigated
+      }
+
+      const finalId = id || createdId;
+      if (finalId) {
+        queryClient.invalidateQueries({ queryKey: ["fra", finalId] });
       }
       queryClient.invalidateQueries({ queryKey: ["fras"] });
+      queryClient.invalidateQueries({ queryKey: ["surveys"] });
     } catch (error: any) {
       if (error.data && typeof error.data === 'object') {
         // Map backend field errors to React Hook Form
@@ -347,7 +360,12 @@ const FRAForm = () => {
                           setCreatedId(result.id);
                           savedId = result.id;
                         }
+                        
+                        if (savedId) {
+                          queryClient.invalidateQueries({ queryKey: ["fra", savedId] });
+                        }
                         queryClient.invalidateQueries({ queryKey: ["fras"] });
+                        queryClient.invalidateQueries({ queryKey: ["surveys"] });
 
                         // Proceed to assignment step instead of success screen
                         setIsSuccess(false);

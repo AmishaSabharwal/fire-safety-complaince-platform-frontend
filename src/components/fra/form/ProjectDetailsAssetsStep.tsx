@@ -24,8 +24,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Package, Settings2, MapPin, Hash, User, ClipboardList } from "lucide-react";
+import { Package, Settings2, MapPin, Hash, User, ClipboardList, Loader2, Upload, X, FileIcon } from "lucide-react";
 import { AssetDrawer } from "./FRAScopeStep";
+import { uploadFRADocument } from "@/services/fra";
+import { useToast } from "@/hooks/use-toast";
 
 export const ProjectDetailsAssetsStep = ({
     form,
@@ -35,6 +37,10 @@ export const ProjectDetailsAssetsStep = ({
     onAutoSave?: (data: any) => Promise<void>;
 }) => {
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const { toast } = useToast();
+
+    const documents = form.watch("documents") || [];
 
     const selectedBuilding = form.watch("building");
     const selectedFloors = form.watch("floors") || [];
@@ -80,6 +86,32 @@ export const ProjectDetailsAssetsStep = ({
     });
 
     const selectedBuildingObj = buildings?.find((b: any) => b.id === selectedBuilding);
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        setUploading(true);
+        try {
+            const newDocuments = [...documents];
+            for (const file of Array.from(files)) {
+                const result = await uploadFRADocument(file);
+                newDocuments.push(result);
+            }
+            form.setValue("documents", newDocuments, { shouldDirty: true });
+            toast({ title: "Success", description: "Files uploaded successfully." });
+        } catch (error) {
+            toast({ title: "Error", description: "Failed to upload files.", variant: "destructive" });
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const removeDocument = (index: number) => {
+        const newDocuments = [...documents];
+        newDocuments.splice(index, 1);
+        form.setValue("documents", newDocuments, { shouldDirty: true });
+    };
 
     const handleSaveSelection = async (ids: Set<string>) => {
         const dueDate = form.getValues("due_date") || new Date().toISOString().split("T")[0];
@@ -214,6 +246,69 @@ export const ProjectDetailsAssetsStep = ({
                             </FormItem>
                         )}
                     />
+
+                    {/* Documents Uploader - Styled as per requirement */}
+                    <div className="space-y-3 pt-2">
+                        <FormLabel className="text-foreground font-medium">Documents</FormLabel>
+                        <div className="flex flex-col gap-3">
+                            <div className="flex items-center border rounded-md overflow-hidden shadow-sm bg-background focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={uploading}
+                                    className="rounded-none border-r h-10 px-4 bg-muted/20 hover:bg-muted/30 text-muted-foreground font-medium transition-colors"
+                                    onClick={() => document.getElementById("file-upload")?.click()}
+                                >
+                                    {uploading ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <div className="flex items-center gap-2">
+                                            <Upload className="h-4 w-4" />
+                                            <span>Choose files</span>
+                                        </div>
+                                    )}
+                                </Button>
+                                <div className="flex-1 px-4 text-sm text-muted-foreground truncate">
+                                    {documents.length === 0 ? "No file chosen" : `${documents.length} file(s) selected`}
+                                </div>
+                                <input
+                                    id="file-upload"
+                                    type="file"
+                                    multiple
+                                    className="hidden"
+                                    onChange={handleFileUpload}
+                                />
+                            </div>
+                            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 px-0.5">
+                                <span className="font-semibold uppercase text-[9px] px-1 py-0.5 bg-muted rounded leading-none">Note:</span>
+                                Supported file extensions: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls, xlsx, zip
+                            </p>
+                        </div>
+
+                        {/* Uploaded Documents List */}
+                        {documents.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-3 p-3 rounded-lg border border-dashed border-border/60 bg-muted/5">
+                                {documents.map((doc: any, index: number) => (
+                                    <Badge 
+                                        key={index} 
+                                        variant="secondary" 
+                                        className="flex items-center gap-2 py-1.5 px-3 text-xs bg-card hover:bg-muted/30 border border-border shadow-sm transition-all"
+                                    >
+                                        <FileIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span className="max-w-[200px] truncate font-medium">{doc.filename}</span>
+                                        <button 
+                                            type="button" 
+                                            onClick={() => removeDocument(index)}
+                                            className="ml-1 rounded-full p-0.5 hover:bg-destructive/10 hover:text-destructive transition-colors"
+                                        >
+                                            <X className="h-3.5 w-3.5" />
+                                        </button>
+                                    </Badge>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
                 </CardContent>
             </Card>
 
