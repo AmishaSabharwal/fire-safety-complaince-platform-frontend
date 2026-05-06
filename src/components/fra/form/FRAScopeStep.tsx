@@ -112,20 +112,17 @@ export const AssetDrawer = ({
         !q ||
         a.asset_reference?.toLowerCase().includes(q) ||
         a.name?.toLowerCase().includes(q);
-      
-      // Filter by the floors selected in step 2 (Building & Floor step)
-      const matchesFormFloor =
-        selectedFloors.length === 0 ||
-        selectedFloors.includes(a.floor);
+      // The backend is now explicitly filtering assets by the selected floors via the `floor__in` query parameter, 
+      // so we don't need to double-filter them by `selectedFloors` here.
 
       // If no floors selected from dropdown filter → show all; else asset must match ANY selected floor
       const matchesFloorFilter =
         selectedFloorFilters.length === 0 ||
         selectedFloorFilters.includes(a.floor);
 
-      return matchesSearch && matchesFormFloor && matchesFloorFilter;
+      return matchesSearch && matchesFloorFilter;
     });
-  }, [assets, search, selectedFloorFilters, selectedFloors]);
+  }, [assets, search, selectedFloorFilters]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -513,8 +510,11 @@ export const FRAScopeStep = ({
   });
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
-    queryKey: ["assets", selectedBuilding],
-    queryFn: () => listAssets({ building: selectedBuilding }),
+    queryKey: ["assets", selectedBuilding, selectedFloors],
+    queryFn: () => listAssets({ 
+      building: selectedBuilding,
+      ...(selectedFloors.length > 0 ? { floor__in: selectedFloors.join(',') } : {}) 
+    }),
     enabled: !!selectedBuilding,
   });
 
