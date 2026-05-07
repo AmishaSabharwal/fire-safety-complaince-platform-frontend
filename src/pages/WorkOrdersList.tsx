@@ -231,7 +231,7 @@ export default function WorkOrdersList() {
                 {filtered.map((wo: any) => (
                   <button
                     key={wo.id}
-                    onClick={() => navigate(`/work-orders/${wo.id}/detail`)}
+                    onClick={() => navigate(`/work-orders/${wo.id}`)}
                     className="text-left rounded-lg border border-border hover:bg-muted/30 transition-colors p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -265,7 +265,7 @@ export default function WorkOrdersList() {
                     <TableRow
                       key={wo.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/work-orders/${wo.id}/detail`)}
+                      onClick={() => navigate(`/work-orders/${wo.id}`)}
                     >
                       <TableCell className="font-medium">{wo.work_order_number || `WO-${wo.id}`}</TableCell>
                       <TableCell>{wo.customer_name || "—"}</TableCell>
