@@ -245,13 +245,15 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
       applyZoom(zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
     };
 
-    const handleTouchMoveRaw = (e: TouchEvent) => {
-      if (e.touches.length === 2 && pinchStateRef.current) {
-        e.preventDefault();
-        const distance = getTouchDistance(e.touches);
-        if (distance === 0) return;
+      const handleTouchMoveRaw = (e: TouchEvent) => {
+        if (e.touches.length === 2 && pinchStateRef.current) {
+          e.preventDefault();
+          const distance = getTouchDistance(e.touches);
+          if (distance === 0) return;
 
-        const nextZoom = pinchStateRef.current.zoom * (distance / pinchStateRef.current.distance);
+        const startDistance = pinchStateRef.current.startDistance || 1;
+        if (startDistance === 0) return;
+        const nextZoom = pinchStateRef.current.startZoom * (distance / startDistance);
         applyZoom(nextZoom);
         return;
       }

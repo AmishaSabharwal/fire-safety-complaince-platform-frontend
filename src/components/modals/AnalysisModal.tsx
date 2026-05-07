@@ -13,22 +13,50 @@ import { AnalysisResponse } from "../surveys/form/ImageAnalyze";
 import { AnalysisPreview } from "../surveys/form/AnalysisPreview";
 import { SORResponse } from "../surveys/form/RectificationAnalyze";
 
-export function AnalysisModal({
-  isOpen,
-  onClose,
-  onSave,
-  checklistItem,
-  assetInfo,
-  surveyId,
-  initialState,
-}) {
+type ChecklistItemLike = {
+  id?: string;
+  label?: string;
+};
+
+type AssetInfoLike = {
+  code?: string;
+  type?: string;
+};
+
+type AnalysisModalState = {
+  image: File | null;
+  aiResults: any | null;
+  selectedRectifications: string[];
+  selectedSOR: string[];
+};
+
+type AnalysisModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (checklistItemId: string | undefined, state: AnalysisModalState) => void;
+  checklistItem?: ChecklistItemLike | null;
+  assetInfo?: AssetInfoLike | null;
+  surveyId: string;
+  initialState?: Partial<AnalysisModalState> | null;
+};
+
+export function AnalysisModal(props: AnalysisModalProps) {
+  const {
+    isOpen,
+    onClose,
+    onSave,
+    checklistItem,
+    assetInfo,
+    surveyId,
+    initialState,
+  } = props;
   const [imageAnalyzing, setImageAnalyzing] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [sorGenerated, setSorGenerated] = useState(false);
 
-  const [state, setState] = useState({
+  const [state, setState] = useState<AnalysisModalState>({
     image: null,
     aiResults: null,
     selectedRectifications: [],
@@ -83,7 +111,7 @@ export function AnalysisModal({
     setCompletedSteps(hasExisting ? new Set([0]) : new Set());
   }, [isOpen, checklistItem?.id]);
 
-  const updateState = (updates) => {
+  const updateState = (updates: Partial<AnalysisModalState>) => {
     setState((prev) => ({ ...prev, ...updates }));
   };
 

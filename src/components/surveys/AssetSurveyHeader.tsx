@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 import type { AssetDetail } from "@/services/assets";
