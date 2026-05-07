@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -144,6 +144,7 @@ const StatusBadge = ({ status }: { status: string }) => {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function WorkOrderOverview() {
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [activeAsset, setActiveAsset] = useState<string | null>(null);
   const [listView, setListView] = useState(true);
@@ -345,7 +346,7 @@ export default function WorkOrderOverview() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button className="bg-gray-900 hover:bg-gray-800 text-white gap-2">
+          <Button onClick={() => navigate(`/work-orders/plan-work-orders`)} className="bg-gray-900 hover:bg-gray-800 text-white gap-2">
             <Calendar className="h-4 w-4" />
             Plan Work Order
           </Button>
