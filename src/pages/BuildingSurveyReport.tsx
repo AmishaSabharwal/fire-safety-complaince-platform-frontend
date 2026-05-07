@@ -81,7 +81,7 @@ function DefectCard({
   defectIndex: number;
 }) {
   const [open, setOpen] = useState(true);
-  console.log(defect)
+
   return (
     <div className="border border-red-200 rounded-lg overflow-hidden bg-white" id={`defect-${defect?.id}`}>
       {/* Defect header */}
@@ -492,8 +492,9 @@ export default function BuildingSurveyReport() {
   const enrichedAssetResults = (report?.assetResults || []).map((asset) => ({
     ...asset,
     defects: (asset?.defects || []).map((d: any) => {
-      const label = checklistMap[d?.item] || d?.item;
-      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === label);
+      const itemId = d?.item;
+      const label = checklistMap[itemId] || itemId;
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === label || ai?.checklist_item === itemId);
       return {
         id: `${d?.checklist}-${d.item}`,
         defect_name: label,
