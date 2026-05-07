@@ -16,8 +16,13 @@ export function ApprovalFlowWidget({ workOrderId }: Props) {
   const { data: records = [] } = useQuery({
     queryKey: ["approval-records", workOrderId],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>(`/api/work-orders/${workOrderId}/approval-records/`);
-      return res.data || [];
+      try {
+        const res = await api.get<{ data: any[] }>(`/api/work-orders/${workOrderId}/approval-records/`);
+        return Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : []);
+      } catch (error) {
+        console.error("Failed to fetch approval records:", error);
+        return [];
+      }
     },
   });
 

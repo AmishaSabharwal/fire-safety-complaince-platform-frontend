@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { getWorkOrder, updateWorkOrder, assignWorkOrder, listWorkOrderDefects, listWorkOrderDocuments } from "@/services/workOrders";
 import { listTeams, listTeamMembers } from "@/services/teams";
-import { api } from "@/lib/api";
+import { api, extractResults } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { format, isPast } from "date-fns";
@@ -73,26 +73,37 @@ export default function WorkOrderDetail() {
   const [editEstimatedCost, setEditEstimatedCost] = useState("");
 
   // ── Queries ──
-  const { data: wo, isLoading } = useQuery({
+  const { data: wo, isLoading, error: woError } = useQuery({
     queryKey: ["work-order-detail", id],
     queryFn: async () => {
-      return await getWorkOrder(id!);
+      try {
+        return await getWorkOrder(id!);
+      } catch (error) {
+        console.error("Failed to fetch work order:", error);
+        throw error;
+      }
     },
     enabled: !!id,
+    retry: 1,
   });
 
-  const { data: teams } = useQuery({
+  const { data: teams = [] } = useQuery({
     queryKey: ["teams-list"],
     queryFn: async () => {
-      return await listTeams();
+      try {
+        return await listTeams();
+      } catch (error) {
+        console.error("Failed to fetch teams:", error);
+        return [];
+      }
     },
   });
 
-  const { data: operationsUsers } = useQuery({
+  const { data: operationsUsers = [] } = useQuery({
     queryKey: ["operations-users"],
     queryFn: async () => {
-      const res = await api.get<{ results: any[] }>('/api/users/', { role: 'operations' });
-      return res.results || res as any;
+      const res = await api.get<any>("/api/users/", { role: "operations" });
+      return extractResults<any>(res);
     },
   });
 
@@ -110,12 +121,12 @@ export default function WorkOrderDetail() {
   });
 
   const floorId = (wo as any)?.floor_id || (wo as any)?.assets?.floors?.id;
-  const { data: floorAssets } = useQuery({
+  const { data: floorAssets = [] } = useQuery({
     queryKey: ["wo-floor-assets", floorId],
     queryFn: async () => {
       if (!floorId) return [];
-      const res = await api.get<{ results: any[] }>(`/api/assets/`, { floor: floorId });
-      return res.results || [];
+      const res = await api.get<any>(`/api/assets/`, { floor: floorId });
+      return extractResults<any>(res);
     },
     enabled: !!floorId,
   });
@@ -145,11 +156,15 @@ export default function WorkOrderDetail() {
   const { data: woSignatures = [] } = useQuery({
     queryKey: ["wo-sigs-gate", id],
     queryFn: async () => {
-      if (woDocuments.length === 0) return [];
-      const res = await api.get<{ data: any[] }>(`/api/work-orders/${id}/documents/signatures/`);
-      return res.data || [];
+      try {
+        const res = await api.get<{ data: any[] }>(`/api/work-orders/${id}/documents/signatures/`);
+        return Array.isArray(res) ? res : (Array.isArray(res.data) ? res.data : []);
+      } catch (error) {
+        console.error("Failed to fetch signatures:", error);
+        return [];
+      }
     },
-    enabled: woDocuments.length > 0,
+    enabled: !!id && woDocuments.length > 0,
   });
 
   const quotationId = (wo as any)?.quotation_id || (wo as any)?.quotation;
@@ -167,10 +182,11 @@ export default function WorkOrderDetail() {
     enabled: !!quotationId,
   });
 
-  const { data: defects } = useQuery({
+  const { data: defects = [] } = useQuery({
     queryKey: ["work-order-defects", id],
     queryFn: async () => {
-      return await listWorkOrderDefects(id!);
+      const result = await listWorkOrderDefects(id!);
+      return Array.isArray(result) ? result : [];
     },
     enabled: !!id,
   });
@@ -262,6 +278,18 @@ export default function WorkOrderDetail() {
     );
   }
 
+  if (woError) {
+    return (
+      <AppLayout>
+        <div className="text-center py-16">
+          <div className="text-destructive mb-2">Failed to load work order</div>
+          <div className="text-sm text-muted-foreground">{(woError as any)?.message || 'Unknown error'}</div>
+          <Button variant="outline" className="mt-4" onClick={() => navigate("/work-orders")}>Back to Work Orders</Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
   if (!wo) {
     return (
       <AppLayout>
@@ -278,15 +306,17 @@ export default function WorkOrderDetail() {
   const survey = (linkedQuotation as any)?.building_survey || (linkedQuotation as any)?.survey;
   const floorPlanUrl = floor?.floor_plan_url;
 
-  const completedDefects = defects?.filter(d => d.status === "completed").length || 0;
-  const totalDefects = defects?.length || 0;
+  // Ensure defects is always an array
+  const defectsArray = Array.isArray(defects) ? defects : [];
+  const completedDefects = defectsArray.filter(d => d.status === "completed").length || 0;
+  const totalDefects = defectsArray.length || 0;
   const progressPct = totalDefects > 0 ? Math.round((completedDefects / totalDefects) * 100) : 0;
 
   const statusStep = STATUS_CONFIG[wo.status]?.step || 0;
   const priority = PRIORITY_CONFIG[wo.priority || 1] || PRIORITY_CONFIG[1];
   const isOverdue = wo.due_date && wo.status !== "verified" && wo.status !== "completed" && isPast(new Date(wo.due_date));
 
-  const defectIds = defects?.map((d: any) => d.id) || [];
+  const defectIds = defectsArray.map((d: any) => d.id) || [];
 
   // Documents signing gate
   const requiredDocs = woDocuments.filter((d: any) => d.required);
@@ -595,7 +625,7 @@ export default function WorkOrderDetail() {
                           </div>
                           <Progress value={progressPct} className="h-1.5" />
                           <div className="space-y-1 max-h-48 overflow-y-auto">
-                            {defects?.map((defect: any) => {
+                            {defectsArray?.map((defect: any) => {
                               const isDone = defect.status === "completed";
                               const sevStyle = SEV_STYLES[defect.severity] || SEV_STYLES.minor;
                               return (
@@ -687,9 +717,9 @@ export default function WorkOrderDetail() {
                     )}
                   </div>
 
-                  {defects && defects.length > 0 ? (
+                  {defectsArray && defectsArray.length > 0 ? (
                     <div className="space-y-2">
-                      {defects.map((defect: any) => {
+                      {defectsArray.map((defect: any) => {
                         const sevStyle = SEV_STYLES[defect.severity] || SEV_STYLES.minor;
                         const isDone = defect.status === "completed";
                         return (
@@ -752,7 +782,7 @@ export default function WorkOrderDetail() {
               </TabsContent>
 
               <TabsContent value="materials">
-                <WorkOrderMaterialsTab workOrderId={id!} defects={defects || []} />
+                <WorkOrderMaterialsTab workOrderId={id!} defects={defectsArray || []} />
               </TabsContent>
 
               <TabsContent value="documents">

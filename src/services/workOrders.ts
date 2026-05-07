@@ -120,8 +120,8 @@ export async function getWorkOrderApprovals(): Promise<WorkOrder[]> {
 
 // Defects
 export async function listWorkOrderDefects(woId: string): Promise<WorkOrderDefect[]> {
-  const res = await api.get<{ data: WorkOrderDefect[] }>(`/api/work-orders/${woId}/defects/`);
-  return res.data;
+  const res = await api.get<{ data: WorkOrderDefect[] } | { results: WorkOrderDefect[] }>(`/api/work-orders/${woId}/defects/`);
+  return extractResults(res);
 }
 
 export async function addWorkOrderDefect(woId: string, data: Partial<WorkOrderDefect>): Promise<WorkOrderDefect> {
@@ -141,8 +141,8 @@ export async function declareDefect(woId: string, defectId: string, data: any): 
 
 // Materials
 export async function listWorkOrderMaterials(woId: string): Promise<WorkOrderMaterial[]> {
-  const res = await api.get<{ data: WorkOrderMaterial[] }>(`/api/work-orders/${woId}/materials/`);
-  return res.data;
+  const res = await api.get<{ data: WorkOrderMaterial[] } | { results: WorkOrderMaterial[] }>(`/api/work-orders/${woId}/materials/`);
+  return extractResults(res);
 }
 
 export async function addWorkOrderMaterial(woId: string, data: Partial<WorkOrderMaterial>): Promise<WorkOrderMaterial> {
@@ -161,8 +161,8 @@ export async function deleteWorkOrderMaterial(woId: string, materialId: string):
 
 // Documents
 export async function listWorkOrderDocuments(woId: string): Promise<WorkOrderDocument[]> {
-  const res = await api.get<{ data: WorkOrderDocument[] }>(`/api/work-orders/${woId}/documents/`);
-  return res.data;
+  const res = await api.get<{ data: WorkOrderDocument[] } | { results: WorkOrderDocument[] }>(`/api/work-orders/${woId}/documents/`);
+  return extractResults(res);
 }
 
 export async function addWorkOrderDocument(woId: string, data: Partial<WorkOrderDocument>): Promise<WorkOrderDocument> {
