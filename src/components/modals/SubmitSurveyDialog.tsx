@@ -99,6 +99,10 @@ export function SubmitSurveyDialog({
 
     const handleConfirm = () => {
         if (!sigCanvas.current || !hasSignature) return;
+        if (sigCanvas.current.isEmpty()) {
+            setHasSignature(false);
+            return;
+        }
 
         const allConfirmed = sections.every(section =>
             section?.items.every(item => item?.confirmed)
@@ -254,13 +258,16 @@ export function SubmitSurveyDialog({
                                         }}
                                         onEnd={() => setHasSignature(true)}
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => sigCanvas.current?.clear()}
-                                        className="mt-2 text-sm text-red-600 hover:underline"
-                                    >
-                                        Clear Signature
-                                    </button>
+                                     <button
+                                         type="button"
+                                         onClick={() => {
+                                             sigCanvas.current?.clear();
+                                             setHasSignature(false);
+                                         }}
+                                         className="mt-2 text-sm text-red-600 hover:underline"
+                                     >
+                                         Clear Signature
+                                     </button>
 
                                 </div>
 

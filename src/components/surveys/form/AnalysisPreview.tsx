@@ -49,6 +49,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
         <div className="rounded-xl border overflow-hidden bg-muted/30">
           <img
             src={imageUrl}
+            alt="Analysis preview image"
             className="w-full max-h-[300px] object-contain"
           />
         </div>

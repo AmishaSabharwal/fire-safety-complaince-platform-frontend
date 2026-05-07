@@ -249,7 +249,7 @@ const FRADetail = () => {
                               <Button
                                 variant="link"
                                 className="h-auto p-0 text-primary text-xs font-normal"
-                                onClick={() => navigate(`/fra/${id}/edit?step=3`)}
+                                onClick={() => navigate(`/fra/${id}/edit?step=4`)}
                               >
                                 Assign
                               </Button>

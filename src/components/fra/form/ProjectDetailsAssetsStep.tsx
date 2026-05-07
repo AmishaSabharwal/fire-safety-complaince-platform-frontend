@@ -64,7 +64,7 @@ export const ProjectDetailsAssetsStep = ({
     );
 
     const { data: buildings } = useQuery({
-        queryKey: ["buildings"],
+        queryKey: ["buildings", "fra-project-details-assets-step"],
         queryFn: () => listBuildings(),
         enabled: !!selectedBuilding,
     });

@@ -799,14 +799,17 @@ export default function BuildingSurveyReport() {
 
           <div className="space-y-6">
             <label className="flex p-3 items-center gap-2 text-sm text-gray-600">
-              I'm being the responsible person to confirm that the survey done is accurate and up to marks.
+              I am the responsible person and confirm that the survey is accurate and complete.
             </label>
-            <div className="rounded-md p-4">
-              <img
-                src={report?.survey?.signature}
-                className="max-w-[200px] max-h-[120px] object-contain"
-              />
-            </div>
+            {report?.survey?.signature && (
+              <div className="rounded-md p-4">
+                <img
+                  src={report?.survey?.signature}
+                  alt="Survey signature"
+                  className="max-w-[200px] max-h-[120px] object-contain"
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>
