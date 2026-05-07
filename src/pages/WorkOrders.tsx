@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +29,39 @@ import {
   Phone,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { getAsset } from "@/services/assets";
+import { getBuilding } from "@/services/buildings";
+import { getCustomer } from "@/services/customers";
+import { getWorkOrder } from "@/services/workOrders";
+
+function titleCase(value: any) {
+  const s = String(value || "").replaceAll("_", " ").trim();
+  if (!s) return "";
+  return s
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w))
+    .join(" ");
+}
+
+function normalizeText(value: any) {
+  return String(value || "").toLowerCase();
+}
+
+function assetIconType(assetType: any) {
+  const t = normalizeText(assetType);
+  if (t.includes("sprink")) return "zap";
+  if (t.includes("hose")) return "flame";
+  if (t.includes("extinguish")) return "wind";
+  if (t.includes("alarm") || t.includes("panel")) return "bell";
+  return "camera";
+}
+
+function assetStatusFromDefects(defects: any[]) {
+  const severities = (defects || []).map((d) => titleCase(d?.severity));
+  if (severities.some((s) => s === "Critical")) return "Critical";
+  if (severities.some((s) => s === "Minor")) return "Minor";
+  return "Operational";
+}
 
 // ─── Static Data ─────────────────────────────────────────────────────────────
 
@@ -58,40 +94,6 @@ const workOrderSummary = {
   priority: "Medium",
 };
 
-const assets = [
-  { id: "SOR-1059", name: "Access Panel",      icon: "camera", status: "Critical"    },
-  { id: "SPR-2044", name: "Sprinkler System",  icon: "zap",    status: "Minor"       },
-  { id: "FHR-3001", name: "Fire Hose Reel",    icon: "flame",  status: "Operational" },
-  { id: "EXT-4002", name: "Fire Extinguisher", icon: "wind",   status: "Operational" },
-  { id: "FAP-5003", name: "Fire Alarm Panel",  icon: "bell",   status: "Minor"       },
-];
-
-const selectedAsset = {
-  id: "SOR-1059",
-  name: "Access Panel",
-  status: "Critical",
-  location: "Ground Floor, Main Entrance",
-  installationDate: "12 Jan 2023",
-  defects: [
-    {
-      name: "Access Panel Communication Failure",
-      description: "The access panel is not communicating with the central system.",
-      severity: "Critical",
-      identifiedOn: "20 May 2024\n10:30 AM",
-      status: "Open",
-    },
-  ],
-  rectifications: [
-    {
-      action: "Replaced communication module and tested.",
-      performedBy: "Rohit Sharma",
-      date: "20 May 2024\n02:45 PM",
-      status: "Completed",
-      notes: "System communication restored successfully.",
-    },
-  ],
-};
-
 // ─── Helper Components ────────────────────────────────────────────────────────
 
 const AssetIcon = ({ type, status }: { type: string; status: string }) => {
@@ -121,7 +123,9 @@ const StatusBadge = ({ status }: { status: string }) => {
     Operational:   "bg-green-100 text-green-700 border-green-200",
     Active:        "bg-green-100 text-green-700 border-green-200",
     Open:          "bg-red-100 text-red-700 border-red-200",
+    Identified:    "bg-amber-100 text-amber-700 border-amber-200",
     Completed:     "bg-green-100 text-green-700 border-green-200",
+    Verified:      "bg-green-100 text-green-700 border-green-200",
     "In Progress": "bg-blue-100 text-blue-700 border-blue-200",
     Medium:        "bg-amber-100 text-amber-700 border-amber-200",
     Commercial:    "bg-gray-100 text-gray-700 border-gray-200",
@@ -140,8 +144,193 @@ const StatusBadge = ({ status }: { status: string }) => {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function WorkOrderOverview() {
-  const [activeAsset, setActiveAsset] = useState(assets[0].id);
+  const { id } = useParams<{ id: string }>();
+  const [activeAsset, setActiveAsset] = useState<string | null>(null);
   const [listView, setListView] = useState(true);
+  const [assetSearch, setAssetSearch] = useState("");
+
+  const { data: wo } = useQuery({
+    queryKey: ["work-order-summary", id],
+    queryFn: async () => {
+      return await getWorkOrder(id!);
+    },
+    enabled: !!id,
+  });
+
+  const defects = (wo as any)?.defects || [];
+  const declarations = (wo as any)?.declarations || [];
+
+  const assetIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const defect of defects) {
+      const assetId = defect?.asset;
+      if (assetId) ids.add(String(assetId));
+    }
+    return Array.from(ids).sort();
+  }, [defects]);
+
+  const { data: woAssets = [], isLoading: isAssetsLoading } = useQuery({
+    queryKey: ["work-order-assets", assetIds.join("|")],
+    queryFn: async () => {
+      return await Promise.all(assetIds.map((assetId) => getAsset(assetId)));
+    },
+    enabled: assetIds.length > 0,
+  });
+
+  const assetSummaries = useMemo(() => {
+    return (woAssets || []).map((asset: any) => {
+      const assetDefects = defects.filter((d: any) => String(d?.asset) === String(asset?.id));
+      return {
+        id: String(asset?.id),
+        reference: asset?.asset_reference || asset?.label || `ASSET-${asset?.id ?? ""}`,
+        name: asset?.name || asset?.asset_reference || "Asset",
+        icon: assetIconType(asset?.asset_type),
+        status: assetStatusFromDefects(assetDefects),
+        asset,
+        defects: assetDefects,
+      };
+    });
+  }, [woAssets, defects]);
+
+  const filteredAssets = useMemo(() => {
+    const q = normalizeText(assetSearch);
+    if (!q) return assetSummaries;
+    return assetSummaries.filter((a: any) => {
+      return normalizeText(a.reference).includes(q) || normalizeText(a.name).includes(q);
+    });
+  }, [assetSummaries, assetSearch]);
+
+  useEffect(() => {
+    if (!assetSummaries.length) {
+      if (activeAsset !== null) setActiveAsset(null);
+      return;
+    }
+    const exists = activeAsset && assetSummaries.some((a: any) => a.id === activeAsset);
+    if (!exists) setActiveAsset(assetSummaries[0].id);
+  }, [assetSummaries, activeAsset]);
+
+  const selected = useMemo(() => {
+    if (!activeAsset) return null;
+    return assetSummaries.find((a: any) => a.id === activeAsset) || null;
+  }, [assetSummaries, activeAsset]);
+
+  const selectedDefects = useMemo(() => {
+    if (!selected) return [];
+    return selected.defects || [];
+  }, [selected]);
+
+  const selectedRectifications = useMemo(() => {
+    if (!selected) return [];
+    const rows: any[] = [];
+
+    for (const defect of selectedDefects) {
+      const status = titleCase(defect?.status);
+      const when = defect?.created_at ? new Date(defect.created_at) : null;
+      const rects = Array.isArray(defect?.rectification) ? defect.rectification : [];
+      for (const rect of rects) {
+        const action = String(rect || "").trim();
+        if (!action) continue;
+        rows.push({
+          action,
+          performedBy: "",
+          date: when ? format(when, "dd MMM yyyy\nhh:mm a") : "",
+          status: status || "Identified",
+          notes: defect?.notes || "",
+        });
+      }
+    }
+
+    for (const defect of selectedDefects) {
+      const defectId = String(defect?.id);
+      const matchingDecls = (declarations || []).filter((d: any) => String(d?.defect) === defectId);
+      const latest = matchingDecls.sort((a: any, b: any) => {
+        const at = a?.signed_at ? new Date(a.signed_at).getTime() : 0;
+        const bt = b?.signed_at ? new Date(b.signed_at).getTime() : 0;
+        return bt - at;
+      })[0];
+
+      const status = titleCase(defect?.status);
+      const isRectified = status === "Completed" || status === "Verified" || Boolean(latest);
+      if (!isRectified) continue;
+
+      const when = latest?.signed_at
+        ? new Date(latest.signed_at)
+        : defect?.created_at
+          ? new Date(defect.created_at)
+          : null;
+
+      rows.push({
+        action: defect?.component || defect?.description || "Rectification",
+        performedBy: latest?.signed_name || "",
+        date: when ? format(when, "dd MMM yyyy\nhh:mm a") : "",
+        status: status || "Completed",
+        notes: latest?.declaration_text || defect?.notes || "",
+      });
+    }
+    const seen = new Set<string>();
+    return rows.filter((r: any) => {
+      const key = `${String(r?.action || "").trim()}|${String(r?.performedBy || "").trim()}|${String(r?.date || "").trim()}`;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [selected, selectedDefects, declarations]);
+
+  const { data: customer } = useQuery({
+    queryKey: ["work-order-summary-customer", wo?.customer],
+    queryFn: async () => {
+      return await getCustomer(String(wo!.customer));
+    },
+    enabled: !!wo?.customer,
+  });
+
+  const { data: building } = useQuery({
+    queryKey: ["work-order-summary-building", wo?.building],
+    queryFn: async () => {
+      return await getBuilding(String(wo!.building));
+    },
+    enabled: !!wo?.building,
+  });
+
+  const customerDisplay = useMemo(() => {
+    return {
+      ...customerInfo,
+      name: (wo as any)?.customer_name || customer?.name || customerInfo.name,
+      status: customer?.contract_status ? titleCase(customer.contract_status) : customerInfo.status,
+      type: customer?.industry_sector || customer?.service_tier || customerInfo.type,
+      ref: customer?.account_reference || customerInfo.ref,
+      contact: {
+        ...customerInfo.contact,
+        primary: customer?.primary_contact_name || customerInfo.contact.primary,
+        email: customer?.primary_contact_email || customerInfo.contact.email,
+        phone: customer?.primary_contact_phone || customerInfo.contact.phone,
+        address:
+          [customer?.address, customer?.city, customer?.postcode].filter(Boolean).join(", ") ||
+          customerInfo.contact.address,
+      },
+    };
+  }, [wo, customer]);
+
+  const buildingDisplay = useMemo(() => {
+    return {
+      ...buildingInfo,
+      name: (wo as any)?.building_name || building?.name || buildingInfo.name,
+      address: building?.address || buildingInfo.address,
+      reference: (building as any)?.reference_code || buildingInfo.reference,
+      floors: (building as any)?.total_floors ?? buildingInfo.floors,
+    };
+  }, [wo, building]);
+
+  const workOrderSummaryDisplay = useMemo(() => {
+    const createdAt = (wo as any)?.created_at ? new Date((wo as any).created_at) : null;
+    return {
+      ...workOrderSummary,
+      woNumber: (wo as any)?.work_order_number || workOrderSummary.woNumber,
+      date: createdAt ? format(createdAt, "dd MMM yyyy") : workOrderSummary.date,
+      status: (wo as any)?.status ? titleCase((wo as any).status) : workOrderSummary.status,
+      priority: (wo as any)?.priority ? titleCase((wo as any).priority) : workOrderSummary.priority,
+    };
+  }, [wo]);
 
   return (
     <AppLayout>
@@ -183,39 +372,39 @@ export default function WorkOrderOverview() {
 
             {/* Name + badges */}
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <h2 className="text-base font-bold text-gray-900">{customerInfo.name}</h2>
-              <StatusBadge status={customerInfo.status} />
-              <StatusBadge status={customerInfo.type} />
+              <h2 className="text-base font-bold text-gray-900">{customerDisplay.name}</h2>
+              <StatusBadge status={customerDisplay.status} />
+              <StatusBadge status={customerDisplay.type} />
             </div>
 
             {/* Ref · Co. · Website */}
             <div className="flex items-center gap-2 text-xs text-gray-500 mb-4 flex-wrap">
               <span className="flex items-center gap-1">
-                <Hash className="h-3 w-3" /> Ref: {customerInfo.ref}
+                <Hash className="h-3 w-3" /> Ref: {customerDisplay.ref}
               </span>
               <span className="text-gray-300">•</span>
-              <span>{customerInfo.companyNumber}</span>
+              <span>{customerDisplay.companyNumber}</span>
               <span className="text-gray-300">•</span>
               <button className="flex items-center gap-1 text-blue-600 hover:underline">
-                <Globe className="h-3 w-3" /> {customerInfo.website}
+                <Globe className="h-3 w-3" /> {customerDisplay.website}
               </button>
             </div>
 
             {/* Primary Contact */}
             <div className="border-t border-gray-100 pt-3 space-y-1.5">
               <p className="text-xs text-gray-400 mb-1.5">Primary Contact</p>
-              <p className="text-sm font-semibold text-gray-800">{customerInfo.contact.primary}</p>
+              <p className="text-sm font-semibold text-gray-800">{customerDisplay.contact.primary}</p>
               <p className="text-xs text-gray-500 flex items-center gap-1.5">
                 <Mail className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                {customerInfo.contact.email}
+                {customerDisplay.contact.email}
               </p>
               <p className="text-xs text-gray-500 flex items-center gap-1.5">
                 <Phone className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                {customerInfo.contact.phone}
+                {customerDisplay.contact.phone}
               </p>
               <p className="text-xs text-gray-500 flex items-center gap-1.5">
                 <MapPin className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                {customerInfo.contact.address}
+                {customerDisplay.contact.address}
               </p>
             </div>
           </CardContent>
@@ -232,23 +421,23 @@ export default function WorkOrderOverview() {
                 <Building2 className="h-6 w-6 text-sky-600" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-gray-900">{buildingInfo.name}</h2>
+                <h2 className="text-lg font-bold text-gray-900">{buildingDisplay.name}</h2>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                   <MapPin className="h-3 w-3 flex-shrink-0" />
-                  {buildingInfo.address}
+                  {buildingDisplay.address}
                 </p>
               </div>
             </div>
             <div className="border-t border-gray-100 pt-3 grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs text-gray-400">Reference</p>
-                <p className="text-sm font-semibold text-gray-800 mt-0.5">{buildingInfo.reference}</p>
+                <p className="text-sm font-semibold text-gray-800 mt-0.5">{buildingDisplay.reference}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-400">Floors</p>
                 <p className="text-sm font-semibold text-gray-800 mt-0.5 flex items-center gap-1">
                   <Layers className="h-3.5 w-3.5 text-gray-400" />
-                  {buildingInfo.floors}
+                  {buildingDisplay.floors}
                 </p>
               </div>
             </div>
@@ -268,11 +457,11 @@ export default function WorkOrderOverview() {
               <div className="grid grid-cols-2 gap-x-8 gap-y-1 w-full">
                 <div>
                   <p className="text-xs text-gray-400">WO Number</p>
-                  <p className="text-sm font-bold text-gray-900">{workOrderSummary.woNumber}</p>
+                  <p className="text-sm font-bold text-gray-900">{workOrderSummaryDisplay.woNumber}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-400">Date</p>
-                  <p className="text-sm font-bold text-gray-900">{workOrderSummary.date}</p>
+                  <p className="text-sm font-bold text-gray-900">{workOrderSummaryDisplay.date}</p>
                 </div>
               </div>
             </div>
@@ -280,13 +469,13 @@ export default function WorkOrderOverview() {
               <div>
                 <p className="text-xs text-gray-400">Status</p>
                 <div className="mt-1">
-                  <StatusBadge status={workOrderSummary.status} />
+                  <StatusBadge status={workOrderSummaryDisplay.status} />
                 </div>
               </div>
               <div>
                 <p className="text-xs text-gray-400">Priority</p>
                 <div className="mt-1">
-                  <StatusBadge status={workOrderSummary.priority} />
+                  <StatusBadge status={workOrderSummaryDisplay.priority} />
                 </div>
               </div>
             </div>
@@ -305,7 +494,12 @@ export default function WorkOrderOverview() {
           <div className="flex items-center gap-2">
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
-              <Input className="pl-8 h-9 text-sm w-52" placeholder="Search assets..." />
+              <Input
+                className="pl-8 h-9 text-sm w-52"
+                placeholder="Search assets..."
+                value={assetSearch}
+                onChange={(e) => setAssetSearch(e.target.value)}
+              />
             </div>
           </div>
         </div>
@@ -316,25 +510,33 @@ export default function WorkOrderOverview() {
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-0">
               <div className="divide-y divide-gray-100 overflow-y-auto max-h-[420px]">
-                {assets.map((asset) => (
-                  <button
-                    key={asset.id}
-                    onClick={() => setActiveAsset(asset.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-gray-50 ${
-                      activeAsset === asset.id
-                        ? "bg-blue-50 border-l-4 border-l-blue-600"
-                        : "border-l-4 border-l-transparent"
-                    }`}
-                  >
-                    <AssetIcon type={asset.icon} status={asset.status} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800">{asset.id}</p>
-                      <p className="text-xs text-gray-500">{asset.name}</p>
-                    </div>
-                    <StatusBadge status={asset.status} />
-                    <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                  </button>
-                ))}
+                {isAssetsLoading ? (
+                  <div className="p-4 text-sm text-gray-500">Loading assets…</div>
+                ) : filteredAssets.length === 0 ? (
+                  <div className="p-4 text-sm text-gray-500">
+                    {(defects || []).length === 0 ? "No assets/defects linked to this work order." : "No matching assets."}
+                  </div>
+                ) : (
+                  filteredAssets.map((asset: any) => (
+                    <button
+                      key={asset.id}
+                      onClick={() => setActiveAsset(asset.id)}
+                      className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-gray-50 ${
+                        activeAsset === asset.id
+                          ? "bg-blue-50 border-l-4 border-l-blue-600"
+                          : "border-l-4 border-l-transparent"
+                      }`}
+                    >
+                      <AssetIcon type={asset.icon} status={asset.status} />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-800">{asset.reference}</p>
+                        <p className="text-xs text-gray-500">{asset.name}</p>
+                      </div>
+                      <StatusBadge status={asset.status} />
+                      <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                    </button>
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
@@ -343,6 +545,12 @@ export default function WorkOrderOverview() {
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-6">
 
+              {isAssetsLoading ? (
+                <div className="text-sm text-gray-500">Loading asset details…</div>
+              ) : assetSummaries.length === 0 ? (
+                <div className="text-sm text-gray-500">No assets/defects linked to this work order.</div>
+              ) : (
+                <>
               {/* Asset Header */}
               <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-4">
@@ -350,21 +558,27 @@ export default function WorkOrderOverview() {
                     <Camera className="h-6 w-6 text-red-600" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900">{selectedAsset.id}</h3>
+                    <h3 className="text-xl font-bold text-gray-900">{selected?.reference || "—"}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm text-gray-500">{selectedAsset.name}</span>
-                      <StatusBadge status={selectedAsset.status} />
+                      <span className="text-sm text-gray-500">{selected?.name || "—"}</span>
+                      <StatusBadge status={selected?.status || "Operational"} />
                     </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-x-10">
                   <div>
                     <p className="text-xs text-gray-400">Location</p>
-                    <p className="text-sm font-medium text-gray-800 mt-0.5">{selectedAsset.location}</p>
+                    <p className="text-sm font-medium text-gray-800 mt-0.5">
+                      {selected?.asset?.floor_name || selected?.asset?.building_name || "—"}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-400">Installation Date</p>
-                    <p className="text-sm font-medium text-gray-800 mt-0.5">{selectedAsset.installationDate}</p>
+                    <p className="text-sm font-medium text-gray-800 mt-0.5">
+                      {selected?.asset?.installation_date
+                        ? format(new Date(selected.asset.installation_date), "dd MMM yyyy")
+                        : "—"}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -376,13 +590,13 @@ export default function WorkOrderOverview() {
                     value="defects"
                     className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-medium text-gray-500"
                   >
-                    Defects ({selectedAsset.defects.length})
+                    Defects ({selectedDefects.length})
                   </TabsTrigger>
                   <TabsTrigger
                     value="rectifications"
                     className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-medium text-gray-500"
                   >
-                    Rectifications ({selectedAsset.rectifications.length})
+                    Rectifications ({selectedRectifications.length})
                   </TabsTrigger>
                 </TabsList>
 
@@ -391,7 +605,7 @@ export default function WorkOrderOverview() {
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-sm font-semibold text-gray-800">Identified Defects</h4>
                     <span className="text-xs font-medium bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full border border-red-200">
-                      1 Critical
+                      {selectedDefects.filter((d: any) => titleCase(d?.severity) === "Critical").length} Critical
                     </span>
                   </div>
                   <div className="rounded-lg border border-gray-200 overflow-hidden">
@@ -410,19 +624,29 @@ export default function WorkOrderOverview() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                          {selectedAsset.defects.map((d, i) => (
-                            <tr key={i} className="hover:bg-gray-50 transition-colors">
-                              <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">{d.name}</td>
-                              <td className="px-4 py-3.5 text-gray-500 max-w-[220px]">{d.description}</td>
-                              <td className="px-4 py-3.5">
-                                <StatusBadge status={d.severity} />
-                              </td>
-                              <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">{d.identifiedOn}</td>
-                              <td className="px-4 py-3.5">
-                                <StatusBadge status={d.status} />
+                          {selectedDefects.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                                No defects for this asset.
                               </td>
                             </tr>
-                          ))}
+                          ) : (
+                            selectedDefects.map((d: any) => (
+                              <tr key={String(d?.id)} className="hover:bg-gray-50 transition-colors">
+                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">{d.component || "Defect"}</td>
+                                <td className="px-4 py-3.5 text-gray-500 max-w-[220px]">{d.description}</td>
+                                <td className="px-4 py-3.5">
+                                  <StatusBadge status={titleCase(d.severity)} />
+                                </td>
+                                <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">
+                                  {d.created_at ? format(new Date(d.created_at), "dd MMM yyyy\nhh:mm a") : "—"}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <StatusBadge status={titleCase(d.status)} />
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -450,17 +674,25 @@ export default function WorkOrderOverview() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                          {selectedAsset.rectifications.map((r, i) => (
-                            <tr key={i} className="hover:bg-gray-50 transition-colors">
-                              <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[200px]">{r.action}</td>
-                              <td className="px-4 py-3.5 text-gray-500">{r.performedBy}</td>
-                              <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">{r.date}</td>
-                              <td className="px-4 py-3.5">
-                                <StatusBadge status={r.status} />
+                          {selectedRectifications.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                                No rectifications yet.
                               </td>
-                              <td className="px-4 py-3.5 text-gray-500">{r.notes}</td>
                             </tr>
-                          ))}
+                          ) : (
+                            selectedRectifications.map((r: any, i: number) => (
+                              <tr key={`${r.action}-${i}`} className="hover:bg-gray-50 transition-colors">
+                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[200px]">{r.action}</td>
+                                <td className="px-4 py-3.5 text-gray-500">{r.performedBy}</td>
+                                <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">{r.date}</td>
+                                <td className="px-4 py-3.5">
+                                  <StatusBadge status={r.status} />
+                                </td>
+                                <td className="px-4 py-3.5 text-gray-500">{r.notes}</td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -468,6 +700,8 @@ export default function WorkOrderOverview() {
                 </TabsContent>
 
               </Tabs>
+                </>
+              )}
             </CardContent>
           </Card>
 
