@@ -1,544 +1,494 @@
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-const mockTasks = [
-  {
-    id: 1,
-    priority: "Critical",
-    name: "Access Panel Communication",
-    description: "The access panel is not communicating with the central system.",
-    asset: "SOR-1059",
-    assetLabel: "Access Panel",
-    location: "Ground Floor, Main Entrance",
-    aiAction: "Check and restore communication module of access panel.",
-    estTime: "45 mins",
-    type: "Inspection",
-    // icon: "🖥️",
-  },
-  {
-    id: 2,
-    priority: "Minor",
-    name: "Sprinkler Head Leaking",
-    description: "Water leakage detected from sprinkler head.",
-    asset: "SPR-2044",
-    assetLabel: "Sprinkler System",
-    location: "2nd Floor, Corridor - A",
-    aiAction: "Inspect and test sprinkler head for leakage.",
-    estTime: "30 mins",
-    type: "Inspection",
-    // icon: "🔧",
-  },
-  {
-    id: 3,
-    priority: "Minor",
-    name: "Fire Hose Reel Pressure Low",
-    description: "Pressure is below the recommended limit.",
-    asset: "FHR-3001",
-    assetLabel: "Fire Hose Reel",
-    location: "1st Floor, Lobby",
-    aiAction: "Check water pressure and hose reel condition.",
-    estTime: "30 mins",
-    type: "Inspection",
-    // icon: "🚒",
-  },
-  {
-    id: 4,
-    priority: "Critical",
-    name: "Test Access Panel After Communication Restored",
-    description: "Verify functionality after communication recovery.",
-    asset: "SOR-1059",
-    assetLabel: "Access Panel",
-    location: "Ground Floor, Main Entrance",
-    aiAction: "Test access panel after communication restored.",
-    estTime: "15 mins",
-    type: "Testing",
-    // icon: "🖥️",
-  },
-  {
-    id: 5,
-    priority: "Low",
-    name: "Generate Inspection Report & Update System",
-    description: "Document the inspection and update system.",
-    asset: "All Assets Multiple",
-    assetLabel: "",
-    location: "All Locations",
-    aiAction: "Generate inspection report and update system.",
-    estTime: "20 mins",
-    type: "Documentation",
-    icon: "📋",
-  },
+const Badge = ({ variant, children }) => {
+  const styles = {
+    minor: "bg-amber-100 text-amber-700 border border-amber-300",
+    critical: "bg-red-100 text-red-600 border border-red-300",
+    defect:
+      "bg-red-100 text-red-500 text-[10px] font-semibold px-1.5 py-0.5 rounded",
+    task: "bg-blue-100 text-blue-600 text-[10px] font-semibold px-1.5 py-0.5 rounded",
+    todo: "bg-gray-100 text-gray-600 border border-gray-300 text-xs font-semibold px-2 py-0.5 rounded",
+  };
+  return (
+    <span
+      className={`inline-flex items-center rounded text-xs font-semibold px-2 py-0.5 uppercase tracking-wide ${styles[variant]}`}
+    >
+      {children}
+    </span>
+  );
+};
 
+const defects = [
   {
-    id: 1,
-    priority: "Critical",
-    name: "Access Panel Communication",
-    description: "The access panel is not communicating with the central system.",
-    asset: "SOR-1059",
-    assetLabel: "Access Panel",
-    location: "Ground Floor, Main Entrance",
-    aiAction: "Check and restore communication module of access panel.",
-    estTime: "45 mins",
-    type: "Inspection",
-    // icon: "🖥️",
+    id: "SOR-777",
+    severity: "minor",
+    date: "ID: 06-MAY",
+    issue: '"Went Over Smoking"',
+    action:
+      "Inspect internal wiring and replace burnt air filters. Test system for 30 minutes post-repair.",
   },
   {
-    id: 2,
-    priority: "Minor",
-    name: "Sprinkler Head Leaking",
-    description: "Water leakage detected from sprinkler head.",
-    asset: "SPR-2044",
-    assetLabel: "Sprinkler System",
-    location: "2nd Floor, Corridor - A",
-    aiAction: "Inspect and test sprinkler head for leakage.",
-    estTime: "30 mins",
-    type: "Inspection",
-    // icon: "🔧",
-  },
-  {
-    id: 3,
-    priority: "Minor",
-    name: "Fire Hose Reel Pressure Low",
-    description: "Pressure is below the recommended limit.",
-    asset: "FHR-3001",
-    assetLabel: "Fire Hose Reel",
-    location: "1st Floor, Lobby",
-    aiAction: "Check water pressure and hose reel condition.",
-    estTime: "30 mins",
-    type: "Inspection",
-    // icon: "🚒",
-  },
-  {
-    id: 4,
-    priority: "Critical",
-    name: "Test Access Panel After Communication Restored",
-    description: "Verify functionality after communication recovery.",
-    asset: "SOR-1059",
-    assetLabel: "Access Panel",
-    location: "Ground Floor, Main Entrance",
-    aiAction: "Test access panel after communication restored.",
-    estTime: "15 mins",
-    type: "Testing",
-    // icon: "🖥️",
-  },
-  {
-    id: 5,
-    priority: "Low",
-    name: "Generate Inspection Report & Update System",
-    description: "Document the inspection and update system.",
-    asset: "All Assets Multiple",
-    assetLabel: "",
-    location: "All Locations",
-    aiAction: "Generate inspection report and update system.",
-    estTime: "20 mins",
-    type: "Documentation",
-    icon: "📋",
+    id: "SOR-778",
+    severity: "critical",
+    date: "ID: 06-MAY",
+    issue: '"Abnormal vibration during start-up"',
+    action:
+      "Tighten mounting bolts and check motor alignment. Replace dampening pads if worn.",
   },
 ];
 
-const floors = [
+const tasks = [
   {
-    name: "Ground Floor",
-    count: 2,
-    children: [
-      { name: "Access Panel", count: 1, items: [{ name: "SOR-1059", count: 1 }] },
-      { name: "Fire Extinguisher", count: 0, items: [] },
-    ],
+    ref: "Action for SOR-778",
+    sub: "TSK-1639",
+    defect: "SOR-778",
+    defectColor: "bg-blue-500",
+    assignee: "Unassigned",
+    dueBy: "TBD",
+    status: "TO DO",
   },
   {
-    name: "1st Floor",
-    count: 1,
-    children: [
-      { name: "Fire Hose Reel", count: 1, items: [{ name: "FHR-3001", count: 1 }] },
-    ],
-  },
-  {
-    name: "2nd Floor",
-    count: 1,
-    children: [
-      { name: "Sprinkler System", count: 1, items: [{ name: "SPR-2044", count: 1 }] },
-    ],
-  },
-  {
-    name: "All Locations",
-    count: 1,
-    children: [
-      { name: "Multiple Assets", count: 0, items: [] },
-      { name: "All Assets", count: 1, items: [] },
-    ],
-  },
-  {
-    name: "Ground Floor",
-    count: 2,
-    children: [
-      { name: "Access Panel", count: 1, items: [{ name: "SOR-1059", count: 1 }] },
-      { name: "Fire Extinguisher", count: 0, items: [] },
-    ],
-  },
-  {
-    name: "1st Floor",
-    count: 1,
-    children: [
-      { name: "Fire Hose Reel", count: 1, items: [{ name: "FHR-3001", count: 1 }] },
-    ],
-  },
-  {
-    name: "2nd Floor",
-    count: 1,
-    children: [
-      { name: "Sprinkler System", count: 1, items: [{ name: "SPR-2044", count: 1 }] },
-    ],
-  },
-  {
-    name: "All Locations",
-    count: 1,
-    children: [
-      { name: "Multiple Assets", count: 0, items: [] },
-      { name: "All Assets", count: 1, items: [] },
-    ],
+    ref: "Action for SOR-777",
+    sub: "TSK-6544",
+    defect: "SOR-777",
+    defectColor: "bg-gray-400",
+    assignee: "Unassigned",
+    dueBy: "TBD",
+    status: "TO DO",
   },
 ];
 
-const priorityConfig = {
-  Critical: { color: "bg-red-100 text-red-600 border-red-200", dot: "bg-red-500", icon: "●" },
-  Minor: { color: "bg-amber-100 text-amber-600 border-amber-200", dot: "bg-amber-400", icon: "▲" },
-  Low: { color: "bg-blue-100 text-blue-600 border-blue-200", dot: "bg-blue-400", icon: "ℹ" },
-};
+const assets = [
+  { id: "AST-011", name: "HVAC Unit 04", defects: 2, tasks: 2, active: true },
+  {
+    id: "AST-015",
+    name: "Main Entrance Auto-Doors",
+    defects: 1,
+    tasks: 2,
+    active: false,
+  },
+];
 
-const typeConfig = {
-  Inspection: "bg-violet-100 text-violet-700 border-violet-200",
-  Testing: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  Documentation: "bg-orange-100 text-orange-700 border-orange-200",
-};
+export default function WorkOrderPlan() {
+  const navigate = useNavigate();
 
-function PriorityBadge({ priority }) {
-  const cfg = priorityConfig[priority] || priorityConfig.Low;
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${cfg.color}`}>
-      <span>{cfg.icon}</span>
-      {priority}
-    </span>
-  );
-}
+  const [activeAsset, setActiveAsset] = useState("AST-011");
+  const [createdTasks, setCreatedTasks] = useState({});
 
-function TypeBadge({ type }) {
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${typeConfig[type] || "bg-gray-100 text-gray-600"}`}>
-      {type}
-    </span>
-  );
-}
-
-function FloorTree({ floors }) {
-  const [expanded, setExpanded] = useState({ "Ground Floor": true, "1st Floor": true, "2nd Floor": true, "All Locations": true });
-  const [expandedChildren, setExpandedChildren] = useState({ "Access Panel": true, "Fire Hose Reel": true, "Sprinkler System": true, "Multiple Assets": true, "All Assets": true });
+  const handleCreateTask = (defectId) => {
+    setCreatedTasks((prev) => ({ ...prev, [defectId]: true }));
+  };
 
   return (
-    <div className="text-sm space-y-1">
-      {floors.map((floor) => (
-        <div key={floor.name}>
-          <button
-            className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-gray-50 group"
-            onClick={() => setExpanded((e) => ({ ...e, [floor.name]: !e[floor.name] }))}
-          >
-            <div className="flex items-center gap-2 text-gray-700 font-medium">
-              <span className="text-gray-400 text-xs">{expanded[floor.name] ? "▼" : "▶"}</span>
-              <span className="text-base">🏢</span>
-              {floor.name}
-            </div>
-            {/* {floor.count > 0 && (
-              <span className="text-xs bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                {floor.count}
-              </span>
-            )} */}
-          </button>
-          {expanded[floor.name] && (
-            <div className="ml-4 space-y-0.5">
-              {floor.children.map((child) => (
-                <div key={child.name}>
-                  <button
-                    className="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-gray-50"
-                    onClick={() => setExpandedChildren((e) => ({ ...e, [child.name]: !e[child.name] }))}
-                  >
-                    <div className="flex items-center gap-2 text-gray-600">
-                      <span className="text-gray-400 text-xs">{expandedChildren[child.name] ? "▼" : "▶"}</span>
-                      <span>🔧</span>
-                      {child.name}
-                    </div>
-                    {/* {child.count > 0 && (
-                      <span className="text-xs bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                        {child.count}
-                      </span>
-                    )} */}
-                  </button>
-                  {expandedChildren[child.name] && child.items.length > 0 && (
-                    <div className="ml-6 space-y-0.5">
-                      {child.items.map((item) => (
-                        <div
-                          key={item.name}
-                          className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-violet-50 border border-violet-100 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 text-violet-700 font-medium text-xs">
-                            <span>📋</span>
-                            {item.name}
-                          </div>
-                          {/* {item.count > 0 && (
-                            <span className="text-xs bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                              {item.count}
-                            </span>
-                          )} */}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default function PlanWorkOrder() {
-  const [taskSearch, setTaskSearch] = useState("");
-  const [floorSearch, setFloorSearch] = useState("");
-
-  const filtered = mockTasks.filter(
-    (t) =>
-      t.name.toLowerCase().includes(taskSearch.toLowerCase()) ||
-      t.asset.toLowerCase().includes(taskSearch.toLowerCase())
-  );
-
-  return (
-    <main style={{ marginTop: "13px" }}>
-      <AppLayout styles={{ paddingLeft: 0}}>
-        <div className="min-h-screen bg-gray-50 font-sans">
-          {/* Page Header */}
-          <div style={{ display: "flex", justifyContent: "space-between"}} className="bg-white border-b border-gray-100 px-6 py-4">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center text-violet-600 text-lg">
-                📋
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">
-                  Plan Work Order
-                </h1>
-                <p className="text-sm text-gray-500">
-                  Review all defects organized by location and assets. Each
-                  defect is converted into a task.
-                </p>
-              </div>
-            </div>
-            <Button className="bg-gray-900 hover:bg-gray-800 text-white gap-2">
-              Assign & Schedule
+    <AppLayout>
+      <div className="min-h-screen bg-[#f4f6fb] font-sans">
+        {/* Top Bar */}
+        <div className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
             </Button>
-          </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[18px] font-bold text-gray-800 tracking-wide">
+                  WORK ORDER PLAN
+                </span>
 
-          {/* Meta Cards */}
-          <div className="bg-white border-b border-gray-100 px-6 py-3">
-            <div className="flex items-center gap-6 flex-wrap">
-              {[
-                { label: "Work Order", value: "WO-2024-1059", icon: "📋" },
-                {
-                  label: "Site",
-                  value: "Pushpa Chandan Pvt Ltd",
-                  sub: "Eent Ki Bhatti, Gurgaon",
-                  icon: "🏢",
-                },
-                { label: "Date", value: "20 May 2024", icon: "📅" },
-                {
-                  label: "Total Assets",
-                  value: "12",
-                  valueClass: "text-violet-600",
-                  icon: "🗂️",
-                },
-                {
-                  label: "Total Tasks (Defects)",
-                  value: "5",
-                  valueClass: "text-red-500",
-                  icon: "📝",
-                },
-                { label: "Estimated Time", value: "2 hr 20 mins", icon: "⏱️" },
-              ].map((card) => (
-                <div
-                  key={card.label}
-                  className="flex items-center gap-2 pr-6 border-r last:border-r-0 border-gray-100"
-                >
-                  <span className="text-lg">{card.icon}</span>
-                  <div>
-                    <div className="text-xs text-gray-400">{card.label}</div>
-                    <div
-                      className={`text-sm font-bold ${card.valueClass || "text-gray-800"}`}
-                    >
-                      {card.value}
-                    </div>
-                    {card.sub && (
-                      <div className="text-xs text-gray-400">{card.sub}</div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                <span className="text-gray-300">/</span>
 
-              <div className="flex items-center gap-4 ml-auto">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-red-500 text-lg font-bold">●</span>
-                  <span className="text-xl font-bold text-gray-900">2</span>
-                  <span className="text-xs text-gray-500">Critical</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-amber-400 text-lg">▲</span>
-                  <span className="text-xl font-bold text-gray-900">2</span>
-                  <span className="text-xs text-gray-500">Minor</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-blue-400 text-lg">ℹ</span>
-                  <span className="text-xl font-bold text-gray-900">1</span>
-                  <span className="text-xs text-gray-500">Low</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-violet-500 text-lg">≡</span>
-                  <span className="text-xl font-bold text-gray-900">5</span>
-                  <span className="text-xs text-gray-500">Total Tasks</span>
-                </div>
+                <span className="text-[18px] font-bold text-gray-800 tracking-wide">
+                  WO-VSZ5KAD0
+                </span>
               </div>
+              <div className="flex items-center gap-3 mt-0.5">
+                <span className="flex items-center gap-1 text-xs text-gray-400">
+                  <svg
+                    className="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
+                  Shubham Dhiman
+                </span>
+                <span className="flex items-center gap-1 text-xs text-gray-400">
+                  <svg
+                    className="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                    />
+                  </svg>
+                  BLD-456
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <button className="text-sm font-medium text-gray-600 hover:text-gray-900 px-4 py-1.5 rounded-md border border-gray-200 hover:border-gray-300 transition-all">
+              Save Draft
+            </button>
+            <button className="flex items-center gap-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-md transition-all shadow-sm">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+              Finalize Plan
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div
+          style={{
+            margin: 0,
+            display: "flex",
+            width: "100vw",
+            minWidth: "100%",
+            gap: "2rem",
+            padding: "1rem",
+          }}
+          className="flex gap-5 p-6 max-w-[1200px] mx-auto"
+        >
+          {/* Left Sidebar */}
+          <div className="w-60 shrink-0">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+                Assets with Defects
+              </span>
+              <span className="bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {assets.length}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              {assets.map((asset) => (
+                <button
+                  key={asset.id}
+                  onClick={() => setActiveAsset(asset.id)}
+                  className={`w-full text-left p-3 rounded-xl border transition-all ${
+                    activeAsset === asset.id
+                      ? "bg-white border-blue-400 shadow-md ring-1 ring-blue-200"
+                      : "bg-white border-gray-200 hover:border-gray-300 hover:shadow-sm"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                          />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-gray-800">
+                          {asset.id}
+                        </div>
+                        <div className="text-xs text-gray-400 leading-tight">
+                          {asset.name}
+                        </div>
+                      </div>
+                    </div>
+                    <svg
+                      className="w-4 h-4 text-gray-300"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex gap-1.5 mt-2">
+                    <span
+                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${asset.defects > 0 ? "bg-red-100 text-red-500" : "bg-gray-100 text-gray-400"}`}
+                    >
+                      {asset.defects} DEFECTS
+                    </span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">
+                      {asset.tasks} TASKS
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Main Content */}
-          <div className="flex h-[calc(100vh-220px)] overflow-hidden">
-            {/* Left Sidebar */}
-            <div className="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0">
-              <div className="p-3">
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
-                    🔍
-                  </span>
-                  <Input
-                    placeholder="Search floors, assets..."
-                    className="pl-8 text-sm bg-gray-50 border-gray-200"
-                    value={floorSearch}
-                    onChange={(e) => setFloorSearch(e.target.value)}
+          <div className="flex-1 flex flex-col gap-4">
+            {/* Rectification Requirements Header */}
+            <div className="bg-white rounded-xl border border-gray-200 px-5 py-3.5 flex items-center gap-3 shadow-sm">
+              <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center">
+                <svg
+                  className="w-5 h-5 text-gray-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
                   />
-                </div>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
               </div>
-              <div className="flex-1 overflow-y-auto px-2 pb-4">
-                <FloorTree floors={floors} />
-              </div>
-              <div className="border-t border-gray-100 px-4 py-3 flex justify-between text-sm bg-gray-50">
-                <div>
-                  <div className="text-xs text-gray-400">Total Assets</div>
-                  <div className="font-bold text-gray-800">12</div>
+              <div>
+                <div className="text-sm font-bold text-gray-900">
+                  Rectification Requirements
                 </div>
-                <div>
-                  <div className="text-xs text-gray-400">Assets with Tasks</div>
-                  <div className="font-bold text-gray-800">5</div>
+                <div className="text-xs text-gray-400">
+                  Asset: HVAC Unit 04 (AST-011)
                 </div>
               </div>
             </div>
 
-            {/* Right Panel */}
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Panel Header */}
-              <div className="bg-white border-b border-gray-100 px-5 py-3 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-violet-500 text-xl">✦</span>
-                  <div>
-                    <div className="text-sm font-bold text-gray-900">
-                      Tasks Generated from Defects (5)
-                    </div>
-                    <div className="text-xs text-gray-400">
-                      Each defect is converted into an actionable task by AI.
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
-                      🔍
+            {/* Defect Cards */}
+            <div className="grid grid-cols-2 gap-4">
+              {defects.map((defect) => (
+                <div
+                  key={defect.id}
+                  className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-col gap-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <Badge variant={defect.severity}>{defect.severity}</Badge>
+                    <span className="text-xs text-gray-400 font-medium">
+                      {defect.date}
                     </span>
-                    <Input
-                      placeholder="Search tasks..."
-                      className="pl-8 w-52 text-sm bg-gray-50 border-gray-200"
-                      value={taskSearch}
-                      onChange={(e) => setTaskSearch(e.target.value)}
-                    />
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1 text-gray-600 border-gray-200"
-                  >
-                    <span>⚙️</span> Filter
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1 text-violet-600 border-violet-200 bg-violet-50 hover:bg-violet-100"
-                  >
-                    <span>✦</span> Re-analyze Defects
-                  </Button>
+                  <div className="text-lg font-extrabold text-gray-900 tracking-tight">
+                    {defect.id}
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                      Issue Reported:
+                    </div>
+                    <div className="text-sm text-gray-600 italic">
+                      {defect.issue}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                      Recommended Action
+                    </div>
+                    <div className="text-sm text-gray-600 leading-snug">
+                      {defect.action}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-auto pt-2 border-t border-gray-100">
+                    <button className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:text-blue-500 hover:border-blue-300 transition-all">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </button>
+                    {createdTasks[defect.id] ? (
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-3 py-1.5 rounded-lg">
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                        Task Created
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => handleCreateTask(defect.id)}
+                        className="flex items-center gap-1.5 text-xs font-bold text-white bg-gray-900 hover:bg-gray-700 px-3 py-1.5 rounded-lg transition-all"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 4v16m8-8H4"
+                          />
+                        </svg>
+                        Create Task
+                      </button>
+                    )}
+                  </div>
                 </div>
+              ))}
+            </div>
+
+            {/* Task Execution Schedule */}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <svg
+                    className="w-4 h-4 text-blue-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                    />
+                  </svg>
+                  <span className="text-sm font-bold text-gray-900">
+                    Task Execution Schedule
+                  </span>
+                </div>
+                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                  2 Planned for this Asset
+                </span>
               </div>
 
-              {/* Table */}
-              <div className="flex-1 overflow-auto" style={{ maxHeight: "80vh"}}>
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-gray-50 border-b border-gray-200 z-10">
-                    <tr>
-                      {[
-                        "Task (Defect)",
-                        "Location",
-                        "AI Recommended Action",
-                      ].map((h) => (
-                        <th
-                          key={h}
-                          className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap"
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {filtered.map((task) => (
-                      <tr
-                        key={task.id}
-                        className="bg-white hover:bg-violet-50/40 transition-colors cursor-pointer group"
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-100">
+                    {[
+                      "Ref / Name",
+                      "Linked Defect",
+                      "Assignee",
+                      "Due By",
+                      "Status",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest px-5 py-2.5"
                       >
-                        <td className="px-4 py-3 min-w-[220px]">
-                          <div className="flex items-start gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-base shrink-0">
-                              {task.icon}
-                            </div>
-                            <div>
-                              <div className="font-semibold text-gray-900 leading-snug">
-                                {task.name}
-                              </div>
-                              <div className="text-xs text-gray-400 mt-0.5 max-w-[200px] leading-snug">
-                                {task.description}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
-                          {task.location}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-600 max-w-[200px] leading-snug">
-                          {task.aiAction}
-                        </td>
-                      </tr>
+                        {h}
+                      </th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tasks.map((task, i) => (
+                    <tr
+                      key={i}
+                      className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="text-sm font-bold text-gray-800">
+                          {task.ref}
+                        </div>
+                        <div className="text-xs text-gray-400">{task.sub}</div>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
+                          <span
+                            className={`w-2 h-2 rounded-full ${task.defectColor}`}
+                          ></span>
+                          {task.defect}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className="flex items-center gap-1.5 text-sm text-gray-400">
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                            />
+                          </svg>
+                          {task.assignee}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className="flex items-center gap-1.5 text-sm text-gray-400">
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                          </svg>
+                          {task.dueBy}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <Badge variant="todo">{task.status}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
-      </AppLayout>
-    </main>
+      </div>
+    </AppLayout>
   );
 }
