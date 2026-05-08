@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { api, extractResults } from "@/lib/api";
+import { api, extractData, extractResults } from "@/lib/api";
 
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
@@ -79,6 +79,7 @@ export default function SORs() {
     const [description, setDescription] = useState("");
     const [longDescription, setLongDescription] = useState("");
     const [sorCode, setSorCode] = useState("");
+    const [isSorCodeLoading, setIsSorCodeLoading] = useState(false);
     const [category, setCategory] = useState("");
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [price, setPrice] = useState("");
@@ -150,6 +151,13 @@ export default function SORs() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    useEffect(() => {
+        if (isManageView && !sorCode && !isSorCodeLoading) {
+            void fetchNextSorCode();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isManageView]);
+
     // ─── Validation ─────────────────────────────────────────────────────────────
     const validation = useMemo(() => {
         const normalizedSorCode = sorCode.trim();
@@ -162,7 +170,7 @@ export default function SORs() {
         if (!normalizedLongDescription) warnings.longDescription = "Long Description is required.";
 
         if (!normalizedSorCode) {
-            warnings.sorCode = "SOR Code is required.";
+            if (!isSorCodeLoading) warnings.sorCode = "SOR Code is required.";
         } else {
             const isDuplicate = sorList.some(
                 (item) => (item.sor_code ?? "").trim().toLowerCase() === normalizedSorCode.toLowerCase(),
@@ -183,9 +191,9 @@ export default function SORs() {
 
         const isValid = Object.values(warnings).every((v) => !v) && !serverWarnings.sorCode;
         return { warnings, isValid };
-    }, [category, description, longDescription, price, serverWarnings.sorCode, sorCode, sorList, unit]);
+    }, [category, description, isSorCodeLoading, longDescription, price, serverWarnings.sorCode, sorCode, sorList, unit]);
 
-    const canSave = validation.isValid && !isSaving;
+    const canSave = validation.isValid && !isSaving && !isSorCodeLoading;
 
     const warningTextClass = "text-sm text-red-600";
     const warningInputClass = "border-red-500 focus-visible:ring-red-500 focus-visible:ring-2";
@@ -217,6 +225,26 @@ export default function SORs() {
         setIsManageView(false);
     };
 
+    const fetchNextSorCode = async () => {
+        setIsSorCodeLoading(true);
+        try {
+            const res: any = await api.get("/api/sor/generate-sor-number/");
+            const payload = extractData<any>(res);
+            const code = payload?.sor_code ?? payload?.sor_number ?? res?.sor_code ?? res?.sor_number;
+            if (!code) throw new Error("SOR code unavailable");
+            setSorCode(String(code));
+        } catch (err: any) {
+            setSorCode("");
+            toast({
+                title: "Could not generate SOR code",
+                description: err?.message || "Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsSorCodeLoading(false);
+        }
+    };
+
     const goToManage = () => {
         resetForm();
         setIsManageView(true);
@@ -225,6 +253,7 @@ export default function SORs() {
     // ─── Save ────────────────────────────────────────────────────────────────────
     const onSave = async () => {
         if (isSaving) return;
+        if (isSorCodeLoading) return;
         if (!validation.isValid) {
             setTouched({ description: true, longDescription: true, sorCode: true, category: true, price: true, unit: true });
             setHasInteracted(true);
@@ -259,7 +288,7 @@ export default function SORs() {
 
     // ─── Bulk upload helpers ─────────────────────────────────────────────────────
     const downloadSampleCsv = () => {
-        const csv = ["short_description,sor_code,category,price,unit", "Fire door inspection rate,SOR-1001,access_panel,120.50,unit"].join("\n");
+        const csv = ["short_description,category,price,unit", "Fire door inspection rate,access_panel,120.50,unit"].join("\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -370,37 +399,29 @@ export default function SORs() {
 
         const missing: string[] = [];
         if (idxDescription < 0) missing.push("short_description");
-        if (idxSorCode < 0) missing.push("sor_code");
         if (idxCategory < 0) missing.push("category");
         if (idxPrice < 0) missing.push("price");
         if (idxUnit < 0) missing.push("unit");
         if (missing.length > 0) { toast({ title: "Invalid template", description: `Missing column(s): ${missing.join(", ")}`, variant: "destructive" }); return; }
 
-        const existingSorCodes = new Set(sorList.map((i) => (i.sor_code ?? "").trim().toLowerCase()).filter(Boolean));
-        const seenSorCodes = new Set<string>();
-        const records: Array<{ rowNumber: number; payload: { short_description: string; sor_code: string; category: string; price: string; unit: string } }> = [];
+        const records: Array<{ rowNumber: number; payload: { short_description: string; category: string; price: string; unit: string } }> = [];
         const prepErrors: string[] = [];
 
         filePreview.rows.forEach((r, index) => {
             const rowNumber = index + 2;
             const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
-            const desc = get(idxDescription); const sor_code = get(idxSorCode);
+            const desc = get(idxDescription);
             const categoryRaw = get(idxCategory); const priceRaw = get(idxPrice); const unitRaw = get(idxUnit);
-            if ([desc, sor_code, categoryRaw, priceRaw, unitRaw].every((v) => !v)) return;
+            const sorCodeRaw = idxSorCode >= 0 ? get(idxSorCode) : "";
+            // Allow legacy templates with sor_code column, but ignore it (backend auto-generates)
+            if ([desc, categoryRaw, priceRaw, unitRaw, sorCodeRaw].every((v) => !v)) return;
             if (!desc) prepErrors.push(`Row ${rowNumber}: short_description is required.`);
-            if (!sor_code) prepErrors.push(`Row ${rowNumber}: sor_code is required.`);
             if (!categoryRaw) prepErrors.push(`Row ${rowNumber}: category is required.`);
             if (!priceRaw) prepErrors.push(`Row ${rowNumber}: price is required.`);
             if (!unitRaw) prepErrors.push(`Row ${rowNumber}: unit is required.`);
-            const normalizedSorCode = sor_code.trim().toLowerCase();
-            if (normalizedSorCode) {
-                if (existingSorCodes.has(normalizedSorCode)) prepErrors.push(`Row ${rowNumber}: sor_code already exists (${sor_code}).`);
-                if (seenSorCodes.has(normalizedSorCode)) prepErrors.push(`Row ${rowNumber}: duplicate sor_code in file (${sor_code}).`);
-                seenSorCodes.add(normalizedSorCode);
-            }
             const priceClean = priceRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, "");
             if (!Number.isFinite(Number(priceClean)) || Number(priceClean) <= 0) prepErrors.push(`Row ${rowNumber}: invalid price (${priceRaw}).`);
-            records.push({ rowNumber, payload: { short_description: desc, sor_code, category: resolveCategoryValue(categoryRaw), price: priceClean, unit: resolveUnitValue(unitRaw) } });
+            records.push({ rowNumber, payload: { short_description: desc, category: resolveCategoryValue(categoryRaw), price: priceClean, unit: resolveUnitValue(unitRaw) } });
         });
 
         if (prepErrors.slice(0, 10).length > 0) { toast({ title: "Fix file errors", description: prepErrors.slice(0, 10).join(" "), variant: "destructive" }); return; }
@@ -408,28 +429,31 @@ export default function SORs() {
 
         setIsBulkSaving(true);
         try {
-            let created = 0;
-            const failed: Array<{ rowNumber: number; message: string }> = [];
-            const batchSize = 5;
-            for (let i = 0; i < records.length; i += batchSize) {
-                const batch = records.slice(i, i + batchSize);
-                const settled = await Promise.allSettled(batch.map((b) => api.post("/api/sor/", b.payload)));
-                settled.forEach((result, idx) => {
-                    const meta = batch[idx]; if (!meta) return;
-                    if (result.status === "fulfilled") { created += 1; return; }
-                    const err: any = result.reason;
-                    const message = err?.data?.sor_code?.[0] ? `SOR Code: ${String(err.data.sor_code[0])}` : err?.message || "Request failed.";
-                    failed.push({ rowNumber: meta.rowNumber, message });
-                });
-            }
-            await refreshSorList(); setListPage(1);
-            if (failed.length === 0) {
-                toast({ title: "Uploaded", description: `${created} SOR(s) created.` });
-                setBulkDialogOpen(false); setBulkFile(null); setFilePreview(null);
+            const res: any = await api.post("/api/sor/bulk/", {
+                items: records.map((r) => ({ row_number: r.rowNumber, ...r.payload })),
+            });
+
+            const payload: any = extractData(res);
+            const createdCount = Number(payload?.created_count ?? payload?.items?.length ?? 0);
+            const failures: Array<{ row_number: number; message: string }> = Array.isArray(payload?.failures) ? payload.failures : [];
+
+            await refreshSorList();
+            setListPage(1);
+
+            if (failures.length === 0) {
+                toast({ title: "Uploaded", description: `${createdCount} SOR(s) created.` });
+                setBulkDialogOpen(false);
+                setBulkFile(null);
+                setFilePreview(null);
                 return;
             }
-            const first = failed[0];
-            toast({ title: "Upload finished with errors", description: `${created} created, ${failed.length} failed. First error: Row ${first.rowNumber}: ${first.message}`, variant: "destructive" });
+
+            const first = failures[0];
+            toast({
+                title: "Upload finished with errors",
+                description: `${createdCount} created, ${failures.length} failed. First error: Row ${first.row_number}: ${first.message}`,
+                variant: "destructive",
+            });
         } catch (err: any) {
             toast({ title: "Bulk upload failed", description: err?.message || "Could not upload SORs.", variant: "destructive" });
         } finally {
@@ -675,10 +699,12 @@ export default function SORs() {
                                         <Label>SOR Code{REQUIRED_MARK}</Label>
                                         <Input
                                             value={sorCode}
-                                            onChange={(e) => { setSorCode(e.target.value); if (!hasInteracted) setHasInteracted(true); if (serverWarnings.sorCode) setServerWarnings({}); }}
+                                            readOnly
+                                            disabled={isSorCodeLoading}
+                                            placeholder={isSorCodeLoading ? "Generating..." : undefined}
                                             onBlur={() => setTouched((prev) => ({ ...prev, sorCode: true }))}
                                             aria-invalid={showSorCodeWarning}
-                                            className={cn(showSorCodeWarning && warningInputClass)}
+                                            className={cn(showSorCodeWarning && warningInputClass, "bg-muted")}
                                         />
                                         {showSorCodeWarning && <p className={warningTextClass}>{sorCodeWarningText}</p>}
                                     </div>
