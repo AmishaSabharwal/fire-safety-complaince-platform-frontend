@@ -139,6 +139,19 @@ export async function declareDefect(woId: string, defectId: string, data: any): 
   return res.data;
 }
 
+export type WorkOrderAiPlanTask = { defect_id: string; task: string };
+
+export async function generateWorkOrderPlanTasksAi(
+  woId: string,
+  params?: { defect_ids?: string[] }
+): Promise<WorkOrderAiPlanTask[]> {
+  const res = await api.post<{ status: string; message: string; data: { tasks: WorkOrderAiPlanTask[] } }>(
+    `/api/work-orders/${woId}/plan/ai/`,
+    params || {}
+  );
+  return res?.data?.tasks || [];
+}
+
 // Materials
 export async function listWorkOrderMaterials(woId: string): Promise<WorkOrderMaterial[]> {
   const res = await api.get<{ data: WorkOrderMaterial[] } | { results: WorkOrderMaterial[] }>(`/api/work-orders/${woId}/materials/`);

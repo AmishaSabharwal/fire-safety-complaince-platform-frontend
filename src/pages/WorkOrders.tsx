@@ -35,7 +35,7 @@ import { getCustomer } from "@/services/customers";
 import { getWorkOrder } from "@/services/workOrders";
 
 function titleCase(value: any) {
-  const s = String(value || "").replaceAll("_", " ").trim();
+  const s = String(value || "").replace(/_/g, " ").trim();
   if (!s) return "";
   return s
     .split(/\s+/)
@@ -346,7 +346,10 @@ export default function WorkOrderOverview() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button onClick={() => navigate(`/work-orders/plan-work-orders`)} className="bg-gray-900 hover:bg-gray-800 text-white gap-2">
+          <Button
+            onClick={() => navigate(`/work-orders/plan-work-orders?workOrderId=${encodeURIComponent(String(id || ""))}`)}
+            className="bg-gray-900 hover:bg-gray-800 text-white gap-2"
+          >
             <Calendar className="h-4 w-4" />
             Plan Work Order
           </Button>
