@@ -49,6 +49,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import PlanWorkOrder from "./pages/PlanWorkOrder";
+import AssignTeam from "./pages/AssignTeam";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,10 +94,11 @@ const App = () => (
              <Route path="/quotations" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
              <Route path="/quotations/:id" element={<ProtectedRoute><QuotationDetail /></ProtectedRoute>} />
              <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
-             <Route path="/work-orders" element={<ProtectedRoute><WorkOrdersList /></ProtectedRoute>} />
-             <Route path="/work-orders/plan-work-orders" element={<ProtectedRoute><PlanWorkOrder /></ProtectedRoute>} />
-             <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
-             <Route path="/work-orders/:id/detail" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
+              <Route path="/work-orders" element={<ProtectedRoute><WorkOrdersList /></ProtectedRoute>} />
+              <Route path="/work-orders/plan-work-orders" element={<ProtectedRoute><PlanWorkOrder /></ProtectedRoute>} />
+              <Route path="/work-orders/:id/assign-team" element={<ProtectedRoute><AssignTeam /></ProtectedRoute>} />
+              <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
+              <Route path="/work-orders/:id/detail" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
              <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
              <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
              <Route path="/compliance" element={<ProtectedRoute><ComplianceDashboard /></ProtectedRoute>} />
