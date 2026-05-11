@@ -69,6 +69,7 @@ const PartsLibrary = () => {
   const { data: parts, isLoading, refetch } = useQuery({
     queryKey: ["parts-library"],
     queryFn: () => listParts(),
+    staleTime: 0  // the function will be executed with the latest data
   });
 
   // Fetch first image per part for thumbnails
@@ -124,8 +125,6 @@ const PartsLibrary = () => {
     });
   }, [parts, search, categoryFilter, statusFilter, typeFilter, sortColumn, sortDirection]);
 
-  // Reset page when filters change
-  const resetPage = useCallback(() => setPage(0), []);
   // We track filter changes via deps — reset page whenever sortedFiltered length changes
   useMemo(() => { setPage(0); }, [search, categoryFilter, statusFilter, typeFilter]);
 

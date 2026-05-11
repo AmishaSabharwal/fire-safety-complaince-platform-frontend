@@ -56,8 +56,6 @@ const ASSET_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-const FIRE_RATINGS = ["FD30", "FD60", "FD90", "FD120", "EI30", "EI60", "EI90", "EI120"];
-
 const DOOR_CATEGORIES = [
   { value: "communal", label: "Communal" },
   { value: "flat_entrance", label: "Flat Entrance" },
@@ -543,26 +541,25 @@ export const AssetDialog = ({
                   </div>
 
                   <div className="flex-1 space-y-2">
-                    <Input type="file" accept="image/*" onChange={handleAssetImageChange} />
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={removeAssetImage}
-                        disabled={!assetImageFile && !uploadedAssetImage}
-                      >
-                        <X className="mr-2 h-4 w-4" />
-                        Remove
-                      </Button>
-                      <p className="text-xs text-muted-foreground">Upload a clear photo of the asset.</p>
-                    </div>
+                    {!assetImagePreviewUrl ? (
+                      <Input type="file" accept="image/*" onChange={handleAssetImageChange} />
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={removeAssetImage}
+                          disabled={!assetImageFile && !uploadedAssetImage}
+                        >
+                          <X className="mr-2 h-4 w-4" />
+                          Remove
+                        </Button>
+                        <p className="text-xs text-muted-foreground">Upload a clear photo of the asset.</p>
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {!assetImageFile && !uploadedAssetImage && (
-                  <p className="text-xs text-destructive">Asset image is required.</p>
-                )}
               </div>
             )}
 
@@ -814,9 +811,9 @@ export const AssetDialog = ({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Fire Rating</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Fire rating" {...field} />
-                              </FormControl>
+                            <FormControl>
+                              <Input placeholder="Fire rating" {...field} />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}

@@ -11,25 +11,34 @@ import {
 
 export const BillingStep = ({ form }: { form: UseFormReturn<any> }) => (
   <div className="space-y-4">
-    <FormField control={form.control} name="billing_address" render={({ field }) => (
+    <FormField control={form?.control} name="billing_address" render={({ field }) => (
       <FormItem>
         <FormLabel>Billing Address *</FormLabel>
-        <FormControl><Textarea placeholder="123 Main Street, London, UK" {...field} /></FormControl>
+        <FormControl><Textarea placeholder="123 Main Street, London, UK" {...field} onChange={(e) => {
+          field?.onChange(e);
+          form?.clearErrors("billing_address");
+        }} /></FormControl>
         <FormMessage />
       </FormItem>
     )} />
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <FormField control={form.control} name="invoice_email" render={({ field }) => (
+      <FormField control={form?.control} name="invoice_email" render={({ field }) => (
         <FormItem>
           <FormLabel>Invoice Email *</FormLabel>
-          <FormControl><Input type="email" placeholder="accounts@acme.com" {...field} /></FormControl>
+          <FormControl><Input type="email" placeholder="accounts@acme.com" {...field} onChange={(e) => {
+            field?.onChange(e);
+            form?.clearErrors("invoice_email");
+          }} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
-      <FormField control={form.control} name="payment_terms" render={({ field }) => (
+      <FormField control={form?.control} name="payment_terms" render={({ field }) => (
         <FormItem>
           <FormLabel>Payment Terms *</FormLabel>
-          <Select onValueChange={field.onChange} value={field.value}>
+          <Select value={field?.value} onValueChange={(value) => {
+            field?.onChange(value);
+            form?.clearErrors("payment_terms");
+          }}>
             <FormControl><SelectTrigger><SelectValue placeholder="Select terms" /></SelectTrigger></FormControl>
             <SelectContent>
               <SelectItem value="Net 14">Net 14</SelectItem>
@@ -45,17 +54,17 @@ export const BillingStep = ({ form }: { form: UseFormReturn<any> }) => (
       )} />
     </div>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <FormField control={form.control} name="credit_limit" render={({ field }) => (
+      <FormField control={form?.control} name="credit_limit" render={({ field }) => (
         <FormItem>
           <FormLabel>Credit Limit (£) *</FormLabel>
-          <FormControl><Input type="number" placeholder="10000" {...field} value={field.value ?? ""} /></FormControl>
+          <FormControl><Input type="number" placeholder="10000" {...field} value={field?.value ?? ""} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
-      <FormField control={form.control} name="purchase_order_required" render={({ field }) => (
+      <FormField control={form?.control} name="purchase_order_required" render={({ field }) => (
         <FormItem className="flex flex-row items-center gap-3 space-y-0 pt-6">
           <FormControl>
-            <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+            <Checkbox checked={field?.value} onCheckedChange={field?.onChange} />
           </FormControl>
           <FormLabel className="font-normal">PO Required</FormLabel>
         </FormItem>
