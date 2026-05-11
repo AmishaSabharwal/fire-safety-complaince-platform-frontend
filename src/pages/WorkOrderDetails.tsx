@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+﻿import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -26,18 +26,6 @@ import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
 import { getWorkOrder, getWorkOrderPdf, listWorkOrderDefects, type WorkOrderDefect } from "@/services/workOrders";
 
-function escapeHtml(value: any) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function compactStatus(value: any) {
-  return String(value || "").replace(/_/g, " ").trim() || "N/A";
-}
 
 function safeDateLabel(value: any) {
   if (!value) return "N/A";
@@ -156,232 +144,7 @@ export default function WorkOrderDetails() {
     }
   };
 
-  const printPdf = () => {
-    const workOrderNumber = (wo as any)?.work_order_number || `WO-${workOrderId || "N/A"}`;
-    const customerName = (customer as any)?.name || (wo as any)?.customer_name || "N/A";
-    const buildingName = (building as any)?.name || (wo as any)?.building_name || "N/A";
-    const buildingAddr = [(building as any)?.address, (building as any)?.city, (building as any)?.postcode].filter(Boolean).join(", ") || "N/A";
-    const customerAddr = [(customer as any)?.address, (customer as any)?.city, (customer as any)?.postcode].filter(Boolean).join(", ") || "N/A";
-
-    // Inline shield mark (matches the "Compliance Platform" brand lockup).
-    const logoSvg = `
-      <svg width="30" height="30" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-label="Fire Safety logo">
-        <path
-          d="M12 2.25l7 3.5v6.1c0 5.02-3.23 9.56-7 10.9-3.77-1.34-7-5.88-7-10.9v-6.1l7-3.5z"
-          fill="none"
-          stroke="#0f172a"
-          stroke-width="1.9"
-          stroke-linejoin="round"
-        />
-      </svg>
-    `;
-
-    const defectsRows =
-      (defects as any[]).length === 0
-        ? `<tr><td colspan="4" class="muted">No defects found for this work order.</td></tr>`
-        : (defects as any[])
-            .slice(0, 25)
-            .map(
-              (d) => `
-                <tr>
-                  <td>${escapeHtml(d?.description || "N/A")}</td>
-                  <td>${escapeHtml(d?.component || "N/A")}</td>
-                  <td>${escapeHtml(d?.severity || "N/A")}</td>
-                  <td>${escapeHtml(compactStatus(d?.status || "identified"))}</td>
-                </tr>
-              `
-            )
-            .join("");
-
-    const membersRows =
-      (teamMembers as any[]).length === 0
-        ? `<div class="muted">No members found.</div>`
-        : (teamMembers as any[])
-            .slice(0, 18)
-            .map((m) => {
-              const name = m?.user_name || m?.user_email || "Member";
-              const role = compactStatus(m?.role || "member").toUpperCase();
-              const ini = initials(name);
-              return `
-                <div class="member">
-                  <div class="avatar">${escapeHtml(ini)}</div>
-                  <div class="member-body">
-                    <div class="member-name">${escapeHtml(name)}</div>
-                    <div class="member-role">${escapeHtml(role)}</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join("");
-
-    const html = `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(workOrderNumber)} - Work Order Summary</title>
-    <style>
-      @page { size: A4; margin: 14mm; }
-      body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; background: #ffffff; }
-      .wrap { max-width: 980px; margin: 0 auto; padding: 0; }
-      .header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-      .brand { display: flex; align-items: center; gap: 10px; }
-      .logo { height: 36px; width: 36px; border-radius: 10px; border: 1px solid #e2e8f0; display: grid; place-items: center; background: #ffffff; }
-      .title { font-size: 16px; font-weight: 900; line-height: 1.1; }
-      .subtitle { font-size: 11px; color: #64748b; margin-top: 2px; }
-      .wo { font-size: 20px; font-weight: 900; margin-top: 14px; }
-      .meta { font-size: 11px; color: #475569; margin-top: 4px; }
-      .pill { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; border: 1px solid #e2e8f0; font-size: 11px; font-weight: 800; background: #fff; }
-      .right { text-align: right; }
-      .right .line { font-size: 11px; color: #475569; margin-top: 6px; }
-      .right .line b { color: #0f172a; }
-      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 18px; }
-      .section { break-inside: avoid; page-break-inside: avoid; }
-      .section-title { letter-spacing: .14em; text-transform: uppercase; font-weight: 900; font-size: 10px; color: #475569; }
-      .rule { height: 1px; background: #e2e8f0; margin-top: 8px; }
-      .kv { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; }
-      .kv .k { width: 140px; color: #64748b; font-weight: 700; font-size: 11px; }
-      .kv .v { flex: 1; color: #0f172a; font-weight: 700; font-size: 12px; }
-      .muted { color: #64748b; font-size: 12px; padding: 8px 0; }
-      table { width: 100%; border-collapse: collapse; margin-top: 10px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
-      thead th { background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #475569; text-align: left; padding: 8px 10px; }
-      tbody td { border-bottom: 1px solid #f1f5f9; padding: 8px 10px; font-size: 11px; color: #0f172a; vertical-align: top; }
-      tbody tr:last-child td { border-bottom: none; }
-      .members { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-      .member { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; display: flex; gap: 10px; align-items: center; }
-      .avatar { height: 34px; width: 34px; border-radius: 999px; border: 1px solid #e2e8f0; display: grid; place-items: center; font-weight: 900; color: #334155; font-size: 11px; background: #fff; }
-      .member-name { font-weight: 900; font-size: 11px; color: #0f172a; }
-      .member-role { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #64748b; font-weight: 900; margin-top: 2px; }
-      .notes { white-space: pre-wrap; font-size: 11px; color: #0f172a; margin-top: 10px; }
-      .footer { margin-top: 16px; font-size: 10px; color: #64748b; }
-      @media print { .no-print { display: none !important; } }
-    </style>
-  </head>
-  <body>
-    <div class="wrap">
-      <div class="header">
-        <div>
-          <div class="brand">
-            <div class="logo">${logoSvg}</div>
-            <div>
-              <div class="title">Fire Safety</div>
-              <div class="subtitle">Compliance Platform</div>
-            </div>
-          </div>
-          <div class="wo">${escapeHtml(workOrderNumber)}</div>
-          <div class="meta">Generated on ${escapeHtml(safeDateTimeLabel(new Date()))}</div>
-        </div>
-        <div class="right">
-          <div class="pill">Status: ${escapeHtml(compactStatus((wo as any)?.status || "created"))}</div>
-          <div class="line">Priority: <b>${escapeHtml(compactStatus((wo as any)?.priority || "medium"))}</b></div>
-        </div>
-      </div>
-
-      <div class="grid2">
-        <div class="section">
-          <div class="section-title">Customer</div>
-          <div class="rule"></div>
-          <div style="margin-top:10px;font-size:13px;font-weight:900;">${escapeHtml(customerName)}</div>
-          <div class="kv"><div class="k">Account Ref</div><div class="v">${escapeHtml((customer as any)?.account_reference || "N/A")}</div></div>
-          <div class="kv"><div class="k">Contract</div><div class="v">${escapeHtml(compactStatus((customer as any)?.contract_status))}</div></div>
-          <div class="kv"><div class="k">Tier</div><div class="v">${escapeHtml((customer as any)?.service_tier || "N/A")}</div></div>
-          <div style="margin-top:12px;font-size:11px;font-weight:900;">Primary Contact</div>
-          <div class="kv"><div class="k">Name</div><div class="v">${escapeHtml((customer as any)?.primary_contact_name || "N/A")}</div></div>
-          <div class="kv"><div class="k">Email</div><div class="v">${escapeHtml((customer as any)?.primary_contact_email || "N/A")}</div></div>
-          <div class="kv"><div class="k">Phone</div><div class="v">${escapeHtml((customer as any)?.primary_contact_phone || "N/A")}</div></div>
-          <div class="kv"><div class="k">Address</div><div class="v">${escapeHtml(customerAddr)}</div></div>
-        </div>
-
-        <div class="section">
-          <div class="section-title">Building</div>
-          <div class="rule"></div>
-          <div style="margin-top:10px;font-size:13px;font-weight:900;">${escapeHtml(buildingName)}</div>
-          <div class="muted" style="padding:6px 0 2px 0;">${escapeHtml(buildingAddr)}</div>
-          <div class="kv"><div class="k">Reference</div><div class="v">${escapeHtml((building as any)?.reference_code || "N/A")}</div></div>
-          <div class="kv"><div class="k">Floors</div><div class="v">${escapeHtml(String((building as any)?.total_floors ?? (building as any)?.floor_count ?? "N/A"))}</div></div>
-          <div style="margin-top:12px;font-size:11px;font-weight:900;">Work Order</div>
-          <div class="kv"><div class="k">Team</div><div class="v">${escapeHtml((wo as any)?.team_name || "N/A")}</div></div>
-        </div>
-      </div>
-
-      <div class="section" style="margin-top:18px;">
-        <div class="section-title">Defects</div>
-        <div class="rule"></div>
-        <div class="muted">${escapeHtml(String(defectStats.completed))} of ${escapeHtml(String(defectStats.total))} completed</div>
-        <table>
-          <thead>
-            <tr>
-              <th style="width:46%">Description</th>
-              <th style="width:18%">Component</th>
-              <th style="width:18%">Severity</th>
-              <th style="width:18%">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${defectsRows}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="section" style="margin-top:18px;">
-        <div class="section-title">Assigned Team</div>
-        <div class="rule"></div>
-        <div class="muted" style="padding:8px 0 0 0;">
-          <b style="color:#0f172a">${escapeHtml((wo as any)?.team_name || "N/A")}</b> (${escapeHtml(String((teamMembers as any[]).length || 0))} members)
-        </div>
-        <div class="members">
-          ${membersRows}
-        </div>
-      </div>
-
-      <div class="section" style="margin-top:18px;">
-        <div class="section-title">Notes</div>
-        <div class="rule"></div>
-        <div class="notes">${escapeHtml((wo as any)?.notes || "—")}</div>
-        <div class="footer">This document is generated from Fire Safety Ops and is intended for operational use.</div>
-      </div>
-    </div>
-    <script>
-      window.addEventListener('load', () => {
-        setTimeout(() => window.print(), 250);
-      });
-    </script>
-  </body>
-</html>`;
-
-    const printWindow = window.open("about:blank", "_blank");
-    if (!printWindow) {
-      // Popup blocked: fallback to printing via an invisible iframe in the same tab.
-      const iframe = document.createElement("iframe");
-      iframe.style.position = "fixed";
-      iframe.style.right = "0";
-      iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
-      iframe.style.border = "0";
-      document.body.appendChild(iframe);
-      const doc = iframe.contentWindow?.document;
-      if (!doc) return;
-      doc.open();
-      doc.write(html);
-      doc.close();
-      iframe.contentWindow?.focus();
-      setTimeout(() => iframe.contentWindow?.print(), 350);
-      setTimeout(() => iframe.remove(), 2000);
-      return;
-    }
-    try {
-      // Best-effort: detach opener to avoid reverse-tabnabbing while keeping the handle usable for document.write.
-      // Some browsers may block this assignment; it's safe to ignore.
-      (printWindow as any).opener = null;
-    } catch {
-      // ignore
-    }
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-  };
-
+  const printPdf = () => viewPdf();
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
@@ -518,7 +281,7 @@ export default function WorkOrderDetails() {
                     <div>
                       <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WO Number</div>
                       <div className="mt-1 text-base font-black text-gray-900">
-                        {woLoading ? "Loading…" : (wo as any)?.work_order_number || `WO-${workOrderId}`}
+                        {woLoading ? "Loadingâ€¦" : (wo as any)?.work_order_number || `WO-${workOrderId}`}
                       </div>
                     </div>
                     <div className="text-right">
