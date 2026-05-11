@@ -76,6 +76,8 @@ export default function PlanWorkOrder() {
 
   const [activeFloorId, setActiveFloorId] = useState<string>("");
   const [expandedAsset, setExpandedAsset] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeAssetId, setActiveAssetId] = useState<string>("");
 
   const { data: wo } = useQuery({
     queryKey: ["plan-work-order", workOrderId, "work-order"],
@@ -183,6 +185,12 @@ export default function PlanWorkOrder() {
     return list.filter((a) => a.defects > 0);
   }, [planData?.assetsByFloorId, activeFloorId]);
 
+  useEffect(() => {
+    if (!activeAssetId && defectAssets.length) setActiveAssetId(defectAssets[0].id);
+  }, [activeAssetId, defectAssets]);
+
+  const activeAssetLabel = defectAssets.find((a) => a.id === activeAssetId)?.id || "Select asset";
+
   const toggleExpand = (id: string) => {
     setExpandedAsset((current) => (current === id ? null : id));
   };
@@ -232,7 +240,7 @@ export default function PlanWorkOrder() {
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-            {activeAsset}
+            {activeAssetLabel}
             <svg
               className={`w-3 h-3 transition-transform duration-200 ${sidebarOpen ? "rotate-180" : ""}`}
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -245,12 +253,15 @@ export default function PlanWorkOrder() {
         {/* Mobile: Collapsible asset selector */}
         {sidebarOpen && (
           <div className="lg:hidden bg-white border-b border-gray-200 px-4 py-3 flex flex-col gap-2 z-10 shadow-sm">
-            {assets.map((asset) => (
+            {defectAssets.map((asset) => (
               <button
                 key={asset.id}
-                onClick={() => { setActiveAsset(asset.id); setSidebarOpen(false); }}
+                onClick={() => {
+                  setActiveAssetId(asset.id);
+                  setSidebarOpen(false);
+                }}
                 className={`w-full text-left p-3 rounded-xl border transition-all ${
-                  activeAsset === asset.id
+                  activeAssetId === asset.id
                     ? "bg-blue-50 border-blue-400 ring-1 ring-blue-200"
                     : "bg-gray-50 border-gray-200"
                 }`}
@@ -269,7 +280,7 @@ export default function PlanWorkOrder() {
                   </div>
                   <div className="flex gap-1.5 shrink-0">
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-red-100 text-red-500">{asset.defects} DEFECTS</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">{asset.tasks} TASKS</span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">{(asset.tasks || []).length} TASKS</span>
                   </div>
                 </div>
               </button>
@@ -355,7 +366,13 @@ export default function PlanWorkOrder() {
                 </span>
               </div>
 
-              <Button className="gap-2 rounded-xl px-5 py-2.5 font-bold text-xs shadow-xl shadow-gray-200 bg-gray-900 hover:bg-gray-800">
+              <Button
+                className="gap-2 rounded-xl px-5 py-2.5 font-bold text-xs shadow-xl shadow-gray-200 bg-gray-900 hover:bg-gray-800"
+                onClick={() => {
+                  if (!workOrderId) return;
+                  navigate(`/work-orders/${workOrderId}/assign-team`);
+                }}
+              >
                 <Users className="h-4 w-4" />
                 ASSIGN TEAM
               </Button>

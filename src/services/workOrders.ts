@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults, type BlobResponse } from '@/lib/api';
 
 export interface WorkOrder {
   id: string;
@@ -190,4 +190,8 @@ export async function deleteWorkOrderDocument(woId: string, docId: string): Prom
 export async function signDocument(documentId: string, data: { signature_text: string }): Promise<any> {
   const res = await api.post<{ data: any }>(`/api/documents/${documentId}/sign/`, data);
   return res.data;
+}
+
+export async function getWorkOrderPdf(workOrderId: string): Promise<BlobResponse> {
+  return api.getBlob(`/api/work-orders/${workOrderId}/pdf/`);
 }

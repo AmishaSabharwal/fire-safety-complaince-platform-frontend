@@ -77,7 +77,7 @@ export function AvailabilityCalendar({
 
       // Fetch work orders assigned to these users
       const workOrders = await listWorkOrders({
-        status: "in_progress,created",
+        status: ["in_progress", "created"],
       });
 
       workOrders
