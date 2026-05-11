@@ -10,7 +10,10 @@ export const ResponsiblePersonStep = ({ form }: { form: UseFormReturn<any> }) =>
     <FormField control={form.control} name="responsible_person_name" render={({ field }) => (
       <FormItem>
         <FormLabel>Responsible Person *</FormLabel>
-        <FormControl><Input placeholder="Building Manager Name" {...field} /></FormControl>
+        <FormControl><Input placeholder="Building Manager Name" {...field} onChange={(e) => {
+          field?.onChange(e);
+          form?.clearErrors("responsible_person_name");
+        }} /></FormControl>
         <FormMessage />
       </FormItem>
     )} />
@@ -19,14 +22,20 @@ export const ResponsiblePersonStep = ({ form }: { form: UseFormReturn<any> }) =>
       <FormField control={form.control} name="responsible_person_email" render={({ field }) => (
         <FormItem>
           <FormLabel>Email *</FormLabel>
-          <FormControl><Input type="email" placeholder="manager@building.com" {...field} /></FormControl>
+          <FormControl><Input type="email" placeholder="manager@building.com" {...field} onChange={(e) => {
+            field?.onChange(e);
+            form?.clearErrors("responsible_person_email");
+          }} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
       <FormField control={form.control} name="responsible_person_phone" render={({ field }) => (
         <FormItem>
           <FormLabel>Phone *</FormLabel>
-          <FormControl><Input placeholder="+44 20 1234 5678" {...field} /></FormControl>
+          <FormControl><Input type="tel" placeholder="+44 20 1234 5678" {...field} onChange={(e) => {
+            field?.onChange(e);
+            form?.clearErrors("responsible_person_phone");
+          }} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />

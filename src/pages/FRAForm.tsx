@@ -12,7 +12,6 @@ import { Form } from "@/components/ui/form";
 import { createFRA, updateFRA, getFRA, getJobNumber } from "@/services/fra";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, Loader2, Target, FileEdit, UserCheck } from "lucide-react";
-import { CustomerFormStepper } from "@/components/customers/form/CustomerFormStepper";
 import { ProjectCustomerStep } from "@/components/fra/form/ProjectCustomerStep";
 import { ProjectBuildingFloorStep } from "@/components/fra/form/ProjectBuildingFloorStep";
 import { ProjectDetailsAssetsStep } from "@/components/fra/form/ProjectDetailsAssetsStep";
@@ -101,7 +100,7 @@ const FRAForm = () => {
 
   useEffect(() => {
     if (fra) {
-      form.reset({
+      form?.reset({
         customer: fra.customer || "",
         building: fra.building || "",
         floors: fra.floors || [],
@@ -117,37 +116,13 @@ const FRAForm = () => {
         status: fra.status || "draft",
       });
     } else if (fraJobNumber && !isEditing) {
-      form.setValue("job_number", fraJobNumber.job_number);
+      form?.setValue("job_number", fraJobNumber.job_number);
     }
   }, [fra, fraJobNumber, form, isEditing]);
 
   const validateCurrentStep = async () => {
     const fields = STEPS[currentStep].fields as (keyof FRAFormValues)[];
-    return await form.trigger(fields);
-  };
-
-  const autoSave = async (data: FRAFormValues) => {
-    try {
-      const payload = {
-        ...data,
-        due_date: data.due_date ? format(new Date(data.due_date), "yyyy-MM-dd") : null,
-        floors: data.floors || [],
-        surveyor: data.surveyor || null,
-        survey_date: data.survey_date ? format(new Date(data.survey_date), "yyyy-MM-dd") : null,
-        status: data.status || "draft",
-      };
-
-      if (isEditing) {
-        await updateFRA(id!, payload);
-      } else {
-        const result = await createFRA(payload);
-        // Navigate to the correct edit URL defined in App.tsx
-        navigate(`/fra/${result.id}/edit`, { replace: true });
-        queryClient.invalidateQueries({ queryKey: ["fra", result.id] });
-      }
-    } catch (error) {
-      console.error("Auto-save failed:", error);
-    }
+    return await form?.trigger(fields);
   };
 
   const handleNext = async (e?: React.MouseEvent) => {
@@ -162,16 +137,9 @@ const FRAForm = () => {
   };
 
   const handleBack = () => {
+    const fields = STEPS[currentStep].fields as (keyof FRAFormValues)[];
+    form?.clearErrors(fields);
     if (currentStep > 0) setCurrentStep(currentStep - 1);
-  };
-
-  const handleStepClick = async (step: number) => {
-    if (step < currentStep) {
-      setCurrentStep(step);
-    } else if (step > currentStep) {
-      const isValid = await validateCurrentStep();
-      if (isValid) setCurrentStep(step);
-    }
   };
 
   const onSubmit = async (data: FRAFormValues) => {
@@ -213,7 +181,7 @@ const FRAForm = () => {
         const savedId = id || createdId!;
         await updateFRA(savedId, payload);
         toast({ title: "Assignments saved successfully" });
-        
+
         // Invalidate all relevant caches before navigating
         queryClient.invalidateQueries({ queryKey: ["fra", savedId] });
         queryClient.invalidateQueries({ queryKey: ["fras"] });
@@ -233,7 +201,7 @@ const FRAForm = () => {
       if (error.data && typeof error.data === 'object') {
         // Map backend field errors to React Hook Form
         Object.entries(error.data).forEach(([key, value]) => {
-          form.setError(key as any, {
+          form?.setError(key as any, {
             type: "manual",
             message: Array.isArray(value) ? value[0] : (typeof value === 'string' ? value : "Invalid value"),
           });
@@ -319,7 +287,7 @@ const FRAForm = () => {
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit, (err) => console.log('FORM ERRORS:', err))}>
+          <form onSubmit={form?.handleSubmit(onSubmit, (err) => console.log('FORM ERRORS:', err))}>
             <Card>
               <CardHeader className="pb-4 border-b mb-6">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -337,8 +305,8 @@ const FRAForm = () => {
                 {currentStep === 3 && (
                   <ProjectReviewStep
                     form={form}
-                    onSubmit={form.handleSubmit((data) => onSubmit(data))}
-                    onAssign={form.handleSubmit(async (data) => {
+                    onSubmit={form?.handleSubmit((data) => onSubmit(data))}
+                    onAssign={form?.handleSubmit(async (data) => {
                       // Submit first, then set up for assignment
                       setLoading(true);
                       try {
@@ -360,7 +328,7 @@ const FRAForm = () => {
                           setCreatedId(result.id);
                           savedId = result.id;
                         }
-                        
+
                         if (savedId) {
                           queryClient.invalidateQueries({ queryKey: ["fra", savedId] });
                         }
@@ -384,11 +352,11 @@ const FRAForm = () => {
             </Card>
 
             {/* Global Error Summary for all steps */}
-            {Object.keys(form.formState.errors).length > 0 && (
+            {Object.keys(form?.formState.errors).length > 0 && (
               <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                 <p className="text-sm font-semibold text-destructive mb-2">Please fix the following errors before creating the project:</p>
                 <ul className="list-disc list-inside space-y-1">
-                  {Object.entries(form.formState.errors).map(([key, error]: [string, any]) => {
+                  {Object.entries(form?.formState.errors).map(([key, error]: [string, any]) => {
                     const fieldLabel = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                     return (
                       <li key={key} className="text-xs text-destructive">
