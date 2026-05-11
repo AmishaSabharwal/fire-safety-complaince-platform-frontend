@@ -254,7 +254,7 @@ export const PartDialog = ({ open, onOpenChange, onSuccess, part }: PartDialogPr
                 <SelectContent>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="discontinued">Discontinued</SelectItem>
-                  <SelectItem value="superseded">Superseded</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
               {errors.status && <p className="text-sm text-destructive mt-1">{errors.status}</p>}

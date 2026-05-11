@@ -430,7 +430,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 }}>
                   Get SOR
                 </Button>
-                {sorGenerated && (
+                {sorGenerated && !state?.selectedRectifications?.length && (
                   <Button
                     onClick={() => { setStep(2) }}
                   >
