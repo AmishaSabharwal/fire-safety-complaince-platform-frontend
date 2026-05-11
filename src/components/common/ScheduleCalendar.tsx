@@ -6,6 +6,8 @@ import {
   addWeeks,
   endOfMonth,
   endOfWeek,
+  isAfter,
+  isBefore,
   format,
   startOfMonth,
   startOfWeek,
@@ -47,17 +49,50 @@ const TIME_SLOTS = buildTimeSlots();
 
 export function ScheduleCalendar({
   userIds,
-  selectedDate,
-  onSelectDate,
+  selectable = true,
+  selectedRange = { from: undefined, to: undefined },
+  onSelectRange = () => {},
   className,
 }: {
   userIds: string[];
-  selectedDate: Date;
-  onSelectDate: (d: Date) => void;
+  selectable?: boolean;
+  selectedRange?: { from?: Date | undefined; to?: Date | undefined };
+  onSelectRange?: (r: { from?: Date | undefined; to?: Date | undefined }) => void;
   className?: string;
 }) {
-  const [view, setView] = useState<ViewMode>("week");
-  const [cursorDate, setCursorDate] = useState<Date>(selectedDate);
+  const effectiveRange = selectable ? selectedRange : { from: undefined, to: undefined };
+  const effectiveOnSelectRange = selectable ? onSelectRange : () => {};
+  const [view, setView] = useState<ViewMode>("month");
+  const [cursorDate, setCursorDate] = useState<Date>(effectiveRange.from ?? new Date());
+
+  const rangeFrom = effectiveRange?.from;
+  const rangeTo = effectiveRange?.to;
+  const rangeFromStr = rangeFrom ? toDateOnly(rangeFrom) : null;
+  const rangeToStr = rangeTo ? toDateOnly(rangeTo) : null;
+
+  const isInSelectedRange = (d: Date) => {
+    const ds = toDateOnly(d);
+    if (!rangeFromStr) return false;
+    if (!rangeToStr) return ds === rangeFromStr;
+    return ds >= rangeFromStr && ds <= rangeToStr;
+  };
+
+  const isRangeStart = (d: Date) => (rangeFromStr ? toDateOnly(d) === rangeFromStr : false);
+  const isRangeEnd = (d: Date) => (rangeToStr ? toDateOnly(d) === rangeToStr : false);
+
+  const pickDate = (d: Date) => {
+    if (!selectable) return;
+    if (!effectiveRange?.from || effectiveRange.to) {
+      effectiveOnSelectRange({ from: d, to: undefined });
+      setCursorDate(d);
+      return;
+    }
+    const from = effectiveRange.from;
+    if (isBefore(d, from)) effectiveOnSelectRange({ from: d, to: from });
+    else if (isAfter(d, from)) effectiveOnSelectRange({ from, to: d });
+    else effectiveOnSelectRange({ from, to: undefined });
+    setCursorDate(d);
+  };
 
   const range = useMemo(() => {
     if (view === "day") {
@@ -98,7 +133,7 @@ export function ScheduleCalendar({
           results.push({ type: v.visit_type === "survey" ? "survey" : "work_order", date: String(v.scheduled_date).slice(0, 10) });
         });
 
-      const workOrders = await listWorkOrders({ status: "in_progress,created" });
+      const workOrders = await listWorkOrders({ status: ["in_progress", "created"] });
       workOrders
         .filter((wo: any) => wo.assigned_to && userIds.includes(String(wo.assigned_to)))
         .forEach((wo: any) => {
@@ -143,8 +178,6 @@ export function ScheduleCalendar({
     else setCursorDate((d) => addWeeks(d, 1));
   };
 
-  const selectedDateOnly = toDateOnly(selectedDate);
-
   return (
     <div className={cn("space-y-3", className)}>
       <div className="flex items-center justify-between gap-3">
@@ -174,7 +207,7 @@ export function ScheduleCalendar({
           onValueChange={(v) => {
             const next = (v as ViewMode) || "week";
             setView(next);
-            setCursorDate(selectedDate);
+            setCursorDate(effectiveRange.from ?? new Date());
           }}
           className="rounded-md border border-gray-200 bg-white p-0.5"
         >
@@ -197,16 +230,21 @@ export function ScheduleCalendar({
       ) : view === "month" ? (
         <div className="rounded-md border border-gray-200 bg-white">
           <Calendar
-            mode="single"
-            selected={selectedDate}
-            onSelect={(d) => d && onSelectDate(d)}
+            mode={selectable ? "range" : "single"}
+            selected={selectable ? (effectiveRange as any) : undefined}
+            onSelect={(r: any) => {
+              if (!selectable) return;
+              if (!r?.from) return;
+              effectiveOnSelectRange({ from: r.from, to: r.to });
+              setCursorDate(r.from);
+            }}
             month={cursorDate}
             onMonthChange={setCursorDate}
             modifiers={{
               busy: Array.from(assignmentDates.keys()).map((d) => new Date(d + "T00:00:00")),
             }}
             modifiersClassNames={{
-              busy: "bg-orange-500/10 text-orange-700 rounded-md",
+              busy: "bg-orange-500/10 rounded-md",
             }}
             className="w-full p-4 pointer-events-auto"
             classNames={{
@@ -219,14 +257,24 @@ export function ScheduleCalendar({
               head_cell: "w-full text-center text-muted-foreground rounded-md font-normal text-[0.8rem]",
               row: "grid grid-cols-7 w-full mt-2",
               cell: "w-full h-20 p-1 text-center text-sm relative focus-within:relative focus-within:z-20",
-              day: cn("h-full w-full rounded-md justify-start items-start px-2 py-1 font-medium text-left hover:bg-gray-50"),
+              day: cn(
+                "h-full w-full rounded-md justify-start items-start px-2 py-1 font-medium text-left hover:bg-gray-50",
+                "text-gray-900"
+              ),
+              day_selected: "!text-gray-900",
+              ...(selectable
+                ? {
+                    day_range_start:
+                      "bg-green-500/15 border border-green-500/30 !text-gray-900 hover:bg-green-500/20 focus:bg-green-500/20 rounded-md",
+                    day_range_end:
+                      "bg-red-500/15 border border-red-500/30 !text-gray-900 hover:bg-red-500/20 focus:bg-red-500/20 rounded-md",
+                    day_range_middle:
+                      "bg-blue-500/10 !text-gray-900 hover:bg-blue-500/15 focus:bg-blue-500/15 rounded-md",
+                  }
+                : {}),
             }}
           />
           <div className="flex items-center gap-4 px-3 pb-3 text-xs text-gray-500">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-green-500/70" />
-              Available
-            </div>
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-orange-500/70" />
               Busy
@@ -240,22 +288,32 @@ export function ScheduleCalendar({
             <div className="border-b border-gray-200 bg-gray-50" />
             {(view === "day" ? [cursorDate] : weekDays).map((d) => {
               const dateOnly = toDateOnly(d);
-              const isSelected = dateOnly === selectedDateOnly;
-              return (
-                <button
-                  key={dateOnly}
-                  type="button"
-                  onClick={() => onSelectDate(d)}
-                  className={cn(
-                    "border-b border-gray-200 px-3 py-2 text-left hover:bg-gray-50 transition-colors",
-                    isSelected ? "bg-blue-50" : "bg-gray-50"
-                  )}
-                >
+              const inRange = selectable ? isInSelectedRange(d) : false;
+              const start = selectable ? isRangeStart(d) : false;
+              const end = selectable ? isRangeEnd(d) : false;
+              const headerClass = cn(
+                "border-b border-gray-200 px-3 py-2 text-left transition-colors",
+                selectable ? "hover:bg-gray-50 cursor-pointer" : "cursor-default",
+                inRange ? "bg-blue-50" : "bg-gray-50"
+              );
+              const content = (
+                <>
                   <div className="text-[11px] font-black text-gray-900">{format(d, "EEE")}</div>
-                  <div className={cn("text-[10px] font-bold", isSelected ? "text-blue-700" : "text-gray-500")}>
-                    {format(d, "dd MMM")}
+                  <div className={cn("text-[10px] font-bold", inRange ? "text-blue-700" : "text-gray-500")}>
+                    {format(d, "dd MMM")} {start ? "• Start" : end ? "• End" : ""}
                   </div>
-                </button>
+                </>
+              );
+              return (
+                selectable ? (
+                  <button key={dateOnly} type="button" onClick={() => pickDate(d)} className={headerClass}>
+                    {content}
+                  </button>
+                ) : (
+                  <div key={dateOnly} className={headerClass}>
+                    {content}
+                  </div>
+                )
               );
             })}
 
@@ -267,14 +325,14 @@ export function ScheduleCalendar({
                 {(view === "day" ? [cursorDate] : weekDays).map((d) => {
                   const dateOnly = toDateOnly(d);
                   const busyCount = assignmentDates.get(dateOnly) || 0;
-                  const isSelected = dateOnly === selectedDateOnly;
+                  const inRange = selectable ? isInSelectedRange(d) : false;
                   const isBusy = busyCount > 0;
                   return (
                     <div
                       key={`${dateOnly}-${slot.value}`}
                       className={cn(
                         "border-b border-gray-100 border-l border-gray-100 px-2 py-2 min-h-[48px]",
-                        isSelected ? "bg-blue-50/30" : "bg-white"
+                        inRange ? "bg-blue-50/30" : "bg-white"
                       )}
                     >
                       {slot.value === "09:00" && (

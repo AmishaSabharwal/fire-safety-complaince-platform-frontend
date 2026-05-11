@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { CalendarDays, Users, ArrowLeft, CheckCircle2, Plus } from "lucide-react";
+import { Users, ArrowLeft, CheckCircle2, Plus } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -22,7 +21,7 @@ import { toast } from "sonner";
 
 import { listUsers } from "@/services/users";
 import { listTeamMembers, listTeams } from "@/services/teams";
-import { assignWorkOrder, getWorkOrder, updateWorkOrder } from "@/services/workOrders";
+import { assignWorkOrder, getWorkOrder } from "@/services/workOrders";
 
 export default function AssignTeam() {
   const navigate = useNavigate();
@@ -39,9 +38,7 @@ export default function AssignTeam() {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
 
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [selectedTime, setSelectedTime] = useState("09:00");
-  const [estimatedDurationMins, setEstimatedDurationMins] = useState("120");
+  const [saved, setSaved] = useState(false);
 
   const { data: wo, isLoading } = useQuery({
     queryKey: ["assign-team", workOrderId, "work-order"],
@@ -77,11 +74,6 @@ export default function AssignTeam() {
     return teamMembers.map((m) => String((m as any).user)).filter(Boolean);
   }, [assignTo, selectedUserId, teamMembers]);
 
-  const scheduleDateOnly = useMemo(() => {
-    // Backend expects `due_date` as YYYY-MM-DD (date-only).
-    return format(selectedDate, "yyyy-MM-dd");
-  }, [selectedDate]);
-
   const assignMutation = useMutation({
     mutationFn: async () => {
       if (!workOrderId) throw new Error("Missing work order id");
@@ -92,28 +84,16 @@ export default function AssignTeam() {
       if (assignTo === "team") payload.team = selectedTeamId;
       if (assignTo === "individual") payload.assigned_to = selectedUserId;
 
-      await assignWorkOrder(workOrderId, payload);
-      await updateWorkOrder(workOrderId, { due_date: scheduleDateOnly } as any);
+      return await assignWorkOrder(workOrderId, payload);
     },
-    onSuccess: async () => {
+    onSuccess: async (res: any) => {
       await queryClient.invalidateQueries({ queryKey: ["assign-team", workOrderId, "work-order"] });
       await queryClient.invalidateQueries({ queryKey: ["work-order-detail", workOrderId] });
+      setSaved(true);
       toast.success("Assignment saved");
     },
     onError: (err: any) => toast.error(err?.message || "Failed to assign"),
   });
-
-  const timeOptions = useMemo(() => {
-    const opts: string[] = [];
-    for (let hour = 7; hour <= 18; hour++) {
-      for (const min of [0, 30]) {
-        const hh = String(hour).padStart(2, "0");
-        const mm = String(min).padStart(2, "0");
-        opts.push(`${hh}:${mm}`);
-      }
-    }
-    return opts;
-  }, []);
 
   return (
     <AppLayout>
@@ -133,10 +113,10 @@ export default function AssignTeam() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-gray-900" />
-                <h1 className="text-[22px] font-bold text-gray-900 leading-tight">Assign Work Order &amp; Schedule</h1>
+                <h1 className="text-[22px] font-bold text-gray-900 leading-tight">Assign Work Order</h1>
               </div>
               <p className="text-sm text-gray-500">
-                Assign the entire work order to a team or individual and set the schedule.
+                Assign the entire work order to a team or individual and review availability.
               </p>
             </div>
           </div>
@@ -157,12 +137,6 @@ export default function AssignTeam() {
                       <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Work Order</div>
                       <div className="mt-0.5 font-black text-gray-900">
                         {isLoading ? "Loading…" : wo?.work_order_number || `WO-${workOrderId}`}
-                      </div>
-                    </div>
-                    <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
-                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Date</div>
-                      <div className="mt-0.5 font-black text-gray-900">
-                        {format(selectedDate, "dd MMM yyyy")}
                       </div>
                     </div>
                   </div>
@@ -293,40 +267,8 @@ export default function AssignTeam() {
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <div className="text-[11px] font-black tracking-tight uppercase text-gray-900">Schedule</div>
-                      <p className="mt-1 text-xs text-gray-500">Select start date &amp; time and review availability.</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="min-w-[140px]">
-                        <Select value={selectedTime} onValueChange={setSelectedTime}>
-                          <SelectTrigger className="h-9">
-                            <SelectValue placeholder="Time" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {timeOptions.map((t) => (
-                              <SelectItem key={t} value={t}>
-                                {t}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="min-w-[160px]">
-                        <Select value={estimatedDurationMins} onValueChange={setEstimatedDurationMins}>
-                          <SelectTrigger className="h-9">
-                            <SelectValue placeholder="Duration" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="120">2 hrs</SelectItem>
-                            <SelectItem value="180">3 hrs</SelectItem>
-                            <SelectItem value="240">4 hrs</SelectItem>
-                            <SelectItem value="300">5 hrs</SelectItem>
-                            <SelectItem value="360">6 hrs</SelectItem>
-                            <SelectItem value="420">7 hrs</SelectItem>
-                            <SelectItem value="480">8 hrs</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <div className="text-[11px] font-black tracking-tight uppercase text-gray-900">Availability</div>
+                      <p className="mt-1 text-xs text-gray-500">Calendar is view-only to check team member availability.</p>
                     </div>
                   </div>
                 </div>
@@ -335,7 +277,7 @@ export default function AssignTeam() {
 
                 <div className="p-5">
                   <div className="rounded-md border border-gray-200">
-                    <ScheduleCalendar userIds={calendarUserIds} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+                    <ScheduleCalendar userIds={calendarUserIds} selectable={false} />
                   </div>
                   {calendarUserIds.length === 0 && (
                     <p className="mt-3 text-xs text-gray-500">
@@ -352,11 +294,14 @@ export default function AssignTeam() {
                 <Button
                   type="button"
                   className="gap-2 bg-gray-900 hover:bg-gray-800"
-                  onClick={() => assignMutation.mutate()}
+                  onClick={() => {
+                    if (saved) navigate(`/work-orders/${workOrderId}/details`);
+                    else assignMutation.mutate();
+                  }}
                   disabled={assignMutation.isPending}
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  Save Assignment
+                  {saved ? "Show Details" : "Save Assignment"}
                 </Button>
               </div>
             </div>

@@ -18,10 +18,10 @@ import { listTeams, listTeamMembers } from "@/services/teams";
 import { api, extractResults } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { format, isPast } from "date-fns";
+import { format } from "date-fns";
 import {
   Wrench, ArrowLeft, AlertTriangle, CheckCircle2,
-  PlayCircle, ShieldCheck, Clock, DollarSign, Users, FileText, Building2, Calendar,
+  PlayCircle, ShieldCheck, Clock, DollarSign, Users, FileText, Building2,
   Camera, ChevronRight, ExternalLink, Pencil, X, Save, Activity, MapPin, ClipboardList, Shield, Package,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
@@ -69,7 +69,6 @@ export default function WorkOrderDetail() {
   const [isEditing, setIsEditing] = useState(false);
   const [editDescription, setEditDescription] = useState("");
   const [editPriority, setEditPriority] = useState("");
-  const [editDueDate, setEditDueDate] = useState("");
   const [editEstimatedCost, setEditEstimatedCost] = useState("");
 
   // ── Queries ──
@@ -242,7 +241,6 @@ export default function WorkOrderDetail() {
     if (!wo) return;
     setEditDescription(wo.description || "");
     setEditPriority(String(wo.priority || 1));
-    setEditDueDate(wo.due_date || "");
     setEditEstimatedCost(wo.estimated_cost ? String(wo.estimated_cost) : "");
     setIsEditing(true);
   };
@@ -253,7 +251,6 @@ export default function WorkOrderDetail() {
     updateMutation.mutate({
       description: editDescription || null,
       priority: parseInt(editPriority) || 1,
-      due_date: editDueDate || null,
       estimated_cost: editEstimatedCost ? parseFloat(editEstimatedCost) : null,
     }, {
       onSuccess: () => {
@@ -314,7 +311,7 @@ export default function WorkOrderDetail() {
 
   const statusStep = STATUS_CONFIG[wo.status]?.step || 0;
   const priority = PRIORITY_CONFIG[wo.priority || 1] || PRIORITY_CONFIG[1];
-  const isOverdue = wo.due_date && wo.status !== "verified" && wo.status !== "completed" && isPast(new Date(wo.due_date));
+
 
   const defectIds = defectsArray.map((d: any) => d.id) || [];
 
@@ -357,7 +354,6 @@ export default function WorkOrderDetail() {
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {isOverdue && <Badge variant="destructive" className="text-xs">Overdue</Badge>}
             {!isEditing && (
               <span className={`text-xs font-medium ${priority.class}`}>
                 {wo.priority === 3 && <AlertTriangle className="h-3 w-3 inline mr-1" />}
@@ -458,30 +454,6 @@ export default function WorkOrderDetail() {
             <span className="text-xs text-muted-foreground truncate block">
               {assignedTeam?.name || "No team"}
             </span>
-          </div>
-
-          <div className="rounded-lg border bg-card p-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-              <Calendar className="h-3.5 w-3.5" />
-              Due Date
-            </div>
-            {isEditing ? (
-              <Input
-                type="date"
-                value={editDueDate}
-                onChange={(e) => setEditDueDate(e.target.value)}
-                className="h-8 text-sm mt-1"
-              />
-            ) : (
-              <>
-                <div className={`text-sm font-medium ${isOverdue ? "text-destructive" : ""}`}>
-                  {wo.due_date ? format(new Date(wo.due_date), "dd MMM yyyy") : "—"}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {isOverdue ? "Overdue" : wo.due_date ? "Target" : "Not set"}
-                </span>
-              </>
-            )}
           </div>
 
           <div className="rounded-lg border bg-card p-3">
