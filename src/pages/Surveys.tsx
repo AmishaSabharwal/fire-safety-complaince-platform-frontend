@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
 import {
-  ClipboardCheck, Search, Loader2, Calendar, Building, Eye, Play, FileText, Plus
+  ClipboardCheck, Search, Loader2, Calendar, Eye, Play, FileText
 } from "lucide-react";
 import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
@@ -62,7 +62,7 @@ const getPrimarySurveyAction = (survey: BuildingSurvey) => {
     return {
       label: survey.status === "completed" ? "Review" : "Execute",
       icon: Play,
-      title: "Execute Survey",
+      title: "Start Survey",
       onClickPath: `/building-survey/${survey.id}`,
     };
   }
@@ -142,7 +142,7 @@ const Surveys = () => {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
@@ -231,7 +231,7 @@ const Surveys = () => {
                       <SortableTableHead column="date" label="Date" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <SortableTableHead column="progress" label="Progress" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <SortableTableHead column="status" label="Status" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-center">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -268,7 +268,7 @@ const Surveys = () => {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
+                            <div className="flex justify-center gap-6">
                               <Button
                                 variant="ghost"
                                 size="icon"

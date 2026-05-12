@@ -449,7 +449,6 @@ export function AssetSurveyPanel({
         <AssetSurveyHeader
           asset={asset}
           surveyStartedAt={existingSurvey?.created_at || null}
-          primaryChecklistName={activeChecklists?.[0]?.name || null}
           stats={{
             checked: checklistSelection.answeredCount,
             total: checklistSelection.totalItems,

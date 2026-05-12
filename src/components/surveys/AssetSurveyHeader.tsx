@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 import type { AssetDetail } from "@/services/assets";
 import { Building2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 
 type ChecklistStats = {
   checked: number;
@@ -29,18 +30,17 @@ function StatPair({ label, value }: { label: string; value: string }) {
 export function AssetSurveyHeader({
   asset,
   surveyStartedAt,
-  primaryChecklistName,
   stats,
 }: {
   asset: AssetDetail;
   surveyStartedAt?: string | null;
-  primaryChecklistName?: string | null;
   stats: ChecklistStats;
 }) {
   const lastServiceDate = formatDate(asset?.last_service_date);
   const surveyStarted = formatDate(surveyStartedAt);
   const AssetIcon = useMemo(() => getAssetTypeIcon(asset.asset_type), [asset.asset_type]);
   const assetTypeLabel = useMemo(() => getAssetTypeLabel(asset.asset_type), [asset.asset_type]);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const assetImageUrl = useMemo(() => {
     const asAny = asset as any;
@@ -74,7 +74,12 @@ export function AssetSurveyHeader({
         <div className="flex gap-4 min-w-0 sm:w-[460px] lg:w-[500px] sm:flex-none">
           <div className="relative h-24 w-24 sm:h-28 sm:w-28 overflow-hidden rounded-xl bg-muted/40 flex items-center justify-center shrink-0 self-stretch">
             {assetImageUrl ? (
-              <img src={assetImageUrl} alt="Asset" className="h-full w-full object-cover" />
+              <img
+                src={assetImageUrl}
+                alt="Asset"
+                onClick={() => setPreviewOpen(true)}
+                className="h-full w-full object-cover cursor-pointer hover:opacity-80 transition"
+              />
             ) : (
               <div className="h-full w-full flex items-center justify-center bg-red-500/10 text-red-600 dark:text-red-400">
                 <AssetIcon className="h-8 w-8" />
@@ -121,7 +126,7 @@ export function AssetSurveyHeader({
 
         <div className="hidden sm:block w-px bg-border self-stretch" />
 
-      
+
         <div className="min-w-0 sm:flex-1 flex flex-col gap-3 sm:pl-3 pt-4">
           <div className="grid grid-cols-2 gap-x-10 gap-y-4">
             <StatPair label="Last Service Date" value={lastServiceDate || "Never Serviced"} />
@@ -131,6 +136,23 @@ export function AssetSurveyHeader({
           </div>
         </div>
       </div>
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-4xl p-2">
+          <DialogHeader>
+            <DialogTitle>{asset.asset_reference} Preview</DialogTitle>
+          </DialogHeader>
+
+          {assetImageUrl && (
+            <div className="flex items-center justify-center">
+              <img
+                src={assetImageUrl}
+                alt="Preview"
+                className="h-[500px] w-[500px] rounded-md object-cover border"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
