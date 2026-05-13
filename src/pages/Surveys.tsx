@@ -23,7 +23,9 @@ import {
 } from "@/components/ui/table";
 import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
 import {
-  ClipboardCheck, Search, Loader2, Calendar, Eye, Play, FileText
+  ClipboardCheck, Search, Loader2, Calendar, Eye, Play, FileText,
+  CheckCircle,
+  Pause
 } from "lucide-react";
 import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
@@ -58,11 +60,29 @@ const statusLabel = (status: string) => {
 };
 
 const getPrimarySurveyAction = (survey: BuildingSurvey) => {
-  if (survey.status === "draft" || survey.status === "in_progress" || survey.status === "completed") {
+  if (survey.status === "draft") {
     return {
-      label: survey.status === "completed" ? "Review" : "Execute",
+      label: "Execute",
       icon: Play,
       title: "Start Survey",
+      onClickPath: `/building-survey/${survey.id}`,
+    };
+  }
+
+  if (survey.status === "in_progress") {
+    return {
+      label: "Execute",
+      icon: Pause,
+      title: "Complete Survey",
+      onClickPath: `/building-survey/${survey.id}`,
+    };
+  }
+
+  if (survey.status === "completed") {
+    return {
+      label: "Review",
+      icon: CheckCircle,
+      title: "Submit Survey",
       onClickPath: `/building-survey/${survey.id}`,
     };
   }
@@ -142,7 +162,7 @@ const Surveys = () => {
 
   return (
     <AppLayout>
-        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
@@ -225,6 +245,7 @@ const Surveys = () => {
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
+                      <SortableTableHead column="survey_id" label="Survey ID" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <SortableTableHead column="building" label="Building" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <SortableTableHead column="customer" label="Customer" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <SortableTableHead column="surveyor" label="Surveyor" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
@@ -239,6 +260,9 @@ const Surveys = () => {
                       const primaryAction = getPrimarySurveyAction(survey);
                       return (
                         <TableRow key={survey.id} className="hover:bg-muted/20 transition-colors">
+                          <TableCell className="font-medium">
+                            {survey.id || "—"}
+                          </TableCell>
                           <TableCell className="font-medium">
                             {survey.building_name || "—"}
                           </TableCell>
@@ -276,7 +300,7 @@ const Surveys = () => {
                                 onClick={() => navigate(primaryAction.onClickPath)}
                                 title={primaryAction.title}
                               >
-                                <primaryAction.icon className="h-4 w-4" />
+                                <primaryAction.icon className="h-4 w-4 " />
                               </Button>
                               <Button
                                 variant="ghost"

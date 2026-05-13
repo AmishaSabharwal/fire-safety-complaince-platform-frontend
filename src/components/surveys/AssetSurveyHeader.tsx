@@ -22,7 +22,7 @@ function StatPair({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 h-10 flex flex-col justify-center">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold text-foreground truncate">{value}</p>
+      <p className="text-sm font-semibold text-foreground whitespace-nowrap">{value}</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function AssetSurveyHeader({
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
         <div className="flex gap-4 min-w-0 sm:w-[460px] lg:w-[500px] sm:flex-none">
-          <div className="relative h-24 w-24 sm:h-28 sm:w-28 overflow-hidden rounded-xl bg-muted/40 flex items-center justify-center shrink-0 self-stretch">
+          <div className="relative h-48 w-48 sm:h-56 sm:w-56 overflow-hidden rounded-xl bg-muted/40 flex items-center justify-center shrink-0 self-stretch">
             {assetImageUrl ? (
               <img
                 src={assetImageUrl}
@@ -127,7 +127,7 @@ export function AssetSurveyHeader({
         <div className="hidden sm:block w-px bg-border self-stretch" />
 
 
-        <div className="min-w-0 sm:flex-1 flex flex-col gap-3 sm:pl-3 pt-4">
+        <div className="min-w-[180px] sm:flex-1 flex flex-col gap-3 sm:pl-3 pt-4">
           <div className="grid grid-cols-2 gap-x-10 gap-y-4">
             <StatPair label="Last Service Date" value={lastServiceDate || "Never Serviced"} />
             <StatPair label="Inspection Interval" value={`Every ${asset.service_interval_months || 6} Months`} />
@@ -137,7 +137,7 @@ export function AssetSurveyHeader({
         </div>
       </div>
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-4xl p-2">
+        <DialogContent className="max-w-4xl p-8">
           <DialogHeader>
             <DialogTitle>{asset.asset_reference} Preview</DialogTitle>
           </DialogHeader>
