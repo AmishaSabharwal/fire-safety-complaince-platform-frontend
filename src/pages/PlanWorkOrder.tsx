@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, type WorkOrderDefect } from "@/services/workOrders";
 import { getAsset, type AssetDetail } from "@/services/assets";
 import { listFloors, type Floor } from "@/services/floors";
@@ -78,6 +79,7 @@ export default function PlanWorkOrder() {
   const [expandedAsset, setExpandedAsset] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeAssetId, setActiveAssetId] = useState<string>("");
+  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
   const { data: wo } = useQuery({
     queryKey: ["plan-work-order", workOrderId, "work-order"],
@@ -451,7 +453,15 @@ export default function PlanWorkOrder() {
                                 <ImageIcon className="h-3.5 w-3.5 opacity-50" />
                                 Defect Image
                               </div>
-                              <div className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px]">
+                              <button
+                                type="button"
+                                className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                                onClick={() => {
+                                  const url = asset.imageUrl || "https://via.placeholder.com/1200x800?text=No+Image+Available";
+                                  setPreviewImage({ url, title: asset.name || "Asset image" });
+                                }}
+                                aria-label="Open image preview"
+                              >
                                 <img
                                   src={asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available"}
                                   alt="Defect"
@@ -461,7 +471,7 @@ export default function PlanWorkOrder() {
                                     img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
                                   }}
                                 />
-                              </div>
+                              </button>
                             </div>
 
                             <div className="space-y-3 lg:col-span-3">
@@ -509,6 +519,29 @@ export default function PlanWorkOrder() {
           </section>
         </div>
       </div>
-    </AppLayout>
+        <Dialog open={!!previewImage} onOpenChange={(open) => { if (!open) setPreviewImage(null); }}>
+          <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-0 overflow-hidden">
+            <DialogHeader className="px-5 pt-5">
+              <DialogTitle className="truncate">{previewImage?.title || "Image preview"}</DialogTitle>
+            </DialogHeader>
+            <div className="px-5 pb-5">
+              {previewImage?.url ? (
+                <div className="rounded-xl border border-gray-200 bg-black/5 overflow-hidden">
+                  <img
+                    src={previewImage.url}
+                    alt={previewImage.title}
+                    className="w-full max-h-[75vh] object-contain bg-black/5"
+                    draggable={false}
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      img.src = "https://via.placeholder.com/1200x800?text=No+Image+Available";
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </AppLayout>
   );
 }

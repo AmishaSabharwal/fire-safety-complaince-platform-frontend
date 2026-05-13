@@ -70,3 +70,32 @@ export async function getReferenceCode(): Promise<any> {
   const res = await api.get<{ data }>(`/api/buildings/generate-reference-code/`);
   return res.data;
 }
+
+export type BuildingSitePackDocument = {
+  id: string;
+  building: string;
+  key: string;
+  label: string | null;
+  file_name: string;
+  file_url: string;
+  uploaded_by: string;
+  uploaded_by_name?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listBuildingSitePackDocuments(buildingId: string, params?: { key?: string }): Promise<BuildingSitePackDocument[]> {
+  const res = await api.get<{ data: BuildingSitePackDocument[] } | { results: BuildingSitePackDocument[] }>(
+    `/api/buildings/${buildingId}/site-packs/`,
+    params || {}
+  );
+  return extractResults(res);
+}
+
+export async function addBuildingSitePackDocument(
+  buildingId: string,
+  data: { key: string; label?: string | null; file_name: string; file_url: string }
+): Promise<BuildingSitePackDocument> {
+  const res = await api.post<{ data: BuildingSitePackDocument }>(`/api/buildings/${buildingId}/site-packs/`, data);
+  return res.data;
+}
