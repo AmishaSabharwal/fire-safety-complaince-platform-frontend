@@ -54,3 +54,22 @@ export const uploadFRADocument = async (file: File) => {
   const response = await api.upload("/api/fra/upload-document/", file);
   return extractData(response);
 };
+
+export const getFRAReportData = async (id: string) => {
+  const response = await api.get(`/api/fra/${id}/report/`);
+  return extractData(response);
+};
+
+export const downloadFRAProjectSummaryPdf = async (fraId: string, jobNumber?: string): Promise<void> => {
+  const { blob, filename } = await api.getBlob(`/api/reports/fra/${fraId}/pdf/`);
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || `project_summary_${jobNumber || fraId}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};

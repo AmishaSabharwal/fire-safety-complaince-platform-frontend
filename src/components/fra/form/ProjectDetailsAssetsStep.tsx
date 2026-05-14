@@ -319,7 +319,7 @@ export const ProjectDetailsAssetsStep = ({
                         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
                             <div className="flex items-center gap-2">
                                 <Package className="h-5 w-5 text-foreground" />
-                                <CardTitle className="text-lg">Asset Scope</CardTitle>
+                                <CardTitle className="text-lg">Building details</CardTitle>
                             </div>
                             
                             <CardDescription className="md:ml-2">
