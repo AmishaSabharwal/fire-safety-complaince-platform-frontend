@@ -8,16 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, FileText, Loader2, Save, Calculator, Plus, Trash2, Image as ImageIcon, Building, User, Calendar, Mail, Phone, MapPin, Pencil, List, Grid, Search, Check, ChevronsUpDown } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Save, Calculator, Plus, Trash2, Image as ImageIcon, List, Grid, Check, ChevronsUpDown } from "lucide-react";
 import { format, addDays } from "date-fns";
 import { toast } from "sonner";
 
@@ -182,6 +179,43 @@ export default function GenerateQuotation() {
   };
 
 
+  const validateQuotation = () => {
+    if (selectedItems.length === 0) {
+      toast.error("Please select at least one defect");
+      return false;
+    }
+
+    const hasNoSor = selectedItems.some(
+      (item) => !item.sor || item.sor.length === 0
+    );
+
+    if (hasNoSor) {
+      toast.error("Each selected defect must contain at least one SOR item");
+      return false;
+    }
+
+    const hasInvalidAmount = selectedItems.some((item) =>
+      item.sor.some(
+        (s) =>
+          !s.price ||
+          Number(s.price) <= 0 ||
+          !s.quantity ||
+          Number(s.quantity) <= 0
+      )
+    );
+
+    if (hasInvalidAmount) {
+      toast.error("SOR items must have valid quantity and amount");
+      return false;
+    }
+
+    if (calculations.total <= 0) {
+      toast.error("Quotation total amount must be greater than 0");
+      return false;
+    }
+
+    return true;
+  };
 
   const removeSorRow = (defectId: string, index: number) => {
     setDefectItems((items) =>
@@ -277,7 +311,10 @@ export default function GenerateQuotation() {
             </div>
           </div>
           <Button
-            onClick={() => createQuotationMutation.mutate()}
+            onClick={() => {
+              if (!validateQuotation()) return;
+              createQuotationMutation.mutate();
+            }}
             disabled={selectedItems.length === 0 || createQuotationMutation.isPending}
             className="w-full md:w-auto"
           >
@@ -1031,7 +1068,10 @@ export default function GenerateQuotation() {
 
                 <div className="space-y-2">
                   <Button
-                    onClick={() => createQuotationMutation.mutate()}
+                    onClick={() => {
+                      if (!validateQuotation()) return;
+                      createQuotationMutation.mutate();
+                    }}
                     className="w-full bg-[#1e293b] hover:bg-[#0f172a] text-white font-bold h-10 text-xs shadow-sm"
                   >
                     Save Quote
