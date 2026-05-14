@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, type WorkOrderDefect } from "@/services/workOrders";
 import { getAsset, type AssetDetail } from "@/services/assets";
-import { listFloors, type Floor } from "@/services/floors";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   CalendarDays,
   Camera,
@@ -17,20 +17,17 @@ import {
   ClipboardList,
   Image as ImageIcon,
   Info,
-  Layers,
   Package,
   Users,
 } from "lucide-react";
-
-type FloorItem = { id: string; name: string; defects: number };
 
 type PlannedAsset = {
   id: string;
   name: string;
   status: "DEFECTIVE";
   defects: number;
-  defectDetail: string;
-  tasks: string[];
+  defectItems: WorkOrderDefect[];
+  tasksByDefectId: Record<string, string>;
   imageUrl: string | null;
 };
 
@@ -75,8 +72,7 @@ export default function PlanWorkOrder() {
   const [searchParams] = useSearchParams();
   const workOrderId = searchParams.get("workOrderId") || "";
 
-  const [activeFloorId, setActiveFloorId] = useState<string>("");
-  const [expandedAsset, setExpandedAsset] = useState<string | null>(null);
+  const [expandedAssetIds, setExpandedAssetIds] = useState<Set<string>>(new Set());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeAssetId, setActiveAssetId] = useState<string>("");
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
@@ -85,13 +81,6 @@ export default function PlanWorkOrder() {
     queryKey: ["plan-work-order", workOrderId, "work-order"],
     queryFn: async () => getWorkOrder(workOrderId),
     enabled: !!workOrderId,
-    retry: 1,
-  });
-
-  const { data: buildingFloors = [] } = useQuery({
-    queryKey: ["plan-work-order", workOrderId, "floors", wo?.building],
-    queryFn: async () => listFloors({ building: wo?.building, ordering: "floor_number" }),
-    enabled: !!wo?.building,
     retry: 1,
   });
 
@@ -140,17 +129,19 @@ export default function PlanWorkOrder() {
         const evidenceUrl =
           defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url || asset.image_url || null;
 
-        const aiTasksForAsset = defectsForAsset
-          .map((d) => aiTasksByDefectId[String(d.id)])
-          .filter(Boolean) as string[];
+        const tasksByDefectId = defectsForAsset.reduce<Record<string, string>>((acc, d) => {
+          const task = aiTasksByDefectId[String(d.id)];
+          if (task) acc[String(d.id)] = task;
+          return acc;
+        }, {});
 
         assetsByFloorId[floorId].push({
           id: asset.asset_reference || assetId,
           name: asset.name || "Asset",
           status: "DEFECTIVE",
           defects: defectsForAsset.length,
-          defectDetail: buildDefectDetail(defectsForAsset),
-          tasks: aiTasksForAsset.length ? aiTasksForAsset : buildTasks(defectsForAsset),
+          defectItems: defectsForAsset,
+          tasksByDefectId,
           imageUrl: evidenceUrl,
         });
       }
@@ -161,45 +152,36 @@ export default function PlanWorkOrder() {
     retry: 1,
   });
 
-  const floors: FloorItem[] = useMemo(() => {
-    const assetsByFloorId = planData?.assetsByFloorId || {};
-    const fromBuilding = (buildingFloors || []).map((f: Floor) => ({
-      id: String(f.id),
-      name: f.name,
-      defects: (assetsByFloorId[String(f.id)] || []).reduce((sum, a) => sum + (a.defects || 0), 0),
-    }));
-    if (fromBuilding.length > 0) return fromBuilding;
-
-    return Object.keys(assetsByFloorId).map((floorId) => ({
-      id: floorId,
-      name: floorId === "unknown" ? "Unknown Floor" : `Floor ${floorId}`,
-      defects: (assetsByFloorId[floorId] || []).reduce((sum, a) => sum + (a.defects || 0), 0),
-    }));
-  }, [planData?.assetsByFloorId, buildingFloors]);
-
-  useEffect(() => {
-    if (!activeFloorId && floors.length) setActiveFloorId(floors[0].id);
-  }, [activeFloorId, floors]);
-
-  const activeFloorName = floors.find((f) => f.id === activeFloorId)?.name || "Floor";
   const defectAssets = useMemo(() => {
-    const list = planData?.assetsByFloorId?.[activeFloorId] || [];
+    const assetsByFloorId = planData?.assetsByFloorId || {};
+    const list = Object.values(assetsByFloorId).flat();
     return list.filter((a) => a.defects > 0);
-  }, [planData?.assetsByFloorId, activeFloorId]);
+  }, [planData?.assetsByFloorId]);
 
   useEffect(() => {
     if (!activeAssetId && defectAssets.length) setActiveAssetId(defectAssets[0].id);
   }, [activeAssetId, defectAssets]);
 
+  useEffect(() => {
+    if (!defectAssets.length) return;
+    setExpandedAssetIds((current) => {
+      const next = new Set(current);
+      for (const asset of defectAssets) next.add(asset.id);
+      return next;
+    });
+  }, [defectAssets]);
+
   const activeAssetLabel = defectAssets.find((a) => a.id === activeAssetId)?.id || "Select asset";
+  const hasAssignedTeam = Boolean((wo as any)?.team || (wo as any)?.assigned_to);
+  const showAssignArrow = defectAssets.length > 0 && hasAssignedTeam;
 
   const toggleExpand = (id: string) => {
-    setExpandedAsset((current) => (current === id ? null : id));
-  };
-
-  const handleFloorChange = (floorId: string) => {
-    setActiveFloorId(floorId);
-    setExpandedAsset(null);
+    setExpandedAssetIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   return (
@@ -282,7 +264,9 @@ export default function PlanWorkOrder() {
                   </div>
                   <div className="flex gap-1.5 shrink-0">
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-red-100 text-red-500">{asset.defects} DEFECTS</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">{(asset.tasks || []).length} TASKS</span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">
+                      {Math.max(Object.keys(asset.tasksByDefectId || {}).length, asset.defects)} TASKS
+                    </span>
                   </div>
                 </div>
               </button>
@@ -314,45 +298,6 @@ export default function PlanWorkOrder() {
                   </div>
                 </div>
               </div>
-
-              <div className="px-4 pb-5">
-                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 px-2">
-                  Floors
-                </div>
-                <div className="space-y-1">
-                  {floors.map((floor) => {
-                    const isActive = activeFloorId === floor.id;
-                    return (
-                      <button
-                        key={floor.id}
-                        onClick={() => handleFloorChange(floor.id)}
-                        type="button"
-                        className={[
-                          "w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200",
-                          isActive
-                            ? "bg-gray-100 text-gray-900 font-bold shadow-sm"
-                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-800",
-                        ].join(" ")}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Layers
-                            className={[
-                              "h-4 w-4 shrink-0",
-                              isActive ? "text-gray-900" : "text-gray-400",
-                            ].join(" ")}
-                          />
-                          <span className="text-sm font-medium truncate">{floor.name}</span>
-                        </div>
-                        {floor.defects > 0 && (
-                          <div className="flex items-center justify-center bg-black text-white text-[10px] font-black h-4 px-1.5 rounded-full min-w-[18px]">
-                            {floor.defects}
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </aside>
 
@@ -361,7 +306,7 @@ export default function PlanWorkOrder() {
               <div className="flex items-center gap-2 min-w-0">
                 <Package className="h-5 w-5 text-gray-900 shrink-0" />
                 <div className="text-lg font-bold text-gray-900 tracking-tight truncate">
-                  Assets on {activeFloorName}
+                  Assets with defects
                 </div>
                 <span className="text-[11px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md ml-2 font-bold uppercase tracking-tight shrink-0">
                   {defectAssets.length} Assets Listed
@@ -369,14 +314,22 @@ export default function PlanWorkOrder() {
               </div>
 
               <Button
-                className="gap-2 rounded-xl px-5 py-2.5 font-bold text-xs shadow-xl shadow-gray-200 bg-gray-900 hover:bg-gray-800"
+                size={showAssignArrow ? "icon" : "default"}
+                aria-label={showAssignArrow ? "View assigned team" : undefined}
+                className={showAssignArrow ? "h-10 w-10 rounded-xl shadow-xl shadow-gray-200 bg-gray-900 hover:bg-gray-800" : "gap-2 rounded-xl px-5 py-2.5 font-bold text-xs shadow-xl shadow-gray-200 bg-gray-900 hover:bg-gray-800"}
                 onClick={() => {
                   if (!workOrderId) return;
                   navigate(`/work-orders/${workOrderId}/assign-team`);
                 }}
               >
-                <Users className="h-4 w-4" />
-                ASSIGN TEAM
+                {showAssignArrow ? (
+                  <ArrowRight className="h-5 w-5" />
+                ) : (
+                  <>
+                    <Users className="h-4 w-4" />
+                    ASSIGN TEAM
+                  </>
+                )}
               </Button>
             </div>
 
@@ -387,7 +340,7 @@ export default function PlanWorkOrder() {
             ) : defectAssets.length > 0 ? (
               <div className="space-y-3">
                 {defectAssets.map((asset) => {
-                  const isExpanded = expandedAsset === asset.id;
+                  const isExpanded = expandedAssetIds.has(asset.id);
                   return (
                     <div
                       key={asset.id}
@@ -447,57 +400,117 @@ export default function PlanWorkOrder() {
 
                       {isExpanded && (
                         <div className="bg-white border-t border-gray-100 p-6 animate-in fade-in slide-in-from-top-1 duration-300">
-                          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div className="space-y-3 lg:col-span-3">
-                              <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                                <ImageIcon className="h-3.5 w-3.5 opacity-50" />
-                                Defect Image
-                              </div>
-                              <button
-                                type="button"
-                                className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
-                                onClick={() => {
-                                  const url = asset.imageUrl || "https://via.placeholder.com/1200x800?text=No+Image+Available";
-                                  setPreviewImage({ url, title: asset.name || "Asset image" });
-                                }}
-                                aria-label="Open image preview"
-                              >
-                                <img
-                                  src={asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available"}
-                                  alt="Defect"
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    const img = e.currentTarget as HTMLImageElement;
-                                    img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
-                                  }}
-                                />
-                              </button>
-                            </div>
+                          <div className="space-y-8">
+                            {(asset.defectItems || []).filter(Boolean).length === 0 ? (
+                              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                                <div className="space-y-3 lg:col-span-3">
+                                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                    <ImageIcon className="h-3.5 w-3.5 opacity-50" />
+                                    Defect Image
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                                    onClick={() => {
+                                      const url = asset.imageUrl || "https://via.placeholder.com/1200x800?text=No+Image+Available";
+                                      setPreviewImage({ url, title: asset.name || "Defect image" });
+                                    }}
+                                    aria-label="Open image preview"
+                                  >
+                                    <img
+                                      src={asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available"}
+                                      alt="Defect"
+                                      className="w-full h-full object-cover"
+                                      onError={(e) => {
+                                        const img = e.currentTarget as HTMLImageElement;
+                                        img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
+                                      }}
+                                    />
+                                  </button>
+                                </div>
 
-                            <div className="space-y-3 lg:col-span-3">
-                              <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                                <Info className="h-3.5 w-3.5 opacity-50" />
-                                Defect Detail
-                              </div>
-                              <p className="text-[13px] text-gray-700 leading-relaxed font-medium">
-                                {asset.defectDetail}
-                              </p>
-                            </div>
+                                <div className="space-y-3 lg:col-span-3">
+                                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                    <Info className="h-3.5 w-3.5 opacity-50" />
+                                    Defect Detail
+                                  </div>
+                                  <p className="text-[13px] text-gray-700 leading-relaxed font-medium">
+                                    {buildDefectDetail([])}
+                                  </p>
+                                </div>
 
-                            <div className="space-y-3 lg:col-span-6">
-                              <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                                <ClipboardList className="h-3.5 w-3.5" />
-                                Tasks
+                                <div className="space-y-3 lg:col-span-6">
+                                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                    <ClipboardList className="h-3.5 w-3.5" />
+                                    Tasks
+                                  </div>
+                                  <ul className="space-y-2 text-[13px] text-gray-900 leading-relaxed font-semibold">
+                                    <li className="flex gap-2">
+                                      <span className="mt-[3px] h-1.5 w-1.5 rounded-full bg-gray-900 flex-shrink-0" />
+                                      <span>Inspect and rectify the reported issue.</span>
+                                    </li>
+                                  </ul>
+                                </div>
                               </div>
-                              <ul className="space-y-2 text-[13px] text-gray-900 leading-relaxed font-semibold">
-                                {(asset.tasks || []).map((task, idx) => (
-                                  <li key={`${asset.id}-task-${idx}`} className="flex gap-2">
-                                    <span className="mt-[3px] h-1.5 w-1.5 rounded-full bg-gray-900 flex-shrink-0" />
-                                    <span>{task}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
+                            ) : (
+                            (asset.defectItems || []).filter(Boolean).map((defect) => {
+                              const defectImage =
+                                defect.before_photo_url || asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available";
+                              const task =
+                                asset.tasksByDefectId?.[String(defect.id)] ||
+                                buildTasks([defect])[0] ||
+                                "Inspect and rectify the reported issue.";
+
+                              return (
+                                <div key={String(defect.id)} className="grid grid-cols-1 gap-6 lg:grid-cols-12 pb-8 border-b border-gray-100 last:border-b-0 last:pb-0">
+                                  <div className="space-y-3 lg:col-span-3">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                      <ImageIcon className="h-3.5 w-3.5 opacity-50" />
+                                      Defect Image
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                                      onClick={() => setPreviewImage({ url: defectImage, title: asset.name || "Defect image" })}
+                                      aria-label="Open image preview"
+                                    >
+                                      <img
+                                        src={defectImage}
+                                        alt="Defect"
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                          const img = e.currentTarget as HTMLImageElement;
+                                          img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
+                                        }}
+                                      />
+                                    </button>
+                                  </div>
+
+                                  <div className="space-y-3 lg:col-span-3">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                      <Info className="h-3.5 w-3.5 opacity-50" />
+                                      Defect Detail
+                                    </div>
+                                    <p className="text-[13px] text-gray-700 leading-relaxed font-medium">
+                                      {defect.description || buildDefectDetail([defect])}
+                                    </p>
+                                  </div>
+
+                                  <div className="space-y-3 lg:col-span-6">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                      <ClipboardList className="h-3.5 w-3.5" />
+                                      Tasks
+                                    </div>
+                                    <ul className="space-y-2 text-[13px] text-gray-900 leading-relaxed font-semibold">
+                                      <li className="flex gap-2">
+                                        <span className="mt-[3px] h-1.5 w-1.5 rounded-full bg-gray-900 flex-shrink-0" />
+                                        <span>{task}</span>
+                                      </li>
+                                    </ul>
+                                  </div>
+                                </div>
+                              );
+                            }))}
                           </div>
                         </div>
                       )}
@@ -512,7 +525,7 @@ export default function PlanWorkOrder() {
                 </div>
                 <h3 className="text-md font-bold text-gray-900 tracking-tight">Operational Excellence</h3>
                 <p className="text-xs text-gray-400 mt-1">
-                  No defects found on {activeFloorName}. Everything is within spec.
+                  No defects found for this work order. Everything is within spec.
                 </p>
               </div>
             )}

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   ExternalLink,
   Globe,
@@ -30,6 +31,7 @@ import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
 import { getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
 import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
+import { WorkOrderDefectStatusTab } from "@/components/work-orders/WorkOrderDefectStatusTab";
 import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
 
@@ -67,7 +69,7 @@ export default function WorkOrderDetails() {
   const workOrderId = String(id || "").trim();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<"job" | "site_packs" | "completion">("job");
+  const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">("job");
   const [completionFirstName, setCompletionFirstName] = useState("");
   const [completionCheckIn, setCompletionCheckIn] = useState("");
   const [completionConfirmed, setCompletionConfirmed] = useState(false);
@@ -119,6 +121,12 @@ export default function WorkOrderDetails() {
     retry: 1,
   });
 
+  const shouldLockTeamChange = useMemo(() => {
+    const hasTasks = (defects as any[])?.length > 0;
+    const hasTeamAssigned = Boolean(teamId || (wo as any)?.assigned_to);
+    return hasTasks && hasTeamAssigned;
+  }, [defects, teamId, wo]);
+
   const defectStats = useMemo(() => {
     const all = defects as WorkOrderDefect[];
     const total = all.length;
@@ -127,25 +135,6 @@ export default function WorkOrderDetails() {
   }, [defects]);
 
   const workOrderStatus = String((wo as any)?.status || "").trim();
-  const canShowCompletionTab = workOrderStatus === "in_progress" || workOrderStatus === "completed" || workOrderStatus === "verified";
-  const canStartJob = workOrderStatus === "created";
-
-  const startJobMutation = useMutation({
-    mutationFn: async () => {
-      if (!workOrderId) throw new Error("Missing work order id");
-      if (!canStartJob) throw new Error("Job cannot be started");
-      const startDate = new Date().toISOString().slice(0, 10);
-      return await updateWorkOrder(workOrderId, { status: "in_progress", start_date: startDate } as any);
-    },
-    onSuccess: async () => {
-      toast.success("Job started");
-      await queryClient.invalidateQueries({ queryKey: ["work-order-details", workOrderId] });
-      await queryClient.invalidateQueries({ queryKey: ["work-order-detail", workOrderId] });
-      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
-      setActiveTab("completion");
-    },
-    onError: (err: any) => toast.error(err?.message || "Failed to start job"),
-  });
 
   const completionNotes = useMemo(() => {
     const lines = [
@@ -218,23 +207,7 @@ export default function WorkOrderDetails() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {workOrderStatus === "in_progress" && (
-              <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200">
-                Job in progress
-              </Badge>
-            )}
-            {canStartJob && (
-              <Button
-                type="button"
-                className="bg-gray-900 hover:bg-gray-800"
-                onClick={() => startJobMutation.mutate()}
-                disabled={startJobMutation.isPending}
-              >
-                START JOB
-              </Button>
-            )}
-          </div>
+          <div className="flex items-center gap-2 shrink-0" />
         </div>
 
         <Tabs
@@ -250,19 +223,17 @@ export default function WorkOrderDetails() {
               Job Details
             </TabsTrigger>
             <TabsTrigger
+              value="defects"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
+            >
+              Defects
+            </TabsTrigger>
+            <TabsTrigger
               value="site_packs"
               className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
             >
               Site Packs
             </TabsTrigger>
-            {canShowCompletionTab && (
-              <TabsTrigger
-                value="completion"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
-              >
-                Completion Form
-              </TabsTrigger>
-            )}
           </TabsList>
 
           <TabsContent value="job" className="mt-0">
@@ -411,28 +382,27 @@ export default function WorkOrderDetails() {
 
               <div className="lg:col-span-8 space-y-6">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
-              <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
-                <CardContent className="p-0 h-full">
-                  <div
-                    className="text-white p-6 rounded-xl h-full flex flex-col"
-                    style={{ background: "linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e293b 100%)" }}
-                  >
-                    <div className="text-[11px] font-black tracking-widest uppercase text-slate-300">Workflow Progress</div>
+               <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
+                 <CardContent className="p-0 h-full">
+                   <div
+                    className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col"
+                   >
+                    <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">Workflow Progress</div>
 
-                    <div className="mt-5 space-y-5 flex-1">
-                      {workflowSteps.map((step, idx) => (
-                        <div key={step.key} className="flex items-start gap-4">
-                          <div className="relative">
-                            <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-400" : "bg-slate-600")} />
-                            {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-slate-700" />}
+                     <div className="mt-5 space-y-5 flex-1">
+                       {workflowSteps.map((step, idx) => (
+                         <div key={step.key} className="flex items-start gap-4">
+                           <div className="relative">
+                            <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-500" : "bg-gray-300")} />
+                            {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />}
+                            </div>
+                            <div className="min-w-0">
+                            <div className={cn("text-sm font-black", step.done ? "text-gray-900" : "text-gray-500")}>{step.title}</div>
+                            <div className={cn("text-xs mt-0.5", step.done ? "text-gray-600" : "text-gray-400")}>{step.subtitle}</div>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <div className={cn("text-sm font-black", step.done ? "text-white" : "text-slate-400")}>{step.title}</div>
-                            <div className={cn("text-xs mt-0.5", step.done ? "text-slate-200" : "text-slate-500")}>{step.subtitle}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                     </div>
 
                     <div className="mt-6">
                       {/* intentionally removed: View Full History */}
@@ -445,7 +415,7 @@ export default function WorkOrderDetails() {
                 <CardContent className="p-5 h-full flex flex-col">
                   <div className="flex items-start justify-between gap-4">
                     <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Assigned Team</div>
-                    {workOrderId && (
+                    {workOrderId && !shouldLockTeamChange && (
                       <Button
                         variant="link"
                         className="p-0 h-auto text-xs font-black text-blue-600"
@@ -453,6 +423,9 @@ export default function WorkOrderDetails() {
                       >
                         Change
                       </Button>
+                    )}
+                    {workOrderId && shouldLockTeamChange && (
+                      <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
                     )}
                   </div>
 
@@ -499,6 +472,7 @@ export default function WorkOrderDetails() {
               </Card>
             </div>
 
+            {false && (
             <Card className="border border-gray-200 shadow-sm">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
@@ -532,8 +506,16 @@ export default function WorkOrderDetails() {
                 </div>
               </CardContent>
             </Card>
+            )}
           </div>
         </div>
+      </TabsContent>
+
+      <TabsContent value="defects" className="mt-0">
+        <WorkOrderDefectStatusTab
+          workOrderId={workOrderId}
+          defects={defects as any}
+        />
       </TabsContent>
 
       <TabsContent value="site_packs" className="mt-0">
@@ -546,125 +528,6 @@ export default function WorkOrderDetails() {
         </Card>
       </TabsContent>
 
-      {canShowCompletionTab && (
-      <TabsContent value="completion" className="mt-0">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8 space-y-6">
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-8">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-2xl font-semibold text-gray-900">Completion Form</h2>
-                  </div>
-                </div>
-
-                <div className="mt-8 space-y-8">
-                  {defectStats.total > 0 && defectStats.completed < defectStats.total && (
-                    <div className="flex items-center gap-2 text-xs text-gray-900 bg-gray-100 rounded-md px-3 py-2">
-                      <span className="font-black">Note:</span> Complete all defects before submitting the completion form.
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-gray-900">
-                      First Name<span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      placeholder="eg.John"
-                      value={completionFirstName}
-                      onChange={(e) => setCompletionFirstName(e.target.value)}
-                      className="h-12"
-                      disabled={completeMutation.isPending}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-gray-900">Check- In</Label>
-                    <Input
-                      type="datetime-local"
-                      value={completionCheckIn}
-                      onChange={(e) => setCompletionCheckIn(e.target.value)}
-                      className="h-12"
-                      disabled={completeMutation.isPending}
-                    />
-                  </div>
-
-                  <div className="flex items-start gap-3 pt-2">
-                    <Checkbox
-                      checked={completionConfirmed}
-                      onCheckedChange={(v) => setCompletionConfirmed(Boolean(v))}
-                      className="mt-1"
-                      disabled={completeMutation.isPending}
-                    />
-                    <div className="text-sm text-gray-900 font-semibold leading-relaxed">
-                      I'm being the responsible person to confirm that the work done in this job is accurate and up to marks.
-                      <span className="text-red-500"> *</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <Label className="text-sm font-semibold text-gray-900">
-                        Supervisor Signature<span className="text-red-500">*</span>
-                      </Label>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          completionSigCanvas.current?.clear();
-                          setHasCompletionSignature(false);
-                        }}
-                        aria-label="Clear signature"
-                        className="h-9 w-9"
-                        disabled={completeMutation.isPending}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="rounded-md border border-gray-200 overflow-hidden bg-white">
-                      <SignatureCanvas
-                        ref={completionSigCanvas as any}
-                        penColor="#111827"
-                        canvasProps={{ className: "w-full h-[180px]" }}
-                        onEnd={() => setHasCompletionSignature(true)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 pt-4">
-                    <Button
-                      type="button"
-                      className="px-10 bg-gray-900 hover:bg-gray-800"
-                      onClick={() => completeMutation.mutate()}
-                      disabled={completeMutation.isPending || String((wo as any)?.status) === "completed"}
-                    >
-                      SUBMIT
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-4 space-y-6">
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Summary</div>
-                <div className="mt-3 text-xs text-gray-600">
-                  {defectStats.completed} of {defectStats.total} defects completed
-                </div>
-                <div className="mt-4">
-                  <Button type="button" variant="outline" className="w-full" onClick={() => navigate(`/work-orders/${workOrderId}/details`)}>
-                    Back to Job Details
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </TabsContent>
-      )}
     </Tabs>
   </div>
     </AppLayout>

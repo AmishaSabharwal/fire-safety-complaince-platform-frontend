@@ -84,6 +84,31 @@ export default function AssignTeam() {
     setSelectedRange({ from, to: to || undefined });
   }, [wo?.id]);
 
+  useEffect(() => {
+    if (!wo) return;
+
+    const teamId = wo.team ? String(wo.team) : "";
+    const assignedUserId = wo.assigned_to ? String(wo.assigned_to) : "";
+
+    if (teamId) {
+      setAssignTo("team");
+      setSelectedTeamId(teamId);
+      setSelectedUserId("");
+      setSaved(true);
+      return;
+    }
+
+    if (assignedUserId) {
+      setAssignTo("individual");
+      setSelectedTeamId("");
+      setSelectedUserId(assignedUserId);
+      setSaved(true);
+      return;
+    }
+
+    setSaved(false);
+  }, [wo?.id, wo?.team, wo?.assigned_to]);
+
   const rangeLabel = useMemo(() => {
     const from = selectedRange?.from;
     const to = selectedRange?.to;
@@ -192,6 +217,7 @@ export default function AssignTeam() {
                         setAssignTo(mode);
                         setSelectedTeamId("");
                         setSelectedUserId("");
+                        setSaved(false);
                       }}
                       className="space-y-3"
                     >
@@ -231,7 +257,13 @@ export default function AssignTeam() {
                           Create New Team
                         </Button>
                       </div>
-                      <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                      <Select
+                        value={selectedTeamId}
+                        onValueChange={(value) => {
+                          setSelectedTeamId(value);
+                          setSaved(false);
+                        }}
+                      >
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder="Choose a team" />
                         </SelectTrigger>
@@ -247,7 +279,13 @@ export default function AssignTeam() {
                   ) : (
                     <div className="space-y-2">
                       <Label className="text-xs">Select Individual</Label>
-                      <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                      <Select
+                        value={selectedUserId}
+                        onValueChange={(value) => {
+                          setSelectedUserId(value);
+                          setSaved(false);
+                        }}
+                      >
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder="Choose a person" />
                         </SelectTrigger>
@@ -315,7 +353,10 @@ export default function AssignTeam() {
                         {(selectedRange?.from || selectedRange?.to) && (
                           <button
                             type="button"
-                            onClick={() => setSelectedRange({})}
+                            onClick={() => {
+                              setSelectedRange({});
+                              setSaved(false);
+                            }}
                             className="mt-1 text-[11px] font-semibold text-blue-700 hover:underline"
                           >
                             Clear
@@ -333,7 +374,10 @@ export default function AssignTeam() {
                         userIds={calendarUserIds}
                         selectable
                         selectedRange={selectedRange}
-                        onSelectRange={setSelectedRange}
+                        onSelectRange={(range) => {
+                          setSelectedRange(range);
+                          setSaved(false);
+                        }}
                       />
                     </div>
                     {calendarUserIds.length === 0 && (
