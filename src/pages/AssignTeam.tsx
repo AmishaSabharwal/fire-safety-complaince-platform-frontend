@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Users, ArrowLeft, CheckCircle2, Plus } from "lucide-react";
+import { format, parseISO } from "date-fns";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export default function AssignTeam() {
   const [selectedTeamId, setSelectedTeamId] = useState("");
   const [selectedUserId, setSelectedUserId] = useState("");
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [selectedRange, setSelectedRange] = useState<{ from?: Date; to?: Date }>({});
 
   const [saved, setSaved] = useState(false);
 
@@ -74,15 +76,61 @@ export default function AssignTeam() {
     return teamMembers.map((m) => String((m as any).user)).filter(Boolean);
   }, [assignTo, selectedUserId, teamMembers]);
 
+  useEffect(() => {
+    if (!wo) return;
+    const from = wo.start_date ? parseISO(String(wo.start_date).slice(0, 10)) : undefined;
+    const to = wo.due_date ? parseISO(String(wo.due_date).slice(0, 10)) : undefined;
+    if (!from && !to) return;
+    setSelectedRange({ from, to: to || undefined });
+  }, [wo?.id]);
+
+  useEffect(() => {
+    if (!wo) return;
+
+    const teamId = wo.team ? String(wo.team) : "";
+    const assignedUserId = wo.assigned_to ? String(wo.assigned_to) : "";
+
+    if (teamId) {
+      setAssignTo("team");
+      setSelectedTeamId(teamId);
+      setSelectedUserId("");
+      setSaved(true);
+      return;
+    }
+
+    if (assignedUserId) {
+      setAssignTo("individual");
+      setSelectedTeamId("");
+      setSelectedUserId(assignedUserId);
+      setSaved(true);
+      return;
+    }
+
+    setSaved(false);
+  }, [wo?.id, wo?.team, wo?.assigned_to]);
+
+  const rangeLabel = useMemo(() => {
+    const from = selectedRange?.from;
+    const to = selectedRange?.to;
+    if (!from) return "Not set";
+    if (!to) return `${format(from, "dd MMM yyyy")}`;
+    return `${format(from, "dd MMM yyyy")} \u2013 ${format(to, "dd MMM yyyy")}`;
+  }, [selectedRange?.from, selectedRange?.to]);
+
   const assignMutation = useMutation({
     mutationFn: async () => {
       if (!workOrderId) throw new Error("Missing work order id");
       if (assignTo === "team" && !selectedTeamId) throw new Error("Select a team");
       if (assignTo === "individual" && !selectedUserId) throw new Error("Select an individual");
 
-      const payload: { team?: string; assigned_to?: string } = {};
+      const payload: { team?: string; assigned_to?: string; start_date?: string | null; due_date?: string | null } = {};
       if (assignTo === "team") payload.team = selectedTeamId;
       if (assignTo === "individual") payload.assigned_to = selectedUserId;
+
+      const from = selectedRange?.from;
+      const to = selectedRange?.to || selectedRange?.from;
+      if (from) payload.start_date = format(from, "yyyy-MM-dd");
+      if (to) payload.due_date = format(to, "yyyy-MM-dd");
 
       return await assignWorkOrder(workOrderId, payload);
     },
@@ -91,6 +139,15 @@ export default function AssignTeam() {
       await queryClient.invalidateQueries({ queryKey: ["work-order-detail", workOrderId] });
       setSaved(true);
       toast.success("Assignment saved");
+
+      const email = res?._email_notification;
+      if (email?.attempted && Array.isArray(email.recipients) && email.recipients.length) {
+        toast.success(`Assignment email queued for: ${email.recipients.join(", ")}`);
+      } else if (email?.error) {
+        toast.error(email.error);
+      } else if (email?.skipped_reason) {
+        toast.warning(email.skipped_reason);
+      }
     },
     onError: (err: any) => toast.error(err?.message || "Failed to assign"),
   });
@@ -139,6 +196,11 @@ export default function AssignTeam() {
                         {isLoading ? "Loading…" : wo?.work_order_number || `WO-${workOrderId}`}
                       </div>
                     </div>
+                    <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
+                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Scheduled Dates</div>
+                      <div className="mt-0.5 font-black text-gray-900">{rangeLabel}</div>
+                      <div className="mt-0.5 text-[11px] text-gray-500">Pick dates from the calendar.</div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -155,6 +217,7 @@ export default function AssignTeam() {
                         setAssignTo(mode);
                         setSelectedTeamId("");
                         setSelectedUserId("");
+                        setSaved(false);
                       }}
                       className="space-y-3"
                     >
@@ -194,7 +257,13 @@ export default function AssignTeam() {
                           Create New Team
                         </Button>
                       </div>
-                      <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                      <Select
+                        value={selectedTeamId}
+                        onValueChange={(value) => {
+                          setSelectedTeamId(value);
+                          setSaved(false);
+                        }}
+                      >
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder="Choose a team" />
                         </SelectTrigger>
@@ -210,7 +279,13 @@ export default function AssignTeam() {
                   ) : (
                     <div className="space-y-2">
                       <Label className="text-xs">Select Individual</Label>
-                      <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                      <Select
+                        value={selectedUserId}
+                        onValueChange={(value) => {
+                          setSelectedUserId(value);
+                          setSaved(false);
+                        }}
+                      >
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder="Choose a person" />
                         </SelectTrigger>
@@ -263,26 +338,52 @@ export default function AssignTeam() {
             </div>
 
             <div className="lg:col-span-8 space-y-6">
-              <div className="rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden">
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[11px] font-black tracking-tight uppercase text-gray-900">Availability</div>
-                      <p className="mt-1 text-xs text-gray-500">Calendar is view-only to check team member availability.</p>
+                <div className="rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-900">Availability</div>
+                        <p className="mt-1 text-xs text-gray-500">
+                          Select a start and end date for this assignment (busy days are highlighted).
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] font-black tracking-tight uppercase text-gray-500">Selected Dates</div>
+                        <div className="mt-1 text-xs font-bold text-gray-900">{rangeLabel}</div>
+                        {(selectedRange?.from || selectedRange?.to) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedRange({});
+                              setSaved(false);
+                            }}
+                            className="mt-1 text-[11px] font-semibold text-blue-700 hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <Separator />
+                  <Separator />
 
-                <div className="p-5">
-                  <div className="rounded-md border border-gray-200">
-                    <ScheduleCalendar userIds={calendarUserIds} selectable={false} />
-                  </div>
-                  {calendarUserIds.length === 0 && (
-                    <p className="mt-3 text-xs text-gray-500">
-                      Select a team or individual to view availability.
-                    </p>
+                  <div className="p-5">
+                    <div className="rounded-md border border-gray-200">
+                      <ScheduleCalendar
+                        userIds={calendarUserIds}
+                        selectable
+                        selectedRange={selectedRange}
+                        onSelectRange={(range) => {
+                          setSelectedRange(range);
+                          setSaved(false);
+                        }}
+                      />
+                    </div>
+                    {calendarUserIds.length === 0 && (
+                      <p className="mt-3 text-xs text-gray-500">
+                        Select a team or individual to view availability.
+                      </p>
                   )}
                 </div>
               </div>

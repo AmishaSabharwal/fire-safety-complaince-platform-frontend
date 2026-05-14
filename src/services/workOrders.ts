@@ -15,6 +15,7 @@ export interface WorkOrder {
   team: string | null;
   team_name?: string;
   description: string | null;
+  start_date?: string | null;
   due_date: string | null;
   completed_at: string | null;
   estimated_cost: string | null;
@@ -93,7 +94,10 @@ export async function updateWorkOrder(id: string, data: Partial<WorkOrder>): Pro
   return res.data;
 }
 
-export async function assignWorkOrder(id: string, data: { assigned_to?: string; team?: string }): Promise<WorkOrder> {
+export async function assignWorkOrder(
+  id: string,
+  data: { assigned_to?: string; team?: string; start_date?: string | null; due_date?: string | null }
+): Promise<WorkOrder> {
   const res = await api.patch<{ data: WorkOrder }>(`/api/work-orders/${id}/assign/`, data);
   return res.data;
 }

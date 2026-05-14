@@ -333,6 +333,10 @@ export default function WorkOrderOverview() {
     };
   }, [wo]);
 
+  const hasGeneratedTasks = defects.length > 0;
+  const hasAssignedTeam = Boolean((wo as any)?.team || (wo as any)?.assigned_to);
+  const showPlanArrow = hasGeneratedTasks && hasAssignedTeam;
+
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
@@ -348,10 +352,18 @@ export default function WorkOrderOverview() {
         <div className="flex gap-3">
           <Button
             onClick={() => navigate(`/work-orders/plan-work-orders?workOrderId=${encodeURIComponent(String(id || ""))}`)}
-            className="bg-gray-900 hover:bg-gray-800 text-white gap-2"
+            size={showPlanArrow ? "icon" : "default"}
+            aria-label={showPlanArrow ? "View planned work order" : undefined}
+            className={showPlanArrow ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white" : "bg-gray-900 hover:bg-gray-800 text-white gap-2"}
           >
-            <Calendar className="h-4 w-4" />
-            Plan Work Order
+            {showPlanArrow ? (
+              <ChevronRight className="h-5 w-5" />
+            ) : (
+              <>
+                <Calendar className="h-4 w-4" />
+                Plan Work Order
+              </>
+            )}
           </Button>
           {/* <Button variant="outline" className="gap-2">
             <User className="h-4 w-4" />

@@ -1,9 +1,10 @@
-﻿import { useMemo } from "react";
+﻿import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   ExternalLink,
   Globe,
@@ -11,20 +12,28 @@ import {
   Mail,
   MapPin,
   Phone,
-  FileText,
   Users,
+  RotateCcw,
 } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
-import { getWorkOrder, getWorkOrderPdf, listWorkOrderDefects, type WorkOrderDefect } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
+import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
+import { WorkOrderDefectStatusTab } from "@/components/work-orders/WorkOrderDefectStatusTab";
+import SignatureCanvas from "react-signature-canvas";
+import { toast } from "sonner";
 
 
 function safeDateLabel(value: any) {
@@ -58,6 +67,14 @@ export default function WorkOrderDetails() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
+  const queryClient = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">("job");
+  const [completionFirstName, setCompletionFirstName] = useState("");
+  const [completionCheckIn, setCompletionCheckIn] = useState("");
+  const [completionConfirmed, setCompletionConfirmed] = useState(false);
+  const [hasCompletionSignature, setHasCompletionSignature] = useState(false);
+  const completionSigCanvas = useRef<SignatureCanvas | null>(null);
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -104,12 +121,60 @@ export default function WorkOrderDetails() {
     retry: 1,
   });
 
+  const shouldLockTeamChange = useMemo(() => {
+    const hasTasks = (defects as any[])?.length > 0;
+    const hasTeamAssigned = Boolean(teamId || (wo as any)?.assigned_to);
+    return hasTasks && hasTeamAssigned;
+  }, [defects, teamId, wo]);
+
   const defectStats = useMemo(() => {
     const all = defects as WorkOrderDefect[];
     const total = all.length;
     const completed = all.filter((d: any) => String(d.status) === "completed").length;
     return { total, completed };
   }, [defects]);
+
+  const workOrderStatus = String((wo as any)?.status || "").trim();
+
+  const completionNotes = useMemo(() => {
+    const lines = [
+      `Supervisor first name: ${completionFirstName || "—"}`,
+      `Check-in: ${completionCheckIn || "—"}`,
+      `Confirmed: ${completionConfirmed ? "Yes" : "No"}`,
+      `Signature captured: ${hasCompletionSignature ? "Yes" : "No"}`,
+    ];
+    return lines.join("\n");
+  }, [completionFirstName, completionCheckIn, completionConfirmed, hasCompletionSignature]);
+
+  const completeMutation = useMutation({
+    mutationFn: async () => {
+      if (String((wo as any)?.status) === "completed") throw new Error("Work order is already completed");
+      if (!completionFirstName.trim()) throw new Error("First Name is required");
+      if (!completionCheckIn) throw new Error("Check-In is required");
+      if (!completionConfirmed) throw new Error("Please confirm the statement");
+      if (!hasCompletionSignature) throw new Error("Supervisor Signature is required");
+      if (defectStats.total > 0 && defectStats.completed < defectStats.total) {
+        throw new Error("Complete all defects before submitting");
+      }
+
+      return await updateWorkOrder(workOrderId, {
+        status: "completed",
+        completed_at: new Date().toISOString(),
+        completion_notes: completionNotes || null,
+      } as any);
+    },
+    onSuccess: async () => {
+      toast.success("Work order marked completed");
+      await queryClient.invalidateQueries({ queryKey: ["work-order-details", workOrderId] });
+      await queryClient.invalidateQueries({ queryKey: ["work-order-detail", workOrderId] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
+    },
+    onError: (err: any) => toast.error(err?.message || "Failed to complete"),
+  });
+
+  const teamMemberUserIds = useMemo(() => {
+    return (teamMembers as any[]).map((m: any) => m?.user).filter(Boolean);
+  }, [teamMembers]);
 
   const workflowSteps = useMemo(() => {
     const createdAt = safeDateTimeLabel((wo as any)?.created_at);
@@ -128,23 +193,6 @@ export default function WorkOrderDetails() {
     ];
   }, [wo]);
 
-  const viewPdf = async () => {
-    const win = window.open("", "_blank");
-    try {
-      const res = await getWorkOrderPdf(workOrderId);
-      const blobUrl = URL.createObjectURL(res.blob);
-      if (win) win.location.href = blobUrl;
-      else window.location.href = blobUrl;
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-    } catch (e: any) {
-      if (win) win.close();
-      // eslint-disable-next-line no-console
-      console.error(e);
-      alert(e?.message || "Failed to open PDF");
-    }
-  };
-
-  const printPdf = () => viewPdf();
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
@@ -159,184 +207,202 @@ export default function WorkOrderDetails() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              className="bg-gray-900 hover:bg-gray-800"
-              onClick={viewPdf}
-            >
-              <FileText className="h-4 w-4 mr-2" />
-              View PDF
-            </Button>
-          </div>
+          <div className="flex items-center gap-2 shrink-0" />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-4 space-y-6">
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Customer Information</div>
-                    <div className="mt-2 text-base font-black text-gray-900 truncate">{(customer as any)?.name || (wo as any)?.customer_name || "Customer"}</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Hash className="h-3.5 w-3.5" />
-                        Ref: {(customer as any)?.account_reference || "N/A"}
-                      </span>
-                      {(customer as any)?.service_tier && (
-                        <span className="inline-flex items-center gap-1">
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          {String((customer as any)?.service_tier)}
-                        </span>
-                      )}
-                      {(customer as any)?.industry_sector && (
-                        <span className="inline-flex items-center gap-1">
-                          <Globe className="h-3.5 w-3.5" />
-                          {String((customer as any)?.industry_sector)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {(customer as any)?.contract_status && (
-                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200">
-                        {String((customer as any)?.contract_status).replace(/_/g, " ")}
-                      </Badge>
-                    )}
-                    {(customer as any)?.service_tier && (
-                      <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
-                        {String((customer as any)?.service_tier).replace(/_/g, " ")}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as any)}
+          className="w-full"
+        >
+          <TabsList className="border-b border-gray-200 bg-transparent p-0 mb-6 h-auto w-full justify-start rounded-none">
+            <TabsTrigger
+              value="job"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
+            >
+              Job Details
+            </TabsTrigger>
+            <TabsTrigger
+              value="defects"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
+            >
+              Defects
+            </TabsTrigger>
+            <TabsTrigger
+              value="site_packs"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
+            >
+              Site Packs
+            </TabsTrigger>
+          </TabsList>
 
-                <Separator className="my-4" />
-
-                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Primary Contact</div>
-                <div className="mt-2 space-y-1 text-sm">
-                  <div className="font-bold text-gray-900">{(customer as any)?.primary_contact_name || "N/A"}</div>
-                  <div className="text-xs text-gray-500">
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-3.5 w-3.5" />
-                      <span className="truncate">{(customer as any)?.primary_contact_email || "N/A"}</span>
-                    </div>
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-3.5 w-3.5" />
-                      <span className="truncate">{(customer as any)?.primary_contact_phone || "N/A"}</span>
-                    </div>
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    <div className="flex items-start gap-2">
-                      <MapPin className="h-3.5 w-3.5 mt-0.5" />
-                      <span className="line-clamp-2">
-                        {[(customer as any)?.address, (customer as any)?.city, (customer as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Building Information</div>
-                <div className="mt-3 flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-xl border border-gray-200 bg-white grid place-items-center text-gray-700">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-black text-gray-900 truncate">{(building as any)?.name || (wo as any)?.building_name || "Building"}</div>
-                    <div className="mt-1 text-xs text-gray-500 line-clamp-2">
-                      {[(building as any)?.address, (building as any)?.city, (building as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
-                    </div>
-                  </div>
-                </div>
-
-                <Separator className="my-4" />
-
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Reference</div>
-                    <div className="mt-1 font-black text-gray-900">{(building as any)?.reference_code || "N/A"}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Floors</div>
-                    <div className="mt-1 font-black text-gray-900">
-                      {Number((building as any)?.total_floors ?? (building as any)?.floor_count ?? 0) || "N/A"}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Work Order Summary</div>
-
-                <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WO Number</div>
-                      <div className="mt-1 text-base font-black text-gray-900">
-                        {woLoading ? "Loadingâ€¦" : (wo as any)?.work_order_number || `WO-${workOrderId}`}
+          <TabsContent value="job" className="mt-0">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-4 space-y-6">
+                <Card className="border border-gray-200 shadow-sm">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Customer Information</div>
+                        <div className="mt-2 text-base font-black text-gray-900 truncate">{(customer as any)?.name || (wo as any)?.customer_name || "Customer"}</div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          <span className="inline-flex items-center gap-1">
+                            <Hash className="h-3.5 w-3.5" />
+                            Ref: {(customer as any)?.account_reference || "N/A"}
+                          </span>
+                          {(customer as any)?.service_tier && (
+                            <span className="inline-flex items-center gap-1">
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              {String((customer as any)?.service_tier)}
+                            </span>
+                          )}
+                          {(customer as any)?.industry_sector && (
+                            <span className="inline-flex items-center gap-1">
+                              <Globe className="h-3.5 w-3.5" />
+                              {String((customer as any)?.industry_sector)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {(customer as any)?.contract_status && (
+                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200">
+                            {String((customer as any)?.contract_status).replace(/_/g, " ")}
+                          </Badge>
+                        )}
+                        {(customer as any)?.service_tier && (
+                          <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
+                            {String((customer as any)?.service_tier).replace(/_/g, " ")}
+                          </Badge>
+                        )}
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Date</div>
-                      <div className="mt-1 text-sm font-black text-gray-900">{safeDateLabel((wo as any)?.created_at)}</div>
-                    </div>
-                  </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</div>
-                      <div className="mt-1">
-                        <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
-                          {String((wo as any)?.status || "created").replace(/_/g, " ")}
-                        </Badge>
+                    <Separator className="my-4" />
+
+                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Primary Contact</div>
+                    <div className="mt-2 space-y-1 text-sm">
+                      <div className="font-bold text-gray-900">{(customer as any)?.primary_contact_name || "N/A"}</div>
+                      <div className="text-xs text-gray-500">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-3.5 w-3.5" />
+                          <span className="truncate">{(customer as any)?.primary_contact_email || "N/A"}</span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-3.5 w-3.5" />
+                          <span className="truncate">{(customer as any)?.primary_contact_phone || "N/A"}</span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        <div className="flex items-start gap-2">
+                          <MapPin className="h-3.5 w-3.5 mt-0.5" />
+                          <span className="line-clamp-2">
+                            {[(customer as any)?.address, (customer as any)?.city, (customer as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Priority</div>
-                      <div className="mt-1">
-                        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 uppercase text-[10px] font-black tracking-widest border border-amber-200">
-                          {String((wo as any)?.priority || "medium").replace(/_/g, " ")}
-                        </Badge>
+                  </CardContent>
+                </Card>
+
+                <Card className="border border-gray-200 shadow-sm">
+                  <CardContent className="p-5">
+                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Building Information</div>
+                    <div className="mt-3 flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-xl border border-gray-200 bg-white grid place-items-center text-gray-700">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-black text-gray-900 truncate">{(building as any)?.name || (wo as any)?.building_name || "Building"}</div>
+                        <div className="mt-1 text-xs text-gray-500 line-clamp-2">
+                          {[(building as any)?.address, (building as any)?.city, (building as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
 
-          <div className="lg:col-span-8 space-y-6">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
-              <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
-                <CardContent className="p-0 h-full">
-                  <div
-                    className="text-white p-6 rounded-xl h-full flex flex-col"
-                    style={{ background: "linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e293b 100%)" }}
-                  >
-                    <div className="text-[11px] font-black tracking-widest uppercase text-slate-300">Workflow Progress</div>
+                    <Separator className="my-4" />
 
-                    <div className="mt-5 space-y-5 flex-1">
-                      {workflowSteps.map((step, idx) => (
-                        <div key={step.key} className="flex items-start gap-4">
-                          <div className="relative">
-                            <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-400" : "bg-slate-600")} />
-                            {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-slate-700" />}
-                          </div>
-                          <div className="min-w-0">
-                            <div className={cn("text-sm font-black", step.done ? "text-white" : "text-slate-400")}>{step.title}</div>
-                            <div className={cn("text-xs mt-0.5", step.done ? "text-slate-200" : "text-slate-500")}>{step.subtitle}</div>
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Reference</div>
+                        <div className="mt-1 font-black text-gray-900">{(building as any)?.reference_code || "N/A"}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Floors</div>
+                        <div className="mt-1 font-black text-gray-900">
+                          {Number((building as any)?.total_floors ?? (building as any)?.floor_count ?? 0) || "N/A"}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border border-gray-200 shadow-sm">
+                  <CardContent className="p-5">
+                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Work Order Summary</div>
+
+                    <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WO Number</div>
+                          <div className="mt-1 text-base font-black text-gray-900">
+                            {woLoading ? "Loadingâ€¦" : (wo as any)?.work_order_number || `WO-${workOrderId}`}
                           </div>
                         </div>
-                      ))}
+                        <div className="text-right">
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Date</div>
+                          <div className="mt-1 text-sm font-black text-gray-900">{safeDateLabel((wo as any)?.created_at)}</div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</div>
+                          <div className="mt-1">
+                            <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
+                              {String((wo as any)?.status || "created").replace(/_/g, " ")}
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Priority</div>
+                          <div className="mt-1">
+                            <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 uppercase text-[10px] font-black tracking-widest border border-amber-200">
+                              {String((wo as any)?.priority || "medium").replace(/_/g, " ")}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
                     </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="lg:col-span-8 space-y-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
+               <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
+                 <CardContent className="p-0 h-full">
+                   <div
+                    className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col"
+                   >
+                    <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">Workflow Progress</div>
+
+                     <div className="mt-5 space-y-5 flex-1">
+                       {workflowSteps.map((step, idx) => (
+                         <div key={step.key} className="flex items-start gap-4">
+                           <div className="relative">
+                            <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-500" : "bg-gray-300")} />
+                            {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />}
+                            </div>
+                            <div className="min-w-0">
+                            <div className={cn("text-sm font-black", step.done ? "text-gray-900" : "text-gray-500")}>{step.title}</div>
+                            <div className={cn("text-xs mt-0.5", step.done ? "text-gray-600" : "text-gray-400")}>{step.subtitle}</div>
+                            </div>
+                          </div>
+                        ))}
+                     </div>
 
                     <div className="mt-6">
                       {/* intentionally removed: View Full History */}
@@ -349,7 +415,7 @@ export default function WorkOrderDetails() {
                 <CardContent className="p-5 h-full flex flex-col">
                   <div className="flex items-start justify-between gap-4">
                     <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Assigned Team</div>
-                    {workOrderId && (
+                    {workOrderId && !shouldLockTeamChange && (
                       <Button
                         variant="link"
                         className="p-0 h-auto text-xs font-black text-blue-600"
@@ -357,6 +423,9 @@ export default function WorkOrderDetails() {
                       >
                         Change
                       </Button>
+                    )}
+                    {workOrderId && shouldLockTeamChange && (
+                      <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
                     )}
                   </div>
 
@@ -403,6 +472,7 @@ export default function WorkOrderDetails() {
               </Card>
             </div>
 
+            {false && (
             <Card className="border border-gray-200 shadow-sm">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
@@ -436,9 +506,30 @@ export default function WorkOrderDetails() {
                 </div>
               </CardContent>
             </Card>
+            )}
           </div>
         </div>
-      </div>
+      </TabsContent>
+
+      <TabsContent value="defects" className="mt-0">
+        <WorkOrderDefectStatusTab
+          workOrderId={workOrderId}
+          defects={defects as any}
+        />
+      </TabsContent>
+
+      <TabsContent value="site_packs" className="mt-0">
+        <Card className="border border-gray-200 shadow-sm">
+          <CardContent className="p-5">
+            <div>
+              <WorkOrderSitePacksTab workOrderId={workOrderId} buildingId={buildingId} />
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+    </Tabs>
+  </div>
     </AppLayout>
   );
 }

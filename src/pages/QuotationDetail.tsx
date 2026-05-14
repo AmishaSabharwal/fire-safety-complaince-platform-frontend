@@ -106,7 +106,16 @@ export default function QuotationDetail() {
       await queryClient.invalidateQueries({ queryKey: ["survey"] });
       toast.success("Work order created for this quotation");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
+    onError: (err: any) => {
+      const data = err?.data;
+      const nonField = data?.non_field_errors;
+      const detail =
+        (Array.isArray(nonField) && nonField[0]) ||
+        data?.detail ||
+        (typeof data === "string" ? data : null);
+
+      toast.error(detail || err?.message || "Failed to generate work order");
+    },
   });
 
   const { data: items } = useQuery<QuotationItem[]>({
