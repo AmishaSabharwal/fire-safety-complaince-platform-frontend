@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults, type BlobResponse } from '@/lib/api';
 
 export interface WorkOrder {
   id: string;
@@ -15,6 +15,7 @@ export interface WorkOrder {
   team: string | null;
   team_name?: string;
   description: string | null;
+  start_date?: string | null;
   due_date: string | null;
   completed_at: string | null;
   estimated_cost: string | null;
@@ -93,7 +94,10 @@ export async function updateWorkOrder(id: string, data: Partial<WorkOrder>): Pro
   return res.data;
 }
 
-export async function assignWorkOrder(id: string, data: { assigned_to?: string; team?: string }): Promise<WorkOrder> {
+export async function assignWorkOrder(
+  id: string,
+  data: { assigned_to?: string; team?: string; start_date?: string | null; due_date?: string | null }
+): Promise<WorkOrder> {
   const res = await api.patch<{ data: WorkOrder }>(`/api/work-orders/${id}/assign/`, data);
   return res.data;
 }
@@ -139,6 +143,19 @@ export async function declareDefect(woId: string, defectId: string, data: any): 
   return res.data;
 }
 
+export type WorkOrderAiPlanTask = { defect_id: string; task: string };
+
+export async function generateWorkOrderPlanTasksAi(
+  woId: string,
+  params?: { defect_ids?: string[] }
+): Promise<WorkOrderAiPlanTask[]> {
+  const res = await api.post<{ status: string; message: string; data: { tasks: WorkOrderAiPlanTask[] } }>(
+    `/api/work-orders/${woId}/plan/ai/`,
+    params || {}
+  );
+  return res?.data?.tasks || [];
+}
+
 // Materials
 export async function listWorkOrderMaterials(woId: string): Promise<WorkOrderMaterial[]> {
   const res = await api.get<{ data: WorkOrderMaterial[] } | { results: WorkOrderMaterial[] }>(`/api/work-orders/${woId}/materials/`);
@@ -177,4 +194,8 @@ export async function deleteWorkOrderDocument(woId: string, docId: string): Prom
 export async function signDocument(documentId: string, data: { signature_text: string }): Promise<any> {
   const res = await api.post<{ data: any }>(`/api/documents/${documentId}/sign/`, data);
   return res.data;
+}
+
+export async function getWorkOrderPdf(workOrderId: string): Promise<BlobResponse> {
+  return api.getBlob(`/api/work-orders/${workOrderId}/pdf/`);
 }

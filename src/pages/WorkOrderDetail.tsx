@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -18,11 +19,11 @@ import { listTeams, listTeamMembers } from "@/services/teams";
 import { api, extractResults } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { format, isPast } from "date-fns";
+import { format } from "date-fns";
 import {
   Wrench, ArrowLeft, AlertTriangle, CheckCircle2,
-  PlayCircle, ShieldCheck, Clock, DollarSign, Users, FileText, Building2, Calendar,
-  Camera, ChevronRight, ExternalLink, Pencil, X, Save, Activity, MapPin, ClipboardList, Shield, Package,
+  PlayCircle, ShieldCheck, Clock, DollarSign, Users, FileText, Building2,
+  Camera, ChevronRight, ExternalLink, Pencil, X, Save, Activity, MapPin, ClipboardList, Shield, Package, RotateCcw,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { AvailabilityCalendar } from "@/components/common/AvailabilityCalendar";
@@ -33,6 +34,7 @@ import { WorkOrderActivityTab } from "@/components/work-orders/WorkOrderActivity
 import { WorkOrderDocumentsTab } from "@/components/work-orders/WorkOrderDocumentsTab";
 import { WorkOrderMaterialsTab } from "@/components/work-orders/WorkOrderMaterialsTab";
 import { ApprovalFlowWidget } from "@/components/work-orders/ApprovalFlowWidget";
+import SignatureCanvas from "react-signature-canvas";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any; step: number }> = {
   created: { label: "Created", color: "bg-muted-foreground", icon: Clock, step: 0 },
@@ -59,8 +61,21 @@ export default function WorkOrderDetail() {
   const queryClient = useQueryClient();
   const { user, isAdmin, isManagement, isComplianceOfficer } = useAuth();
 
-  const [completionNotes, setCompletionNotes] = useState("");
-  const [actualCost, setActualCost] = useState("");
+  const [completionFirstName, setCompletionFirstName] = useState("");
+  const [completionCheckIn, setCompletionCheckIn] = useState("");
+  const [completionConfirmed, setCompletionConfirmed] = useState(false);
+  const [hasCompletionSignature, setHasCompletionSignature] = useState(false);
+  const completionSigCanvas = useRef<SignatureCanvas | null>(null);
+
+  const completionNotes = useMemo(() => {
+    const lines = [
+      `Supervisor first name: ${completionFirstName || "—"}`,
+      `Check-in: ${completionCheckIn || "—"}`,
+      `Confirmed: ${completionConfirmed ? "Yes" : "No"}`,
+      `Signature captured: ${hasCompletionSignature ? "Yes" : "No"}`,
+    ];
+    return lines.join("\n");
+  }, [completionFirstName, completionCheckIn, completionConfirmed, hasCompletionSignature]);
   const [selectedTeam, setSelectedTeam] = useState("");
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedDefect, setSelectedDefect] = useState<any>(null);
@@ -69,7 +84,6 @@ export default function WorkOrderDetail() {
   const [isEditing, setIsEditing] = useState(false);
   const [editDescription, setEditDescription] = useState("");
   const [editPriority, setEditPriority] = useState("");
-  const [editDueDate, setEditDueDate] = useState("");
   const [editEstimatedCost, setEditEstimatedCost] = useState("");
 
   // ── Queries ──
@@ -222,11 +236,28 @@ export default function WorkOrderDetail() {
   };
 
   const handleComplete = () => {
+    if (!completionFirstName.trim()) {
+      toast.error("First Name is required");
+      return;
+    }
+    if (!completionCheckIn) {
+      toast.error("Check-In is required");
+      return;
+    }
+    if (!completionConfirmed) {
+      toast.error("Please confirm the statement");
+      return;
+    }
+    if (!hasCompletionSignature) {
+      toast.error("Supervisor Signature is required");
+      return;
+    }
+
     updateMutation.mutate({
       status: "completed",
       completed_at: new Date().toISOString(),
       completion_notes: completionNotes || null,
-      actual_cost: actualCost ? parseFloat(actualCost) : null,
+      actual_cost: null,
     });
   };
 
@@ -242,7 +273,6 @@ export default function WorkOrderDetail() {
     if (!wo) return;
     setEditDescription(wo.description || "");
     setEditPriority(String(wo.priority || 1));
-    setEditDueDate(wo.due_date || "");
     setEditEstimatedCost(wo.estimated_cost ? String(wo.estimated_cost) : "");
     setIsEditing(true);
   };
@@ -253,7 +283,6 @@ export default function WorkOrderDetail() {
     updateMutation.mutate({
       description: editDescription || null,
       priority: parseInt(editPriority) || 1,
-      due_date: editDueDate || null,
       estimated_cost: editEstimatedCost ? parseFloat(editEstimatedCost) : null,
     }, {
       onSuccess: () => {
@@ -314,7 +343,7 @@ export default function WorkOrderDetail() {
 
   const statusStep = STATUS_CONFIG[wo.status]?.step || 0;
   const priority = PRIORITY_CONFIG[wo.priority || 1] || PRIORITY_CONFIG[1];
-  const isOverdue = wo.due_date && wo.status !== "verified" && wo.status !== "completed" && isPast(new Date(wo.due_date));
+
 
   const defectIds = defectsArray.map((d: any) => d.id) || [];
 
@@ -357,7 +386,6 @@ export default function WorkOrderDetail() {
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {isOverdue && <Badge variant="destructive" className="text-xs">Overdue</Badge>}
             {!isEditing && (
               <span className={`text-xs font-medium ${priority.class}`}>
                 {wo.priority === 3 && <AlertTriangle className="h-3 w-3 inline mr-1" />}
@@ -462,30 +490,6 @@ export default function WorkOrderDetail() {
 
           <div className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-              <Calendar className="h-3.5 w-3.5" />
-              Due Date
-            </div>
-            {isEditing ? (
-              <Input
-                type="date"
-                value={editDueDate}
-                onChange={(e) => setEditDueDate(e.target.value)}
-                className="h-8 text-sm mt-1"
-              />
-            ) : (
-              <>
-                <div className={`text-sm font-medium ${isOverdue ? "text-destructive" : ""}`}>
-                  {wo.due_date ? format(new Date(wo.due_date), "dd MMM yyyy") : "—"}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {isOverdue ? "Overdue" : wo.due_date ? "Target" : "Not set"}
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="rounded-lg border bg-card p-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
               {isEditing ? (
                 <>
                   <AlertTriangle className="h-3.5 w-3.5" />
@@ -523,40 +527,28 @@ export default function WorkOrderDetail() {
         <div className="grid gap-6 lg:grid-cols-3">
           {/* ── Main Content with Tabs ── */}
           <div className="lg:col-span-2 space-y-5">
-            <Tabs defaultValue="defects" className="w-full">
+            <Tabs defaultValue="job" className="w-full">
               <TabsList className="w-full justify-start">
-                <TabsTrigger value="defects" className="text-xs">
+                <TabsTrigger value="job" className="text-xs">
                   <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
-                  Defects
+                  Job Details
                   <Badge variant="outline" className="ml-1.5 text-[10px] px-1.5 py-0">{completedDefects}/{totalDefects}</Badge>
                 </TabsTrigger>
-                <TabsTrigger value="team" className="text-xs">
-                  <Users className="h-3.5 w-3.5 mr-1.5" />
-                  Team
-                </TabsTrigger>
-                <TabsTrigger value="hours" className="text-xs">
-                  <Clock className="h-3.5 w-3.5 mr-1.5" />
-                  Hours
-                </TabsTrigger>
-                <TabsTrigger value="activity" className="text-xs">
-                  <Activity className="h-3.5 w-3.5 mr-1.5" />
-                  Activity
-                </TabsTrigger>
-                <TabsTrigger value="materials" className="text-xs">
+                <TabsTrigger value="site_packs" className="text-xs">
                   <Package className="h-3.5 w-3.5 mr-1.5" />
-                  Materials
+                  Site Packs
                 </TabsTrigger>
-                <TabsTrigger value="documents" className="text-xs">
-                  <FileText className="h-3.5 w-3.5 mr-1.5" />
-                  Documents
+                <TabsTrigger value="completion" className="text-xs">
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                  Completion Form
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="defects" className="space-y-5">
+              <TabsContent value="job" className="space-y-5">
                 {/* Action Panel — Assign */}
                 {wo.status === "created" && canManage && (
                   <Card className="border-primary/20 bg-primary/[0.02]">
-                    <CardContent className="pt-5 space-y-4">
+                    <CardContent className="p-8 space-y-8">
                       <div className="flex items-center gap-2 text-sm font-medium">
                         <PlayCircle className="h-4 w-4 text-primary" />
                         Assign & Start Work
@@ -603,93 +595,6 @@ export default function WorkOrderDetail() {
                       <Button size="sm" onClick={handleAssign} disabled={updateMutation.isPending || docsBlocking}>
                         <PlayCircle className="h-3.5 w-3.5 mr-1.5" />Assign & Start
                       </Button>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Action Panel — Complete (gated on defects) */}
-                {wo.status === "in_progress" && (canManage || isAssignedUser) && (
-                  <Card className="border-accent/20 bg-accent/[0.02]">
-                    <CardContent className="pt-5 space-y-4">
-                      <div className="flex items-center gap-2 text-sm font-medium">
-                        <CheckCircle2 className="h-4 w-4 text-accent" />
-                        Complete Work
-                      </div>
-
-                      {/* Auto-detected task checklist from defects */}
-                      {totalDefects > 0 && (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-muted-foreground">Remediation Tasks</span>
-                            <span className="text-xs text-muted-foreground">{completedDefects} of {totalDefects} resolved</span>
-                          </div>
-                          <Progress value={progressPct} className="h-1.5" />
-                          <div className="space-y-1 max-h-48 overflow-y-auto">
-                            {defectsArray?.map((defect: any) => {
-                              const isDone = defect.status === "completed";
-                              const sevStyle = SEV_STYLES[defect.severity] || SEV_STYLES.minor;
-                              return (
-                                <div
-                                  key={defect.id}
-                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs cursor-pointer hover:bg-muted/50 transition-colors ${isDone ? "opacity-50" : ""}`}
-                                  onClick={() => setSelectedDefect(defect)}
-                                >
-                                  {isDone ? (
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
-                                  ) : (
-                                    <div className="h-3.5 w-3.5 rounded-full border-2 border-muted-foreground/30 shrink-0" />
-                                  )}
-                                  <span className="font-medium truncate flex-1">{defect.component}</span>
-                                  <Badge variant="outline" className={`text-[9px] px-1 py-0 border ${sevStyle}`}>{defect.severity}</Badge>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {completedDefects < totalDefects && totalDefects > 0 && (
-                        <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/5 rounded-md px-3 py-2">
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                          Complete all defect tasks before marking work order as done
-                        </div>
-                      )}
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Completion Notes</Label>
-                          <Textarea placeholder="Work performed..." value={completionNotes} onChange={(e) => setCompletionNotes(e.target.value)} className="min-h-[80px] text-sm" />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Actual Cost (£)</Label>
-                          <Input type="number" placeholder="0.00" value={actualCost} onChange={(e) => setActualCost(e.target.value)} className="h-9" />
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={handleComplete}
-                        disabled={updateMutation.isPending || (totalDefects > 0 && completedDefects < totalDefects)}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />Mark Completed
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Action Panel — Verify */}
-                {wo.status === "completed" && canVerify && (
-                  <Card className="border-status-compliant/20 bg-status-compliant/[0.02]">
-                    <CardContent className="pt-5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm">
-                          <ShieldCheck className="h-4 w-4 text-status-compliant" />
-                          <span className="font-medium">Ready for verification</span>
-                          <span className="text-muted-foreground">— Confirm work meets compliance standards</span>
-                        </div>
-                        <Button size="sm" onClick={handleVerify} disabled={updateMutation.isPending}>
-                          <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />Verify & Close
-                        </Button>
-                      </div>
                     </CardContent>
                   </Card>
                 )}
@@ -769,24 +674,179 @@ export default function WorkOrderDetail() {
                 )}
               </TabsContent>
 
-              <TabsContent value="team">
-                <WorkOrderTeamTab teamId={((wo as any).team_id || wo.team)} assignedTo={wo.assigned_to} />
+              <TabsContent value="site_packs" className="space-y-5">
+                <Card>
+                  <CardContent className="pt-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <FileText className="h-4 w-4" />
+                      Documents
+                    </div>
+                    <WorkOrderDocumentsTab workOrderId={id!} teamMemberUserIds={woTeamMemberIds} />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="pt-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <Package className="h-4 w-4" />
+                      Materials
+                    </div>
+                    <WorkOrderMaterialsTab workOrderId={id!} defects={defectsArray || []} />
+                  </CardContent>
+                </Card>
               </TabsContent>
 
-              <TabsContent value="hours">
-                <WorkOrderHoursTab workOrderId={id!} />
-              </TabsContent>
+              <TabsContent value="completion" className="space-y-5">
+                {(wo.status === "created" || wo.status === "in_progress") && (canManage || isAssignedUser) && (
+                  <Card className="border border-gray-200 shadow-sm">
+                    <CardContent className="p-8 space-y-8">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h2 className="text-2xl font-semibold text-gray-900">Completion Form</h2>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="px-8 bg-blue-500/70 text-white hover:bg-blue-500/80"
+                          onClick={() => navigate(`/work-orders/${id}/details`)}
+                        >
+                          BACK
+                        </Button>
+                      </div>
 
-              <TabsContent value="activity">
-                <WorkOrderActivityTab workOrderId={id!} defectIds={defectIds} />
-              </TabsContent>
 
-              <TabsContent value="materials">
-                <WorkOrderMaterialsTab workOrderId={id!} defects={defectsArray || []} />
-              </TabsContent>
 
-              <TabsContent value="documents">
-                <WorkOrderDocumentsTab workOrderId={id!} teamMemberUserIds={woTeamMemberIds} />
+                      {completedDefects < totalDefects && totalDefects > 0 && (
+                        <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/5 rounded-md px-3 py-2">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          Complete all defect tasks before submitting the completion form
+                        </div>
+                      )}
+
+                      {wo.status !== "in_progress" && (
+                        <div className="text-xs text-muted-foreground">
+                          Start the work order to enable submission.
+                        </div>
+                      )}
+
+                      <div className="space-y-8 pt-2">
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-gray-900">
+                            First Name<span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            placeholder="eg.John"
+                            value={completionFirstName}
+                            onChange={(e) => setCompletionFirstName(e.target.value)}
+                            className="h-12"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-gray-900">Check- In</Label>
+                          <Input
+                            type="datetime-local"
+                            value={completionCheckIn}
+                            onChange={(e) => setCompletionCheckIn(e.target.value)}
+                            className="h-12"
+                          />
+                        </div>
+
+                        <div className="flex items-start gap-3 pt-2">
+                          <Checkbox
+                            checked={completionConfirmed}
+                            onCheckedChange={(v) => setCompletionConfirmed(Boolean(v))}
+                            className="mt-1"
+                          />
+                          <div className="text-sm text-gray-900 font-semibold leading-relaxed">
+                            I'm being the responsible person to confirm that the work done in this job is accurate and up to marks.
+                            <span className="text-red-500"> *</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-3">
+                            <Label className="text-sm font-semibold text-gray-900">
+                              Supervisor Signature<span className="text-red-500">*</span>
+                            </Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                completionSigCanvas.current?.clear();
+                                setHasCompletionSignature(false);
+                              }}
+                              aria-label="Clear signature"
+                              className="h-9 w-9"
+                            >
+                              <RotateCcw className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <div className="rounded-md border border-gray-200 overflow-hidden bg-white">
+                            <SignatureCanvas
+                              ref={completionSigCanvas as any}
+                              penColor="#111827"
+                              canvasProps={{ className: "w-full h-[180px]" }}
+                              onEnd={() => setHasCompletionSignature(true)}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-4">
+                          <Button
+                            type="button"
+                            className="px-10 bg-red-600 hover:bg-red-700"
+                            onClick={handleComplete}
+                            disabled={
+                              updateMutation.isPending ||
+                              wo.status !== "in_progress" ||
+                              (totalDefects > 0 && completedDefects < totalDefects)
+                            }
+                          >
+                            SUBMIT
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Completion Notes</Label>
+                          <Textarea placeholder="Work performed..." value={completionNotes} onChange={(e) => setCompletionNotes(e.target.value)} className="min-h-[80px] text-sm" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Actual Cost (£)</Label>
+                          <Input type="number" placeholder="0.00" value={actualCost} onChange={(e) => setActualCost(e.target.value)} className="h-9" />
+                        </div>
+                      </div> */}
+
+                    </CardContent>
+                  </Card>
+                )}
+
+                {wo.status === "completed" && canVerify && (
+                  <Card className="border-status-compliant/20 bg-status-compliant/[0.02]">
+                    <CardContent className="pt-5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-sm">
+                          <ShieldCheck className="h-4 w-4 text-status-compliant" />
+                          <span className="font-medium">Ready for verification</span>
+                          <span className="text-muted-foreground">— Confirm work meets compliance standards</span>
+                        </div>
+                        <Button size="sm" onClick={handleVerify} disabled={updateMutation.isPending}>
+                          <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />Verify & Close
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {wo.completion_notes && (
+                  <div className="rounded-lg border p-4">
+                    <h3 className="text-xs font-medium text-muted-foreground mb-2">Completion Notes</h3>
+                    <p className="text-sm whitespace-pre-wrap">{wo.completion_notes}</p>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </div>

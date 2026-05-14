@@ -59,8 +59,6 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
       const floor = floors[index];
       const floorId = floor?.id;
 
-      console.log("Deleting floor:", floor);
-
       // Call API only if exists in DB
       if (floorId) {
         await deleteFile(floorId); // or your removeFloorBlueprint
@@ -105,7 +103,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
           <div className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 text-xs font-medium text-muted-foreground px-1">
             <span>Number *</span>
             <span>Name *</span>
-            <span>Block *</span>
+            <span>Block</span>
             <span>Blueprint *</span>
             <span className="w-9" />
           </div>
@@ -195,7 +193,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                   </Button>
                 )}
               </div>
-              {/* <Button
+              <Button
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -203,7 +201,7 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                 onClick={() => removeFloor(index)}
               >
                 <Trash2 className="h-4 w-4" />
-              </Button> */}
+              </Button>
             </div>
           ))}
         </div>

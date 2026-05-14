@@ -22,14 +22,14 @@ import { listFloors } from "@/services/floors";
 import { listAssets } from "@/services/assets";
 import { listBuildingSurveys } from "@/services/surveys";
 import { listFRAs } from "@/services/fra";
-import { Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ChevronsUpDown, Calendar as CalendarIcon, ClipboardCheck, Layout, Briefcase } from "lucide-react";
+import { Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ChevronsUpDown, Calendar as CalendarIcon, ClipboardCheck, Layout } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
-  const selectedCustomer = form.watch("customer");
-  const selectedBuilding = form.watch("building");
-  const selectedFloorIds = form.watch("floors") || [];
-  const assetsScope = form.watch("assets_scope") || [];
+  const selectedCustomer = form?.watch("customer");
+  const selectedBuilding = form?.watch("building");
+  const selectedFloorIds = form?.watch("floors") || [];
+  const assetsScope = form?.watch("assets_scope") || [];
 
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["users"],
@@ -53,7 +53,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const handleNext = () => setCurrentDate((prev) => viewMode === "month" ? addMonths(prev, 1) : addWeeks(prev, 1));
   const handleToday = () => setCurrentDate(new Date());
 
-  const selectedSurveyor = form.watch("surveyor");
+  const selectedSurveyor = form?.watch("surveyor");
   const [openFloors, setOpenFloors] = useState<Set<string>>(new Set());
 
   // Fetch customer/building/floors for the Selected Floors table (Step 1 data)
@@ -84,12 +84,12 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const selectedBuildingObj = buildings?.find((b: any) => b.id === selectedBuilding);
 
   const selectedAssetIds = useMemo(() => {
-    return new Set<string>(assetsScope.map((s: any) => String(s.asset)));
+    return new Set<string>(assetsScope.map((s: any) => String(s?.asset)));
   }, [assetsScope]);
 
   const selectedAssetsFromQuery = useMemo(() => {
     if (!assets || assets.length === 0 || selectedAssetIds.size === 0) return [];
-    return assets.filter((a: any) => selectedAssetIds.has(String(a.id)));
+    return assets.filter((a: any) => selectedAssetIds.has(String(a?.id)));
   }, [assets, selectedAssetIds]);
 
   const selectedAssetsFromScope = useMemo(() => {
@@ -103,14 +103,14 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const floorGroups = useMemo(() => {
     const map = new Map<string, { floor_id: string; floor_name: string; customer_name?: string; building_name?: string; assets: any[] }>();
     for (const a of selectedAssets) {
-      const floorId = a.floor;
+      const floorId = a?.floor;
       if (!floorId) continue;
       if (!map.has(floorId)) {
         map.set(floorId, {
           floor_id: floorId,
-          floor_name: a.floor_name || floors.find((f: any) => f.id === floorId)?.name || "—",
-          customer_name: a.customer_name || selectedCustomerObj?.name,
-          building_name: a.building_name || selectedBuildingObj?.name,
+          floor_name: a?.floor_name || floors.find((f: any) => f?.id === floorId)?.name || "—",
+          customer_name: a?.customer_name || selectedCustomerObj?.name,
+          building_name: a?.building_name || selectedBuildingObj?.name,
           assets: [],
         });
       }
@@ -120,7 +120,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
     let groups = Array.from(map.values());
     if (selectedFloorIds.length > 0) {
       const allowed = new Set(selectedFloorIds.map((id: any) => String(id)));
-      groups = groups.filter((g) => allowed.has(String(g.floor_id)));
+      groups = groups.filter((g) => allowed.has(String(g?.floor_id)));
     }
     groups.sort((g1, g2) => (g1.floor_name || "").localeCompare(g2.floor_name || ""));
     return groups;
@@ -173,13 +173,13 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
 
     // Add Surveys
     surveysList?.forEach((s) => {
-      if (s.survey_date) {
+      if (s?.survey_date) {
         events.push({
-          id: `survey-${s.id}`,
+          id: `survey-${s?.id}`,
           type: "Survey",
           title: "Building Survey",
-          date: s.survey_date,
-          building: s.building_name,
+          date: s?.survey_date,
+          building: s?.building_name,
           color: "bg-emerald-100 text-emerald-700 border-emerald-200",
           icon: ClipboardCheck,
         });
@@ -189,14 +189,14 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
     // Add FRAs
     frasList?.forEach((f) => {
       // Use survey_date or due_date
-      const date = f.survey_date || f.due_date;
+      const date = f?.survey_date || f?.due_date;
       if (date) {
         events.push({
-          id: `fra-${f.id}`,
+          id: `fra-${f?.id}`,
           type: "Project",
           title: "Project Assessment",
           date: date,
-          building: f.building_name,
+          building: f?.building_name,
           color: "bg-purple-100 text-purple-700 border-purple-200",
           icon: Layout,
         });
@@ -207,6 +207,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   }, [siteVisits, surveysList, frasList]);
 
   const [openUserPopover, setOpenUserPopover] = useState(false);
+  const [openDatePopover, setOpenDatePopover] = useState(false);
 
   if (usersLoading) {
     return (
@@ -222,7 +223,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
       <div className="bg-card p-6 rounded-xl border shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <FormField
-            control={form.control}
+            control={form?.control}
             name="surveyor"
             render={({ field }) => (
               <FormItem className="flex flex-col">
@@ -235,11 +236,11 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                         role="combobox"
                         className={cn(
                           "w-full justify-between h-10 px-3 font-normal",
-                          !field.value && "text-muted-foreground"
+                          !field?.value && "text-muted-foreground"
                         )}
                       >
-                        {field.value
-                          ? users?.find((user) => user.id === field.value)?.full_name || users?.find((user) => user.id === field.value)?.email
+                        {field?.value
+                          ? users?.find((user) => user?.id === field?.value)?.full_name || users?.find((user) => user?.id === field?.value)?.email
                           : "Select Surveyor"}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
@@ -253,20 +254,21 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                         <CommandGroup>
                           {users?.map((user) => (
                             <CommandItem
-                              key={user.id}
-                              value={user.id}
+                              key={user?.id}
+                              value={user?.id}
                               onSelect={() => {
-                                form.setValue("surveyor", user.id);
+                                form?.setValue("surveyor", user?.id);
                                 setOpenUserPopover(false);
+                                form?.clearErrors("surveyor");
                               }}
                             >
                               <Check
                                 className={cn(
                                   "mr-2 h-4 w-4",
-                                  user.id === field.value ? "opacity-100" : "opacity-0"
+                                  user?.id === field?.value ? "opacity-100" : "opacity-0"
                                 )}
                               />
-                              {user.full_name || user.email}
+                              {user?.full_name || user?.email}
                             </CommandItem>
                           ))}
                         </CommandGroup>
@@ -280,22 +282,22 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
           />
 
           <FormField
-            control={form.control}
+            control={form?.control}
             name="survey_date"
             render={({ field }) => (
               <FormItem className="flex flex-col gap-2">
                 <FormLabel className="text-sm font-semibold">Survey Date *</FormLabel>
-                <Popover>
+                <Popover open={openDatePopover} onOpenChange={setOpenDatePopover}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         variant="outline"
                         className={cn(
                           "w-full justify-start text-left font-normal h-10 px-3",
-                          !field.value && "text-muted-foreground"
+                          !field?.value && "text-muted-foreground"
                         )}
                       >
-                        {field.value ? format(new Date(field.value), "dd-MM-yyyy") : "Select survey date"}
+                        {field?.value ? format(new Date(field?.value), "dd-MM-yyyy") : "Select survey date"}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
@@ -303,8 +305,12 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
                       mode="single"
-                      selected={field.value ? new Date(field.value) : undefined}
-                      onSelect={(date) => field.onChange(date?.toISOString())}
+                      selected={field?.value ? new Date(field?.value) : undefined}
+                      onSelect={(date) => {
+                        field?.onChange(date?.toISOString());
+                        setOpenDatePopover(false);
+                      }}
+                      disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                       initialFocus
                     />
                   </PopoverContent>
@@ -341,29 +347,29 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
               </TableHeader>
               <TableBody>
                 {floorGroups.map((g) => {
-                  const isOpen = openFloors.has(String(g.floor_id));
+                  const isOpen = openFloors.has(String(g?.floor_id));
                   return (
-                    <Fragment key={g.floor_id}>
+                    <Fragment key={g?.floor_id}>
                       <TableRow>
                         <TableCell className="font-medium">
-                          {g.customer_name || "—"}
+                          {g?.customer_name || "—"}
                         </TableCell>
                         <TableCell className="font-medium">
-                          {g.building_name || "—"}
+                          {g?.building_name || "—"}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-between gap-2">
-                            <span>{g.floor_name || "—"}</span>
+                            <span>{g?.floor_name || "—"}</span>
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 transition-transform"
-                              aria-label={`Toggle assets for ${g.floor_name || "floor"}`}
+                              aria-label={`Toggle assets for ${g?.floor_name || "floor"}`}
                               onClick={() =>
                                 setOpenFloors((prev) => {
                                   const next = new Set(prev);
-                                  const key = String(g.floor_id);
+                                  const key = String(g?.floor_id);
                                   next.has(key) ? next.delete(key) : next.add(key);
                                   return next;
                                 })
@@ -380,16 +386,16 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                             <div className="text-xs text-muted-foreground mb-2">
                               Selected assets
                             </div>
-                            {g.assets.length === 0 ? (
+                            {g?.assets.length === 0 ? (
                               <div className="text-sm text-muted-foreground">No assets for this floor.</div>
                             ) : (
                               <div className="flex flex-wrap gap-2">
-                                {g.assets.map((a: any) => (
+                                {g?.assets.map((a: any) => (
                                   <span
-                                    key={a.id || a.asset}
+                                    key={a?.id || a?.asset}
                                     className="inline-flex items-center rounded-md border bg-background px-2 py-1 text-xs font-mono"
                                   >
-                                    {a.asset_reference || a.name || a.id}
+                                    {a?.asset_reference || a?.name || a?.id}
                                   </span>
                                 ))}
                               </div>
@@ -433,7 +439,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
         {/* ── WEEK VIEW ── */}
         {viewMode === "week" && (
           <div className="grid grid-cols-7 border rounded-xl bg-card overflow-hidden shadow-sm">
-            {calendarDays.map((day, i) => {
+            {calendarDays?.map((day, i) => {
               const isToday = isSameDay(day, new Date());
               const dayVisits = siteVisits?.filter(v => isSameDay(new Date(v.scheduled_date || (v as any).visit_date), day)) || [];
 
@@ -462,14 +468,14 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                     {calendarEvents
                       .filter(e => isSameDay(new Date(e.date), day))
                       .map((event) => (
-                        <div key={event.id} className={cn("p-2 rounded-md border text-xs shadow-sm", event.color)}>
+                        <div key={event?.id} className={cn("p-2 rounded-md border text-xs shadow-sm", event?.color)}>
                           <div className="flex items-center gap-1.5 mb-1">
                             <event.icon className="h-3 w-3" />
-                            <span className="font-bold uppercase text-[9px] tracking-wider">{event.type}</span>
+                            <span className="font-bold uppercase text-[9px] tracking-wider">{event?.type}</span>
                           </div>
-                          <div className="font-semibold truncate">{event.title}</div>
+                          <div className="font-semibold truncate">{event?.title}</div>
                           <div className="opacity-80 mt-0.5 truncate text-[10px]">
-                            {event.building || "Location Attached"}
+                            {event?.building || "Location Attached"}
                           </div>
                         </div>
                       ))}
@@ -497,10 +503,9 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
             </div>
 
             <div className="grid grid-cols-7">
-              {calendarDays.map((day, i) => {
+              {calendarDays?.map((day, i) => {
                 const isToday = isSameDay(day, new Date());
                 const isCurrentMonth = isSameDay(startOfMonth(day), startOfMonth(currentDate));
-                const dayVisits = siteVisits?.filter(v => isSameDay(new Date(v.scheduled_date || (v as any).visit_date), day)) || [];
 
                 return (
                   <div
@@ -521,8 +526,8 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                       .filter(e => isSameDay(new Date(e.date), day))
                       .slice(0, 3)
                       .map((event) => (
-                        <div key={event.id} className={cn("px-1.5 py-0.5 rounded text-[9px] font-medium truncate mb-0.5 border", event.color)}>
-                          {event.type === 'Visit' ? event.title : event.type}
+                        <div key={event?.id} className={cn("px-1.5 py-0.5 rounded text-[9px] font-medium truncate mb-0.5 border", event?.color)}>
+                          {event?.type === 'Visit' ? event?.title : event?.type}
                         </div>
                       ))}
                   </div>

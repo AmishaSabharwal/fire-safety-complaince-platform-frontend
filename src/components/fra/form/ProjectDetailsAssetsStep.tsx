@@ -40,20 +40,20 @@ export const ProjectDetailsAssetsStep = ({
     const [uploading, setUploading] = useState(false);
     const { toast } = useToast();
 
-    const documents = form.watch("documents") || [];
+    const documents = form?.watch("documents") || [];
 
-    const selectedBuilding = form.watch("building");
-    const selectedFloors = form.watch("floors") || [];
-    const assetsScope = form.watch("assets_scope") || [];
-    const fraType = form.watch("fra_type");
+    const selectedBuilding = form?.watch("building");
+    const selectedFloors = form?.watch("floors") || [];
+    const assetsScope = form?.watch("assets_scope") || [];
+    const fraType = form?.watch("fra_type");
 
     // NEW ADDITION: Force clear the default value ONLY on the "New" project route
     useEffect(() => {
         if (typeof window !== "undefined" && window.location.pathname.includes("/new")) {
             // If the field hasn't been manually touched by the user yet, clear it
-            if (!form.formState.dirtyFields.fra_type) {
+            if (!form?.formState.dirtyFields.fra_type) {
                 // Setting it to an empty string triggers the "Select Type" placeholder
-                form.setValue("fra_type", ""); 
+                form?.setValue("fra_type", "");
             }
         }
     }, [form]);
@@ -98,7 +98,7 @@ export const ProjectDetailsAssetsStep = ({
                 const result = await uploadFRADocument(file);
                 newDocuments.push(result);
             }
-            form.setValue("documents", newDocuments, { shouldDirty: true });
+            form?.setValue("documents", newDocuments, { shouldDirty: true });
             toast({ title: "Success", description: "Files uploaded successfully." });
         } catch (error) {
             toast({ title: "Error", description: "Failed to upload files.", variant: "destructive" });
@@ -110,21 +110,21 @@ export const ProjectDetailsAssetsStep = ({
     const removeDocument = (index: number) => {
         const newDocuments = [...documents];
         newDocuments.splice(index, 1);
-        form.setValue("documents", newDocuments, { shouldDirty: true });
+        form?.setValue("documents", newDocuments, { shouldDirty: true });
     };
 
     const handleSaveSelection = async (ids: Set<string>) => {
-        const dueDate = form.getValues("due_date") || new Date().toISOString().split("T")[0];
+        const dueDate = form?.getValues("due_date") || new Date().toISOString().split("T")[0];
         const newScope = Array.from(ids).map((assetId) => ({
             asset: assetId,
             status: "draft",
             due_date: dueDate,
         }));
 
-        form.setValue("assets_scope", newScope, { shouldValidate: true });
+        form?.setValue("assets_scope", newScope, { shouldValidate: true });
 
         if (onAutoSave) {
-            await onAutoSave(form.getValues());
+            await onAutoSave(form?.getValues());
         }
     };
 
@@ -141,7 +141,7 @@ export const ProjectDetailsAssetsStep = ({
                             </div>
                             <div>
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Job Number</p>
-                                <p className="font-semibold text-foreground">{form.watch("job_number") || "—"}</p>
+                                <p className="font-semibold text-foreground">{form?.watch("job_number") || "—"}</p>
                             </div>
                         </div>
                         <div className="flex items-start gap-3 pt-4 md:pt-0 md:px-6">
@@ -180,12 +180,15 @@ export const ProjectDetailsAssetsStep = ({
                 <CardContent className="space-y-6 pt-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField
-                            control={form.control}
+                            control={form?.control}
                             name="fra_type"
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Project Type <span className="text-destructive">*</span></FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}>
+                                    <Select value={field.value} onValueChange={(value) => {
+                                        field?.onChange(value);
+                                        form?.clearErrors("fra_type");
+                                    }}>
                                         <FormControl>
                                             <SelectTrigger className="shadow-sm">
                                                 <SelectValue placeholder="Select Type" />
@@ -205,13 +208,17 @@ export const ProjectDetailsAssetsStep = ({
                         />
 
                         <FormField
-                            control={form.control}
+                            control={form?.control}
                             name="due_date"
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Due Date <span className="text-destructive">*</span></FormLabel>
                                     <FormControl>
-                                        <Input type="date" className="shadow-sm" {...field} />
+                                        <Input type="date" className="shadow-sm" {...field} onChange={(e) => {
+                                            field?.onChange(e);
+                                            form?.clearErrors("due_date");
+                                        }}
+                                            min={new Date().toISOString().split("T")[0]} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -220,13 +227,16 @@ export const ProjectDetailsAssetsStep = ({
                     </div>
 
                     <FormField
-                        control={form.control}
+                        control={form?.control}
                         name="description"
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Description <span className="text-destructive">*</span></FormLabel>
                                 <FormControl>
-                                    <Textarea placeholder="Brief project description..." className="min-h-[100px] resize-none shadow-sm" {...field} />
+                                    <Textarea placeholder="Brief project description..." className="min-h-[100px] resize-none shadow-sm" {...field} onChange={(e) => {
+                                        field?.onChange(e);
+                                        form?.clearErrors("description");
+                                    }} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -234,13 +244,16 @@ export const ProjectDetailsAssetsStep = ({
                     />
 
                     <FormField
-                        control={form.control}
+                        control={form?.control}
                         name="action_required"
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Action Required <span className="text-destructive">*</span></FormLabel>
                                 <FormControl>
-                                    <Textarea placeholder="Actions required..." className="min-h-[100px] resize-none shadow-sm" {...field} />
+                                    <Textarea placeholder="Actions required..." className="min-h-[100px] resize-none shadow-sm" {...field} onChange={(e) => {
+                                        field?.onChange(e);
+                                        form?.clearErrors("action_required");
+                                    }} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -289,15 +302,15 @@ export const ProjectDetailsAssetsStep = ({
                         {documents.length > 0 && (
                             <div className="flex flex-wrap gap-2 mt-3 p-3 rounded-lg border border-dashed border-border/60 bg-muted/5">
                                 {documents.map((doc: any, index: number) => (
-                                    <Badge 
-                                        key={index} 
-                                        variant="secondary" 
+                                    <Badge
+                                        key={index}
+                                        variant="secondary"
                                         className="flex items-center gap-2 py-1.5 px-3 text-xs bg-card hover:bg-muted/30 border border-border shadow-sm transition-all"
                                     >
                                         <FileIcon className="h-3.5 w-3.5 text-muted-foreground" />
                                         <span className="max-w-[200px] truncate font-medium">{doc.filename}</span>
-                                        <button 
-                                            type="button" 
+                                        <button
+                                            type="button"
                                             onClick={() => removeDocument(index)}
                                             className="ml-1 rounded-full p-0.5 hover:bg-destructive/10 hover:text-destructive transition-colors"
                                         >
@@ -321,7 +334,7 @@ export const ProjectDetailsAssetsStep = ({
                                 <Package className="h-5 w-5 text-foreground" />
                                 <CardTitle className="text-lg">Building details</CardTitle>
                             </div>
-                            
+
                             <CardDescription className="md:ml-2">
                                 {selectedAssetIds.size === 0 ? (
                                     "No assets selected yet."
@@ -343,7 +356,7 @@ export const ProjectDetailsAssetsStep = ({
                         </Button>
                     </div>
                 </CardHeader>
-                
+
                 {selectedAssetIds.size > 0 && (
                     <CardContent className="pt-6">
                         <div className="flex flex-wrap gap-2">

@@ -65,7 +65,8 @@ export async function deleteQuotation(id: string): Promise<void> {
 }
 
 export async function generateWorkOrdersFromQuotation(quotationId: string): Promise<any> {
-  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`);
+  // Send an explicit JSON body so the backend consistently parses request.data as an object.
+  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`, {});
   return res.data;
 }
 
