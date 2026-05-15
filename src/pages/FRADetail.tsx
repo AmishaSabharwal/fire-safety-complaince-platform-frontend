@@ -471,11 +471,11 @@ const FRADetail = () => {
         <Tabs defaultValue="scope">
           <TabsList className="justify-start">
             <TabsTrigger value="scope">
-              <Target className="mr-2 h-4 w-4" />
+              <FileText className="mr-2 h-4 w-4" />
               Building details
             </TabsTrigger>
             <TabsTrigger value="details">
-              <FileText className="mr-2 h-4 w-4" />
+              <Clock className="mr-2 h-4 w-4" />
               Timeline Detail
             </TabsTrigger>
             <TabsTrigger value="project-summary">

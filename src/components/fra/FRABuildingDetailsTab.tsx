@@ -113,7 +113,7 @@ export const FRABuildingDetailsTab = ({ fra }: { fra: FRA }) => {
 
             <div className="grid grid-cols-3 gap-2 border-b border-muted pb-3">
               <span className="text-muted-foreground font-medium col-span-1">Email</span>
-              <span className="font-semibold col-span-2 flex items-center gap-2 text-blue-600">
+              <span className="font-semibold col-span-2 flex items-center gap-2">
                 <Mail className="h-3 w-3 text-muted-foreground" />
                 {customer?.primary_contact_email || "—"}
               </span>
