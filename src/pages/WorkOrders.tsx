@@ -340,6 +340,14 @@ export default function WorkOrderOverview() {
   const hasAssignedTeam = Boolean((wo as any)?.team);
   const showPlanArrow = hasGeneratedTasks && hasAssignedTeam;
 
+  // If the work order is already fully set up (tasks generated + team assigned),
+  // take users straight to the details page.
+  useEffect(() => {
+    if (!id) return;
+    if (!showPlanArrow) return;
+    navigate(`/work-orders/${encodeURIComponent(String(id))}/details`, { replace: true });
+  }, [id, navigate, showPlanArrow]);
+
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
@@ -354,7 +362,11 @@ export default function WorkOrderOverview() {
         </div>
         <div className="flex gap-3">
           <Button
-            onClick={() => navigate(`/work-orders/plan-work-orders?workOrderId=${encodeURIComponent(String(id || ""))}`)}
+            onClick={() => {
+              const workOrderId = encodeURIComponent(String(id || ""));
+              if (showPlanArrow) navigate(`/work-orders/${workOrderId}/details`);
+              else navigate(`/work-orders/plan-work-orders?workOrderId=${workOrderId}`);
+            }}
             size={showPlanArrow ? "icon" : "default"}
             aria-label={showPlanArrow ? "View planned work order" : undefined}
             className={showPlanArrow ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white" : "bg-gray-900 hover:bg-gray-800 text-white gap-2"}

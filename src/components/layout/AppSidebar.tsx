@@ -9,6 +9,7 @@ import {
   Users,
   UserCog,
   Wrench,
+  ChevronDown,
   Shield,
   BarChart3,
   Receipt,
@@ -29,9 +30,11 @@ import {
 } from "@/components/ui/sidebar";
 import { NavLink } from "@/components/NavLink";
 import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
 
 export const AppSidebar = () => {
   const { isAdmin, isManagement, isSurveyor, isComplianceOfficer, isOperations, roles } = useAuth();
+  const [workOrdersOpen, setWorkOrdersOpen] = useState(true);
 
   const mainNavItems = [
     {
@@ -165,6 +168,74 @@ export const AppSidebar = () => {
         </SidebarMenuItem>
       ));
 
+  const renderSurveyWorkItems = () => {
+    return surveyItems
+      .filter((item) => item.show)
+      .map((item) => {
+        if (item.title !== "Work Orders") {
+          return (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton asChild>
+                <NavLink
+                  to={item.url}
+                  className="flex items-center gap-3"
+                  activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.title}</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
+        }
+
+        return (
+          <SidebarMenuItem key={item.title}>
+            <SidebarMenuButton
+              type="button"
+              onClick={() => setWorkOrdersOpen((v) => !v)}
+              className="flex items-center justify-between gap-3"
+            >
+              <span className="flex items-center gap-3">
+                <item.icon className="h-4 w-4" />
+                <span>{item.title}</span>
+              </span>
+              <ChevronDown className={workOrdersOpen ? "h-4 w-4 transition-transform rotate-180" : "h-4 w-4 transition-transform"} />
+            </SidebarMenuButton>
+
+            {workOrdersOpen && (
+              <div className="mt-1 ml-7 space-y-1">
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to="/work-orders"
+                        className="flex items-center gap-3 text-sm"
+                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                      >
+                        <span>Task & Team Creation</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to="/work-orders/jobs"
+                        className="flex items-center gap-3 text-sm"
+                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                      >
+                        <span>Jobs</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </div>
+            )}
+          </SidebarMenuItem>
+        );
+      });
+  };
+
   return (
     <Sidebar>
       <SidebarHeader className="border-b border-sidebar-border p-4">
@@ -188,7 +259,7 @@ export const AppSidebar = () => {
           <SidebarGroup>
             <SidebarGroupLabel>Surveys & Work</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>{renderMenuItems(surveyItems)}</SidebarMenu>
+              <SidebarMenu>{renderSurveyWorkItems()}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}

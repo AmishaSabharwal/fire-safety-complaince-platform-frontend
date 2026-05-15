@@ -190,8 +190,8 @@ export function AssetSurveyPanel({
     return { byLabel, validIds };
   }, [activeChecklists]);
 
-  const handleAiResult = (itemId: string, result: any) => {
-    setAiResultsData((prev) => ({ ...prev, [itemId]: result }));
+  const handleAiResult = (itemId: string, result: any, label?: string) => {
+    setAiResultsData((prev) => ({ ...prev, [itemId]: { ...(result || {}), label: label || (result as any)?.label || itemId } }));
   };
 
   const buildAiPayload = () => {
