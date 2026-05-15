@@ -87,3 +87,11 @@ export async function downloadQuotationPdf(id: string): Promise<void> {
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function getQuotationPreview(id: string): Promise<string> {
+  const { blob } = await api.getBlob(
+    `/api/quotations/${id}/pdf/`
+  );
+
+  return URL.createObjectURL(blob);
+}
