@@ -199,3 +199,19 @@ export async function signDocument(documentId: string, data: { signature_text: s
 export async function getWorkOrderPdf(workOrderId: string): Promise<BlobResponse> {
   return api.getBlob(`/api/work-orders/${workOrderId}/pdf/`);
 }
+
+export async function downloadWorkOrderPdf(workOrderId: string, filename?: string): Promise<void> {
+  const { blob, filename: apiFilename } = await getWorkOrderPdf(workOrderId);
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || apiFilename || `WorkOrder_${workOrderId}.pdf`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
