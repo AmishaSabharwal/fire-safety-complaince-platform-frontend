@@ -104,7 +104,12 @@ const Surveys = () => {
         survey.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         survey.surveyor_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesStatus = statusFilter === "all" || survey.status === statusFilter;
+      let matchesStatus = statusFilter === "all" || survey.status === statusFilter;
+      
+      // Handle special grouping for 'submitted' which includes work orders
+      if (statusFilter === "submitted") {
+        matchesStatus = survey.status === "submitted" || survey.status === "work_order_created";
+      }
 
       return matchesSearch && matchesStatus;
     }) || [];
@@ -139,6 +144,10 @@ const Surveys = () => {
     });
     return counts;
   }, [surveys]);
+
+  const toggleStatusFilter = (status: string) => {
+    setStatusFilter(prev => prev === status ? "all" : status);
+  };
 
   return (
     <AppLayout>
@@ -183,25 +192,49 @@ const Surveys = () => {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:border-primary/50",
+              statusFilter === "draft" && "border-primary bg-primary/5 ring-1 ring-primary"
+            )}
+            onClick={() => toggleStatusFilter("draft")}
+          >
             <CardContent className="p-6">
               <div className="text-3xl font-bold">{stats.draft}</div>
               <p className="text-sm text-muted-foreground mt-1">Draft</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:border-primary/50",
+              statusFilter === "in_progress" && "border-primary bg-primary/5 ring-1 ring-primary"
+            )}
+            onClick={() => toggleStatusFilter("in_progress")}
+          >
             <CardContent className="p-6">
               <div className="text-3xl font-bold">{stats.in_progress}</div>
               <p className="text-sm text-muted-foreground mt-1">In Progress</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:border-primary/50",
+              statusFilter === "completed" && "border-primary bg-primary/5 ring-1 ring-primary"
+            )}
+            onClick={() => toggleStatusFilter("completed")}
+          >
             <CardContent className="p-6">
               <div className="text-3xl font-bold text-primary">{stats.completed}</div>
               <p className="text-sm text-muted-foreground mt-1">Completed</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:border-primary/50",
+              statusFilter === "submitted" && "border-primary bg-primary/5 ring-1 ring-primary"
+            )}
+            onClick={() => toggleStatusFilter("submitted")}
+          >
             <CardContent className="p-6">
               <div className="text-3xl font-bold">{stats.submitted}</div>
               <p className="text-sm text-muted-foreground mt-1">Submitted</p>

@@ -3,7 +3,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  AlertTriangle, Building2, ChevronDown, ChevronRight, Download,
+  AlertTriangle, Building2, ChevronDown, ChevronRight,
   FileText, Image as ImageIcon, Loader2, Printer, Wrench,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -316,23 +316,10 @@ export function FRASurveyReportTab({ surveyId }: { surveyId: string }) {
           <h2 className="text-base font-semibold">Survey Report</h2>
           <Badge variant="outline" className="text-[10px] capitalize">{report.survey.status}</Badge>
         </div>
-        <div className="flex gap-2">
-          <Button
-            className="bg-[#1C1C1C] hover:bg-[#2C2C2C] border-0 shadow-none rounded-md px-4 h-9"
-            onClick={handlePDF}
-            disabled={downloading}
-          >
-            <FileText className="h-4 w-4 mr-2 text-white" strokeWidth={2} />
-            <span className="text-[#ffffff] font-semibold mr-1.5 text-[14px]">Download</span>
-            <span className="text-[#ffffff] font-bold text-[14px]">PDF</span>
-          </Button>
-          {downloading && (
-            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
-              <Loader2 className="h-8 w-8 animate-spin" />
-              <p className="text-md mt-3">Preparing your report...</p>
-            </div>
-          )}
-        </div>
+        <Button size="sm" onClick={handlePDF} disabled={downloading}>
+          {downloading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileText className="h-4 w-4 mr-1.5" />}
+          Download PDF
+        </Button>
       </div>
 
       {/* ── Header card ── */}

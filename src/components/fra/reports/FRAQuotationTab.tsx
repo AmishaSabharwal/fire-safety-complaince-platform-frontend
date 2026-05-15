@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Building2, Download, FileText, Loader2, Mail, Wrench, CheckCircle, XCircle } from "lucide-react";
+import { Building2, FileText, Loader2, Mail, CheckCircle, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -51,6 +51,8 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
     },
     enabled: !!quotationId,
   });
+
+  // Note: generateWOMutation is no longer used but kept for potential future use
 
   const { data: buildingSurvey } = useQuery({
     queryKey: ["building-survey", quotation?.building_survey],
@@ -99,13 +101,6 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
 
   return (
     <div className="space-y-6">
-      {downloading && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
-          <Loader2 className="h-8 w-8 animate-spin" />
-          <p className="text-md mt-3">Preparing your quotation...</p>
-        </div>
-      )}
-
       {/* ── Header ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1 min-w-0">
@@ -124,21 +119,12 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
               {updateStatusMutation.isPending ? "Sending..." : "Send"}
             </Button>
           )}
-          {(quotation.status === "sent" || quotation.status === "accepted") && (
-            <Button
-              size="sm"
-              onClick={() => generateWOMutation.mutate()}
-              disabled={generateWOMutation.isPending || existingWorkOrders.length > 0}
-            >
-              <Wrench className="h-4 w-4 mr-1.5" />
-              {existingWorkOrders.length > 0 ? "Work Order Created" : generateWOMutation.isPending ? "Generating..." : "Generate Work Order"}
-            </Button>
-          )}
           {quotation.status === "rejected" && (
             <Button variant="secondary" size="sm" disabled><XCircle className="h-4 w-4 mr-1.5" />Rejected</Button>
           )}
-          <Button variant="outline" size="sm" onClick={handleDownload}>
-            <Download className="h-4 w-4 mr-1.5" /> Download PDF
+          <Button size="sm" onClick={handleDownload} disabled={downloading}>
+            {downloading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileText className="h-4 w-4 mr-1.5" />}
+            Download PDF
           </Button>
         </div>
       </div>

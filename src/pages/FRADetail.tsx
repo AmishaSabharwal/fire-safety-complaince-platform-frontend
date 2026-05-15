@@ -361,6 +361,14 @@ const FRADetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {buildingSurveyId && (
+              <Button 
+                className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
+                onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
+              >
+                New Survey
+              </Button>
+            )}
             {!fra.surveyor && (
               <Button variant="outline" onClick={() => navigate(`/fra/${id}/edit?step=4`)}>
                 <User className="mr-2 h-4 w-4" />
