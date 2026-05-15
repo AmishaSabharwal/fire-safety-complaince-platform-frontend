@@ -742,7 +742,7 @@ export const FRAScopeStep = ({
                 </div>
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    Asset Scope
+                    Building details
                   </p>
                   {selectedAssetIds.size === 0 ? (
                     <p className="text-sm text-muted-foreground">
