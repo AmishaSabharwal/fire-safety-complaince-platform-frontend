@@ -29,6 +29,7 @@ import GenerateQuotation from "./pages/GenerateQuotation";
 import AuditTrail from "./pages/AuditTrail";
 import Users from "./pages/Users";
 import WorkOrders from "./pages/WorkOrders";
+import WorkOrdersList from "./pages/WorkOrdersList";
 import WorkOrderDetail from "./pages/WorkOrderDetail";
 import Teams from "./pages/Teams";
 import Reports from "./pages/Reports";
@@ -39,11 +40,17 @@ import PartsLibrary from "./pages/PartsLibrary";
 import PartDetail from "./pages/PartDetail";
 import Timesheets from "./pages/Timesheets";
 import SORs from "./pages/SORs";
+import FRAs from "./pages/FRAs";
+import FRADetail from "./pages/FRADetail";
+import FRAForm from "./pages/FRAForm";
 
 
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import PlanWorkOrder from "./pages/PlanWorkOrder";
+import AssignTeam from "./pages/AssignTeam";
+import WorkOrderDetails from "./pages/WorkOrderDetails";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -85,19 +92,27 @@ const App = () => (
             <Route path="/building-survey" element={<ProtectedRoute><BuildingSurvey /></ProtectedRoute>} />
             <Route path="/building-survey/:id" element={<ProtectedRoute><BuildingSurveySession /></ProtectedRoute>} />
             <Route path="/building-survey/:id/report" element={<ProtectedRoute><BuildingSurveyReport /></ProtectedRoute>} />
-            <Route path="/quotations" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
-            <Route path="/quotations/:id" element={<ProtectedRoute><QuotationDetail /></ProtectedRoute>} />
-            <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
-            <Route path="/work-orders" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
-            <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
-            <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
-            <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-            <Route path="/compliance" element={<ProtectedRoute><ComplianceDashboard /></ProtectedRoute>} />
-            <Route path="/analytics" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
-            <Route path="/audit-trail" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
+             <Route path="/quotations" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
+             <Route path="/quotations/:id" element={<ProtectedRoute><QuotationDetail /></ProtectedRoute>} />
+             <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
+              <Route path="/work-orders" element={<ProtectedRoute><WorkOrdersList /></ProtectedRoute>} />
+              <Route path="/work-orders/plan-work-orders" element={<ProtectedRoute><PlanWorkOrder /></ProtectedRoute>} />
+               <Route path="/work-orders/:id/assign-team" element={<ProtectedRoute><AssignTeam /></ProtectedRoute>} />
+               <Route path="/work-orders/:id/details" element={<ProtectedRoute><WorkOrderDetails /></ProtectedRoute>} />
+               <Route path="/work-orders/:id" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
+               <Route path="/work-orders/:id/detail" element={<ProtectedRoute><WorkOrderDetail /></ProtectedRoute>} />
+             <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
+             <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+             <Route path="/compliance" element={<ProtectedRoute><ComplianceDashboard /></ProtectedRoute>} />
+             <Route path="/analytics" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
+             <Route path="/audit-trail" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
             <Route path="/parts" element={<ProtectedRoute><PartsLibrary /></ProtectedRoute>} />
             <Route path="/parts/:id" element={<ProtectedRoute><PartDetail /></ProtectedRoute>} />
             <Route path="/sors" element={<ProtectedRoute><SORs /></ProtectedRoute>} />
+            <Route path="/fra" element={<ProtectedRoute><FRAs /></ProtectedRoute>} />
+            <Route path="/fra/new" element={<ProtectedRoute><FRAForm /></ProtectedRoute>} />
+            <Route path="/fra/:id" element={<ProtectedRoute><FRADetail /></ProtectedRoute>} />
+            <Route path="/fra/:id/edit" element={<ProtectedRoute><FRAForm /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
 

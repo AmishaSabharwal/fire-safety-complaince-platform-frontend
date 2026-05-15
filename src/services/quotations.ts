@@ -65,7 +65,8 @@ export async function deleteQuotation(id: string): Promise<void> {
 }
 
 export async function generateWorkOrdersFromQuotation(quotationId: string): Promise<any> {
-  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`);
+  // Send an explicit JSON body so the backend consistently parses request.data as an object.
+  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`, {});
   return res.data;
 }
 
@@ -85,4 +86,12 @@ export async function downloadQuotationPdf(id: string): Promise<void> {
   a.remove();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function getQuotationPreview(id: string): Promise<string> {
+  const { blob } = await api.getBlob(
+    `/api/quotations/${id}/pdf/`
+  );
+
+  return URL.createObjectURL(blob);
 }

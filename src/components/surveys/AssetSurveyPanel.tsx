@@ -7,8 +7,6 @@ import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SurveyFormSection } from "./SurveyFormSection";
-// import { DefectSelector } from "./DefectSelector";
-// import { PhotoCapture } from "./PhotoCapture";
 import { ChecklistSection } from "./ChecklistSection";
 import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -213,21 +211,37 @@ export function AssetSurveyPanel({
         ? editableSOR[itemId].split("\n").filter(Boolean)
         : [];
 
+      const manualSor = selectedSorIds
+        .filter((s: string) => s.startsWith("manual:"))
+        .map((value: string) => {
+          try {
+            return JSON.parse(decodeURIComponent(value.slice("manual:".length)));
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+
+      const selectedSorObjectIds = selectedSorIds.filter((s: string) => !s.startsWith("manual:"));
       const sor = Array.isArray(result?.SOR)
-        ? result.SOR.filter((s: any) => selectedSorIds.includes(s?.id ?? ""))
+        ? result.SOR.filter((s: any) => selectedSorObjectIds.includes(s?.id ?? ""))
         : [];
 
-      // Skip items with nothing selected
-      if (rectification?.length === 0 && sor?.length === 0) return;
+      const combinedSor = [...sor, ...manualSor];
 
-      const imageUrl = data?.image_url;
+      // Skip items with nothing selected
+      if (rectification?.length === 0 && combinedSor?.length === 0) return;
+
+      // Persist the stable S3 key when available; presigned URLs expire.
+      const imageUrl = data?.image_key || data?.image_url;
 
       items?.push({ 
-        id: data?.id,
-        checklist_item: data?.label || itemId, 
-        rectification, 
-        sor 
-      });
+         id: data?.id,
+         checklist_item: data?.label || itemId, 
+         rectification, 
+         sor: combinedSor,
+         image_url: imageUrl,
+       });
     });
 
     return { items };
@@ -325,7 +339,6 @@ export function AssetSurveyPanel({
       } else {
         toast.success("Survey saved");
         if (onDraftSaved) onDraftSaved();
-        onClose();
       }
     },
     onError: (error: any) => {
@@ -437,7 +450,6 @@ export function AssetSurveyPanel({
         <AssetSurveyHeader
           asset={asset}
           surveyStartedAt={existingSurvey?.created_at || null}
-          primaryChecklistName={activeChecklists?.[0]?.name || null}
           stats={{
             checked: checklistSelection.answeredCount,
             total: checklistSelection.totalItems,
@@ -455,10 +467,8 @@ export function AssetSurveyPanel({
             <div key={checklist?.code} className="space-y-4">
               <ChecklistSection
                 onSaveDraft={() => saveMutation.mutate(false)}
-                defect_id={checklist?.code}
                 title={checklist?.name}
                 description={checklist?.description}
-                category={checklist?.assetTypes?.join(", ") || checklist?.description}
                 items={checklist?.items}
                 values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
                 onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}

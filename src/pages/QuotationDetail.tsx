@@ -1,7 +1,7 @@
 ﻿import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
+import { getQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem, getQuotationPreview } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
 import { getCustomer } from "@/services/customers";
 import { getBuilding } from "@/services/buildings";
@@ -15,12 +15,14 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  ArrowLeft, Building2, CheckCircle, ChevronDown, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
+  ArrowLeft, Building2, ChevronDown, Download, FileText, Loader2, Mail, XCircle, Wrench,
+  Eye,
 } from "lucide-react";
 
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useState } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Types are imported from services/quotations
 
@@ -68,7 +70,7 @@ export default function QuotationDetail() {
       return data;
     },
     enabled: !!id,
-    refetchInterval: 5000, // Poll every 5 seconds to catch external updates from the customer
+    refetchInterval: false,
   });
 
   const { data: customer } = useQuery({
@@ -106,7 +108,16 @@ export default function QuotationDetail() {
       await queryClient.invalidateQueries({ queryKey: ["survey"] });
       toast.success("Work order created for this quotation");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
+    onError: (err: any) => {
+      const data = err?.data;
+      const nonField = data?.non_field_errors;
+      const detail =
+        (Array.isArray(nonField) && nonField[0]) ||
+        data?.detail ||
+        (typeof data === "string" ? data : null);
+
+      toast.error(detail || err?.message || "Failed to generate work order");
+    },
   });
 
   const { data: items } = useQuery<QuotationItem[]>({
@@ -147,6 +158,16 @@ export default function QuotationDetail() {
     }
   };
 
+  const handlePreviewPDF = async () => {
+    try {
+      const pdfUrl = await getQuotationPreview(id);
+      // assuming API returns preview URL/blob URL
+
+      window.open(pdfUrl, "_blank");
+    } catch (err) {
+      console.error(err);
+    }
+  };
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -157,39 +178,80 @@ export default function QuotationDetail() {
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} â€¢ {(quotation as any).building_name || ""}</p>
+            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} - {(quotation as any).building_name || ""}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
               <>
-                <Button onClick={() => updateStatusMutation.mutate("sent")} className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Send mail</Button>
+                <Button
+                  onClick={() => updateStatusMutation.mutate("sent")}
+                  disabled={updateStatusMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {updateStatusMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="h-4 w-4 mr-2" />
+                      Send mail
+                    </>
+                  )}
+                </Button>
               </>
             )}
             {quotation.status === "sent" && (
-              <Button variant="secondary" disabled className="w-full sm:w-auto"><Mail className="h-4 w-4 mr-2" />Sent</Button>
-            )}
-            {quotation.status === "accepted" && (
               <>
-                <Button variant="secondary" disabled className="w-full sm:w-auto"><CheckCircle className="h-4 w-4 mr-2" />Accepted</Button>
                 <Button
-                  variant="default"
-                  onClick={() => generateWorkOrdersMutation.mutate()}
-                  disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                  variant="secondary"
                   className="w-full sm:w-auto"
+                  onClick={() => updateStatusMutation.mutate("sent")}
                 >
-                  <Wrench className="h-4 w-4 mr-2" />
-                  {existingWorkOrders && existingWorkOrders.length > 0
-                    ? "Work Order Created"
-                    : generateWorkOrdersMutation.isPending
-                      ? "Generating..."
-                      : "Generate Work Order"}
+                  <Mail className="h-4 w-4 mr-2" />
+                  Re-send
                 </Button>
               </>
+            )}
+            {quotation.status === "accepted" && (
+              <Button
+                variant="default"
+                onClick={() => generateWorkOrdersMutation.mutate()}
+                disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                className="w-full sm:w-auto"
+              >
+                <Wrench className="h-4 w-4 mr-2" />
+                {existingWorkOrders && existingWorkOrders.length > 0
+                  ? "Work Order Created"
+                  : generateWorkOrdersMutation.isPending
+                    ? "Generating..."
+                    : "Generate Work Order"}
+              </Button>
             )}
             {quotation.status === "rejected" && (
               <Button variant="secondary" disabled className="w-full sm:w-auto"><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
             )}
-            <Button variant="outline" onClick={handlePrintPDF} className="w-full sm:w-auto"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full sm:w-auto">
+                  <Download className="h-4 w-4 mr-2" />
+                  PDF Options
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handlePreviewPDF}>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview PDF
+                </DropdownMenuItem>
+
+                <DropdownMenuItem onClick={handlePrintPDF}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         {downloading && (
@@ -404,7 +466,7 @@ export default function QuotationDetail() {
 
                   <div className="space-y-2 sm:border-l sm:pl-6">
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Report ID</div>
+                      <div className="text-muted-foreground">Survey ID</div>
                       <div className="font-medium break-all">
                         {(buildingSurvey as any)?.id || (quotation as any).building_survey}
                       </div>
@@ -445,7 +507,7 @@ export default function QuotationDetail() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-medium leading-6">
-                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}
+                        {item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}
                       </div>
                       {(item.asset_type || item.checklist_item || item.description) && (
                         <div className="mt-1 text-sm text-muted-foreground">
@@ -459,7 +521,7 @@ export default function QuotationDetail() {
                         {formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}
                       </div>
                       <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} Ã— {item.quantity || 0}
+                        {formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))} × {item.quantity || 0}
                       </div>
                     </div>
                   </div>
@@ -501,7 +563,7 @@ export default function QuotationDetail() {
                 <TableBody>
                   {items?.map((item: any) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "â€”"}</TableCell>
+                      <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
                       <TableCell className="space-y-2">
                         {item.sor_code && (
                           <div>
@@ -525,8 +587,8 @@ export default function QuotationDetail() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>{item.sor_category || item.component || "â€”"}</TableCell>
-                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "â€”"}</TableCell>
+                      <TableCell>{item.sor_category || item.component || "—"}</TableCell>
+                      <TableCell>{item.severity ? <Badge className={severityColors[item.severity]}>{item.severity.charAt(0).toUpperCase() + item.severity.slice(1)}</Badge> : "—"}</TableCell>
                       <TableCell className="text-right">{formatCurrency(parseFloat(item.unit_cost || item.unit_price || "0"))}</TableCell>
                       <TableCell className="text-center">{item.quantity}</TableCell>
                       <TableCell className="text-right font-medium">{formatCurrency(parseFloat(item.total_cost || item.line_total || "0"))}</TableCell>

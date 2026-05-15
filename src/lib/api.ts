@@ -109,7 +109,9 @@ async function request<T = any>(
     headers['Authorization'] = `Bearer ${tokens.access}`;
   }
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+  const cleanBaseUrl = API_BASE_URL.endsWith('/') ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = endpoint.startsWith('http') ? endpoint : `${cleanBaseUrl}${cleanEndpoint}`;
 
   const res = await fetch(url, {
     ...options,
@@ -224,9 +226,18 @@ export const api = {
     if (params) {
       const searchParams = new URLSearchParams();
       Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          searchParams.append(key, String(value));
+        if (value === undefined || value === null || value === "") return;
+
+        // Support repeated query params: ?status=a&status=b
+        if (Array.isArray(value)) {
+          value.forEach((v) => {
+            if (v === undefined || v === null || v === "") return;
+            searchParams.append(key, String(v));
+          });
+          return;
         }
+
+        searchParams.append(key, String(value));
       });
       const qs = searchParams.toString();
       if (qs) url += (url.includes('?') ? '&' : '?') + qs;
@@ -239,9 +250,17 @@ export const api = {
     if (params) {
       const searchParams = new URLSearchParams();
       Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          searchParams.append(key, String(value));
+        if (value === undefined || value === null || value === "") return;
+
+        if (Array.isArray(value)) {
+          value.forEach((v) => {
+            if (v === undefined || v === null || v === "") return;
+            searchParams.append(key, String(v));
+          });
+          return;
         }
+
+        searchParams.append(key, String(value));
       });
       const qs = searchParams.toString();
       if (qs) url += (url.includes('?') ? '&' : '?') + qs;

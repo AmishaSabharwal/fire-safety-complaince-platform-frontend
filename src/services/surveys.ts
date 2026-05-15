@@ -89,9 +89,14 @@ export async function createBuildingSurvey(data: any): Promise<BuildingSurvey> {
   const res = await api.post<{ data: BuildingSurvey }>('/api/building-surveys/', data);
   return res.data;
 }
-
-export async function updateBuildingSurveyStatus(id: string, statusValue: string): Promise<BuildingSurvey> {
-  const res = await api.patch<{ data: BuildingSurvey }>(`/api/building-surveys/${id}/status/`, { status: statusValue });
+export async function updateBuildingSurveyStatus(id: string, statusValue: string, extra?: { signature?: string }
+): Promise<BuildingSurvey> {
+  const res = await api.patch<{ data: BuildingSurvey }>(`/api/building-surveys/${id}/status/`,
+    {
+      status: statusValue,
+      ...extra,
+    }
+  );
   return res.data;
 }
 
@@ -121,6 +126,11 @@ export async function generateQuotationFromSurvey(buildingSurveyId: string): Pro
 }
 
 // Asset Surveys
+export async function listAssetSurveys(params?: Record<string, any>): Promise<Survey[]> {
+  const res = await api.get<{ count: number; results: Survey[] }>('/api/asset-surveys/list/', params);
+  return extractResults(res);
+}
+
 export async function getSurvey(id: string): Promise<Survey> {
   const res = await api.get<{ data: Survey }>(`/api/surveys/${id}/`);
   return res.data;
@@ -191,6 +201,25 @@ export async function getDefectAnalysis(
 
   return res.data;
 }
+
+export async function getSorAnalysis(
+  surveyId: string,
+  checklistItem: string,
+  rectifications: string[],
+  imageUrl?: string
+): Promise<any> {
+  const formData = new FormData();
+  formData.append("checklist_item", checklistItem);
+  formData.append("rectifications", JSON.stringify(rectifications));
+  if (imageUrl !== undefined && imageUrl !== null && String(imageUrl).trim() !== "") {
+    formData.append("image_url", imageUrl);
+  }
+
+  const res = await api.post(`/api/ai/sor_analyzer/${surveyId}/`, formData);
+
+  return res.data;
+}
+
 
 export async function saveAiSurveyResults(
   surveyId: string,

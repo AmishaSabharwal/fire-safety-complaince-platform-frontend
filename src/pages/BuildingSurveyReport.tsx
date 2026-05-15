@@ -34,6 +34,7 @@ type AssetSurveyResult = {
   glass_panel_condition: string | null;
   ironmongery_condition: string | null;
   overall_notes: string | null;
+  signature: string | null;
   defects: Array<{
     id: string;
     defect_name: string;
@@ -80,7 +81,7 @@ function DefectCard({
   defectIndex: number;
 }) {
   const [open, setOpen] = useState(true);
-  console.log(defect)
+
   return (
     <div className="border border-red-200 rounded-lg overflow-hidden bg-white" id={`defect-${defect?.id}`}>
       {/* Defect header */}
@@ -248,10 +249,10 @@ function AssetAccordion({
 
       {open && (
         <div className="border-t border-gray-200 divide-y divide-gray-100">
-            <div className="p-4 sm:p-5">
-              <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
-                Asset Details
-              </div>
+          <div className="p-4 sm:p-5">
+            <div className="text-md uppercase tracking-wider text-gray-600 font-semibold mb-3">
+              Asset Details
+            </div>
             <table className="w-full text-xs border-collapse">
               <tbody>
                 {asset?.asset_reference && (
@@ -437,6 +438,7 @@ export default function BuildingSurveyReport() {
       const surveyor = data?.surveyor || (
         data?.surveyor_name ? { full_name: data?.surveyor_name, email: null } : null
       );
+      const surveyId = data?.survey_results[0]?.survey_id;
 
       const rawAssetResults: any[] = data?.asset_results || data?.assetResults || data?.survey_results || [];
       const assetResults: AssetSurveyResult[] = rawAssetResults.map((a: any) => ({
@@ -470,7 +472,7 @@ export default function BuildingSurveyReport() {
       const minorDefects = assetResults.reduce((acc, a) => acc + a?.defects?.filter((d: any) => d.severity === "minor").length, 0);
 
       return {
-        survey, surveyor, floors, assetResults,
+        survey, surveyor, floors, assetResults, surveyId,
         stats: data?.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
       };
     },
@@ -491,8 +493,9 @@ export default function BuildingSurveyReport() {
   const enrichedAssetResults = (report?.assetResults || []).map((asset) => ({
     ...asset,
     defects: (asset?.defects || []).map((d: any) => {
-      const label = checklistMap[d?.item] || d?.item;
-      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === label);
+      const itemId = d?.item;
+      const label = checklistMap[itemId] || itemId;
+      const aiItem = (aiResults || []).find((ai: any) => ai?.checklist_item === label || ai?.checklist_item === itemId);
       return {
         id: `${d?.checklist}-${d.item}`,
         defect_name: label,
@@ -686,6 +689,10 @@ export default function BuildingSurveyReport() {
                 </div>
                 <table className="w-full text-xs border-collapse">
                   <tbody>
+                     <tr>
+                      <td className="text-gray-600 py-1 pr-3 align-top">Survey Id</td>
+                      <td className="text-gray-800 py-1 font-mono">{report?.surveyId}</td>
+                    </tr>
                     <tr>
                       <td className="text-gray-600 py-1 pr-3 align-top">Report Id</td>
                       <td className="text-gray-800 py-1 font-mono">{id}</td>
@@ -790,6 +797,27 @@ export default function BuildingSurveyReport() {
             </div>
           );
         })}
+
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3 border-b border-gray-100">
+            <h2 className="text-xs font-bold text-gray-700 uppercase tracking-widest">Signature</h2>
+          </div>
+
+          <div className="space-y-6">
+            <label className="flex p-3 items-center gap-2 text-sm text-gray-600">
+              I am the responsible person and confirm that the survey is accurate and complete.
+            </label>
+            {report?.survey?.signature && (
+              <div className="rounded-md p-4">
+                <img
+                  src={report?.survey?.signature}
+                  alt="Survey signature"
+                  className="max-w-[200px] max-h-[120px] object-contain"
+                />
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </AppLayout>
   );
