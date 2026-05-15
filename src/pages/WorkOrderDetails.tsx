@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  Download,
   ExternalLink,
   Globe,
   Hash,
@@ -29,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
-import { getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
+import { downloadWorkOrderPdf, getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
 import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
 import { WorkOrderDefectStatusTab } from "@/components/work-orders/WorkOrderDefectStatusTab";
 import SignatureCanvas from "react-signature-canvas";
@@ -70,6 +71,7 @@ export default function WorkOrderDetails() {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">("job");
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [completionFirstName, setCompletionFirstName] = useState("");
   const [completionCheckIn, setCompletionCheckIn] = useState("");
   const [completionConfirmed, setCompletionConfirmed] = useState(false);
@@ -123,7 +125,10 @@ export default function WorkOrderDetails() {
 
   const shouldLockTeamChange = useMemo(() => {
     const hasTasks = (defects as any[])?.length > 0;
-    const hasTeamAssigned = Boolean(teamId || (wo as any)?.assigned_to);
+    // Only lock the "Change" action when a team is actually assigned.
+    // `assigned_to` can be present even when no team is set (e.g. creator/assignee),
+    // which would incorrectly force the UI into the "arrow" state.
+    const hasTeamAssigned = Boolean(teamId);
     return hasTasks && hasTeamAssigned;
   }, [defects, teamId, wo]);
 
@@ -207,7 +212,30 @@ export default function WorkOrderDetails() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0" />
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2"
+              disabled={!workOrderId || woLoading || downloadingPdf}
+              onClick={async () => {
+                if (!workOrderId) return;
+                setDownloadingPdf(true);
+                try {
+                  const woNumber = String((wo as any)?.work_order_number || "").trim();
+                  await downloadWorkOrderPdf(workOrderId, woNumber ? `${woNumber}.pdf` : undefined);
+                } catch (e) {
+                  console.error(e);
+                  toast.error("Failed to download PDF");
+                } finally {
+                  setDownloadingPdf(false);
+                }
+              }}
+            >
+              <Download className="h-4 w-4" />
+              Download PDF
+            </Button>
+          </div>
         </div>
 
         <Tabs

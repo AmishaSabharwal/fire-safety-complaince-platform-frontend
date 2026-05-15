@@ -1,7 +1,7 @@
 ﻿import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getQuotation, updateQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem } from "@/services/quotations";
+import { getQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem, getQuotationPreview } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
 import { getCustomer } from "@/services/customers";
 import { getBuilding } from "@/services/buildings";
@@ -15,12 +15,14 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  ArrowLeft, Building2, CheckCircle, ChevronDown, Download, Edit, FileText, Loader2, Mail, XCircle, Wrench,
+  ArrowLeft, Building2, ChevronDown, Download, FileText, Loader2, Mail, XCircle, Wrench,
+  Eye,
 } from "lucide-react";
 
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useState } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Types are imported from services/quotations
 
@@ -156,6 +158,16 @@ export default function QuotationDetail() {
     }
   };
 
+  const handlePreviewPDF = async () => {
+    try {
+      const pdfUrl = await getQuotationPreview(id);
+      // assuming API returns preview URL/blob URL
+
+      window.open(pdfUrl, "_blank");
+    } catch (err) {
+      console.error(err);
+    }
+  };
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -166,7 +178,7 @@ export default function QuotationDetail() {
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-          <p className="text-muted-foreground">{(quotation as any).customer_name || ""} - {(quotation as any).building_name || ""}</p>
+            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} - {(quotation as any).building_name || ""}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
@@ -190,31 +202,56 @@ export default function QuotationDetail() {
                 </Button>
               </>
             )}
-            {(quotation.status === "sent" || quotation.status === "accepted") && (
+            {quotation.status === "sent" && (
               <>
-                <Button variant="secondary" disabled className="w-full sm:w-auto">
-                  {(quotation.status === "accepted") ? <CheckCircle className="h-4 w-4 mr-2" /> : <Mail className="h-4 w-4 mr-2" />}
-                  {quotation.status === "accepted" ? "Accepted" : "Sent"}
-                </Button>
                 <Button
-                  variant="default"
-                  onClick={() => generateWorkOrdersMutation.mutate()}
-                  disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                  variant="secondary"
                   className="w-full sm:w-auto"
+                  onClick={() => updateStatusMutation.mutate("sent")}
                 >
-                  <Wrench className="h-4 w-4 mr-2" />
-                  {existingWorkOrders && existingWorkOrders.length > 0
-                    ? "Work Order Created"
-                    : generateWorkOrdersMutation.isPending
-                      ? "Generating..."
-                      : "Generate Work Order"}
+                  <Mail className="h-4 w-4 mr-2" />
+                  Re-send
                 </Button>
               </>
+            )}
+            {quotation.status === "accepted" && (
+              <Button
+                variant="default"
+                onClick={() => generateWorkOrdersMutation.mutate()}
+                disabled={generateWorkOrdersMutation.isPending || (existingWorkOrders && existingWorkOrders.length > 0)}
+                className="w-full sm:w-auto"
+              >
+                <Wrench className="h-4 w-4 mr-2" />
+                {existingWorkOrders && existingWorkOrders.length > 0
+                  ? "Work Order Created"
+                  : generateWorkOrdersMutation.isPending
+                    ? "Generating..."
+                    : "Generate Work Order"}
+              </Button>
             )}
             {quotation.status === "rejected" && (
               <Button variant="secondary" disabled className="w-full sm:w-auto"><XCircle className="h-4 w-4 mr-2" />Rejected</Button>
             )}
-            <Button variant="outline" onClick={handlePrintPDF} className="w-full sm:w-auto"><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full sm:w-auto">
+                  <Download className="h-4 w-4 mr-2" />
+                  PDF Options
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handlePreviewPDF}>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview PDF
+                </DropdownMenuItem>
+
+                <DropdownMenuItem onClick={handlePrintPDF}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         {downloading && (
@@ -429,7 +466,7 @@ export default function QuotationDetail() {
 
                   <div className="space-y-2 sm:border-l sm:pl-6">
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Report ID</div>
+                      <div className="text-muted-foreground">Survey ID</div>
                       <div className="font-medium break-all">
                         {(buildingSurvey as any)?.id || (quotation as any).building_survey}
                       </div>

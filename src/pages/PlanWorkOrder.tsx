@@ -126,8 +126,9 @@ export default function PlanWorkOrder() {
         const floorId = asset.floor ? String(asset.floor) : "unknown";
         if (!assetsByFloorId[floorId]) assetsByFloorId[floorId] = [];
 
-        const evidenceUrl =
-          defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url || asset.image_url || null;
+        // Use the defect evidence photo from the survey/checklist submission only.
+        // Do not fall back to asset image as it can appear like a defect photo.
+        const evidenceUrl = defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url || null;
 
         const tasksByDefectId = defectsForAsset.reduce<Record<string, string>>((acc, d) => {
           const task = aiTasksByDefectId[String(d.id)];
