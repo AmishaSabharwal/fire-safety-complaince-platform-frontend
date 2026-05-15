@@ -334,7 +334,10 @@ export default function WorkOrderOverview() {
   }, [wo]);
 
   const hasGeneratedTasks = defects.length > 0;
-  const hasAssignedTeam = Boolean((wo as any)?.team || (wo as any)?.assigned_to);
+  // Only treat a team as assigned when the `team` field is set.
+  // `assigned_to` may be present even when no team is assigned, which would
+  // incorrectly show the "arrow" state for every work order.
+  const hasAssignedTeam = Boolean((wo as any)?.team);
   const showPlanArrow = hasGeneratedTasks && hasAssignedTeam;
 
   return (

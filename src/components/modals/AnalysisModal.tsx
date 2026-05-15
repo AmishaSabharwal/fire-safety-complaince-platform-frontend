@@ -131,6 +131,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
       );
 
       updateState({
+        // Keep both the preview URL (`image_url`) and stable key (`image_key`) if provided.
         aiResults: res?.data || res,
         selectedRectifications: [],
       });
@@ -158,9 +159,11 @@ export function AnalysisModal(props: AnalysisModalProps) {
         state?.aiResults?.image_url
       );
 
-      const analysis = res?.data?.analysis_result || res?.analysis_result;
+      const next = res?.data || res;
+      const preservedImageUrl = next?.image_url || state?.aiResults?.image_url || null;
+      const preservedImageKey = next?.image_key || state?.aiResults?.image_key || null;
       updateState({
-        aiResults: res?.data || res,
+        aiResults: { ...(next || {}), image_url: preservedImageUrl, image_key: preservedImageKey },
         selectedSOR: [],
       });
 

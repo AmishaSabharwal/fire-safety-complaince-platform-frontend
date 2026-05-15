@@ -232,15 +232,16 @@ export function AssetSurveyPanel({
       // Skip items with nothing selected
       if (rectification?.length === 0 && combinedSor?.length === 0) return;
 
-      const imageUrl = data?.image_url;
+      // Persist the stable S3 key when available; presigned URLs expire.
+      const imageUrl = data?.image_key || data?.image_url;
 
       items?.push({ 
-        id: data?.id,
-        checklist_item: data?.label || itemId, 
-        rectification, 
-        sor: combinedSor,
-        image_url: imageUrl,
-      });
+         id: data?.id,
+         checklist_item: data?.label || itemId, 
+         rectification, 
+         sor: combinedSor,
+         image_url: imageUrl,
+       });
     });
 
     return { items };

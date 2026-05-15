@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Users, ArrowLeft, CheckCircle2, Plus } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { format, isBefore, parseISO, startOfDay } from "date-fns";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -127,8 +127,11 @@ export default function AssignTeam() {
       if (assignTo === "team") payload.team = selectedTeamId;
       if (assignTo === "individual") payload.assigned_to = selectedUserId;
 
+      const today = startOfDay(new Date());
       const from = selectedRange?.from;
       const to = selectedRange?.to || selectedRange?.from;
+      if (from && isBefore(startOfDay(from), today)) throw new Error("Start date cannot be in the past");
+      if (to && isBefore(startOfDay(to), today)) throw new Error("Due date cannot be in the past");
       if (from) payload.start_date = format(from, "yyyy-MM-dd");
       if (to) payload.due_date = format(to, "yyyy-MM-dd");
 
@@ -373,6 +376,7 @@ export default function AssignTeam() {
                       <ScheduleCalendar
                         userIds={calendarUserIds}
                         selectable
+                        minDate={new Date()}
                         selectedRange={selectedRange}
                         onSelectRange={(range) => {
                           setSelectedRange(range);

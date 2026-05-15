@@ -91,10 +91,9 @@ export function WorkOrderDefectStatusTab({ workOrderId, defects }: Props) {
         const defectsForAsset = defectsByAssetId[assetId] || [];
         const isExpanded = expandedAssetId === assetId;
 
-        const imageUrl =
-          defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url ||
-          asset?.image_url ||
-          null;
+        // Show only the defect evidence photo captured during survey/checklist submission.
+        // Do not fall back to the asset image, which can be misleading.
+        const imageUrl = defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url || null;
 
         return (
           <Card key={assetId} className="border border-gray-900 rounded-xl overflow-hidden bg-white">

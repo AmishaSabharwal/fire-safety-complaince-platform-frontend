@@ -11,6 +11,7 @@ import {
   format,
   startOfMonth,
   startOfWeek,
+  startOfDay,
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -52,18 +53,21 @@ export function ScheduleCalendar({
   selectable = true,
   selectedRange = { from: undefined, to: undefined },
   onSelectRange = () => {},
+  minDate,
   className,
 }: {
   userIds: string[];
   selectable?: boolean;
   selectedRange?: { from?: Date | undefined; to?: Date | undefined };
   onSelectRange?: (r: { from?: Date | undefined; to?: Date | undefined }) => void;
+  minDate?: Date;
   className?: string;
 }) {
   const effectiveRange = selectable ? selectedRange : { from: undefined, to: undefined };
   const effectiveOnSelectRange = selectable ? onSelectRange : () => {};
   const [view, setView] = useState<ViewMode>("month");
   const [cursorDate, setCursorDate] = useState<Date>(effectiveRange.from ?? new Date());
+  const effectiveMinDate = useMemo(() => startOfDay(minDate ?? new Date()), [minDate]);
 
   const rangeFrom = effectiveRange?.from;
   const rangeTo = effectiveRange?.to;
@@ -82,6 +86,7 @@ export function ScheduleCalendar({
 
   const pickDate = (d: Date) => {
     if (!selectable) return;
+    if (isBefore(startOfDay(d), effectiveMinDate)) return;
     if (!effectiveRange?.from || effectiveRange.to) {
       effectiveOnSelectRange({ from: d, to: undefined });
       setCursorDate(d);
@@ -232,9 +237,11 @@ export function ScheduleCalendar({
           <Calendar
             mode={selectable ? "range" : "single"}
             selected={selectable ? (effectiveRange as any) : undefined}
+            disabled={selectable ? { before: effectiveMinDate } : undefined}
             onSelect={(r: any) => {
               if (!selectable) return;
               if (!r?.from) return;
+              if (isBefore(startOfDay(r.from), effectiveMinDate)) return;
               effectiveOnSelectRange({ from: r.from, to: r.to });
               setCursorDate(r.from);
             }}
