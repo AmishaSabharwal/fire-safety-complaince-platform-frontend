@@ -285,17 +285,6 @@ export function ChecklistSection({
               </div>
               {isFail && isExpanded && (
                 <div id={detailsId} className="ml-10 mt-2 flex flex-col gap-2 items-start">
-                  {!isReadOnly(item?.id) && !aiResultsFromParent?.[item?.id] && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="text-xs h-8"
-                      onClick={() => setActiveItem(item)}
-                    >
-                      {mergedAiResults[item?.id] ? "View/Edit Analysis" : "Upload & Analyze"}
-                    </Button>
-                  )}
-
                   {/* While editing (draft), show a tiny selection summary */}
                   {(editableRectification[item?.id] || editableSOR[item?.id]) && !isReadOnly(item?.id) && (
                     <div className="text-xs text-muted-foreground flex gap-3">

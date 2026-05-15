@@ -487,15 +487,6 @@ export default function BuildingSurveySession() {
             )}
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
-            {(buildingSurvey?.status === "submitted" ||
-              buildingSurvey?.status === "completed") && (
-              <Button variant="outline" className="w-full sm:w-auto" asChild>
-                <Link to={`/quotations/generate/${id}`}>
-                  <Receipt className="h-4 w-4 mr-2" />
-                  Generate Quotation
-                </Link>
-              </Button>
-            )}
             <Button
               className="w-full sm:w-auto"
               onClick={() => setShowSubmitDialog(true)}

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Check, X, Pencil } from "lucide-react";
 
 export interface AnalysisPreviewProps {
+  defectImage: File | null;
   aiResults: any;
   selectedRectifications?: string[];
   selectedSOR?: string[];
@@ -28,6 +29,7 @@ interface PendingRect {
 }
 
 export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
+  defectImage,
   aiResults,
   selectedRectifications = [],
   onChange,
@@ -38,7 +40,8 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
   const analysis =
     aiResults?.analysis_result ||
     aiResults?.data?.analysis_result ||
-    aiResults;
+    aiResults ||
+  {};
 
   const [rectifications, setRectifications] = useState<string[]>(
     analysis?.Rectification || analysis?.rectification || []
@@ -66,7 +69,7 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
 
   if (!aiResults) return null;
 
-  const imageUrl = aiResults.image_url || aiResults.image;
+  const imageUrl = aiResults?.image_url || aiResults?.image ||  (defectImage ? URL.createObjectURL(defectImage) : null);
 
   // ── Rectification edit handlers ────────────────────────────────────────────
 
@@ -267,7 +270,6 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
           ))}
 
         {/* + Add rectification */}
-        {!readOnly && (
           <button
             type="button"
             onClick={addPendingRect}
@@ -275,7 +277,6 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
           >
             + Add rectification
           </button>
-        )}
       </div>
     </div>
   );

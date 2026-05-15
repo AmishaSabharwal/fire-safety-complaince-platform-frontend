@@ -1,6 +1,7 @@
 import React from "react";
 
 export interface AnalysisPreviewProps {
+  defectImage: File | null;
   aiResults: any;
   selectedRectifications?: string[];
   selectedSOR?: string[];
@@ -8,6 +9,7 @@ export interface AnalysisPreviewProps {
 }
 
 export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
+  defectImage,
   aiResults,
   selectedRectifications = [],
   selectedSOR = [],
@@ -29,7 +31,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
     ? analysis.SOR
     : [];
 
-  const imageUrl = aiResults?.image_url || aiResults?.image;
+  const imageUrl = aiResults?.image_url || aiResults?.image || (defectImage ? URL.createObjectURL(defectImage) : null);
 
   // FILTER FOR PREVIEW MODE
   const filteredRectifications = showOnlySelected
