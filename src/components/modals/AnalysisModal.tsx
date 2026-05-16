@@ -54,7 +54,6 @@ export function AnalysisModal(props: AnalysisModalProps) {
   const [analyzing, setAnalyzing] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
-  const [sorGenerated, setSorGenerated] = useState(false);
 
   const [state, setState] = useState<AnalysisModalState>({
     image: null,
@@ -168,7 +167,6 @@ export function AnalysisModal(props: AnalysisModalProps) {
       });
 
       setStep(2);
-      setSorGenerated(true);
     } catch (e) {
       toast.error("Analysis failed");
     } finally {
@@ -177,10 +175,6 @@ export function AnalysisModal(props: AnalysisModalProps) {
   };
 
   const handleSave = () => {
-    if (!state?.selectedRectifications?.length && !state?.selectedSOR?.length) {
-      toast.error("Select at least one item");
-      return;
-    }
     setShowConfirm(true);
   };
 
@@ -340,13 +334,13 @@ export function AnalysisModal(props: AnalysisModalProps) {
               </div>
             )}
             {/* STEP 2 */}
-            {currentStep === 1 && state?.aiResults && (
+            {currentStep === 1 && (
               <AnalysisResponse
-                aiResults={state?.aiResults}
+                defectImage={state.image}
+                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
                 selectedRectifications={state?.selectedRectifications}
                 onChange={({ rectifications }) => {
                   updateState({ selectedRectifications: rectifications });
-                  setSorGenerated(false);
                 }}
                 onResultsChange={({ rectifications }) => {
                   // Merge back into aiResults so AnalysisPreview sees the full list
@@ -364,7 +358,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
             )}
             {currentStep === 2 && state?.aiResults && (
               <SORResponse
-                aiResults={state?.aiResults}
+                defectImage={state.image}
+                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
+                selectedRectifications={state?.selectedRectifications}
                 selectedSOR={state?.selectedSOR}
                 onChange={({ sor }) => {
                   if (sor) updateState({ selectedSOR: sor });
@@ -387,7 +383,8 @@ export function AnalysisModal(props: AnalysisModalProps) {
             {/* STEP 3 */}
             {currentStep === 3 && (
               <AnalysisPreview
-                aiResults={state?.aiResults}
+                defectImage={state.image}
+                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
                 selectedRectifications={state?.selectedRectifications}
                 selectedSOR={state?.selectedSOR}
                 showOnlySelected
@@ -415,8 +412,17 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
+                <Button onClick={() => {
+                  if (!state?.image) {
+                    toast.error("Please upload defect image");
+                    return;
+                  }
+                  setStep(1)
+                }}>
+                  Skip AI & Add Manually
+                </Button>
                 <Button onClick={handleAnalyze}>
-                  Analyze
+                  Analyze with AI
                 </Button></>
             )}
             {currentStep === 1 && (
@@ -431,15 +437,33 @@ export function AnalysisModal(props: AnalysisModalProps) {
                   }
                   handleSorAnalyze();
                 }}>
-                  Get SOR
+                  Get SOR with AI
                 </Button>
-                {sorGenerated && !state?.selectedRectifications?.length && (
-                  <Button
-                    onClick={() => { setStep(2) }}
-                  >
-                    Next
-                  </Button>
-                )}
+                <Button
+                  onClick={() => {
+                    const rectifications =
+                      state?.selectedRectifications?.length
+                        ? state.selectedRectifications
+                        : state?.aiResults?.analysis_result?.Rectification ||
+                        state?.aiResults?.Rectification ||
+                        [];
+
+                    updateState({
+                      selectedRectifications: rectifications,
+                      aiResults: {
+                        ...(state?.aiResults || {}),
+                        analysis_result: {
+                          ...(state?.aiResults?.analysis_result || {}),
+                          Rectification: rectifications,
+                        },
+                      },
+                    });
+
+                    setStep(2);
+                  }}
+                >
+                  Next
+                </Button>
               </>
             )}
             {currentStep === 2 && (
@@ -447,7 +471,27 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={() => setStep(1)}>
                   Back
                 </Button>
-                <Button onClick={() => setStep(3)}>
+                <Button onClick={() => {
+                  const rectifications =
+                    state?.selectedRectifications?.length
+                      ? state.selectedRectifications
+                      : state?.aiResults?.analysis_result?.Rectification ||
+                      state?.aiResults?.Rectification ||
+                      [];
+
+                  updateState({
+                    selectedRectifications: rectifications,
+                    aiResults: {
+                      ...(state?.aiResults || {}),
+                      analysis_result: {
+                        ...(state?.aiResults?.analysis_result || {}),
+                        Rectification: rectifications,
+                      },
+                    },
+                  });
+
+                  setStep(3);
+                }}>
                   Preview
                 </Button>
               </>

@@ -438,6 +438,7 @@ export default function BuildingSurveyReport() {
       const surveyor = data?.surveyor || (
         data?.surveyor_name ? { full_name: data?.surveyor_name, email: null } : null
       );
+      const surveyId = data?.survey_results[0]?.survey_id;
 
       const rawAssetResults: any[] = data?.asset_results || data?.assetResults || data?.survey_results || [];
       const assetResults: AssetSurveyResult[] = rawAssetResults.map((a: any) => ({
@@ -471,7 +472,7 @@ export default function BuildingSurveyReport() {
       const minorDefects = assetResults.reduce((acc, a) => acc + a?.defects?.filter((d: any) => d.severity === "minor").length, 0);
 
       return {
-        survey, surveyor, floors, assetResults,
+        survey, surveyor, floors, assetResults, surveyId,
         stats: data?.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects },
       };
     },
@@ -688,6 +689,10 @@ export default function BuildingSurveyReport() {
                 </div>
                 <table className="w-full text-xs border-collapse">
                   <tbody>
+                     <tr>
+                      <td className="text-gray-600 py-1 pr-3 align-top">Survey Id</td>
+                      <td className="text-gray-800 py-1 font-mono">{report?.surveyId}</td>
+                    </tr>
                     <tr>
                       <td className="text-gray-600 py-1 pr-3 align-top">Report Id</td>
                       <td className="text-gray-800 py-1 font-mono">{id}</td>
