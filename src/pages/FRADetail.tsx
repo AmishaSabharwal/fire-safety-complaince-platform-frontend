@@ -29,7 +29,7 @@ import {
 import { getFRA, deleteFRA, downloadFRAProjectSummaryPdf } from "@/services/fra";
 import { listQuotations } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
-import { ArrowLeft, Edit, Trash2, Loader2, FileText, Target, Calendar, User, MapPin, CheckCircle2, Activity, Clock, FileBadge, Banknote, Wrench } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Loader2, FileText, Target, Calendar, User, MapPin, CheckCircle2, Activity, Clock, FileBadge, Banknote, Wrench, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FRABuildingDetailsTab } from "@/components/fra/FRABuildingDetailsTab";
 import { ProjectSummaryReport } from "@/components/fra/reports/ProjectSummaryReport";
@@ -48,7 +48,7 @@ const FRADetail = () => {
     queryKey: ["fra", id],
     queryFn: () => getFRA(id!),
     enabled: !!id,
-    refetchInterval: 5000,
+    refetchInterval: 1500, // Reduced from 5000 to 1500 to provide near-instant updates after submission
   });
 
   // building_survey_id and building_survey_status are now returned directly
@@ -56,26 +56,34 @@ const FRADetail = () => {
   const buildingSurveyId: string | null = (fra as any)?.building_survey_id ?? null;
   const buildingSurveyStatus: string | null = (fra as any)?.building_survey_status ?? null;
 
-  // Survey Report tab is only shown once the survey has been submitted.
-  const showSurveyReport = !!buildingSurveyId && buildingSurveyStatus === 'submitted';
+  // We will define showSurveyReport after data fetching
 
   const { data: quotationsData, isLoading: quotesLoading } = useQuery({
     queryKey: ["fra-quotations", buildingSurveyId],
     queryFn: () => listQuotations({ building_survey: buildingSurveyId }),
     enabled: !!buildingSurveyId,
-    refetchInterval: 5000,
+    refetchInterval: 1500,
   });
 
   const { data: workOrdersData, isLoading: woLoading } = useQuery({
     queryKey: ["fra-workorders", fra?.building],
     queryFn: () => listWorkOrders({ building: fra?.building }),
     enabled: !!fra?.building,
-    refetchInterval: 5000,
+    refetchInterval: 1500,
   });
-  
+
   const relatedQuotations = quotationsData || [];
   const relatedQuotationIds = relatedQuotations.map((q: any) => q.id);
   const relatedWorkOrders = workOrdersData?.filter((wo: any) => relatedQuotationIds.includes(wo.quotation)) || [];
+
+  // OPTIMAL FIX: Survey Report tab is shown if status is 'submitted' 
+  // OR if child data (Quotations/Work Orders) already exists.
+  // This removes the "lag" where reports are hidden even when they are ready.
+  const showSurveyReport = !!buildingSurveyId && (
+    buildingSurveyStatus === 'submitted' ||
+    relatedQuotations.length > 0 ||
+    relatedWorkOrders.length > 0
+  );
 
   const timelineLoading = isLoading || quotesLoading || woLoading;
 
@@ -89,7 +97,7 @@ const FRADetail = () => {
   };
 
   const timelineEvents: any[] = [];
-  
+
   if (fra) {
     // 1. Project Initiated
     timelineEvents.push({
@@ -362,7 +370,7 @@ const FRADetail = () => {
           </div>
           <div className="flex items-center gap-2">
             {buildingSurveyId && (
-              <Button 
+              <Button
                 className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                 onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
               >
@@ -404,66 +412,82 @@ const FRADetail = () => {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">General Info</CardTitle>
+          {/* General Info Card */}
+          <Card className="shadow-sm border-muted/60 overflow-hidden flex flex-col">
+            <CardHeader className="pb-3 border-b border-border/40 bg-muted/5 py-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
+                  <FileText className="h-3.5 w-3.5" />
+                </div>
+                <CardTitle className="text-sm font-semibold">General Info</CardTitle>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Type</span>
-                <span className="font-medium">{fra.fra_type.replace(/_/g, ' ')}</span>
+            <CardContent className="p-5 flex-1 space-y-4 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Type</span>
+                <span className="text-sm font-semibold text-foreground">{fra.fra_type.replace(/_/g, ' ')}</span>
               </div>
               {fra.description && (
-                <div className="pt-2">
-                  <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider">Description</span>
-                  <span className="font-medium leading-snug">{fra.description}</span>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">Description</span>
+                  <span className="text-sm text-muted-foreground leading-snug block">{fra.description}</span>
                 </div>
               )}
               {fra.action_required && (
-                <div className="pt-2">
-                  <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider">Action Required</span>
-                  <span className="font-medium leading-snug">{fra.action_required}</span>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">Action Required</span>
+                  <span className="text-sm text-muted-foreground leading-snug block">{fra.action_required}</span>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Timeline & Location</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex items-start gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4 mt-0.5" />
-                <span>{fra.site_address || fra.building_name}</span>
+          {/* Timeline & Location Card */}
+          <Card className="shadow-sm border-muted/60 overflow-hidden flex flex-col">
+            <CardHeader className="pb-3 border-b border-border/40 bg-muted/5 py-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
+                  <MapPin className="h-3.5 w-3.5" />
+                </div>
+                <CardTitle className="text-sm font-semibold">Timeline & Location</CardTitle>
               </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
+            </CardHeader>
+            <CardContent className="p-5 flex-1 flex flex-col justify-center space-y-3.5 text-sm">
+              <div className="flex items-center gap-3 text-muted-foreground">
+                <MapPin className="h-4 w-4" />
+                <span className="text-foreground font-medium">{fra.building_details?.address || fra.site_address || fra.building_name}</span>
+              </div>
+              <div className="flex items-center gap-3 text-muted-foreground">
                 <Calendar className="h-4 w-4" />
-                <span>Due: {fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}</span>
+                <span>Due: <span className="text-foreground font-medium">{fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}</span></span>
               </div>
               {fra.survey_date && (
-                <div className="flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-center gap-3 text-muted-foreground">
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>Survey: {new Date(fra.survey_date).toLocaleDateString()}</span>
+                  <span>Survey: <span className="text-foreground font-medium">{new Date(fra.survey_date).toLocaleDateString()}</span></span>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Overall Progress</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-end justify-between">
-                  <span className="text-2xl font-bold">{fra.progress_percentage}%</span>
-                  <span className="text-xs text-muted-foreground">
-                    {fra.assets_scope?.filter((a: any) => a.status === 'completed').length} of {fra.assets_scope?.length} assets
-                  </span>
+          {/* Overall Progress Card */}
+          <Card className="shadow-sm border-muted/60 overflow-hidden flex flex-col">
+            <CardHeader className="pb-3 border-b border-border/40 bg-muted/5 py-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
+                  <Activity className="h-3.5 w-3.5" />
                 </div>
-                <Progress value={fra.progress_percentage} className="h-2" />
+                <CardTitle className="text-sm font-semibold">Overall Progress</CardTitle>
               </div>
+            </CardHeader>
+            <CardContent className="p-5 flex-1 flex flex-col justify-center space-y-4">
+              <div className="flex items-end justify-between">
+                <span className="text-3xl font-bold tracking-tight text-foreground">{fra.progress_percentage}%</span>
+                <span className="text-xs font-medium text-muted-foreground bg-muted/50 px-2 py-1 rounded-md">
+                  {fra.assets_scope?.filter((a: any) => a.status === 'completed').length} of {fra.assets_scope?.length} assets
+                </span>
+              </div>
+              <Progress value={fra.progress_percentage} className="h-2.5" />
             </CardContent>
           </Card>
         </div>

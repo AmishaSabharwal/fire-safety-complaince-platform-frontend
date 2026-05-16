@@ -267,7 +267,7 @@ export function FRASurveyReportTab({ surveyId }: { surveyId: string }) {
       return { survey, surveyor, floors, assetResults, stats: data?.stats || { totalAssets, surveyedAssets, totalDefects, criticalDefects, majorDefects, minorDefects } };
     },
     enabled: !!surveyId,
-    refetchInterval: 5000, // Automatically update every 5 seconds
+    refetchInterval: 1500, // Reduced from 5000 to 1500 to provide near-instant updates
   });
 
   const surveyIds = report?.assetResults?.map((a: any) => a?.survey_id).filter(Boolean) || [];

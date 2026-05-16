@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bold, Check, ChevronsUpDown, Italic, List, Underline } from "lucide-react";
+import { Bold, Check, ChevronsUpDown, Italic, List, Underline, Search } from "lucide-react";
 import * as XLSX from "xlsx";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
@@ -523,11 +523,11 @@ export default function SORs() {
                     </h1>
                     <div className="flex items-center gap-2 flex-wrap">
                         <Button variant="secondary" size="sm" onClick={() => {
-                          if(isManageView) {
-                            setIsManageView(false);
-                            return
-                          }
-                          navigate(-1)
+                            if (isManageView) {
+                                setIsManageView(false);
+                                return
+                            }
+                            navigate(-1)
                         }}>
                             {isManageView ? `BACK TO SOR` : `BACK`}
                         </Button>
@@ -562,14 +562,15 @@ export default function SORs() {
                 {!isManageView && (
                     <div className="flex flex-col flex-1 min-h-0 px-4 pb-4">
                         <Card className="h-full flex flex-col">
-                            <CardHeader className="shrink-0 px-4 md:px-6 py-4">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style={{ justifyContent: "end"}}>
-                                    {/* <CardTitle className="text-lg md:text-xl font-semibold">SOR List</CardTitle> */}
-                                    <div className="w-full sm:w-64">
+                            <CardHeader className="pb-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+                                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                         <Input
                                             placeholder="Search by SOR Code..."
                                             value={sorFilter}
                                             onChange={(e) => { setSorFilter(e.target.value); setListPage(1); }}
+                                            className="w-full pl-9"
                                         />
                                     </div>
                                 </div>
@@ -585,37 +586,37 @@ export default function SORs() {
                                         {sorFilter.trim() ? "No SORs match your search." : "No SORs yet."}
                                     </div>
                                 ) : (
-                                    <div className="rounded-xl border bg-card overflow-hidden">
+                                    <div className="overflow-x-auto">
                                         <Table>
-                                            <TableHeader className="bg-muted/30">
+                                            <TableHeader>
                                                 <TableRow>
-                                                    <TableHead className="whitespace-nowrap text-xs font-semibold px-3">SOR CODE</TableHead>
-                                                    <TableHead className="whitespace-nowrap text-xs font-semibold px-3">DESCRIPTION</TableHead>
-                                                    <TableHead className="whitespace-nowrap text-xs font-semibold px-3">CATEGORY</TableHead>
-                                                    <TableHead className="whitespace-nowrap text-xs font-semibold px-3">UNITS</TableHead>
-                                                    <TableHead className="whitespace-nowrap text-xs font-semibold px-3 text-right">PRICE ( £ )</TableHead>
+                                                    <TableHead className="whitespace-nowrap">SOR CODE</TableHead>
+                                                    <TableHead className="whitespace-nowrap">DESCRIPTION</TableHead>
+                                                    <TableHead className="whitespace-nowrap">CATEGORY</TableHead>
+                                                    <TableHead className="whitespace-nowrap">UNITS</TableHead>
+                                                    <TableHead className="whitespace-nowrap text-right">PRICE ( £ )</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {pagedItems.map((row) => (
-                                                    <TableRow key={String(row.id)} className="hover:bg-muted/20 transition-colors">
-                                                        <TableCell className="font-medium whitespace-nowrap text-sm px-3">
+                                                    <TableRow key={String(row.id)} className="cursor-pointer hover:bg-muted/50 transition-colors">
+                                                        <TableCell className="font-bold whitespace-nowrap">
                                                             {row.sor_code || "—"}
                                                         </TableCell>
-                                                        <TableCell className="text-sm px-3">
-                                                            <div className="max-w-[180px] truncate text-muted-foreground">
+                                                        <TableCell>
+                                                            <div className="max-w-[180px] truncate">
                                                                 {row.short_description || row.long_description || "—"}
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-sm px-3">
+                                                        <TableCell>
                                                             <Badge variant="secondary" className="whitespace-nowrap font-normal">
                                                                 {categoryLabelByValue(row.category)}
                                                             </Badge>
                                                         </TableCell>
-                                                        <TableCell className="text-sm px-3 whitespace-nowrap text-muted-foreground">
+                                                        <TableCell className="whitespace-nowrap text-muted-foreground">
                                                             {unitLabelByValue(row.unit)}
                                                         </TableCell>
-                                                        <TableCell className="text-sm px-3 text-right whitespace-nowrap font-medium">
+                                                        <TableCell className="text-right whitespace-nowrap font-medium">
                                                             {row.price ? `£${row.price}` : "—"}
                                                         </TableCell>
                                                     </TableRow>
