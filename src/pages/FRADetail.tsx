@@ -374,7 +374,7 @@ const FRADetail = () => {
                 className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                 onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
               >
-                New Survey
+                Start Survey
               </Button>
             )}
             {!fra.surveyor && (
