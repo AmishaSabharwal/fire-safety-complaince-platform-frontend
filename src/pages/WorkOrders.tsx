@@ -340,6 +340,14 @@ export default function WorkOrderOverview() {
   const hasAssignedTeam = Boolean((wo as any)?.team);
   const showPlanArrow = hasGeneratedTasks && hasAssignedTeam;
 
+  // If the work order is already fully set up (tasks generated + team assigned),
+  // take users straight to the details page.
+  useEffect(() => {
+    if (!id) return;
+    if (!showPlanArrow) return;
+    navigate(`/work-orders/${encodeURIComponent(String(id))}/details`, { replace: true });
+  }, [id, navigate, showPlanArrow]);
+
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
@@ -354,7 +362,11 @@ export default function WorkOrderOverview() {
         </div>
         <div className="flex gap-3">
           <Button
-            onClick={() => navigate(`/work-orders/plan-work-orders?workOrderId=${encodeURIComponent(String(id || ""))}`)}
+            onClick={() => {
+              const workOrderId = encodeURIComponent(String(id || ""));
+              if (showPlanArrow) navigate(`/work-orders/${workOrderId}/details`);
+              else navigate(`/work-orders/plan-work-orders?workOrderId=${workOrderId}`);
+            }}
             size={showPlanArrow ? "icon" : "default"}
             aria-label={showPlanArrow ? "View planned work order" : undefined}
             className={showPlanArrow ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white" : "bg-gray-900 hover:bg-gray-800 text-white gap-2"}
@@ -632,7 +644,7 @@ export default function WorkOrderOverview() {
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
                           <tr>
-                            {["Defect", "Description", "Severity", "Identified On", "Status"].map((h) => (
+                            {["Defect ID", "Description", "Severity", "Identified On", "Status"].map((h) => (
                               <th
                                 key={h}
                                 className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 whitespace-nowrap"
@@ -652,7 +664,9 @@ export default function WorkOrderOverview() {
                           ) : (
                             selectedDefects.map((d: any) => (
                               <tr key={String(d?.id)} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">{d.component || "Defect"}</td>
+                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">
+                                  {String(d?.source_defect_id || d?.defect_id || d?.id || "—")}
+                                </td>
                                 <td className="px-4 py-3.5 text-gray-500 max-w-[220px]">{d.description}</td>
                                 <td className="px-4 py-3.5">
                                   <StatusBadge status={titleCase(d.severity)} />
