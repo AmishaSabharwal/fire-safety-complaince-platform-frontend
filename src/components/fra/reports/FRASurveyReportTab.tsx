@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle, Building2, ChevronDown, ChevronRight,
-  FileText, Image as ImageIcon, Loader2, Printer, Wrench,
+  FileText, Image as ImageIcon, Loader2, Wrench,
 } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";

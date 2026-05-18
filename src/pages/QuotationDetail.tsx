@@ -70,7 +70,17 @@ export default function QuotationDetail() {
       return data;
     },
     enabled: !!id,
-    refetchInterval: false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+
+      // stop polling after accepted/rejected
+      if (status === "accepted" || status === "rejected") {
+        return false;
+      }
+
+      return 4000; // auto-fetches every 4 seconds
+    },
+    refetchOnWindowFocus: true,
   });
 
   const { data: customer } = useQuery({
