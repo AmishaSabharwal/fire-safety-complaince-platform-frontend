@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { downloadBuildingSurveyReportPdf, downloadBuildingSurveyReportXlsx, fetchAiSurveyResults, getBuildingSurveyReport } from "@/services/surveys";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertTriangle, Receipt, FileText, Download, Printer, ChevronDown, ChevronRight, Building2, Hash, Image as ImageIcon, Wrench, ClipboardList, Loader2 } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Receipt, FileText, Download, Printer, ChevronDown, ChevronRight, Building2, Image as ImageIcon, Wrench, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { STANDARD_CHECKLISTS } from "@/lib/inspectionChecklists";
@@ -574,11 +574,13 @@ export default function BuildingSurveyReport() {
             <Button variant="outline" size="sm" className="w-full" onClick={handleExportExcel}>
               <Download className="h-4 w-4 mr-1.5" /> Excel
             </Button>
-            <Button size="sm" className="w-full" asChild>
-              <Link to={`/quotations/generate/${id}`}>
-                <Receipt className="h-4 w-4 mr-1.5" /> Generate Quotation
-              </Link>
-            </Button>
+            {report?.survey?.status !== "quotation_created" && report?.survey?.status !== "work_order_created" && (
+              <Button size="sm" className="w-full" asChild>
+                <Link to={`/quotations/generate/${id}`}>
+                  <Receipt className="h-4 w-4 mr-1.5" /> Generate Quotation
+                </Link>
+              </Button>
+            )}
             {downloading && (
               <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -720,7 +722,7 @@ export default function BuildingSurveyReport() {
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : "bg-amber-50 text-amber-700 border-amber-200"
                           }`}>
-                          {report?.survey?.status}
+                          {(report?.survey?.status).replaceAll("_", " ")}
                         </span>
                       </td>
                     </tr>

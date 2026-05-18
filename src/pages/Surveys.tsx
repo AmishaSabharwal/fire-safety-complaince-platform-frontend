@@ -37,6 +37,7 @@ const surveyStatusBadge = (status: string) => {
     in_progress: "outline",
     completed: "default",
     submitted: "default",
+    quotation_created: "secondary",
     work_order_created: "secondary",
   };
   return variants[status] || "secondary";
@@ -44,6 +45,7 @@ const surveyStatusBadge = (status: string) => {
 
 const surveyStatusBadgeClassName = (status: string) => {
   if (status === "submitted") return "bg-black text-white dark:bg-white dark:text-black border-transparent";
+  if (status === "quotation_created") return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border-transparent";
   if (status === "work_order_created") return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
   return "";
 };
@@ -54,6 +56,7 @@ const statusLabel = (status: string) => {
     in_progress: "In Progress",
     completed: "Completed",
     submitted: "Submitted",
+    quotation_created: "Quotation Created",
     work_order_created: "Work Order Created",
   };
   return labels[status] || status;
@@ -87,7 +90,7 @@ const getPrimarySurveyAction = (survey: BuildingSurvey) => {
     };
   }
 
-  if (survey.status === "submitted" || survey.status === "work_order_created") {
+  if (survey.status === "submitted" || survey.status === "quotation_created" || survey.status === "work_order_created") {
     return {
       label: "Report",
       icon: FileText,
@@ -125,10 +128,10 @@ const Surveys = () => {
         survey.surveyor_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
       let matchesStatus = statusFilter === "all" || survey.status === statusFilter;
-      
+
       // Handle special grouping for 'submitted' which includes work orders
       if (statusFilter === "submitted") {
-        matchesStatus = survey.status === "submitted" || survey.status === "work_order_created";
+        matchesStatus = survey.status === "submitted" || survey.status === "quotation_created" || survey.status === "work_order_created";
       }
 
       return matchesSearch && matchesStatus;
@@ -160,7 +163,7 @@ const Surveys = () => {
       if (s.status === 'draft') counts.draft++;
       else if (s.status === 'in_progress') counts.in_progress++;
       else if (s.status === 'completed') counts.completed++;
-      else if (s.status === 'submitted' || s.status === 'work_order_created') counts.submitted++;
+      else if (s.status === 'submitted' || s.status === "quotation_created" || s.status === 'work_order_created') counts.submitted++;
     });
     return counts;
   }, [surveys]);
@@ -212,7 +215,7 @@ const Surveys = () => {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "draft" && "border-primary bg-primary/5 ring-1 ring-primary"
@@ -224,7 +227,7 @@ const Surveys = () => {
               <p className="text-sm text-muted-foreground mt-1">Draft</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "in_progress" && "border-primary bg-primary/5 ring-1 ring-primary"
@@ -236,7 +239,7 @@ const Surveys = () => {
               <p className="text-sm text-muted-foreground mt-1">In Progress</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "completed" && "border-primary bg-primary/5 ring-1 ring-primary"
@@ -248,7 +251,7 @@ const Surveys = () => {
               <p className="text-sm text-muted-foreground mt-1">Completed</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "submitted" && "border-primary bg-primary/5 ring-1 ring-primary"
