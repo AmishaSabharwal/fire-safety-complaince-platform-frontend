@@ -644,7 +644,7 @@ export default function WorkOrderOverview() {
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
                           <tr>
-                            {["Defect", "Description", "Severity", "Identified On", "Status"].map((h) => (
+                            {["Defect ID", "Description", "Severity", "Identified On", "Status"].map((h) => (
                               <th
                                 key={h}
                                 className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 whitespace-nowrap"
@@ -664,7 +664,9 @@ export default function WorkOrderOverview() {
                           ) : (
                             selectedDefects.map((d: any) => (
                               <tr key={String(d?.id)} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">{d.component || "Defect"}</td>
+                                <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">
+                                  {String(d?.source_defect_id || d?.defect_id || d?.id || "—")}
+                                </td>
                                 <td className="px-4 py-3.5 text-gray-500 max-w-[220px]">{d.description}</td>
                                 <td className="px-4 py-3.5">
                                   <StatusBadge status={titleCase(d.severity)} />
