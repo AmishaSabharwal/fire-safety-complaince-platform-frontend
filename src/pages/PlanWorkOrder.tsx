@@ -418,7 +418,13 @@ export default function PlanWorkOrder() {
                                       onClick={() => setPreviewImage({ url: asset.imageUrl!, title: asset.name || "Defect image" })}
                                       aria-label="Open image preview"
                                     >
-                                      <img src={asset.imageUrl} alt="Defect" className="w-full h-full object-cover" />
+                                      <img
+                                        src={asset.imageUrl}
+                                        alt="Defect"
+                                        className="w-full h-full object-cover"
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer"
+                                      />
                                     </button>
                                   ) : (
                                     <div className="aspect-[1.5/1] bg-gray-50 rounded-xl border border-gray-200 shadow-inner max-w-[140px] flex items-center justify-center text-gray-400 text-xs">
@@ -462,7 +468,8 @@ export default function PlanWorkOrder() {
                             (asset.defectItems || []).filter(Boolean).map((defect: any) => {
                               const defectIdLabel = String(defect?.source_defect_id || defect?.defect_id || defect?.id || "").trim();
                               const stableDefectImage = defect?.id ? `/api/work-orders/${workOrderId}/defects/${String(defect.id)}/before-photo/` : null;
-                              const defectImage = stableDefectImage || null;
+                              const evidenceDefectImage = defect?.before_photo_url || null;
+                              const defectImage = stableDefectImage || evidenceDefectImage || null;
                               const task =
                                 asset.tasksByDefectId?.[String(defect.id)] ||
                                 buildTasks([defect])[0] ||
@@ -488,6 +495,11 @@ export default function PlanWorkOrder() {
                                           className="w-full h-full object-cover"
                                           loading="lazy"
                                           referrerPolicy="no-referrer"
+                                          onError={(e) => {
+                                            const img = e.currentTarget as HTMLImageElement;
+                                            const fallback = evidenceDefectImage as string | null;
+                                            if (fallback && img.src !== fallback) img.src = fallback;
+                                          }}
                                         />
                                       </button>
                                     ) : (
