@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Hash,
   Image as ImageIcon,
   Info,
   Package,
@@ -281,8 +282,9 @@ export default function PlanWorkOrder() {
           </div>
         ) : null}
 
-        <div className="flex gap-6">
-          <aside className="w-[280px] shrink-0">
+        {/* Layout: keep the summary card above so defect cards can use full width */}
+        <div className="space-y-6">
+          <aside className="w-full">
             <div className="rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-5">
                 <div className="flex items-center gap-3">
@@ -302,7 +304,7 @@ export default function PlanWorkOrder() {
             </div>
           </aside>
 
-          <section className="min-w-0 flex-1">
+          <section className="min-w-0 w-full">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2 min-w-0">
                 <Package className="h-5 w-5 text-gray-900 shrink-0" />
@@ -409,25 +411,26 @@ export default function PlanWorkOrder() {
                                     <ImageIcon className="h-3.5 w-3.5 opacity-50" />
                                     Defect Image
                                   </div>
-                                  <button
-                                    type="button"
-                                    className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
-                                    onClick={() => {
-                                      const url = asset.imageUrl || "https://via.placeholder.com/1200x800?text=No+Image+Available";
-                                      setPreviewImage({ url, title: asset.name || "Defect image" });
-                                    }}
-                                    aria-label="Open image preview"
-                                  >
-                                    <img
-                                      src={asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available"}
-                                      alt="Defect"
-                                      className="w-full h-full object-cover"
-                                      onError={(e) => {
-                                        const img = e.currentTarget as HTMLImageElement;
-                                        img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
-                                      }}
-                                    />
-                                  </button>
+                                  {asset.imageUrl ? (
+                                    <button
+                                      type="button"
+                                      className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                                      onClick={() => setPreviewImage({ url: asset.imageUrl!, title: asset.name || "Defect image" })}
+                                      aria-label="Open image preview"
+                                    >
+                                      <img
+                                        src={asset.imageUrl}
+                                        alt="Defect"
+                                        className="w-full h-full object-cover"
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer"
+                                      />
+                                    </button>
+                                  ) : (
+                                    <div className="aspect-[1.5/1] bg-gray-50 rounded-xl border border-gray-200 shadow-inner max-w-[140px] flex items-center justify-center text-gray-400 text-xs">
+                                      <Camera className="h-4 w-4 mr-1" /> No image
+                                    </div>
+                                  )}
                                 </div>
 
                                 <div className="space-y-3 lg:col-span-3">
@@ -440,7 +443,15 @@ export default function PlanWorkOrder() {
                                   </p>
                                 </div>
 
-                                <div className="space-y-3 lg:col-span-6">
+                                <div className="space-y-3 lg:col-span-2">
+                                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                    <Hash className="h-3.5 w-3.5 opacity-50" />
+                                    Defect ID
+                                  </div>
+                                  <div className="text-xs text-gray-400 font-mono">—</div>
+                                </div>
+
+                                <div className="space-y-3 lg:col-span-4">
                                   <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
                                     <ClipboardList className="h-3.5 w-3.5" />
                                     Tasks
@@ -454,9 +465,11 @@ export default function PlanWorkOrder() {
                                 </div>
                               </div>
                             ) : (
-                            (asset.defectItems || []).filter(Boolean).map((defect) => {
-                              const defectImage =
-                                defect.before_photo_url || asset.imageUrl || "https://via.placeholder.com/600x400?text=No+Image+Available";
+                            (asset.defectItems || []).filter(Boolean).map((defect: any) => {
+                              const defectIdLabel = String(defect?.source_defect_id || defect?.defect_id || defect?.id || "").trim();
+                              const stableDefectImage = defect?.id ? `/api/work-orders/${workOrderId}/defects/${String(defect.id)}/before-photo/` : null;
+                              const evidenceDefectImage = defect?.before_photo_url || null;
+                              const defectImage = stableDefectImage || evidenceDefectImage || null;
                               const task =
                                 asset.tasksByDefectId?.[String(defect.id)] ||
                                 buildTasks([defect])[0] ||
@@ -469,22 +482,31 @@ export default function PlanWorkOrder() {
                                       <ImageIcon className="h-3.5 w-3.5 opacity-50" />
                                       Defect Image
                                     </div>
-                                    <button
-                                      type="button"
-                                      className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
-                                      onClick={() => setPreviewImage({ url: defectImage, title: asset.name || "Defect image" })}
-                                      aria-label="Open image preview"
-                                    >
-                                      <img
-                                        src={defectImage}
-                                        alt="Defect"
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                          const img = e.currentTarget as HTMLImageElement;
-                                          img.src = "https://via.placeholder.com/600x400?text=No+Image+Available";
-                                        }}
-                                      />
-                                    </button>
+                                    {defectImage ? (
+                                      <button
+                                        type="button"
+                                        className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                                        onClick={() => setPreviewImage({ url: defectImage, title: asset.name || "Defect image" })}
+                                        aria-label="Open image preview"
+                                      >
+                                        <img
+                                          src={defectImage}
+                                          alt="Defect"
+                                          className="w-full h-full object-cover"
+                                          loading="lazy"
+                                          referrerPolicy="no-referrer"
+                                          onError={(e) => {
+                                            const img = e.currentTarget as HTMLImageElement;
+                                            const fallback = evidenceDefectImage as string | null;
+                                            if (fallback && img.src !== fallback) img.src = fallback;
+                                          }}
+                                        />
+                                      </button>
+                                    ) : (
+                                      <div className="aspect-[1.5/1] bg-gray-50 rounded-xl border border-gray-200 shadow-inner max-w-[140px] flex items-center justify-center text-gray-400 text-xs">
+                                        <Camera className="h-4 w-4 mr-1" /> No image
+                                      </div>
+                                    )}
                                   </div>
 
                                   <div className="space-y-3 lg:col-span-3">
@@ -497,7 +519,15 @@ export default function PlanWorkOrder() {
                                     </p>
                                   </div>
 
-                                  <div className="space-y-3 lg:col-span-6">
+                                  <div className="space-y-3 lg:col-span-2">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                                      <Hash className="h-3.5 w-3.5 opacity-50" />
+                                      Defect ID
+                                    </div>
+                                    <div className="text-xs font-mono text-gray-700">{defectIdLabel || "—"}</div>
+                                  </div>
+
+                                  <div className="space-y-3 lg:col-span-4">
                                     <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
                                       <ClipboardList className="h-3.5 w-3.5" />
                                       Tasks

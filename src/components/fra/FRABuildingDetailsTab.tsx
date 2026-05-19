@@ -74,7 +74,7 @@ export const FRABuildingDetailsTab = ({ fra }: { fra: FRA }) => {
     return acc;
   }, {});
 
-  const fullAddress = [customer?.address, customer?.city, customer?.postcode].filter(Boolean).join(", ");
+  const fullAddress = [customer?.billing_address, customer?.city, customer?.postcode].filter(Boolean).join(", ");
   const buildingAddress = [building?.address, building?.city, building?.postcode].filter(Boolean).join(", ");
 
   return (

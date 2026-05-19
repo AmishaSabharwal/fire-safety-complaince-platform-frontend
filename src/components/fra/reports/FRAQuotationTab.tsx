@@ -6,16 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Building2, FileText, Loader2, Mail, CheckCircle, XCircle } from "lucide-react";
+import { Building2, FileText, Loader2, Mail, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
   getQuotation,
   updateQuotationStatus,
-  generateWorkOrdersFromQuotation,
   downloadQuotationPdf,
 } from "@/services/quotations";
-import { listWorkOrders } from "@/services/workOrders";
 import { getBuildingSurvey } from "@/services/surveys";
 
 const statusColors: Record<string, string> = {
@@ -43,17 +41,6 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
     enabled: !!quotationId,
   });
 
-  const { data: existingWorkOrders = [] } = useQuery({
-    queryKey: ["quotation-work-orders", quotationId],
-    queryFn: async () => {
-      const orders = await listWorkOrders({ quotation: quotationId });
-      return orders.filter((wo: any) => wo.quotation === quotationId || wo.quotation?.id === quotationId);
-    },
-    enabled: !!quotationId,
-  });
-
-  // Note: generateWOMutation is no longer used but kept for potential future use
-
   const { data: buildingSurvey } = useQuery({
     queryKey: ["building-survey", quotation?.building_survey],
     queryFn: () => getBuildingSurvey(quotation.building_survey),
@@ -67,16 +54,6 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
       toast.success("Quotation status updated");
     },
     onError: () => toast.error("Failed to update status"),
-  });
-
-  const generateWOMutation = useMutation({
-    mutationFn: () => generateWorkOrdersFromQuotation(quotationId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["quotation-work-orders", quotationId] });
-      await queryClient.invalidateQueries({ queryKey: ["quotation", quotationId] });
-      toast.success("Work order created");
-    },
-    onError: (err: any) => toast.error(err.message || "Failed to generate work order"),
   });
 
   const handleDownload = async () => {

@@ -98,6 +98,16 @@ export default function WorkOrdersList() {
 
   const statusCounts = stats?.status_counts || {};
 
+  const openWorkOrder = (wo: any) => {
+    const hasGeneratedTasks = Number(wo?.defect_count || 0) > 0;
+    const hasAssignedTeam = Boolean(wo?.team);
+    if (hasGeneratedTasks && hasAssignedTeam) {
+      navigate(`/work-orders/${wo.id}/details`);
+      return;
+    }
+    navigate(`/work-orders/${wo.id}`);
+  };
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -231,7 +241,7 @@ export default function WorkOrdersList() {
                 {filtered.map((wo: any) => (
                   <button
                     key={wo.id}
-                    onClick={() => navigate(`/work-orders/${wo.id}`)}
+                    onClick={() => openWorkOrder(wo)}
                     className="text-left rounded-lg border border-border hover:bg-muted/30 transition-colors p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -265,7 +275,7 @@ export default function WorkOrdersList() {
                     <TableRow
                       key={wo.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/work-orders/${wo.id}`)}
+                      onClick={() => openWorkOrder(wo)}
                     >
                       <TableCell className="font-medium">{wo.work_order_number || `WO-${wo.id}`}</TableCell>
                       <TableCell>{wo.customer_name || "—"}</TableCell>

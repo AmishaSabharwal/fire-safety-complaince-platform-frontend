@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, ChevronDown, ClipboardList, Image as ImageIcon, Info } from "lucide-react";
+import { Camera, ChevronDown, ClipboardList, Hash, Image as ImageIcon, Info } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -91,9 +91,13 @@ export function WorkOrderDefectStatusTab({ workOrderId, defects }: Props) {
         const defectsForAsset = defectsByAssetId[assetId] || [];
         const isExpanded = expandedAssetId === assetId;
 
-        // Show only the defect evidence photo captured during survey/checklist submission.
-        // Do not fall back to the asset image, which can be misleading.
-        const imageUrl = defectsForAsset.find((d) => d.before_photo_url)?.before_photo_url || null;
+        // Prefer the stable backend URL (fresh presigned redirect) for a specific defect.
+        // If for some reason that endpoint isn't reachable, fall back to the asset-level
+        // defect image (latest analyzer image for the asset) when available.
+        const imageDefectId = defectsForAsset[0]?.id ? String(defectsForAsset[0].id) : "";
+        const stableDefectImageUrl = imageDefectId ? `/api/work-orders/${workOrderId}/defects/${imageDefectId}/before-photo/` : null;
+        const fallbackAssetDefectImageUrl = (asset as any)?.defect_image_url || null;
+        const imageUrl = stableDefectImageUrl || fallbackAssetDefectImageUrl;
 
         return (
           <Card key={assetId} className="border border-gray-900 rounded-xl overflow-hidden bg-white">
@@ -139,54 +143,83 @@ export function WorkOrderDefectStatusTab({ workOrderId, defects }: Props) {
 
               {isExpanded && (
                 <div className="bg-white border-t border-gray-100 p-6 animate-in fade-in slide-in-from-top-1 duration-300">
-                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <div className="space-y-3 lg:col-span-3">
-                      <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                        <ImageIcon className="h-3.5 w-3.5 opacity-50" />
-                        Defect Image
-                      </div>
-                      <div className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner max-w-[140px]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                      <div className="space-y-3 lg:col-span-2">
+                        <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                          <ImageIcon className="h-3.5 w-3.5 opacity-50" />
+                          Defect Image
+                        </div>
+                      <div className="aspect-[1.5/1] bg-gray-50 rounded-xl overflow-hidden border border-gray-200 shadow-inner w-full max-w-[140px]">
                         {imageUrl ? (
-                          <img src={imageUrl} alt="Defect" className="w-full h-full object-cover" />
+                          <img
+                            src={imageUrl}
+                            alt="Defect"
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const img = e.currentTarget as HTMLImageElement;
+                              // If the stable endpoint fails, fall back to asset defect image when present.
+                              const fallback = (asset as any)?.defect_image_url as string | undefined;
+                              if (fallback && img.src !== fallback) img.src = fallback;
+                            }}
+                          />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
                             <Camera className="h-4 w-4 mr-1" /> No image
                           </div>
                         )}
                       </div>
-                    </div>
+                      </div>
 
-                    <div className="space-y-3 lg:col-span-3">
-                      <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                        <Info className="h-3.5 w-3.5 opacity-50" />
-                        Defect Detail
+                      <div className="space-y-3 lg:col-span-2">
+                        <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                          <Hash className="h-3.5 w-3.5 opacity-50" />
+                          Defect ID
+                        </div>
+                        <div className="space-y-2">
+                          {defectsForAsset.map((d) => {
+                            const defectId = String((d as any)?.source_defect_id || (d as any)?.defect_id || "").trim();
+                            return (
+                              <div key={`${d.id}-defect-id`} className="text-xs font-mono text-gray-700 break-all">
+                                {defectId || "—"}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div className="space-y-2">
-                        {defectsForAsset.map((d, idx) => (
-                          <div key={d.id} className="flex items-start gap-2">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "mt-0.5 shrink-0 text-[10px] font-black uppercase tracking-widest border",
-                                SEVERITY_STYLES[d.severity] || "bg-gray-50 text-gray-700 border-gray-200"
-                              )}
-                            >
-                              {String(d.severity || "minor")}
-                            </Badge>
-                            <p className="min-w-0 text-[13px] text-gray-700 leading-relaxed font-medium">
-                              {defectLabel(d, idx)}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
 
-                    <div className="space-y-3 lg:col-span-6">
-                      <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
-                        <ClipboardList className="h-3.5 w-3.5" />
-                        Tasks
+                      <div className="space-y-3 lg:col-span-3">
+                        <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                          <Info className="h-3.5 w-3.5 opacity-50" />
+                          Defect Detail
+                        </div>
+                        <div className="space-y-2">
+                          {defectsForAsset.map((d, idx) => (
+                            <div key={d.id} className="flex items-start gap-2">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "mt-0.5 shrink-0 text-[10px] font-black uppercase tracking-widest border",
+                                  SEVERITY_STYLES[d.severity] || "bg-gray-50 text-gray-700 border-gray-200"
+                                )}
+                              >
+                                {String(d.severity || "minor")}
+                              </Badge>
+                              <p className="min-w-0 text-[13px] text-gray-700 leading-relaxed font-medium">
+                                {defectLabel(d, idx)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <ul className="space-y-3 text-[13px] text-gray-900 leading-relaxed font-semibold">
+
+                      <div className="space-y-3 lg:col-span-5">
+                        <div className="flex items-center gap-2 text-[10px] font-black text-gray-900 uppercase tracking-widest">
+                          <ClipboardList className="h-3.5 w-3.5" />
+                          Tasks
+                        </div>
+                        <ul className="space-y-3 text-[13px] text-gray-900 leading-relaxed font-semibold">
                         {defectsForAsset.map((defect, idx) => (
                           <li key={`${assetId}-task-${defect.id}`} className="flex gap-2">
                             <span className="mt-[7px] h-1.5 w-1.5 rounded-full bg-gray-900 flex-shrink-0" />
