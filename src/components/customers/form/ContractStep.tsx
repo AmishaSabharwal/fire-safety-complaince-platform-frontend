@@ -44,14 +44,14 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
         <FormField control={form?.control} name="contract_start_date" render={({ field }) => (
           <FormItem>
             <FormLabel>Contract Start *</FormLabel>
-            <FormControl><Input type="date" {...field} /></FormControl>
+            <FormControl><Input type="date" max={new Date().toISOString().split("T")[0]} {...field} /></FormControl>
             <FormMessage />
           </FormItem>
         )} />
         <FormField control={form?.control} name="contract_end_date" render={({ field }) => (
           <FormItem>
             <FormLabel>Contract End *</FormLabel>
-            <FormControl><Input type="date" {...field} /></FormControl>
+            <FormControl><Input type="date" {...field} min={new Date().toISOString().split("T")[0]}/></FormControl>
             <FormMessage />
           </FormItem>
         )} />
@@ -59,7 +59,7 @@ export const ContractStep = ({ form }: { form: UseFormReturn<any> }) => (
       <FormField control={form?.control} name="contract_value" render={({ field }) => (
         <FormItem>
           <FormLabel>Annual Contract Value (£) *</FormLabel>
-          <FormControl><Input type="number" placeholder="50000" {...field} value={field?.value ?? ""} /></FormControl>
+          <FormControl><Input type="number" min={0} placeholder="50000" {...field} value={field?.value ?? ""} /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
