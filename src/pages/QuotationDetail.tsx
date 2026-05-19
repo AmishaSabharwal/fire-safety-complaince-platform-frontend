@@ -17,6 +17,7 @@ import {
 import {
   ArrowLeft, Building2, ChevronDown, Download, FileText, Loader2, Mail, XCircle, Wrench,
   Eye,
+  CheckCircle,
 } from "lucide-react";
 
 import { format } from "date-fns";
@@ -213,16 +214,44 @@ export default function QuotationDetail() {
               </>
             )}
             {quotation.status === "sent" && (
-              <>
-                <Button
-                  variant="secondary"
-                  className="w-full sm:w-auto"
-                  onClick={() => updateStatusMutation.mutate("sent")}
-                >
-                  <Mail className="h-4 w-4 mr-2" />
-                  Re-send
-                </Button>
-              </>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="default"
+                    className="w-full sm:w-auto flex items-center gap-2"
+                  >
+                    More Actions
+                    <ChevronDown className="h-4 w-4 opacity-70" />
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="end">
+                  <>
+                    <DropdownMenuItem
+                      onClick={() => updateStatusMutation.mutate("sent")}
+                    >
+                      <Mail className="h-4 w-4 mr-2" />
+                      Re-send
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => updateStatusMutation.mutate("accepted")}
+                      className="text-green-600 focus:text-green-700"
+                    >
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Approve
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => updateStatusMutation.mutate("rejected")}
+                      className="text-red-600 focus:text-red-700"
+                    >
+                      <XCircle className="h-4 w-4 mr-2" />
+                      Reject
+                    </DropdownMenuItem>
+                  </>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {quotation.status === "accepted" && (
               <Button
