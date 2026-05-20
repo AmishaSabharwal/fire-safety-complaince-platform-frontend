@@ -87,7 +87,7 @@ const BuildingForm = () => {
       floors: [
       {
         floor_name: "",
-        floor_number: 0,
+        floor_number: null,
         floor_block: "",
       },
     ],
@@ -141,7 +141,7 @@ const BuildingForm = () => {
     if (!isEditing && totalFloors > 0 && floors.length === 0) {
       const defaultFloors: FloorEntry[] = [];
       for (let i = 0; i < totalFloors; i++) {
-        defaultFloors.push({ floor_name: i === 0 ? "Ground Floor" : `Floor ${i}`, floor_number: i, floor_block: "", notes: "" });
+        defaultFloors.push({ floor_name: i === 0 ? "" : `Floor ${i}`, floor_number: i, floor_block: "", notes: "" });
       }
       setFloors(defaultFloors);
     }
@@ -198,10 +198,77 @@ const BuildingForm = () => {
       if (isEditing) {
         await updateMutation.mutateAsync(data);
         buildingId = id!;
-      } else {
-        const newBuilding = await createBuilding(data);
-        buildingId = newBuilding?.id;
+      } else if (currentStep === 2) {
+        const buildingId = form.getValues("building_id" as any);
+
+        if (floors.length === 0) {
+          toast({
+            title: "Floors required",
+            description: "Please add at least one floor before proceeding.",
+            variant: "destructive",
+          });
+          return false;
+        }
+
+        try {
+          await createFloor(
+            floors.map((f) => ({
+              building: buildingId,
+              floor_name: f.floor_name,
+              floor_number: f.floor_number,
+              floor_block: f.floor_block,
+              notes: f.notes ?? "",
+              floor_plan_url: f.floor_plan_url ?? "",
+            })),
+          );
+        } catch (floorError: any) {
+  const fieldErrors = floorError?.data;
+
+  if (fieldErrors && Array.isArray(fieldErrors)) {
+    fieldErrors.forEach((floorErrors: any, index: number) => {
+      if (!floorErrors) return;
+      Object.entries(floorErrors).forEach(([field, messages]) => {
+        // sets error directly on the form field — highlights it in UI
+        form.setError(`floors.${index}.${field}` as any, {
+          type: "server",
+          message: (messages as string[])[0],
+        });
+      });
+    });
+
+    // show a general toast too
+    toast({
+      title: "Please fix floor errors",
+      description: "Some floors have validation errors. Please review them.",
+      variant: "destructive",
+    });
+  } else {
+    toast({
+      title: "Error",
+      description: floorError?.message ?? "Failed to save floors.",
+      variant: "destructive",
+    });
+  }
+  return false;
+}
       }
+      else {
+  const newBuilding = await createBuilding({
+    name: data?.name,
+    address: data?.address,
+    customer: resolvedCustomerId, 
+    reference_code: data?.reference_code || null,
+    building_type: data?.building_type || null,
+    total_floors: data?.total_floors,
+    responsible_person_name: data?.responsible_person_name || null,
+    responsible_person_email: data?.responsible_person_email || null,
+    responsible_person_phone: data?.responsible_person_phone || null,
+    access_instructions: data?.access_instructions || null,
+    notes: data?.notes || null,
+  });
+  buildingId = newBuilding?.id;
+  form.setValue("building_id" as any, buildingId);
+}
 
       form?.clearErrors();
       return true;
