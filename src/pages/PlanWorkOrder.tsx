@@ -5,7 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, updateWorkOrderDefect, type WorkOrderDefect } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, optimizeWorkOrderPlanTaskAi, updateWorkOrderDefect, type WorkOrderDefect } from "@/services/workOrders";
 import { getBuilding } from "@/services/buildings";
 import { getAsset, type AssetDetail } from "@/services/assets";
 import {
@@ -82,10 +82,12 @@ export default function PlanWorkOrder() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeAssetId, setActiveAssetId] = useState<string>("");
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
+  const [mobileBuildingCardOpen, setMobileBuildingCardOpen] = useState(false);
   const [taskByDefectId, setTaskByDefectId] = useState<Record<string, string>>({});
   const [activeDefectIdByAssetId, setActiveDefectIdByAssetId] = useState<Record<string, string>>({});
   const [taskTabByDefectId, setTaskTabByDefectId] = useState<Record<string, "write" | "ai" | "opt">>({});
   const [taskDraftByDefectId, setTaskDraftByDefectId] = useState<Record<string, string>>({});
+  const [optimizedTaskByDefectId, setOptimizedTaskByDefectId] = useState<Record<string, string>>({});
   const [tasksPanelOpenByAssetId, setTasksPanelOpenByAssetId] = useState<Record<string, boolean>>({});
   const [savingTaskForDefectId, setSavingTaskForDefectId] = useState<string | null>(null);
   const [generatingTaskForDefectId, setGeneratingTaskForDefectId] = useState<string | null>(null);
@@ -262,8 +264,8 @@ export default function PlanWorkOrder() {
           </div>
         </div>
 
-        {/* Mobile: Assets toggle bar */}
-        <div className="lg:hidden bg-white border-b border-gray-200 px-4 py-2.5 flex items-center justify-between">
+        {/* Mobile: Asset selector intentionally hidden (assets are shown inline). */}
+        <div className="hidden bg-white border-b border-gray-200 px-4 py-2.5 items-center justify-between">
           <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Assets with Defects</span>
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -282,9 +284,9 @@ export default function PlanWorkOrder() {
           </button>
         </div>
 
-        {/* Mobile: Collapsible asset selector */}
-        {sidebarOpen && (
-          <div className="lg:hidden bg-white border-b border-gray-200 px-4 py-3 flex flex-col gap-2 z-10 shadow-sm">
+        {/* Mobile: Collapsible asset selector intentionally hidden. */}
+        {false && sidebarOpen && (
+          <div className="hidden bg-white border-b border-gray-200 px-4 py-3 flex-col gap-2 z-10 shadow-sm">
             {defectAssets.map((asset) => (
               <button
                 key={asset.id}
@@ -310,12 +312,7 @@ export default function PlanWorkOrder() {
                       <div className="text-xs text-gray-400">{asset.name}</div>
                     </div>
                   </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-red-100 text-red-500">{asset.defects} DEFECTS</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">
-                      {Math.max(Object.keys(asset.tasksByDefectId || {}).length, asset.defects)} TASKS
-                    </span>
-                  </div>
+                  <div className="hidden" />
                 </div>
               </button>
             ))}
@@ -332,19 +329,34 @@ export default function PlanWorkOrder() {
         <div className="grid grid-cols-1 gap-6 lg:gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
           {/* Left (row 1): Work Order summary */}
           <div className="w-full lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:max-w-[320px] lg:justify-self-start">
-            <div className="rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden">
+            <div
+              className="rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden cursor-pointer lg:cursor-default lg:pointer-events-none"
+              role="button"
+              tabIndex={0}
+              onClick={() => setMobileBuildingCardOpen((v) => !v)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setMobileBuildingCardOpen((v) => !v);
+                }
+              }}
+            >
               <div className="p-5">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="w-9 h-9 bg-gray-900 rounded-lg flex items-center justify-center text-white shadow-sm">
                     <Building2 className="h-5 w-5" />
                   </div>
-                  <div>
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-900">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-900 truncate">
                       {wo?.work_order_number || (workOrderId ? `WO-${workOrderId}` : "WORK ORDER")}
                     </div>
-                    <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
+                    <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate">
                       {wo?.building_name || "—"}
                     </div>
+                  </div>
+
+                  <div className="lg:hidden text-gray-500">
+                    <ChevronDown className={`h-4 w-4 transition-transform ${mobileBuildingCardOpen ? "rotate-180" : ""}`} />
                   </div>
                 </div>
               </div>
@@ -352,8 +364,80 @@ export default function PlanWorkOrder() {
 
           </div>
 
+          {/* Mobile/Tablet: Building details (toggle from Work Order summary) */}
+          {mobileBuildingCardOpen ? (
+            <div className="w-full lg:hidden">
+              <div className="rounded-2xl bg-gray-50 border border-gray-200 shadow-xl shadow-gray-200/60 overflow-hidden">
+                <div className="p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-black tracking-widest uppercase text-gray-600">Building Unit</div>
+                      <div className="text-[15px] font-black text-gray-900 tracking-tight truncate">
+                        {building?.name || wo?.building_name || "â€”"}
+                      </div>
+                    </div>
+                    {building?.reference_code ? (
+                      <div className="text-[10px] font-black tracking-widest uppercase text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-full shrink-0">
+                        {String(building.reference_code)}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-5 space-y-4 text-sm">
+                    <div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Location</div>
+                      <div className="text-[13px] text-gray-900 font-semibold leading-snug break-words">
+                        {building?.address || "â€”"}
+                      </div>
+                      <div className="text-[11px] text-gray-500 font-semibold">
+                        {[building?.city, building?.postcode].filter(Boolean).join(", ") || ""}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Manager</div>
+                      <div className="text-[13px] text-gray-900 font-semibold">
+                        {building?.responsible_person_name || "â€”"}
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-gray-200" />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Verification</div>
+                        <div className="flex items-center gap-2 text-[13px] text-gray-900 font-semibold">
+                          <span className="h-2 w-2 rounded-full bg-gray-400" />
+                          Pending Review
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white border border-gray-200 px-4 py-3 space-y-2">
+                      {building?.responsible_person_email ? (
+                        <div className="flex items-center gap-2 text-[12px] text-gray-700 font-semibold">
+                          <Mail className="h-4 w-4 text-gray-500" />
+                          <span className="break-all">{building.responsible_person_email}</span>
+                        </div>
+                      ) : null}
+                      {building?.responsible_person_phone ? (
+                        <div className="flex items-center gap-2 text-[12px] text-gray-700 font-semibold">
+                          <Phone className="h-4 w-4 text-gray-500" />
+                          <span className="break-all">{building.responsible_person_phone}</span>
+                        </div>
+                      ) : null}
+                      {!building?.responsible_person_email && !building?.responsible_person_phone ? (
+                        <div className="text-[12px] text-gray-500 font-semibold">â€”</div>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           {/* Left (row 2): Building details */}
-          <div className="w-full lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:max-w-[320px] lg:justify-self-start">
+          <div className="hidden lg:block w-full lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:max-w-[320px] lg:justify-self-start">
             <div className="rounded-2xl bg-gray-50 border border-gray-200 shadow-xl shadow-gray-200/60 overflow-hidden">
               <div className="p-6">
                 <div className="flex items-start justify-between gap-4">
@@ -371,7 +455,7 @@ export default function PlanWorkOrder() {
                 <div className="mt-5 space-y-4 text-sm">
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Location</div>
-                    <div className="text-[13px] text-gray-900 font-semibold leading-snug">{building?.address || "—"}</div>
+                    <div className="text-[13px] text-gray-900 font-semibold leading-snug break-words">{building?.address || "—"}</div>
                     <div className="text-[11px] text-gray-500 font-semibold">
                       {[building?.city, building?.postcode].filter(Boolean).join(", ") || ""}
                     </div>
@@ -384,7 +468,7 @@ export default function PlanWorkOrder() {
 
                   <div className="h-px bg-gray-200" />
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Verification</div>
                       <div className="flex items-center gap-2 text-[13px] text-gray-900 font-semibold">
@@ -398,13 +482,13 @@ export default function PlanWorkOrder() {
                     {building?.responsible_person_email ? (
                       <div className="flex items-center gap-2 text-[12px] text-gray-700 font-semibold">
                         <Mail className="h-4 w-4 text-gray-500" />
-                        <span className="truncate">{building.responsible_person_email}</span>
+                        <span className="break-all">{building.responsible_person_email}</span>
                       </div>
                     ) : null}
                     {building?.responsible_person_phone ? (
                       <div className="flex items-center gap-2 text-[12px] text-gray-700 font-semibold">
                         <Phone className="h-4 w-4 text-gray-500" />
-                        <span className="truncate">{building.responsible_person_phone}</span>
+                        <span className="break-all">{building.responsible_person_phone}</span>
                       </div>
                     ) : null}
                     {!building?.responsible_person_email && !building?.responsible_person_phone ? (
@@ -618,6 +702,7 @@ export default function PlanWorkOrder() {
                               const activeTab = (defectKey && taskTabByDefectId[defectKey]) || "write";
                               const savedTask = defectKey ? (taskByDefectId[defectKey] ?? "") : "";
                               const draft = defectKey ? (taskDraftByDefectId[defectKey] ?? "") : "";
+                              const optimizedTask = defectKey ? (optimizedTaskByDefectId[defectKey] ?? "") : "";
                               const isGeneratingTask = Boolean(defectKey) && generatingTaskForDefectId === defectKey;
                               const isSavingTask = Boolean(defectKey) && savingTaskForDefectId === defectKey;
                               const charCount = (draft || "").length;
@@ -637,6 +722,13 @@ export default function PlanWorkOrder() {
                               const saveDraftAsTask = () => {
                                 const next = (draft || "").trim();
                                 if (!defectKey || !next) return;
+                                setTaskByDefectId((prev) => ({ ...prev, [defectKey]: next }));
+                              };
+
+                              const useTaskText = (text: string) => {
+                                const next = String(text || "").trim();
+                                if (!defectKey || !next) return;
+                                setDraft(next);
                                 setTaskByDefectId((prev) => ({ ...prev, [defectKey]: next }));
                               };
 
@@ -709,8 +801,8 @@ export default function PlanWorkOrder() {
 
                                           {isActive && Boolean(tasksPanelOpenByAssetId[asset.id]) ? (
                                             <div className="border border-gray-200 rounded-xl bg-white overflow-hidden">
-                                              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
-                                                <div className="flex items-center gap-2">
+                                              <div className="px-4 py-3 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                                <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
                                                   <ClipboardList className="h-4 w-4 text-gray-900" />
                                                   <div className="text-[10px] font-black text-gray-900 uppercase tracking-widest">
                                                     Tasks
@@ -776,20 +868,27 @@ export default function PlanWorkOrder() {
                                                         <Button
                                                           type="button"
                                                           className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
-                                                          disabled={!defectKey || isGeneratingTask}
+                                                          disabled={!defectKey || isGeneratingTask || !(draft || "").trim()}
                                                           onClick={async () => {
                                                             if (!defectKey) return;
                                                             setGeneratingTaskForDefectId(defectKey);
                                                             try {
-                                                              const aiTasks = await generateWorkOrderPlanTasksAi(workOrderId, { defect_ids: [defectKey] });
-                                                              const aiTask = (aiTasks || []).find((t: any) => String(t?.defect_id) === defectKey)?.task;
-                                                              if (aiTask) setDraft(String(aiTask));
+                                                              const optimized = await optimizeWorkOrderPlanTaskAi(workOrderId, {
+                                                                defect_id: defectKey,
+                                                                manual_task: String(draft || "").trim(),
+                                                              });
+                                                              if (optimized?.task) {
+                                                                setOptimizedTaskByDefectId((prev) => ({
+                                                                  ...prev,
+                                                                  [defectKey]: String(optimized.task),
+                                                                }));
+                                                              }
                                                             } finally {
                                                               setGeneratingTaskForDefectId(null);
                                                             }
                                                           }}
                                                         >
-                                                          {isGeneratingTask ? "Optimizing..." : "Regenerate"}
+                                                          {isGeneratingTask ? "Optimizing..." : "Optimise"}
                                                         </Button>
                                                       </div>
                                                     </div>
@@ -801,16 +900,18 @@ export default function PlanWorkOrder() {
                                                           AI suggestion
                                                         </button>
                                                       </div>
-                                                      <div className="min-h-[120px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-[13px] text-gray-900">
-                                                        {(draft || "").trim() ? (draft || "").trim() : "Generate an optimized task for this defect."}
+                                                      <div className="min-h-[120px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-[13px] text-gray-900 whitespace-pre-wrap break-words">
+                                                        {(optimizedTask || "").trim()
+                                                          ? String(optimizedTask || "").trim()
+                                                          : "Generate an optimized task for this defect."}
                                                       </div>
                                                       <div className="flex justify-end">
                                                         <Button
                                                           type="button"
                                                           className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
-                                                          disabled={!defectKey || !(draft || "").trim()}
+                                                          disabled={!defectKey || !(optimizedTask || "").trim()}
                                                           onClick={() => {
-                                                            saveDraftAsTask();
+                                                            useTaskText(optimizedTask);
                                                           }}
                                                         >
                                                           Use this task
@@ -823,11 +924,11 @@ export default function PlanWorkOrder() {
                                                           disabled={
                                                             !defectKey ||
                                                             isSavingTask ||
-                                                            !String((savedTask || draft) || "").trim()
+                                                            !String((savedTask || optimizedTask || draft) || "").trim()
                                                           }
                                                           onClick={async () => {
                                                             if (!defectKey) return;
-                                                            const text = String((savedTask || draft) || "").trim();
+                                                            const text = String((savedTask || optimizedTask || draft) || "").trim();
                                                             if (!text) return;
                                                             setSavingTaskForDefectId(defectKey);
                                                             try {
@@ -918,17 +1019,18 @@ export default function PlanWorkOrder() {
                                                       </Button>
                                                     </div>
 
-                                                    <div className="pt-2">
-                                                      {(savedTask || "").trim() ? (
-                                                        <div className="text-[13px] text-gray-900 font-semibold">{(savedTask || "").trim()}</div>
-                                                      ) : (
-                                                        <div className="text-[12px] text-gray-400 font-semibold">
-                                                          No tasks added yet. Add tasks manually or use AI to generate.
-                                                        </div>
-                                                      )}
-                                                    </div>
                                                   </div>
                                                 )}
+
+                                                <div className="pt-2">
+                                                  {(savedTask || "").trim() ? (
+                                                    <div className="text-[13px] text-gray-900 font-semibold">{(savedTask || "").trim()}</div>
+                                                  ) : (
+                                                    <div className="text-[12px] text-gray-400 font-semibold">
+                                                      No tasks added yet. Add tasks manually or use AI to generate.
+                                                    </div>
+                                                  )}
+                                                </div>
                                               </div>
                                             </div>
                                           ) : null}
