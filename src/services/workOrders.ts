@@ -150,11 +150,24 @@ export async function generateWorkOrderPlanTasksAi(
   woId: string,
   params?: { defect_ids?: string[] }
 ): Promise<WorkOrderAiPlanTask[]> {
-  const res = await api.post<{ status: string; message: string; data: { tasks: WorkOrderAiPlanTask[] } }>(
-    `/api/work-orders/${woId}/plan/ai/`,
-    params || {}
-  );
-  return res?.data?.tasks || [];
+  const res = await api.post<
+    | { status: string; message: string; data: { tasks: WorkOrderAiPlanTask[] } }
+    | { data: { tasks: WorkOrderAiPlanTask[] } }
+    | { tasks: WorkOrderAiPlanTask[] }
+  >(`/api/work-orders/${woId}/plan/ai/`, params || {});
+  return (res as any)?.data?.tasks || (res as any)?.tasks || [];
+}
+
+export async function optimizeWorkOrderPlanTaskAi(
+  woId: string,
+  params: { defect_id: string; manual_task: string }
+): Promise<{ defect_id: string; task: string }> {
+  const res = await api.post<
+    | { status: string; message: string; data: { defect_id: string; task: string } }
+    | { data: { defect_id: string; task: string } }
+    | { defect_id: string; task: string }
+  >(`/api/work-orders/${woId}/plan/optimize/`, params);
+  return (res as any)?.data || (res as any) || { defect_id: params.defect_id, task: params.manual_task };
 }
 
 // Materials
