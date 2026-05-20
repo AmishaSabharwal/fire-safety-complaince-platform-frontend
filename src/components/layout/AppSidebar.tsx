@@ -34,7 +34,7 @@ import { useState } from "react";
 
 export const AppSidebar = () => {
   const { isAdmin, isManagement, isSurveyor, isComplianceOfficer, isOperations, roles } = useAuth();
-  const [workOrdersOpen, setWorkOrdersOpen] = useState(true);
+  const [workOrdersOpen, setWorkOrdersOpen] = useState(false);
 
   const mainNavItems = [
     {
@@ -214,6 +214,17 @@ export const AppSidebar = () => {
                         activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
                       >
                         <span>Task & Team Creation</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to="/work-orders/tasks"
+                        className="flex items-center gap-3 text-sm"
+                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                      >
+                        <span>Task Creation</span>
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
