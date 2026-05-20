@@ -757,7 +757,7 @@ export const AssetDialog = ({
                   <FormItem>
                     <FormLabel>Warranty Expiry *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} min={new Date().toISOString().split("T")[0]} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -914,7 +914,7 @@ export const AssetDialog = ({
               </Button>
               <Button
                 type="submit"
-                disabled={loading || (!isEditing && !assetImageFile && !uploadedAssetImage)}
+                // disabled={loading || (!isEditing && !assetImageFile && !uploadedAssetImage)}
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isEditing ? "Update" : "Create"}
