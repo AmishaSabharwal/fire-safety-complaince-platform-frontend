@@ -28,6 +28,16 @@ const buildingSchema = z?.object({
   responsible_person_phone: z?.string()?.optional(),
   access_instructions: z?.string()?.optional(),
   notes: z?.string()?.optional(),
+  floors: z
+    .array(
+      z.object({
+        floor_name: z.string().optional(),
+        floor_number: z.coerce.number().optional(),
+        floor_block: z.string().optional(),
+        floor_plan_url: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 type BuildingFormValues = z.infer<typeof buildingSchema>;
@@ -74,6 +84,13 @@ const BuildingForm = () => {
       name: "", address: "", reference_code: "", building_type: "",
       total_floors: 1, responsible_person_name: "", responsible_person_email: "",
       responsible_person_phone: "", access_instructions: "", notes: "",
+      floors: [
+      {
+        floor_name: "",
+        floor_number: 0,
+        floor_block: "",
+      },
+    ],
     },
   });
 
@@ -110,9 +127,9 @@ const BuildingForm = () => {
     if (existingFloors && existingFloors?.length > 0) {
       setFloors(existingFloors?.map(f => ({
         id: f.id,
-        name: f?.name,
+        floor_name: f?.floor_name,
         floor_number: f?.floor_number,
-        block: (f as any).block || "",
+        floor_block: (f as any).floor_block || "",
         notes: f?.notes || "",
         floor_plan_url: f?.floor_plan_url || undefined,
       })));
@@ -124,7 +141,7 @@ const BuildingForm = () => {
     if (!isEditing && totalFloors > 0 && floors.length === 0) {
       const defaultFloors: FloorEntry[] = [];
       for (let i = 0; i < totalFloors; i++) {
-        defaultFloors.push({ name: i === 0 ? "Ground Floor" : `Floor ${i}`, floor_number: i, block: "", notes: "" });
+        defaultFloors.push({ floor_name: i === 0 ? "Ground Floor" : `Floor ${i}`, floor_number: i, floor_block: "", notes: "" });
       }
       setFloors(defaultFloors);
     }
@@ -282,9 +299,9 @@ const BuildingForm = () => {
         for (const f of floors) {
           await createFloor({
             building: buildingId,
-            name: f?.name,
+            floor_name: f.floor_name,
             floor_number: f?.floor_number,
-            block: f?.block,
+            block: f.floor_block,
             notes: f?.notes,
             floor_plan_url: f?.floor_plan_url,
           });
@@ -471,7 +488,7 @@ const BuildingForm = () => {
                     <div className="px-6 py-6">
                       {currentStep === 0 && <BuildingInfoStep form={form} />}
                       {currentStep === 1 && <ResponsiblePersonStep form={form} />}
-                      {currentStep === 2 && <FloorsStep floors={floors} onFloorsChange={setFloors} />}
+                      {currentStep === 2 && <FloorsStep form={form} floors={floors} onFloorsChange={setFloors} />}
                       {currentStep === 3 && <BuildingNotesStep form={form} />}
                     </div>
                   </div>

@@ -685,7 +685,7 @@ export const FRAScopeStep = ({
                                 field.onChange(next);
                               }}
                             />
-                            <span className="text-sm">{f.name}</span>
+                            <span className="text-sm">{f.floor_name}</span>
                           </label>
                         );
                       })
@@ -704,12 +704,12 @@ export const FRAScopeStep = ({
                       key={f.id}
                       className="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-xs font-medium"
                     >
-                      {f.name}
+                      {f.floor_name}
                       <button
                         type="button"
                         className="ml-0.5 rounded-full hover:bg-primary/20 transition-colors p-0.5"
                         onClick={() => field.onChange((field.value || []).filter((id: string) => id !== f.id))}
-                        aria-label={`Remove ${f.name}`}
+                        aria-label={`Remove ${f.floor_name}`}
                       >
                         <X className="h-3 w-3" />
                       </button>

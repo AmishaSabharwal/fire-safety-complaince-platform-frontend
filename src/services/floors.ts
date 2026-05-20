@@ -4,7 +4,7 @@ export interface Floor {
   id: string;
   building: string;
   building_name?: string;
-  name: string;
+  floor_name: string;
   floor_number: number;
   block: string | null;
   zone: string | null;
