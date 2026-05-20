@@ -27,22 +27,33 @@ export const FloorsStep = ({ floors, onFloorsChange, form }: FloorsStepProps) =>
   const { toast } = useToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
-  const addFloor = () => {
-    const nextNumber = floors?.length > 0
-      ? Math.max(...floors?.map(f => f.floor_number)) + 1
-      : 0;
-    onFloorsChange([...floors, { floor_name: `Floor ${nextNumber}`, floor_number: nextNumber, floor_block: "", notes: "" }]);
+const addFloor = () => {
+  const nextNumber = floors.length > 0
+    ? Math.max(...floors.map(f => f.floor_number)) + 1
+    : 0;
+  const newFloor = { 
+    floor_name: `Floor ${nextNumber}`, 
+    floor_number: nextNumber, 
+    floor_block: "", 
+    notes: "" 
   };
+  const updated = [...floors, newFloor];
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
-  const removeFloor = (index: number) => {
-    onFloorsChange(floors?.filter((_, i) => i !== index));
-  };
+const removeFloor = (index: number) => {
+  const updated = floors.filter((_, i) => i !== index);
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
   const updateFloor = (index: number, field: keyof FloorEntry, value: string | number) => {
-    const updated = [...floors];
-    updated[index] = { ...updated[index], [field]: value };
-    onFloorsChange(updated);
-  };
+  const updated = [...floors];
+  updated[index] = { ...updated[index], [field]: value };
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
   const handleUploadBlueprint = async (index: number, file: File) => {
     setUploadingIndex(index);
@@ -241,15 +252,37 @@ export const FloorsStep = ({ floors, onFloorsChange, form }: FloorsStepProps) =>
                   </Button>
                 )}
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive"
-                onClick={() => removeFloor(index)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <AlertDialog>
+  <AlertDialogTrigger asChild>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="text-destructive hover:text-destructive"
+    >
+      <Trash2 className="h-4 w-4" />
+    </Button>
+  </AlertDialogTrigger>
+
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+      <AlertDialogDescription>
+        This will remove <strong>{floor.floor_name || `Floor ${floor.floor_number}`}</strong> from the building. This action cannot be undone.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+
+    <AlertDialogFooter>
+      <AlertDialogCancel>Cancel</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={() => removeFloor(index)}
+        className="bg-destructive text-white hover:bg-destructive/90"
+      >
+        Delete
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
             </div>
           ))}
         </div>
