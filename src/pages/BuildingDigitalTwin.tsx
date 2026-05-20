@@ -203,7 +203,7 @@ const BuildingDigitalTwin = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span>{floor.name}</span>
+                        <span>{floor.floor_name}</span>
                         <div className="flex items-center gap-1">
                           {floor.floor_plan_url && (
                             <Badge

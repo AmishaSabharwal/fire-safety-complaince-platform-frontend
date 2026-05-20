@@ -131,7 +131,7 @@ const FloorDetail = () => {
             )}
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{floor?.name}</BreadcrumbPage>
+              <BreadcrumbPage>{floor?.floor_name}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -139,7 +139,7 @@ const FloorDetail = () => {
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight">{floor?.name} (Floor {floor?.floor_number})</h1>
+            <h1 className="text-2xl font-bold leading-tight">{floor?.floor_name} (Floor {floor?.floor_number})</h1>
             <p className="text-muted-foreground break-words">{building?.name} • {customer?.name}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -305,7 +305,7 @@ const FloorDetail = () => {
         asset={selectedAsset}
         open={!!selectedAssetId && !!selectedAsset}
         onOpenChange={(open) => { if (!open) setSelectedAssetId(null); }}
-        floorName={floor?.name}
+        floorName={floor?.floor_name}
         buildingName={building?.name}
       />
 
