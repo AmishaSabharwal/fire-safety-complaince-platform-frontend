@@ -74,7 +74,28 @@ export function FRAQuotationTab({ quotationId }: { quotationId: string }) {
 
   if (!quotation) return <div className="text-center py-12 text-muted-foreground">Quotation not found.</div>;
 
-  const items = quotation.items || [];
+  const items = (quotation.items || []) as any[];
+
+  const groupKeyForItem = (item: any) => {
+    const defectId = String(item?.defect_id || "").trim();
+    const checklistItem = String(item?.checklist_item || "").trim();
+    const assetId = String(item?.asset || item?.asset_id || "").trim();
+    if (defectId) return `${assetId}::${defectId}`;
+    if (checklistItem) return `${assetId}::${checklistItem}`;
+    return String(item?.id || "");
+  };
+
+  // Preserve API order and group adjacent rows that belong to the same defect.
+  const grouped = items.reduce((acc: any[], item: any) => {
+    const key = groupKeyForItem(item);
+    const prev = acc.length ? acc[acc.length - 1] : null;
+    if (prev && prev.key === key) {
+      prev.items.push(item);
+      return acc;
+    }
+    acc.push({ key, items: [item] });
+    return acc;
+  }, []);
 
   return (
     <div className="space-y-6">
