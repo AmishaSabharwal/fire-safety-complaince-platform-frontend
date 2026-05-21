@@ -1,42 +1,23 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Download,
-  ExternalLink,
-  Globe,
-  Hash,
-  Mail,
-  MapPin,
-  Phone,
-  Users,
-  RotateCcw,
-} from "lucide-react";
-
+import { ArrowLeft, ArrowRight, Building2, ExternalLink, Globe, Hash, Mail, MapPin, Phone, Users, } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
-import { downloadWorkOrderPdf, getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
 import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
-import { WorkOrderDefectStatusTab } from "@/components/work-orders/WorkOrderDefectStatusTab";
 import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
 import { JobAssign } from "@/components/jobs/jobAssign";
-
 
 function safeDateLabel(value: any) {
   if (!value) return "N/A";
@@ -70,14 +51,7 @@ export default function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const queryClient = useQueryClient();
-
   const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">("job");
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const [completionFirstName, setCompletionFirstName] = useState("");
-  const [completionCheckIn, setCompletionCheckIn] = useState("");
-  const [completionConfirmed, setCompletionConfirmed] = useState(false);
-  const [hasCompletionSignature, setHasCompletionSignature] = useState(false);
-  const completionSigCanvas = useRef<SignatureCanvas | null>(null);
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -133,55 +107,6 @@ export default function JobDetails() {
     return hasTasks && hasTeamAssigned;
   }, [defects, teamId, wo]);
 
-  const defectStats = useMemo(() => {
-    const all = defects as WorkOrderDefect[];
-    const total = all.length;
-    const completed = all.filter((d: any) => String(d.status) === "completed").length;
-    return { total, completed };
-  }, [defects]);
-
-  const workOrderStatus = String((wo as any)?.status || "").trim();
-
-  const completionNotes = useMemo(() => {
-    const lines = [
-      `Supervisor first name: ${completionFirstName || "—"}`,
-      `Check-in: ${completionCheckIn || "—"}`,
-      `Confirmed: ${completionConfirmed ? "Yes" : "No"}`,
-      `Signature captured: ${hasCompletionSignature ? "Yes" : "No"}`,
-    ];
-    return lines.join("\n");
-  }, [completionFirstName, completionCheckIn, completionConfirmed, hasCompletionSignature]);
-
-  const completeMutation = useMutation({
-    mutationFn: async () => {
-      if (String((wo as any)?.status) === "completed") throw new Error("Work order is already completed");
-      if (!completionFirstName.trim()) throw new Error("First Name is required");
-      if (!completionCheckIn) throw new Error("Check-In is required");
-      if (!completionConfirmed) throw new Error("Please confirm the statement");
-      if (!hasCompletionSignature) throw new Error("Supervisor Signature is required");
-      if (defectStats.total > 0 && defectStats.completed < defectStats.total) {
-        throw new Error("Complete all defects before submitting");
-      }
-
-      return await updateWorkOrder(workOrderId, {
-        status: "completed",
-        completed_at: new Date().toISOString(),
-        completion_notes: completionNotes || null,
-      } as any);
-    },
-    onSuccess: async () => {
-      toast.success("Work order marked completed");
-      await queryClient.invalidateQueries({ queryKey: ["work-order-details", workOrderId] });
-      await queryClient.invalidateQueries({ queryKey: ["work-order-detail", workOrderId] });
-      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
-    },
-    onError: (err: any) => toast.error(err?.message || "Failed to complete"),
-  });
-
-  const teamMemberUserIds = useMemo(() => {
-    return (teamMembers as any[]).map((m: any) => m?.user).filter(Boolean);
-  }, [teamMembers]);
-
   const workflowSteps = useMemo(() => {
     const createdAt = safeDateTimeLabel((wo as any)?.created_at);
     const assignedAt = safeDateTimeLabel((wo as any)?.updated_at);
@@ -211,31 +136,6 @@ export default function JobDetails() {
               <h1 className="text-[22px] font-bold text-gray-900 leading-tight">Job Details</h1>
               <p className="text-sm text-gray-500">Detailed view of the current work order status and requirements.</p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              className="gap-2"
-              disabled={!workOrderId || woLoading || downloadingPdf}
-              onClick={async () => {
-                if (!workOrderId) return;
-                setDownloadingPdf(true);
-                try {
-                  const woNumber = String((wo as any)?.work_order_number || "").trim();
-                  await downloadWorkOrderPdf(workOrderId, woNumber ? `${woNumber}.pdf` : undefined);
-                } catch (e) {
-                  console.error(e);
-                  toast.error("Failed to download PDF");
-                } finally {
-                  setDownloadingPdf(false);
-                }
-              }}
-            >
-              <Download className="h-4 w-4" />
-              Download PDF
-            </Button>
           </div>
         </div>
 
@@ -411,155 +311,146 @@ export default function JobDetails() {
 
               <div className="lg:col-span-8 space-y-6">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
-               <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
-                 <CardContent className="p-0 h-full">
-                   <div
-                    className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col"
-                   >
-                    <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">Workflow Progress</div>
-
-                     <div className="mt-5 space-y-5 flex-1">
-                       {workflowSteps.map((step, idx) => (
-                         <div key={step.key} className="flex items-start gap-4">
-                           <div className="relative">
-                            <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-500" : "bg-gray-300")} />
-                            {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />}
-                            </div>
-                            <div className="min-w-0">
-                            <div className={cn("text-sm font-black", step.done ? "text-gray-900" : "text-gray-500")}>{step.title}</div>
-                            <div className={cn("text-xs mt-0.5", step.done ? "text-gray-600" : "text-gray-400")}>{step.subtitle}</div>
-                            </div>
-                          </div>
-                        ))}
-                     </div>
-
-                    <div className="mt-6">
-                      {/* intentionally removed: View Full History */}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border border-gray-200 shadow-sm h-full">
-                <CardContent className="p-5 h-full flex flex-col">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Assigned Team</div>
-                    {workOrderId && !shouldLockTeamChange && (
-                      <Button
-                        variant="link"
-                        className="p-0 h-auto text-xs font-black text-blue-600"
-                        onClick={() => navigate(`/work-orders/${workOrderId}/assign-team`)}
+                  <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
+                    <CardContent className="p-0 h-full">
+                      <div
+                        className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col"
                       >
-                        Change
-                      </Button>
-                    )}
-                    {workOrderId && shouldLockTeamChange && (
-                      <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
-                    )}
-                  </div>
+                        <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">Workflow Progress</div>
 
-                  <div className="mt-4 flex items-start gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-white border border-gray-200 grid place-items-center text-gray-900 shrink-0">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="text-sm font-black text-gray-900 inline-flex items-center gap-2">
-                        <span className="min-w-0 truncate">{(wo as any)?.team_name || "Unassigned"}</span>
-                        {teamMembers.length ? <span className="text-gray-500 font-bold shrink-0">({teamMembers.length} members)</span> : null}
-                      </div>
-                      <div className="mt-1 text-[10px] font-black tracking-widest uppercase text-blue-600">{teamId ? "Active Team" : "No team assigned"}</div>
-                    </div>
-                  </div>
-
-                  {teamMembers.length > 0 && (
-                    <div className="mt-5 space-y-3">
-                      {(teamMembers as any[]).slice(0, 6).map((m: any) => (
-                        <div
-                          key={m.id}
-                          className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-10 w-10 rounded-full border border-gray-200 bg-white grid place-items-center text-xs font-black text-gray-700 shrink-0">
-                              {initials(m.user_name || m.user_email)}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm font-black text-gray-900 truncate">{m.user_name || m.user_email || "Member"}</div>
-                              <div className="text-[10px] text-gray-500 uppercase tracking-widest font-black">
-                                {String(m.role || "member").replace(/_/g, " ")}
+                        <div className="mt-5 space-y-5 flex-1">
+                          {workflowSteps.map((step, idx) => (
+                            <div key={step.key} className="flex items-start gap-4">
+                              <div className="relative">
+                                <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-500" : "bg-gray-300")} />
+                                {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />}
+                              </div>
+                              <div className="min-w-0">
+                                <div className={cn("text-sm font-black", step.done ? "text-gray-900" : "text-gray-500")}>{step.title}</div>
+                                <div className={cn("text-xs mt-0.5", step.done ? "text-gray-600" : "text-gray-400")}>{step.subtitle}</div>
                               </div>
                             </div>
-                          </div>
-                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200 shrink-0">
-                            Available
-                          </Badge>
+                          ))}
                         </div>
-                      ))}
-                      {teamMembers.length > 6 && <div className="text-xs text-gray-500">Showing 6 of {teamMembers.length} members.</div>}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
 
-            {false && (
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Defects</div>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {defectStats.completed} of {defectStats.total} completed
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2">
-                  {defects.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-gray-200 p-8 text-sm text-gray-500 text-center">No defects found for this work order.</div>
-                  ) : (
-                    (defects as any[]).slice(0, 10).map((d) => (
-                      <div key={d.id} className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="text-sm font-black text-gray-900 truncate">{d.component || "Defect"}</div>
-                            <div className="text-xs text-gray-500 line-clamp-2">{d.description}</div>
-                          </div>
-                          <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest shrink-0">
-                            {String(d.status || "identified").replace(/_/g, " ")}
-                          </Badge>
+                        <div className="mt-6">
+                          {/* intentionally removed: View Full History */}
                         </div>
                       </div>
-                    ))
-                  )}
-                  {defects.length > 10 && <div className="text-xs text-gray-500">Showing 10 of {defects.length} defects.</div>}
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border border-gray-200 shadow-sm h-full">
+                    <CardContent className="p-5 h-full flex flex-col">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Assigned Team</div>
+                        {workOrderId && !shouldLockTeamChange && (
+                          <Button
+                            variant="link"
+                            className="p-0 h-auto text-xs font-black text-blue-600"
+                            onClick={() => navigate(`/work-orders/${workOrderId}/assign-team`)}
+                          >
+                            Change
+                          </Button>
+                        )}
+                        {workOrderId && shouldLockTeamChange && (
+                          <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-start gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-white border border-gray-200 grid place-items-center text-gray-900 shrink-0">
+                          <Users className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0 flex-1 text-left">
+                          <div className="text-sm font-black text-gray-900 inline-flex items-center gap-2">
+                            <span className="min-w-0 truncate">{(wo as any)?.team_name || "Unassigned"}</span>
+                            {teamMembers.length ? <span className="text-gray-500 font-bold shrink-0">({teamMembers.length} members)</span> : null}
+                          </div>
+                          <div className="mt-1 text-[10px] font-black tracking-widest uppercase text-blue-600">{teamId ? "Active Team" : "No team assigned"}</div>
+                        </div>
+                      </div>
+
+                      {teamMembers.length > 0 && (
+                        <div className="mt-5 space-y-3">
+                          {(teamMembers as any[]).slice(0, 6).map((m: any) => (
+                            <div
+                              key={m.id}
+                              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-10 w-10 rounded-full border border-gray-200 bg-white grid place-items-center text-xs font-black text-gray-700 shrink-0">
+                                  {initials(m.user_name || m.user_email)}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-sm font-black text-gray-900 truncate">{m.user_name || m.user_email || "Member"}</div>
+                                  <div className="text-[10px] text-gray-500 uppercase tracking-widest font-black">
+                                    {String(m.role || "member").replace(/_/g, " ")}
+                                  </div>
+                                </div>
+                              </div>
+                              <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200 shrink-0">
+                                Available
+                              </Badge>
+                            </div>
+                          ))}
+                          {teamMembers.length > 6 && <div className="text-xs text-gray-500">Showing 6 of {teamMembers.length} members.</div>}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {false && (
+                  <Card className="border border-gray-200 shadow-sm">
+                    <CardContent className="p-5">
+                      <div className="mt-4 space-y-2">
+                        {defects.length === 0 ? (
+                          <div className="rounded-md border border-dashed border-gray-200 p-8 text-sm text-gray-500 text-center">No defects found for this work order.</div>
+                        ) : (
+                          (defects as any[]).slice(0, 10).map((d) => (
+                            <div key={d.id} className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-sm font-black text-gray-900 truncate">{d.component || "Defect"}</div>
+                                  <div className="text-xs text-gray-500 line-clamp-2">{d.description}</div>
+                                </div>
+                                <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest shrink-0">
+                                  {String(d.status || "identified").replace(/_/g, " ")}
+                                </Badge>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                        {defects.length > 10 && <div className="text-xs text-gray-500">Showing 10 of {defects.length} defects.</div>}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="defects" className="mt-0">
+            <JobAssign
+              workOrderId={workOrderId}
+              defects={defects as any}
+              members={teamMembers}
+            />
+          </TabsContent>
+
+          <TabsContent value="site_packs" className="mt-0">
+            <Card className="border border-gray-200 shadow-sm">
+              <CardContent className="p-5">
+                <div>
+                  <WorkOrderSitePacksTab workOrderId={workOrderId} buildingId={buildingId} />
                 </div>
               </CardContent>
             </Card>
-            )}
-          </div>
-        </div>
-      </TabsContent>
+          </TabsContent>
 
-      <TabsContent value="defects" className="mt-0">
-        <JobAssign
-          workOrderId={workOrderId}
-          defects={defects as any}
-          members={teamMembers}
-        />
-      </TabsContent>
-
-      <TabsContent value="site_packs" className="mt-0">
-        <Card className="border border-gray-200 shadow-sm">
-          <CardContent className="p-5">
-            <div>
-              <WorkOrderSitePacksTab workOrderId={workOrderId} buildingId={buildingId} />
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-    </Tabs>
-  </div>
+        </Tabs>
+      </div>
     </AppLayout>
   );
 }
