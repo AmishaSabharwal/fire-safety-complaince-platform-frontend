@@ -93,9 +93,6 @@ function DefectCard({
           {defectIndex + 1}
         </span>
         <span className="flex-1 text-sm font-medium text-red-800">{defect?.defect_name || "Unnamed Defect"}</span>
-        <span className="text-[10px] font-mono text-red-400 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">
-          {defect?.id}
-        </span>
         {open ? <ChevronDown className="h-3.5 w-3.5 text-red-400 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 text-red-400 shrink-0" />}
       </button>
 

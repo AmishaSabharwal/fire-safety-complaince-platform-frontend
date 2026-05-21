@@ -871,6 +871,7 @@ export default function PlanWorkOrder() {
                                                           disabled={!defectKey || isGeneratingTask || !(draft || "").trim()}
                                                           onClick={async () => {
                                                             if (!defectKey) return;
+                                                            setOptimizedTaskByDefectId((prev) => ({ ...prev, [defectKey]: "" }));
                                                             setGeneratingTaskForDefectId(defectKey);
                                                             try {
                                                               const optimized = await optimizeWorkOrderPlanTaskAi(workOrderId, {
