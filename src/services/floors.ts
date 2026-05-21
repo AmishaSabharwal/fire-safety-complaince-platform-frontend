@@ -13,6 +13,7 @@ export interface Floor {
   asset_count?: number;
   created_at: string;
   updated_at: string;
+  name?: string
 }
 
 export interface FloorDetail extends Floor {
