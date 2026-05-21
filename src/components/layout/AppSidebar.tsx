@@ -34,7 +34,7 @@ import { useState } from "react";
 
 export const AppSidebar = () => {
   const { isAdmin, isManagement, isSurveyor, isComplianceOfficer, isOperations, roles } = useAuth();
-  const [workOrdersOpen, setWorkOrdersOpen] = useState(true);
+  const [workOrdersOpen, setWorkOrdersOpen] = useState(false);
 
   const mainNavItems = [
     {

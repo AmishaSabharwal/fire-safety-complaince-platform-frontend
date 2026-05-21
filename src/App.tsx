@@ -52,6 +52,11 @@ import PlanWorkOrder from "./pages/PlanWorkOrder";
 import AssignTeam from "./pages/AssignTeam";
 import WorkOrderDetails from "./pages/WorkOrderDetails";
 import JobsList from "./pages/JobsList";
+import TaskList from "./pages/TaskList";
+import TaskForm from "./pages/TaskForm";
+import TaskStatusPage from "./pages/TaskStatus";
+import TaskDetails from "./pages/TaskDetail";
+import JobDetails from "./pages/JobDetails";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -98,6 +103,7 @@ const App = () => (
              <Route path="/quotations/generate/:buildingSurveyId" element={<ProtectedRoute><GenerateQuotation /></ProtectedRoute>} />
                <Route path="/work-orders" element={<ProtectedRoute><WorkOrdersList /></ProtectedRoute>} />
                <Route path="/work-orders/jobs" element={<ProtectedRoute><JobsList /></ProtectedRoute>} />
+               <Route path="/work-orders/jobs/:id/details" element={<ProtectedRoute><JobDetails /></ProtectedRoute>} />
                <Route path="/work-orders/plan-work-orders" element={<ProtectedRoute><PlanWorkOrder /></ProtectedRoute>} />
                 <Route path="/work-orders/:id/assign-team" element={<ProtectedRoute><AssignTeam /></ProtectedRoute>} />
                 <Route path="/work-orders/:id/details" element={<ProtectedRoute><WorkOrderDetails /></ProtectedRoute>} />
@@ -117,7 +123,6 @@ const App = () => (
             <Route path="/fra/:id/edit" element={<ProtectedRoute><FRAForm /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
-
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

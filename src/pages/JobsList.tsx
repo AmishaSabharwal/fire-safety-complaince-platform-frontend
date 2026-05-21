@@ -85,7 +85,7 @@ export default function JobsList() {
                     <TableRow
                       key={wo.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/work-orders/${wo.id}/details`)}
+                      onClick={() => navigate(`/work-orders/jobs/${wo.id}/details`)}
                     >
                       <TableCell className="font-medium">{wo.work_order_number || `WO-${wo.id}`}</TableCell>
                       <TableCell>{wo.customer_name || "—"}</TableCell>
