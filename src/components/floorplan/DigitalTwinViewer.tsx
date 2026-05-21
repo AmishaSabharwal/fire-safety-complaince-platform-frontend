@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 interface FloorData {
   id: string;
-  name: string;
+  floor_name: string;
   floor_number: number;
   floor_plan_url: string | null;
 }
@@ -142,7 +142,7 @@ function FloorPlane({
         color="#475569"
         anchorX="right"
       >
-        {floor.name}
+        {floor.floor_name}
       </Text>
 
       {/* Asset markers */}

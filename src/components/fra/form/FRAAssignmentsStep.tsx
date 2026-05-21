@@ -108,7 +108,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
       if (!map.has(floorId)) {
         map.set(floorId, {
           floor_id: floorId,
-          floor_name: a?.floor_name || floors.find((f: any) => f?.id === floorId)?.name || "—",
+          floor_name: a?.floor_name || floors.find((f: any) => f?.id === floorId)?.floor_name || "—",
           customer_name: a?.customer_name || selectedCustomerObj?.name,
           building_name: a?.building_name || selectedBuildingObj?.name,
           assets: [],

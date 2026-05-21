@@ -159,7 +159,7 @@ export const ProjectBuildingFloorStep = ({ form }: { form: UseFormReturn<any> })
                                                     onClick={() => toggleFloor(floor.id)}
                                                     className="transition-all duration-200"
                                                 >
-                                                    {floor.name}
+                                                    {floor.floor_name}
                                                 </Button>
                                             ))}
                                         </div>

@@ -79,7 +79,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
           {floor?.floor_number}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm">{floor?.name}</p>
+          <p className="font-medium text-sm">{floor?.floor_name}</p>
           {floor?.notes && (
             <p className="text-xs text-muted-foreground truncate">{floor?.notes}</p>
           )}

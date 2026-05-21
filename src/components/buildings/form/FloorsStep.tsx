@@ -5,12 +5,14 @@ import { Plus, Trash2, Upload, Loader2 } from "lucide-react";
 import { deleteFile, uploadAndGetUrl } from "@/services/files";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { UseFormReturn } from "react-hook-form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 export interface FloorEntry {
   id?: string;
-  name: string;
+  floor_name: string;
   floor_number: number;
-  block: string;
+  floor_block: string;
   notes: string;
   floor_plan_url?: string;
 }
@@ -18,28 +20,40 @@ export interface FloorEntry {
 interface FloorsStepProps {
   floors: FloorEntry[];
   onFloorsChange: (floors: FloorEntry[]) => void;
+  form: UseFormReturn<any>
 }
 
-export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
+export const FloorsStep = ({ floors, onFloorsChange, form }: FloorsStepProps) => {
   const { toast } = useToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
-  const addFloor = () => {
-    const nextNumber = floors?.length > 0
-      ? Math.max(...floors?.map(f => f.floor_number)) + 1
-      : 0;
-    onFloorsChange([...floors, { name: `Floor ${nextNumber}`, floor_number: nextNumber, block: "", notes: "" }]);
+const addFloor = () => {
+  const nextNumber = floors.length > 0
+    ? Math.max(...floors.map(f => f.floor_number)) + 1
+    : 0;
+  const newFloor = { 
+    floor_name: `Floor ${nextNumber}`, 
+    floor_number: nextNumber, 
+    floor_block: "", 
+    notes: "" 
   };
+  const updated = [...floors, newFloor];
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
-  const removeFloor = (index: number) => {
-    onFloorsChange(floors?.filter((_, i) => i !== index));
-  };
+const removeFloor = (index: number) => {
+  const updated = floors.filter((_, i) => i !== index);
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
   const updateFloor = (index: number, field: keyof FloorEntry, value: string | number) => {
-    const updated = [...floors];
-    updated[index] = { ...updated[index], [field]: value };
-    onFloorsChange(updated);
-  };
+  const updated = [...floors];
+  updated[index] = { ...updated[index], [field]: value };
+  onFloorsChange(updated);
+  form.setValue("floors", updated); // sync form array too
+};
 
   const handleUploadBlueprint = async (index: number, file: File) => {
     setUploadingIndex(index);
@@ -100,34 +114,128 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 text-xs font-medium text-muted-foreground px-1">
-            <span>Number *</span>
-            <span>Name *</span>
-            <span>Block</span>
-            <span>Blueprint *</span>
-            <span className="w-9" />
-          </div>
           {floors?.map((floor, index) => (
-            <div key={index} className="grid grid-cols-[60px_1fr_1fr_auto_auto] gap-2 items-center">
-              <Input
-                type="number"
-                value={floor?.floor_number}
-                onChange={(e) => updateFloor(index, "floor_number", parseInt(e.target.value) || 0)}
-                className="text-center"
-              />
-              <Input
-                value={floor?.name}
-                onChange={(e) => updateFloor(index, "name", e.target.value)}
-                placeholder="Floor name"
-              />
-              <Input
-                value={floor?.block}
-                onChange={(e) => updateFloor(index, "block", e.target.value)}
-                placeholder="e.g. Block A"
-              />
-              <div className="flex items-center gap-2">
+            <div
+              key={index}
+              className="border border-zinc-200 rounded-lg p-4 bg-zinc-50/40 space-y-3"
+            >
+              {/* Floor header */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">
+                  Floor {index + 1}
+                </span>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will remove{" "}
+                        <strong>{floor.floor_name || `Floor ${floor.floor_number}`}</strong>{" "}
+                        from the building. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => removeFloor(index)}
+                        className="bg-destructive text-white hover:bg-destructive/90"
+                      >
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+
+              {/* Fields row */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Floor Number */}
+                <FormField
+                  control={form?.control}
+                  name={`floors.${index}.floor_number`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs text-zinc-500">Number *</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          value={floor?.floor_number}
+                          className="text-center"
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value) || 0;
+                            updateFloor(index, "floor_number", val);
+                            field.onChange(val);
+                            form.clearErrors(`floors.${index}.floor_number`);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Floor Name */}
+                <FormField
+                  control={form?.control}
+                  name={`floors.${index}.floor_name`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs text-zinc-500">Name *</FormLabel>
+                      <FormControl>
+                        <Input
+                          value={floor?.floor_name}
+                          placeholder="e.g. Ground Floor"
+                          onChange={(e) => {
+                            updateFloor(index, "floor_name", e.target.value);
+                            field.onChange(e.target.value);
+                            form.clearErrors(`floors.${index}.floor_name`);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Block */}
+                <FormField
+                  control={form?.control}
+                  name={`floors.${index}.floor_block`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs text-zinc-500">Block</FormLabel>
+                      <FormControl>
+                        <Input
+                          value={floor?.floor_block}
+                          placeholder="e.g. Block A"
+                          onChange={(e) => {
+                            updateFloor(index, "floor_block", e.target.value);
+                            field.onChange(e.target.value);
+                            form.clearErrors(`floors.${index}.floor_block`);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Blueprint row */}
+              <div className="flex items-center gap-3 pt-1">
+                <span className="text-xs text-zinc-500 font-medium">Blueprint</span>
                 {floor?.floor_plan_url ? (
-                  <>
+                  <div className="flex items-center gap-2">
                     <img
                       src={floor?.floor_plan_url}
                       alt="Blueprint"
@@ -145,18 +253,15 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                           ✕
                         </Button>
                       </AlertDialogTrigger>
-
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Remove Blueprint?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will remove the uploaded blueprint for this floor. You can upload it again later.
+                            This will remove the uploaded blueprint for this floor.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
-
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
-
                           <AlertDialogAction
                             onClick={() => handleDeleteBlueprint(index)}
                             className="bg-black text-white hover:bg-black/90"
@@ -166,13 +271,13 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
-                  </>
+                  </div>
                 ) : (
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="h-9 w-9"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
                     disabled={uploadingIndex === index}
                     onClick={() => {
                       const input = document.createElement("input");
@@ -186,22 +291,14 @@ export const FloorsStep = ({ floors, onFloorsChange }: FloorsStepProps) => {
                     }}
                   >
                     {uploadingIndex === index ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Upload className="h-4 w-4" />
+                      <Upload className="h-3.5 w-3.5" />
                     )}
+                    {uploadingIndex === index ? "Uploading..." : "Upload Blueprint"}
                   </Button>
                 )}
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive"
-                onClick={() => removeFloor(index)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
             </div>
           ))}
         </div>
