@@ -21,6 +21,8 @@ function defectLabel(defect: WorkOrderDefect, index: number) {
 }
 
 function taskForDefect(defect: WorkOrderDefect, taskByDefectId: Record<string, WorkOrderAiPlanTask>) {
+  const saved = String((defect as any)?.notes || "").trim();
+  if (saved) return saved;
   return taskByDefectId[String(defect.id)]?.task || "Inspect and rectify the reported issue.";
 }
 
