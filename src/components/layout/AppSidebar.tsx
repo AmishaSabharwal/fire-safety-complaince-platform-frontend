@@ -220,17 +220,6 @@ export const AppSidebar = () => {
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild>
                       <NavLink
-                        to="/work-orders/tasks"
-                        className="flex items-center gap-3 text-sm"
-                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                      >
-                        <span>Task Creation</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink
                         to="/work-orders/jobs"
                         className="flex items-center gap-3 text-sm"
                         activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"

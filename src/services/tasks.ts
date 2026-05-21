@@ -17,28 +17,32 @@ export interface Tasks {
     updated_at: string;
 }
 
+export interface TaskListResponse {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Tasks[];
+}
+
 export interface Member {
     member_id: string;
     member_name: string;
 }
 
 export interface WorkOrderTask {
-    id?: string;
-    title?: string;
-    description?: string;
-    status?: string;
+    defect_id?: string;
+    task?: string;
 }
 
 export interface WorkOrderMembers {
     work_order_id: string;
     team_id: string;
     members: Member[];
-    tasks: WorkOrderTask[];
+    plan_tasks: WorkOrderTask[];
 }
 
 export interface TaskPayload {
     defect_ids: string[];
-    priority: "high" | "medium" | "low";
     start_date: string;
     end_date: string;
     assigned_to: string;
@@ -49,7 +53,8 @@ export interface TaskDetail {
     task_number: string;
     work_order: string;
     work_order_number: string;
-    defect: string;
+    defects: string;
+    task_text: string;
     status: "pending" | "in_progress" | "completed";
     priority: "high" | "medium" | "low";
     start_date: string;
@@ -61,14 +66,9 @@ export interface TaskDetail {
     updated_at: string;
 }
 
-export async function listTasks(params?: Record<string, any>): Promise<Tasks[]> {
-    const res = await api.get<{ data: Tasks[] }>('/api/task/tasks/', params);
-    return res?.data;
-}
-
-export async function getWorkOrder(id: string): Promise<WorkOrderMembers> {
-    const res = await api.get<{ data: WorkOrderMembers }>(`/api/task/work-orders/${id}/members/`);
-    return res?.data;
+export interface TaskUpdatePayload {
+    comment: string;
+    status: string;
 }
 
 export async function createTask(id: string, payload: TaskPayload) {
@@ -76,13 +76,23 @@ export async function createTask(id: string, payload: TaskPayload) {
     return res.data;
 }
 
-export async function updateTask(id: string, payload: Partial<TaskPayload>) {
-    const res = await api.patch(`/api/task/work-orders/${id}/update/`, payload);
+export async function updateTask(taskNumber: string, payload: Partial<TaskPayload>) {
+    const res = await api.patch(`/api/task/tasks/${taskNumber}/update/`, payload);
     return res.data;
 }
 
 
-export async function getTaskDetail(taskNumber: string): Promise<TaskDetail> {
-    const res = await api.get<{ data: TaskDetail }>(`/api/task/tasks/${taskNumber}/`);
+export async function getTaskDetail(id: string): Promise<TaskDetail> {
+    const res = await api.get<{ data: TaskDetail }>(`/api/task/tasks/${id}/`);
     return res?.data;
+}
+
+export async function getCommentDetails(taskNumber: string) {
+    const res = await api.get(`/api/task/tasks/${taskNumber}/comments/`);
+    return res.data;
+}
+
+export async function updateTaskStatus(taskNumber: string, payload: Partial<TaskUpdatePayload>) {
+    const res = await api.post(`/api/task/tasks/${taskNumber}/comments/`, payload);
+    return res.data;
 }
