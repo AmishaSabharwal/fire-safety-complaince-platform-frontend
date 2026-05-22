@@ -51,10 +51,6 @@ import PlanWorkOrder from "./pages/PlanWorkOrder";
 import AssignTeam from "./pages/AssignTeam";
 import WorkOrderDetails from "./pages/WorkOrderDetails";
 import JobsList from "./pages/JobsList";
-import TaskList from "./pages/TaskList";
-import TaskForm from "./pages/TaskForm";
-import TaskStatusPage from "./pages/TaskStatus";
-import TaskDetails from "./pages/TaskDetail";
 import JobDetails from "./pages/JobDetails";
 
 const queryClient = new QueryClient({
