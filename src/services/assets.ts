@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Asset {
   id: string;
@@ -47,8 +47,13 @@ export interface AssetStats {
   work_in_progress: number;
 }
 
-export async function listAssets(params?: Record<string, any>): Promise<Asset[]> {
-  const res = await api.get<{ count: number; results: Asset[] }>('/api/assets/', params);
+export async function listAssets(
+  params?: Record<string, any>,
+): Promise<Asset[]> {
+  const res = await api.get<{ count: number; results: Asset[] }>(
+    "/api/assets/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -57,18 +62,26 @@ export async function getAsset(id: string): Promise<AssetDetail> {
   return res.data;
 }
 
-export async function getAssetReference(): Promise<{ asset_reference: string }> {
+export async function getAssetReference(): Promise<{
+  asset_reference: string;
+}> {
   const res = await api.get<{ data }>(`/api/assets/generate-asset-reference/`);
   return res.data;
 }
 
 export async function createAsset(data: Partial<Asset>): Promise<Asset> {
-  const res = await api.post<{ data: Asset }>('/api/assets/create/', data);
+  const res = await api.post<{ data: Asset }>("/api/assets/create/", data);
   return res.data;
 }
 
-export async function updateAsset(id: string, data: Partial<Asset>): Promise<Asset> {
-  const res = await api.patch<{ data: Asset }>(`/api/assets/${id}/update/`, data);
+export async function updateAsset(
+  id: string,
+  data: Partial<Asset>,
+): Promise<Asset> {
+  const res = await api.patch<{ data: Asset }>(
+    `/api/assets/${id}/update/`,
+    data,
+  );
   return res.data;
 }
 
@@ -77,16 +90,24 @@ export async function deleteAsset(id: string): Promise<void> {
 }
 
 export async function getAssetStats(): Promise<AssetStats> {
-  const res = await api.get<{ data: AssetStats }>('/api/assets/stats/');
+  const res = await api.get<{ data: AssetStats }>("/api/assets/stats/");
   return res.data;
 }
 
-export async function linkPartToAsset(assetId: string, partId: string): Promise<any> {
-  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, { part: partId });
+export async function linkPartToAsset(
+  assetId: string,
+  partId: string,
+): Promise<any> {
+  const res = await api.post<{ data: any }>(`/api/assets/${assetId}/parts/`, {
+    part: partId,
+  });
   return res.data;
 }
 
-export async function removePartFromAsset(assetId: string, partId: string): Promise<void> {
+export async function removePartFromAsset(
+  assetId: string,
+  partId: string,
+): Promise<void> {
   await api.delete(`/api/assets/${assetId}/parts/${partId}/`);
 }
 
@@ -95,10 +116,17 @@ export async function getAssetSurveyHistory(assetId: string): Promise<any[]> {
   return extractResults(res);
 }
 
-export async function updateAssetPosition(assetId: string, positionX: number, positionY: number): Promise<Asset> {
-  const res = await api.patch<{ data: Asset }>(`/api/assets/${assetId}/position/`, {
-    floor_plan_x: positionX,
-    floor_plan_y: positionY,
-  });
+export async function updateAssetPosition(
+  assetId: string,
+  positionX: number,
+  positionY: number,
+): Promise<Asset> {
+  const res = await api.patch<{ data: Asset }>(
+    `/api/assets/${assetId}/position/`,
+    {
+      floor_plan_x: positionX,
+      floor_plan_y: positionY,
+    },
+  );
   return res.data;
 }

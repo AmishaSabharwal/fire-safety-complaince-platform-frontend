@@ -1,7 +1,11 @@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Search, List, CalendarDays, Download } from "lucide-react";
 
@@ -21,12 +25,18 @@ type Props = {
 };
 
 export function WorkOrderFilters({
-  searchTerm, onSearchChange,
-  customerFilter, onCustomerFilterChange,
-  statusFilter, onStatusFilterChange,
-  priorityFilter, onPriorityFilterChange,
-  viewMode, onViewModeChange,
-  customers, onExport,
+  searchTerm,
+  onSearchChange,
+  customerFilter,
+  onCustomerFilterChange,
+  statusFilter,
+  onStatusFilterChange,
+  priorityFilter,
+  onPriorityFilterChange,
+  viewMode,
+  onViewModeChange,
+  customers,
+  onExport,
 }: Props) {
   return (
     <div className="flex flex-col sm:flex-row gap-4 flex-wrap">
@@ -46,7 +56,9 @@ export function WorkOrderFilters({
         <SelectContent>
           <SelectItem value="all">All Customers</SelectItem>
           {customers.map((c) => (
-            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+            <SelectItem key={c.id} value={c.id}>
+              {c.name}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -74,13 +86,26 @@ export function WorkOrderFilters({
         </SelectContent>
       </Select>
       <div className="flex gap-1">
-        <Button variant={viewMode === "list" ? "default" : "outline"} size="icon" onClick={() => onViewModeChange("list")}>
+        <Button
+          variant={viewMode === "list" ? "default" : "outline"}
+          size="icon"
+          onClick={() => onViewModeChange("list")}
+        >
           <List className="h-4 w-4" />
         </Button>
-        <Button variant={viewMode === "calendar" ? "default" : "outline"} size="icon" onClick={() => onViewModeChange("calendar")}>
+        <Button
+          variant={viewMode === "calendar" ? "default" : "outline"}
+          size="icon"
+          onClick={() => onViewModeChange("calendar")}
+        >
           <CalendarDays className="h-4 w-4" />
         </Button>
-        <Button variant="outline" size="icon" onClick={onExport} title="Export CSV">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onExport}
+          title="Export CSV"
+        >
           <Download className="h-4 w-4" />
         </Button>
       </div>

@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 interface TokenPair {
   access: string;
@@ -25,7 +26,7 @@ type BlobResponse = {
 };
 
 // Token storage
-const TOKEN_KEY = 'fire_safety_tokens';
+const TOKEN_KEY = "fire_safety_tokens";
 
 export function getTokens(): TokenPair | null {
   const raw = localStorage.getItem(TOKEN_KEY);
@@ -58,8 +59,8 @@ async function refreshAccessToken(): Promise<string | null> {
   refreshPromise = (async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh: tokens.refresh }),
       });
 
@@ -97,21 +98,25 @@ async function request<T = any>(
 ): Promise<T> {
   const tokens = getTokens();
   const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string> || {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
 
   // Don't set Content-Type for FormData (browser sets boundary automatically)
   if (!(options.body instanceof FormData)) {
-    headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+    headers["Content-Type"] = headers["Content-Type"] || "application/json";
   }
 
   if (tokens?.access) {
-    headers['Authorization'] = `Bearer ${tokens.access}`;
+    headers["Authorization"] = `Bearer ${tokens.access}`;
   }
 
-  const cleanBaseUrl = API_BASE_URL.endsWith('/') ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const url = endpoint.startsWith('http') ? endpoint : `${cleanBaseUrl}${cleanEndpoint}`;
+  const cleanBaseUrl = API_BASE_URL.endsWith("/")
+    ? API_BASE_URL.slice(0, -1)
+    : API_BASE_URL;
+  const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const url = endpoint.startsWith("http")
+    ? endpoint
+    : `${cleanBaseUrl}${cleanEndpoint}`;
 
   const res = await fetch(url, {
     ...options,
@@ -126,13 +131,14 @@ async function request<T = any>(
     }
     // Refresh failed - redirect to login
     clearTokens();
-    window.location.href = '/login';
-    throw new Error('Session expired');
+    window.location.href = "/login";
+    throw new Error("Session expired");
   }
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    const message = errorBody.message || errorBody.detail || `Request failed (${res.status})`;
+    const message =
+      errorBody.message || errorBody.detail || `Request failed (${res.status})`;
     const error = new Error(message) as any;
     error.status = res.status;
     error.data = errorBody.data || errorBody;
@@ -147,13 +153,20 @@ async function request<T = any>(
   return res.json();
 }
 
-function getFilenameFromContentDisposition(contentDisposition: string | null): string | null {
+function getFilenameFromContentDisposition(
+  contentDisposition: string | null,
+): string | null {
   if (!contentDisposition) return null;
 
   // RFC 5987 style: filename*=UTF-8''encoded.ext
-  const filenameStarMatch = contentDisposition.match(/filename\*\s*=\s*([^;]+)/i);
+  const filenameStarMatch = contentDisposition.match(
+    /filename\*\s*=\s*([^;]+)/i,
+  );
   if (filenameStarMatch?.[1]) {
-    const raw = filenameStarMatch[1].trim().replace(/^UTF-8''/i, '').replace(/^"|"$/g, '');
+    const raw = filenameStarMatch[1]
+      .trim()
+      .replace(/^UTF-8''/i, "")
+      .replace(/^"|"$/g, "");
     try {
       return decodeURIComponent(raw);
     } catch {
@@ -163,7 +176,7 @@ function getFilenameFromContentDisposition(contentDisposition: string | null): s
 
   const filenameMatch = contentDisposition.match(/filename\s*=\s*([^;]+)/i);
   if (filenameMatch?.[1]) {
-    return filenameMatch[1].trim().replace(/^"|"$/g, '');
+    return filenameMatch[1].trim().replace(/^"|"$/g, "");
   }
 
   return null;
@@ -176,14 +189,16 @@ async function requestBlob(
 ): Promise<BlobResponse> {
   const tokens = getTokens();
   const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string> || {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
 
   if (tokens?.access) {
-    headers['Authorization'] = `Bearer ${tokens.access}`;
+    headers["Authorization"] = `Bearer ${tokens.access}`;
   }
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+  const url = endpoint.startsWith("http")
+    ? endpoint
+    : `${API_BASE_URL}${endpoint}`;
 
   const res = await fetch(url, {
     ...options,
@@ -196,13 +211,14 @@ async function requestBlob(
       return requestBlob(endpoint, options, false);
     }
     clearTokens();
-    window.location.href = '/login';
-    throw new Error('Session expired');
+    window.location.href = "/login";
+    throw new Error("Session expired");
   }
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    const message = errorBody.message || errorBody.detail || `Request failed (${res.status})`;
+    const message =
+      errorBody.message || errorBody.detail || `Request failed (${res.status})`;
     const error = new Error(message) as any;
     error.status = res.status;
     error.data = errorBody.data || errorBody;
@@ -210,12 +226,14 @@ async function requestBlob(
   }
 
   const blob = await res.blob();
-  const filename = getFilenameFromContentDisposition(res.headers.get('Content-Disposition'));
+  const filename = getFilenameFromContentDisposition(
+    res.headers.get("Content-Disposition"),
+  );
 
   return {
     blob,
     filename,
-    contentType: res.headers.get('Content-Type'),
+    contentType: res.headers.get("Content-Type"),
   };
 }
 
@@ -240,12 +258,15 @@ export const api = {
         searchParams.append(key, String(value));
       });
       const qs = searchParams.toString();
-      if (qs) url += (url.includes('?') ? '&' : '?') + qs;
+      if (qs) url += (url.includes("?") ? "&" : "?") + qs;
     }
-    return request<T>(url, { method: 'GET' });
+    return request<T>(url, { method: "GET" });
   },
 
-  getBlob(endpoint: string, params?: Record<string, any>): Promise<BlobResponse> {
+  getBlob(
+    endpoint: string,
+    params?: Record<string, any>,
+  ): Promise<BlobResponse> {
     let url = endpoint;
     if (params) {
       const searchParams = new URLSearchParams();
@@ -263,40 +284,45 @@ export const api = {
         searchParams.append(key, String(value));
       });
       const qs = searchParams.toString();
-      if (qs) url += (url.includes('?') ? '&' : '?') + qs;
+      if (qs) url += (url.includes("?") ? "&" : "?") + qs;
     }
-    return requestBlob(url, { method: 'GET' });
+    return requestBlob(url, { method: "GET" });
   },
 
   post<T = any>(endpoint: string, data?: any): Promise<T> {
     const body = data instanceof FormData ? data : JSON.stringify(data);
-    return request<T>(endpoint, { method: 'POST', body });
+    return request<T>(endpoint, { method: "POST", body });
   },
 
   put<T = any>(endpoint: string, data?: any): Promise<T> {
     const body = data instanceof FormData ? data : JSON.stringify(data);
-    return request<T>(endpoint, { method: 'PUT', body });
+    return request<T>(endpoint, { method: "PUT", body });
   },
 
   patch<T = any>(endpoint: string, data?: any): Promise<T> {
     const body = data instanceof FormData ? data : JSON.stringify(data);
-    return request<T>(endpoint, { method: 'PATCH', body });
+    return request<T>(endpoint, { method: "PATCH", body });
   },
 
   delete<T = any>(endpoint: string): Promise<T> {
-    return request<T>(endpoint, { method: 'DELETE' });
+    return request<T>(endpoint, { method: "DELETE" });
   },
 
   /**
    * Upload file using FormData
    */
-  upload<T = any>(endpoint: string, file: File, fieldName = 'file', extraFields?: Record<string, string>): Promise<T> {
+  upload<T = any>(
+    endpoint: string,
+    file: File,
+    fieldName = "file",
+    extraFields?: Record<string, string>,
+  ): Promise<T> {
     const formData = new FormData();
     formData.append(fieldName, file);
     if (extraFields) {
       Object.entries(extraFields).forEach(([k, v]) => formData.append(k, v));
     }
-    return request<T>(endpoint, { method: 'POST', body: formData });
+    return request<T>(endpoint, { method: "POST", body: formData });
   },
 };
 
@@ -317,7 +343,8 @@ export function unwrapList<T>(response: PaginatedResponse<T>): T[] {
 export function extractResults<T = any>(res: any): T[] {
   if (Array.isArray(res)) return res;
   if (res?.results && Array.isArray(res.results)) return res.results;
-  if (res?.data?.results && Array.isArray(res.data.results)) return res.data.results;
+  if (res?.data?.results && Array.isArray(res.data.results))
+    return res.data.results;
   if (res?.data && Array.isArray(res.data)) return res.data;
   return [];
 }

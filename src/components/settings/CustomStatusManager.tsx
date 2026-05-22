@@ -5,13 +5,32 @@ import {
   createCustomStatus,
   deleteCustomStatus,
 } from "@/services/settings";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,8 +39,22 @@ const ENTITY_TYPES = [
   { value: "work_order", label: "Work Order" },
 ];
 
-const DEFAULT_SURVEY_STATUSES = ["draft", "in_progress", "submitted", "under_review", "approved", "rejected"];
-const DEFAULT_WO_STATUSES = ["created", "assigned", "in_progress", "completed", "verified", "cancelled"];
+const DEFAULT_SURVEY_STATUSES = [
+  "draft",
+  "in_progress",
+  "submitted",
+  "under_review",
+  "approved",
+  "rejected",
+];
+const DEFAULT_WO_STATUSES = [
+  "created",
+  "assigned",
+  "in_progress",
+  "completed",
+  "verified",
+  "cancelled",
+];
 
 export function CustomStatusManager() {
   const queryClient = useQueryClient();
@@ -45,7 +78,9 @@ export function CustomStatusManager() {
         status_key: newKey,
         label: newLabel,
         color: newColor,
-        sort_order: (statuses?.filter((s: any) => s.entity_type === entityType).length || 0),
+        sort_order:
+          statuses?.filter((s: any) => s.entity_type === entityType).length ||
+          0,
       });
     },
     onSuccess: () => {
@@ -69,8 +104,9 @@ export function CustomStatusManager() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const defaultStatuses = entityType === "survey" ? DEFAULT_SURVEY_STATUSES : DEFAULT_WO_STATUSES;
-  const filtered = statuses?.filter(s => s.entity_type === entityType) || [];
+  const defaultStatuses =
+    entityType === "survey" ? DEFAULT_SURVEY_STATUSES : DEFAULT_WO_STATUSES;
+  const filtered = statuses?.filter((s) => s.entity_type === entityType) || [];
 
   return (
     <div className="space-y-6">
@@ -78,7 +114,8 @@ export function CustomStatusManager() {
         <CardHeader>
           <CardTitle>Custom Status Labels</CardTitle>
           <CardDescription>
-            Customise how statuses are displayed throughout the app. Map internal status keys to friendly labels and colors.
+            Customise how statuses are displayed throughout the app. Map
+            internal status keys to friendly labels and colors.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -90,8 +127,10 @@ export function CustomStatusManager() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ENTITY_TYPES.map(t => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  {ENTITY_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -99,13 +138,18 @@ export function CustomStatusManager() {
           </div>
 
           <div className="text-sm text-muted-foreground">
-            Default statuses: {defaultStatuses.map(s => (
-              <Badge key={s} variant="outline" className="mr-1 text-xs">{s.replace("_", " ")}</Badge>
+            Default statuses:{" "}
+            {defaultStatuses.map((s) => (
+              <Badge key={s} variant="outline" className="mr-1 text-xs">
+                {s.replace("_", " ")}
+              </Badge>
             ))}
           </div>
 
           {isLoading ? (
-            <div className="flex justify-center py-4"><Loader2 className="h-5 w-5 animate-spin" /></div>
+            <div className="flex justify-center py-4">
+              <Loader2 className="h-5 w-5 animate-spin" />
+            </div>
           ) : (
             <Table>
               <TableHeader>
@@ -117,20 +161,37 @@ export function CustomStatusManager() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map(s => (
+                {filtered.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell><code className="text-xs bg-muted px-1.5 py-0.5 rounded">{s.status_key}</code></TableCell>
                     <TableCell>
-                      <Badge style={{ backgroundColor: s.color, color: "#fff" }}>{s.label}</Badge>
+                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                        {s.status_key}
+                      </code>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        style={{ backgroundColor: s.color, color: "#fff" }}
+                      >
+                        {s.label}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded border" style={{ backgroundColor: s.color }} />
-                        <span className="text-xs text-muted-foreground">{s.color}</span>
+                        <div
+                          className="w-5 h-5 rounded border"
+                          style={{ backgroundColor: s.color }}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {s.color}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(s.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => deleteMutation.mutate(s.id)}
+                      >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>
@@ -138,7 +199,10 @@ export function CustomStatusManager() {
                 ))}
                 {filtered.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground py-4">
+                    <TableCell
+                      colSpan={4}
+                      className="text-center text-muted-foreground py-4"
+                    >
                       No custom statuses. Default labels will be used.
                     </TableCell>
                   </TableRow>
@@ -157,25 +221,44 @@ export function CustomStatusManager() {
                     <SelectValue placeholder="Select..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {defaultStatuses.map(s => (
-                      <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>
+                    {defaultStatuses.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s.replace("_", " ")}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Display Label</Label>
-                <Input value={newLabel} onChange={e => setNewLabel(e.target.value)} placeholder="e.g. In Review" />
+                <Input
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  placeholder="e.g. In Review"
+                />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Color</Label>
                 <div className="flex gap-2">
-                  <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)} className="h-10 w-10 rounded cursor-pointer border" />
-                  <Input value={newColor} onChange={e => setNewColor(e.target.value)} className="flex-1" />
+                  <input
+                    type="color"
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                    className="h-10 w-10 rounded cursor-pointer border"
+                  />
+                  <Input
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                    className="flex-1"
+                  />
                 </div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!newKey || !newLabel || addMutation.isPending}>
-                <Plus className="h-4 w-4 mr-1" />Add
+              <Button
+                onClick={() => addMutation.mutate()}
+                disabled={!newKey || !newLabel || addMutation.isPending}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add
               </Button>
             </div>
           </div>

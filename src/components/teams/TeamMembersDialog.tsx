@@ -1,4 +1,9 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TeamMembersPanel } from "@/components/teams/TeamMembersPanel";
 
 type TeamLike = {
@@ -28,4 +33,3 @@ export function TeamMembersDialog({ open, onOpenChange, team }: Props) {
     </Dialog>
   );
 }
-

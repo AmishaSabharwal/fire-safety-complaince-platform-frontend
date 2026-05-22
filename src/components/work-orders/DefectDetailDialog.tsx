@@ -6,7 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { updateWorkOrderDefect } from "@/services/workOrders";
 import { uploadAndGetUrl } from "@/services/files";
@@ -19,8 +22,10 @@ import { OperativeDeclarationDialog } from "./OperativeDeclarationDialog";
 
 const SEV_STYLES: Record<string, string> = {
   critical: "bg-destructive/10 text-destructive border-destructive/20",
-  major: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
-  minor: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20",
+  major:
+    "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
+  minor:
+    "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20",
 };
 
 type Props = {
@@ -36,8 +41,15 @@ type Props = {
 };
 
 export function DefectDetailDialog({
-  defect, onClose, workOrderId, workOrderStatus, canEdit,
-  floorPlanUrl, floorAssets, floorId, floorName,
+  defect,
+  onClose,
+  workOrderId,
+  workOrderStatus,
+  canEdit,
+  floorPlanUrl,
+  floorAssets,
+  floorId,
+  floorName,
 }: Props) {
   const queryClient = useQueryClient();
   const [notes, setNotes] = useState(defect?.notes || "");
@@ -47,7 +59,9 @@ export function DefectDetailDialog({
   const { data: declarations = [] } = useQuery({
     queryKey: ["operative-declarations", defect?.id],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>(`/api/work-orders/${workOrderId}/defects/${defect.id}/declarations/`);
+      const res = await api.get<{ data: any[] }>(
+        `/api/work-orders/${workOrderId}/defects/${defect.id}/declarations/`,
+      );
       return res.data || [];
     },
     enabled: !!defect?.id,
@@ -57,10 +71,15 @@ export function DefectDetailDialog({
 
   const uploadPhoto = async (type: "before" | "after", file: File) => {
     try {
-      const url = await uploadAndGetUrl(file, 'survey-photos');
-      const updateKey = type === "before" ? "before_photo_url" : "after_photo_url";
-      await updateWorkOrderDefect(workOrderId, defect.id, { [updateKey]: url } as any);
-      queryClient.invalidateQueries({ queryKey: ["work-order-defects", workOrderId] });
+      const url = await uploadAndGetUrl(file, "survey-photos");
+      const updateKey =
+        type === "before" ? "before_photo_url" : "after_photo_url";
+      await updateWorkOrderDefect(workOrderId, defect.id, {
+        [updateKey]: url,
+      } as any);
+      queryClient.invalidateQueries({
+        queryKey: ["work-order-defects", workOrderId],
+      });
       toast.success(`${type === "before" ? "Before" : "After"} photo uploaded`);
     } catch {
       toast.error("Upload failed");
@@ -71,7 +90,9 @@ export function DefectDetailDialog({
     setSaving(true);
     await updateWorkOrderDefect(workOrderId, defect.id, { notes } as any);
     setSaving(false);
-    queryClient.invalidateQueries({ queryKey: ["work-order-defects", workOrderId] });
+    queryClient.invalidateQueries({
+      queryKey: ["work-order-defects", workOrderId],
+    });
     toast.success("Notes saved");
   };
 
@@ -81,31 +102,52 @@ export function DefectDetailDialog({
       return;
     }
     const newStatus = defect.status === "pending" ? "completed" : "pending";
-    await updateWorkOrderDefect(workOrderId, defect.id, { status: newStatus } as any);
-    queryClient.invalidateQueries({ queryKey: ["work-order-defects", workOrderId] });
+    await updateWorkOrderDefect(workOrderId, defect.id, {
+      status: newStatus,
+    } as any);
+    queryClient.invalidateQueries({
+      queryKey: ["work-order-defects", workOrderId],
+    });
     toast.success(`Defect ${newStatus}`);
     onClose();
   };
 
   const handleDeclarationComplete = async () => {
     setShowDeclaration(false);
-    await updateWorkOrderDefect(workOrderId, defect.id, { status: "completed" } as any);
-    queryClient.invalidateQueries({ queryKey: ["work-order-defects", workOrderId] });
-    queryClient.invalidateQueries({ queryKey: ["operative-declarations", defect.id] });
+    await updateWorkOrderDefect(workOrderId, defect.id, {
+      status: "completed",
+    } as any);
+    queryClient.invalidateQueries({
+      queryKey: ["work-order-defects", workOrderId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["operative-declarations", defect.id],
+    });
     toast.success("Defect completed with declaration");
     onClose();
   };
 
   return (
-    <Dialog open={!!defect} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog
+      open={!!defect}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             {defect.component}
-            <Badge variant="outline" className={`text-xs border ${SEV_STYLES[defect.severity] || ""}`}>
+            <Badge
+              variant="outline"
+              className={`text-xs border ${SEV_STYLES[defect.severity] || ""}`}
+            >
               {defect.severity}
             </Badge>
-            <Badge variant={defect.status === "completed" ? "default" : "secondary"} className="text-xs">
+            <Badge
+              variant={defect.status === "completed" ? "default" : "secondary"}
+              className="text-xs"
+            >
               {defect.status === "completed" ? "Completed" : "Pending"}
             </Badge>
           </DialogTitle>
@@ -117,14 +159,22 @@ export function DefectDetailDialog({
             <div className="rounded-lg bg-muted/40 border p-3 space-y-2">
               {defect.compliance.regulatory_reference && (
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Regulatory Reference</span>
-                  <p className="text-sm font-medium mt-0.5">{defect.compliance.regulatory_reference}</p>
+                  <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+                    Regulatory Reference
+                  </span>
+                  <p className="text-sm font-medium mt-0.5">
+                    {defect.compliance.regulatory_reference}
+                  </p>
                 </div>
               )}
               {defect.compliance.remediation_action && (
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Remediation</span>
-                  <p className="text-sm mt-0.5">{defect.compliance.remediation_action}</p>
+                  <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+                    Remediation
+                  </span>
+                  <p className="text-sm mt-0.5">
+                    {defect.compliance.remediation_action}
+                  </p>
                 </div>
               )}
             </div>
@@ -132,20 +182,30 @@ export function DefectDetailDialog({
 
           {floorPlanUrl && (
             <div>
-              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Asset Location</span>
+              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+                Asset Location
+              </span>
               <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden mt-1.5 border">
-                <img src={floorPlanUrl} alt="Floor plan" className="w-full h-full object-contain" draggable={false} />
+                <img
+                  src={floorPlanUrl}
+                  alt="Floor plan"
+                  className="w-full h-full object-contain"
+                  draggable={false}
+                />
                 {(floorAssets || []).map((a: any) => {
                   const ax = Number(a.floor_plan_x) || 50;
                   const ay = Number(a.floor_plan_y) || 50;
                   const isTarget = a.id === defect.asset_id;
                   const Icon = getAssetTypeIcon(a.asset_type);
                   const statusBg: Record<string, string> = {
-                    compliant: "bg-status-compliant", non_compliant: "bg-status-non-compliant",
-                    requires_inspection: "bg-status-attention", work_in_progress: "bg-status-in-progress",
+                    compliant: "bg-status-compliant",
+                    non_compliant: "bg-status-non-compliant",
+                    requires_inspection: "bg-status-attention",
+                    work_in_progress: "bg-status-in-progress",
                     not_inspected: "bg-status-not-inspected",
                   };
-                  const bg = statusBg[a.compliance_status] || statusBg.not_inspected;
+                  const bg =
+                    statusBg[a.compliance_status] || statusBg.not_inspected;
                   return (
                     <div
                       key={a.id}
@@ -156,14 +216,25 @@ export function DefectDetailDialog({
                       }`}
                       style={{ left: `${ax}%`, top: `${ay}%` }}
                     >
-                      <Icon className={`text-white drop-shadow ${isTarget ? "h-4 w-4" : "h-2.5 w-2.5"}`} />
+                      <Icon
+                        className={`text-white drop-shadow ${isTarget ? "h-4 w-4" : "h-2.5 w-2.5"}`}
+                      />
                     </div>
                   );
                 })}
               </div>
               <div className="flex items-center justify-between mt-1.5 text-xs text-muted-foreground">
-                <span>{floorName} — {defect.asset?.asset_reference}</span>
-                {floorId && <Link to={`/floors/${floorId}`} className="text-primary hover:underline">View Floor →</Link>}
+                <span>
+                  {floorName} — {defect.asset?.asset_reference}
+                </span>
+                {floorId && (
+                  <Link
+                    to={`/floors/${floorId}`}
+                    className="text-primary hover:underline"
+                  >
+                    View Floor →
+                  </Link>
+                )}
               </div>
             </div>
           )}
@@ -176,9 +247,15 @@ export function DefectDetailDialog({
               const url = defect[`${type}_photo_url`];
               return (
                 <div key={type}>
-                  <Label className="text-xs capitalize mb-1.5 block">{type}</Label>
+                  <Label className="text-xs capitalize mb-1.5 block">
+                    {type}
+                  </Label>
                   {url ? (
-                    <img src={url} alt={type} className="w-full h-36 object-cover rounded-lg border" />
+                    <img
+                      src={url}
+                      alt={type}
+                      className="w-full h-36 object-cover rounded-lg border"
+                    />
                   ) : (
                     <div className="w-full h-36 border-2 border-dashed rounded-lg flex flex-col items-center justify-center text-muted-foreground gap-1">
                       <Camera className="h-5 w-5" />
@@ -188,9 +265,15 @@ export function DefectDetailDialog({
                   {canEdit && workOrderStatus !== "verified" && (
                     <label className="mt-1.5 inline-flex items-center gap-1 text-xs text-primary cursor-pointer hover:underline">
                       <Upload className="h-3 w-3" /> Upload
-                      <input type="file" accept="image/*" className="hidden" onChange={(e) => {
-                        const file = e.target.files?.[0]; if (file) uploadPhoto(type, file);
-                      }} />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadPhoto(type, file);
+                        }}
+                      />
                     </label>
                   )}
                 </div>
@@ -201,12 +284,19 @@ export function DefectDetailDialog({
           {/* Declarations */}
           {declarations.length > 0 && (
             <div className="space-y-2">
-              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Operative Declarations</span>
+              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+                Operative Declarations
+              </span>
               {declarations.map((d: any) => (
-                <div key={d.id} className="flex items-center gap-2 text-xs bg-primary/5 rounded-md px-3 py-2">
+                <div
+                  key={d.id}
+                  className="flex items-center gap-2 text-xs bg-primary/5 rounded-md px-3 py-2"
+                >
                   <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span className="font-medium">{d.signed_name}</span>
-                  <span className="text-muted-foreground ml-auto">{new Date(d.signed_at).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground ml-auto">
+                    {new Date(d.signed_at).toLocaleDateString()}
+                  </span>
                 </div>
               ))}
             </div>
@@ -217,19 +307,47 @@ export function DefectDetailDialog({
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label className="text-xs">Site Notes</Label>
-                <Textarea placeholder="Add notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[60px] text-sm" />
+                <Textarea
+                  placeholder="Add notes..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="min-h-[60px] text-sm"
+                />
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" disabled={saving} onClick={saveNotes}>Save Notes</Button>
-                <Button size="sm" variant={defect.status === "pending" ? "default" : "outline"} onClick={toggleStatus}>
-                  {defect.status === "pending" ? <><ShieldCheck className="h-3 w-3 mr-1" />Complete & Declare</> : <><Clock className="h-3 w-3 mr-1" />Reopen</>}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={saveNotes}
+                >
+                  Save Notes
+                </Button>
+                <Button
+                  size="sm"
+                  variant={defect.status === "pending" ? "default" : "outline"}
+                  onClick={toggleStatus}
+                >
+                  {defect.status === "pending" ? (
+                    <>
+                      <ShieldCheck className="h-3 w-3 mr-1" />
+                      Complete & Declare
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="h-3 w-3 mr-1" />
+                      Reopen
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
           ) : defect.notes ? (
             <div>
               <Label className="text-xs">Site Notes</Label>
-              <p className="text-sm text-muted-foreground mt-1">{defect.notes}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {defect.notes}
+              </p>
             </div>
           ) : null}
         </div>

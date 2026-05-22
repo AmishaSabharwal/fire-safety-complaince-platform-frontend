@@ -54,7 +54,8 @@ export const DefectSelector = ({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [componentFilter, setComponentFilter] = useState<string>("all");
-  const [selectedDefect, setSelectedDefect] = useState<DefectLibraryItem | null>(null);
+  const [selectedDefect, setSelectedDefect] =
+    useState<DefectLibraryItem | null>(null);
   const [notes, setNotes] = useState("");
 
   const { data: defectLibrary } = useQuery({
@@ -100,16 +101,22 @@ export const DefectSelector = ({
     },
   });
 
-  const components = [...new Set(defectLibrary?.map((d) => d.component || d.asset_type || "General") || [])];
+  const components = [
+    ...new Set(
+      defectLibrary?.map((d) => d.component || d.asset_type || "General") || [],
+    ),
+  ];
   const existingDefectIds = existingDefects.map(
-    (d: any) => d.defect_id || d.defect_library_id || d.defect
+    (d: any) => d.defect_id || d.defect_library_id || d.defect,
   );
 
   const filteredDefects = defectLibrary?.filter((d) => {
     const matchesSearch =
       (d.defect_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (d.description || "").toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesComponent = componentFilter === "all" || (d.component || d.asset_type || "General") === componentFilter;
+    const matchesComponent =
+      componentFilter === "all" ||
+      (d.component || d.asset_type || "General") === componentFilter;
     const notAlreadyAdded = !existingDefectIds.includes(d.id);
     return matchesSearch && matchesComponent && notAlreadyAdded;
   });
@@ -151,11 +158,21 @@ export const DefectSelector = ({
             ) : (
               <div className="space-y-3">
                 {existingDefects.map((sd) => {
-                  const defLib = sd.defect_library || {} as any;
-                  const defectName = defLib.name || defLib.defect_name || (sd as any).defect_name || "Unknown";
-                  const defectSeverity = defLib.severity || (sd as any).severity || "minor";
-                  const defectCategory = defLib.category || defLib.component || (sd as any).component || "";
-                  const remediationNotes = defLib.remediation_notes || defLib.remediation_action || "";
+                  const defLib = sd.defect_library || ({} as any);
+                  const defectName =
+                    defLib.name ||
+                    defLib.defect_name ||
+                    (sd as any).defect_name ||
+                    "Unknown";
+                  const defectSeverity =
+                    defLib.severity || (sd as any).severity || "minor";
+                  const defectCategory =
+                    defLib.category ||
+                    defLib.component ||
+                    (sd as any).component ||
+                    "";
+                  const remediationNotes =
+                    defLib.remediation_notes || defLib.remediation_action || "";
                   return (
                     <div
                       key={sd.id}
@@ -190,7 +207,9 @@ export const DefectSelector = ({
                         )}
                       </div>
                       {sd.notes && (
-                        <p className="text-sm bg-muted p-2 rounded">{sd.notes}</p>
+                        <p className="text-sm bg-muted p-2 rounded">
+                          {sd.notes}
+                        </p>
                       )}
                       {remediationNotes && (
                         <p className="text-xs text-muted-foreground">
@@ -226,7 +245,10 @@ export const DefectSelector = ({
                   className="pl-10"
                 />
               </div>
-              <Select value={componentFilter} onValueChange={setComponentFilter}>
+              <Select
+                value={componentFilter}
+                onValueChange={setComponentFilter}
+              >
                 <SelectTrigger className="w-40">
                   <SelectValue placeholder="Component" />
                 </SelectTrigger>
@@ -254,7 +276,9 @@ export const DefectSelector = ({
                   onClick={() => setSelectedDefect(defect)}
                 >
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-sm">{defect.defect_name}</span>
+                    <span className="font-medium text-sm">
+                      {defect.defect_name}
+                    </span>
                     <Badge
                       variant="outline"
                       className={severityColors[defect.severity]}
@@ -262,9 +286,13 @@ export const DefectSelector = ({
                       {defect.severity}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{defect.component || defect.asset_type || ""}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {defect.component || defect.asset_type || ""}
+                  </p>
                   {defect.description && (
-                    <p className="text-xs mt-1 line-clamp-2">{defect.description}</p>
+                    <p className="text-xs mt-1 line-clamp-2">
+                      {defect.description}
+                    </p>
                   )}
                 </div>
               ))}

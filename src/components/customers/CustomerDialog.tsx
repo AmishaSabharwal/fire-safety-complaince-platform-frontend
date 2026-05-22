@@ -33,7 +33,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { createCustomer, updateCustomer, type Customer } from "@/services/customers";
+import {
+  createCustomer,
+  updateCustomer,
+  type Customer,
+} from "@/services/customers";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
@@ -102,7 +106,8 @@ export const CustomerDialog = ({
       billing_address: customer?.billing_address || "",
       invoice_email: (customer as any)?.invoice_email || "",
       payment_terms: (customer as any)?.payment_terms || "",
-      purchase_order_required: (customer as any)?.purchase_order_required || false,
+      purchase_order_required:
+        (customer as any)?.purchase_order_required || false,
       credit_limit: (customer as any)?.credit_limit || undefined,
       service_tier: customer?.service_tier || "",
       contract_start_date: (customer as any)?.contract_start_date || "",
@@ -179,14 +184,22 @@ export const CustomerDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Customer" : "Add Customer"}</DialogTitle>
+          <DialogTitle>
+            {isEditing ? "Edit Customer" : "Add Customer"}
+          </DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
-            <Accordion type="multiple" defaultValue={["company", "primary-contact"]} className="w-full">
+            <Accordion
+              type="multiple"
+              defaultValue={["company", "primary-contact"]}
+              className="w-full"
+            >
               {/* Company Information */}
               <AccordionItem value="company">
-                <AccordionTrigger className="text-sm font-semibold">Company Information</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Company Information
+                </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
                   <FormField
                     control={form.control}
@@ -221,7 +234,10 @@ export const CustomerDialog = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Status</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue />
@@ -245,7 +261,10 @@ export const CustomerDialog = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Industry Sector</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select sector" />
@@ -253,7 +272,9 @@ export const CustomerDialog = ({
                             </FormControl>
                             <SelectContent>
                               {industrySectors.map((s) => (
-                                <SelectItem key={s} value={s}>{s}</SelectItem>
+                                <SelectItem key={s} value={s}>
+                                  {s}
+                                </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
@@ -268,7 +289,10 @@ export const CustomerDialog = ({
                         <FormItem>
                           <FormLabel>Website</FormLabel>
                           <FormControl>
-                            <Input placeholder="https://example.com" {...field} />
+                            <Input
+                              placeholder="https://example.com"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -308,7 +332,9 @@ export const CustomerDialog = ({
 
               {/* Primary Contact */}
               <AccordionItem value="primary-contact">
-                <AccordionTrigger className="text-sm font-semibold">Primary Contact</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Primary Contact
+                </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
                   <FormField
                     control={form.control}
@@ -331,7 +357,11 @@ export const CustomerDialog = ({
                         <FormItem>
                           <FormLabel>Email</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="john@acme.com" {...field} />
+                            <Input
+                              type="email"
+                              placeholder="john@acme.com"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -356,7 +386,9 @@ export const CustomerDialog = ({
 
               {/* Secondary Contact */}
               <AccordionItem value="secondary-contact">
-                <AccordionTrigger className="text-sm font-semibold">Secondary Contact</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Secondary Contact
+                </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
                   <FormField
                     control={form.control}
@@ -379,7 +411,11 @@ export const CustomerDialog = ({
                         <FormItem>
                           <FormLabel>Email</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="jane@acme.com" {...field} />
+                            <Input
+                              type="email"
+                              placeholder="jane@acme.com"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -404,7 +440,9 @@ export const CustomerDialog = ({
 
               {/* Billing & Finance */}
               <AccordionItem value="billing">
-                <AccordionTrigger className="text-sm font-semibold">Billing & Finance</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Billing & Finance
+                </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
                   <FormField
                     control={form.control}
@@ -413,7 +451,10 @@ export const CustomerDialog = ({
                       <FormItem>
                         <FormLabel>Billing Address</FormLabel>
                         <FormControl>
-                          <Textarea placeholder="123 Main Street, London, UK" {...field} />
+                          <Textarea
+                            placeholder="123 Main Street, London, UK"
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -427,7 +468,11 @@ export const CustomerDialog = ({
                         <FormItem>
                           <FormLabel>Invoice Email</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="accounts@acme.com" {...field} />
+                            <Input
+                              type="email"
+                              placeholder="accounts@acme.com"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -439,7 +484,10 @@ export const CustomerDialog = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Payment Terms</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select terms" />
@@ -451,7 +499,9 @@ export const CustomerDialog = ({
                               <SelectItem value="Net 45">Net 45</SelectItem>
                               <SelectItem value="Net 60">Net 60</SelectItem>
                               <SelectItem value="Net 90">Net 90</SelectItem>
-                              <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                              <SelectItem value="Due on Receipt">
+                                Due on Receipt
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -467,7 +517,12 @@ export const CustomerDialog = ({
                         <FormItem>
                           <FormLabel>Credit Limit (£)</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="10000" {...field} value={field.value ?? ""} />
+                            <Input
+                              type="number"
+                              placeholder="10000"
+                              {...field}
+                              value={field.value ?? ""}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -484,7 +539,9 @@ export const CustomerDialog = ({
                               onCheckedChange={field.onChange}
                             />
                           </FormControl>
-                          <FormLabel className="font-normal">PO Required</FormLabel>
+                          <FormLabel className="font-normal">
+                            PO Required
+                          </FormLabel>
                         </FormItem>
                       )}
                     />
@@ -494,7 +551,9 @@ export const CustomerDialog = ({
 
               {/* Contract & Service */}
               <AccordionItem value="contract">
-                <AccordionTrigger className="text-sm font-semibold">Contract & Service</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Contract & Service
+                </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
@@ -503,7 +562,10 @@ export const CustomerDialog = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Service Tier</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select tier" />
@@ -512,7 +574,9 @@ export const CustomerDialog = ({
                             <SelectContent>
                               <SelectItem value="Standard">Standard</SelectItem>
                               <SelectItem value="Premium">Premium</SelectItem>
-                              <SelectItem value="Enterprise">Enterprise</SelectItem>
+                              <SelectItem value="Enterprise">
+                                Enterprise
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -525,14 +589,19 @@ export const CustomerDialog = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Renewal Type</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select type" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="auto_renew">Auto-Renew</SelectItem>
+                              <SelectItem value="auto_renew">
+                                Auto-Renew
+                              </SelectItem>
                               <SelectItem value="manual">Manual</SelectItem>
                             </SelectContent>
                           </Select>
@@ -576,7 +645,12 @@ export const CustomerDialog = ({
                       <FormItem>
                         <FormLabel>Annual Contract Value (£)</FormLabel>
                         <FormControl>
-                          <Input type="number" placeholder="50000" {...field} value={field.value ?? ""} />
+                          <Input
+                            type="number"
+                            placeholder="50000"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -587,7 +661,9 @@ export const CustomerDialog = ({
 
               {/* Notes */}
               <AccordionItem value="notes">
-                <AccordionTrigger className="text-sm font-semibold">Notes</AccordionTrigger>
+                <AccordionTrigger className="text-sm font-semibold">
+                  Notes
+                </AccordionTrigger>
                 <AccordionContent className="pt-2">
                   <FormField
                     control={form.control}
@@ -595,7 +671,10 @@ export const CustomerDialog = ({
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea placeholder="Any additional notes..." {...field} />
+                          <Textarea
+                            placeholder="Any additional notes..."
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

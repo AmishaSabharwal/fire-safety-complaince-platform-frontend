@@ -18,20 +18,17 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
   if (!aiResults) return null;
 
   const analysis =
-    aiResults?.analysis_result ||
-    aiResults?.data?.analysis_result ||
-    aiResults;
+    aiResults?.analysis_result || aiResults?.data?.analysis_result || aiResults;
 
   const rectifications: string[] =
-    analysis?.Rectification ||
-    analysis?.rectification ||
-    [];
+    analysis?.Rectification || analysis?.rectification || [];
 
-  const sorList: any[] = Array.isArray(analysis?.SOR)
-    ? analysis.SOR
-    : [];
+  const sorList: any[] = Array.isArray(analysis?.SOR) ? analysis.SOR : [];
 
-  const imageUrl = aiResults?.image_url || aiResults?.image || (defectImage ? URL.createObjectURL(defectImage) : null);
+  const imageUrl =
+    aiResults?.image_url ||
+    aiResults?.image ||
+    (defectImage ? URL.createObjectURL(defectImage) : null);
 
   // FILTER FOR PREVIEW MODE
   const filteredRectifications = showOnlySelected
@@ -39,9 +36,7 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
     : rectifications;
 
   const filteredSOR = showOnlySelected
-    ? sorList?.filter((s) =>
-      selectedSOR?.includes(s?.id ?? String(s))
-    )
+    ? sorList?.filter((s) => selectedSOR?.includes(s?.id ?? String(s)))
     : sorList;
 
   return (
@@ -76,30 +71,49 @@ export const AnalysisPreview: React.FC<AnalysisPreviewProps> = ({
       {/* SOR */}
       {filteredSOR?.length > 0 && (
         <div className="space-y-2">
-          <div className="font-semibold text-xs text-primary">
-            SOR
-          </div>
+          <div className="font-semibold text-xs text-primary">SOR</div>
           <div className="rounded-md border overflow-hidden">
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-muted/50 border-b border-border">
-                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Code</th>
-                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Description</th>
-                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Category</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">Price</th>
-                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Unit</th>
+                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                    Code
+                  </th>
+                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                    Description
+                  </th>
+                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                    Category
+                  </th>
+                  <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">
+                    Price
+                  </th>
+                  <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                    Unit
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredSOR?.map((sor: any, idx: number) => (
-                  <tr key={sor?.id ?? sor?.sor_code ?? idx} className="border-b border-border last:border-0">
-                    <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code ?? sor?.code ?? String(sor)}</td>
-                    <td className="px-3 py-1.5">{sor?.short_description ?? sor?.description ?? ""}</td>
-                    <td className="px-3 py-1.5 text-muted-foreground capitalize">{(sor?.category || "").replace(/_/g, " ")}</td>
+                  <tr
+                    key={sor?.id ?? sor?.sor_code ?? idx}
+                    className="border-b border-border last:border-0"
+                  >
+                    <td className="px-3 py-1.5 font-mono text-muted-foreground">
+                      {sor?.sor_code ?? sor?.code ?? String(sor)}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      {sor?.short_description ?? sor?.description ?? ""}
+                    </td>
+                    <td className="px-3 py-1.5 text-muted-foreground capitalize">
+                      {(sor?.category || "").replace(/_/g, " ")}
+                    </td>
                     <td className="px-3 py-1.5 text-right font-medium">
                       {sor?.price != null ? `£${sor?.price}` : ""}
                     </td>
-                    <td className="px-3 py-1.5 text-muted-foreground">{sor?.unit ?? ""}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground">
+                      {sor?.unit ?? ""}
+                    </td>
                   </tr>
                 ))}
               </tbody>

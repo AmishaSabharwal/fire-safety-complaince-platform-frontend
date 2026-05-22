@@ -71,7 +71,9 @@ const BuildingDigitalTwin = () => {
       <AppLayout>
         <div className="text-center py-8">
           <p className="text-muted-foreground">Building not found</p>
-          <Button variant="link" onClick={() => navigate("/buildings")}>Back to buildings</Button>
+          <Button variant="link" onClick={() => navigate("/buildings")}>
+            Back to buildings
+          </Button>
         </div>
       </AppLayout>
     );
@@ -84,7 +86,11 @@ const BuildingDigitalTwin = () => {
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/buildings/${id}`)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(`/buildings/${id}`)}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex-1">
@@ -93,7 +99,8 @@ const BuildingDigitalTwin = () => {
               Digital Twin — {building.name}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Interactive 2.5D view • {floors.length} floors • {twinAssets.length} assets
+              Interactive 2.5D view • {floors.length} floors •{" "}
+              {twinAssets.length} assets
             </p>
           </div>
         </div>
@@ -106,11 +113,18 @@ const BuildingDigitalTwin = () => {
               {floorsWithBlueprints.length === 0 && floors.length > 0 ? (
                 <div className="h-full flex flex-col items-center justify-center border rounded-lg bg-muted/30">
                   <Layers className="h-12 w-12 text-muted-foreground mb-3" />
-                  <p className="text-muted-foreground text-sm mb-1">No blueprints uploaded yet</p>
-                  <p className="text-muted-foreground text-xs mb-4">
-                    Upload floor plans in the building form to see them here in 3D
+                  <p className="text-muted-foreground text-sm mb-1">
+                    No blueprints uploaded yet
                   </p>
-                  <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
+                  <p className="text-muted-foreground text-xs mb-4">
+                    Upload floor plans in the building form to see them here in
+                    3D
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/buildings/${id}/edit`)}
+                  >
                     Upload Blueprints
                   </Button>
                 </div>
@@ -165,16 +179,32 @@ const BuildingDigitalTwin = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="explode" className="text-sm">Explode Floors</Label>
-                  <Switch id="explode" checked={exploded} onCheckedChange={setExploded} />
+                  <Label htmlFor="explode" className="text-sm">
+                    Explode Floors
+                  </Label>
+                  <Switch
+                    id="explode"
+                    checked={exploded}
+                    onCheckedChange={setExploded}
+                  />
                 </div>
                 {selectedFloorId && (
-                  <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedFloorId(null)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setSelectedFloorId(null)}
+                  >
                     Show All Floors
                   </Button>
                 )}
                 {selectedAssetId && (
-                  <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedAssetId(null)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setSelectedAssetId(null)}
+                  >
                     Clear Asset Selection
                   </Button>
                 )}
@@ -190,12 +220,16 @@ const BuildingDigitalTwin = () => {
               </CardHeader>
               <CardContent className="space-y-1">
                 {floors.map((floor) => {
-                  const floorAssets = twinAssets.filter((a) => a.floor_id === floor.id);
+                  const floorAssets = twinAssets.filter(
+                    (a) => a.floor_id === floor.id,
+                  );
                   const isSelected = selectedFloorId === floor.id;
                   return (
                     <button
                       key={floor.id}
-                      onClick={() => setSelectedFloorId(isSelected ? null : floor.id)}
+                      onClick={() =>
+                        setSelectedFloorId(isSelected ? null : floor.id)
+                      }
                       className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
                         isSelected
                           ? "bg-primary text-primary-foreground"

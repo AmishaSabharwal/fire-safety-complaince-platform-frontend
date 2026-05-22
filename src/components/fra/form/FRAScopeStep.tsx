@@ -89,11 +89,13 @@ export const AssetDrawer = ({
 }: AssetDrawerProps) => {
   // Local draft state – only committed when "Save Selection" is clicked
   const [draftSelected, setDraftSelected] = useState<Set<string>>(
-    () => new Set(selectedIds)
+    () => new Set(selectedIds),
   );
   const [search, setSearch] = useState("");
   // Multi-select floor filter: empty = show all, otherwise OR-match
-  const [selectedFloorFilters, setSelectedFloorFilters] = useState<string[]>([]);
+  const [selectedFloorFilters, setSelectedFloorFilters] = useState<string[]>(
+    [],
+  );
   const [page, setPage] = useState(1);
 
   // Sync draft when drawer opens with current selections
@@ -112,7 +114,7 @@ export const AssetDrawer = ({
         !q ||
         a.asset_reference?.toLowerCase().includes(q) ||
         a.name?.toLowerCase().includes(q);
-      // The backend is now explicitly filtering assets by the selected floors via the `floor__in` query parameter, 
+      // The backend is now explicitly filtering assets by the selected floors via the `floor__in` query parameter,
       // so we don't need to double-filter them by `selectedFloors` here.
 
       // If no floors selected from dropdown filter → show all; else asset must match ANY selected floor
@@ -129,8 +131,7 @@ export const AssetDrawer = ({
 
   // Selection helpers
   const allOnPageSelected =
-    paginated.length > 0 &&
-    paginated.every((a) => draftSelected.has(a.id));
+    paginated.length > 0 && paginated.every((a) => draftSelected.has(a.id));
   const someOnPageSelected =
     !allOnPageSelected && paginated.some((a) => draftSelected.has(a.id));
 
@@ -149,7 +150,8 @@ export const AssetDrawer = ({
   const toggleOne = (id: string) => {
     setDraftSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -165,7 +167,13 @@ export const AssetDrawer = ({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { if (!v) handleCancel(); else handleOpen(); }}>
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) handleCancel();
+        else handleOpen();
+      }}
+    >
       <SheetContent
         side="right"
         className="!w-[50vw] !max-w-[50vw] flex flex-col p-0 gap-0"
@@ -183,7 +191,8 @@ export const AssetDrawer = ({
                   <span className="text-primary">{buildingName}</span>
                 </SheetTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {draftSelected.size} asset{draftSelected.size !== 1 ? "s" : ""} selected
+                  {draftSelected.size} asset
+                  {draftSelected.size !== 1 ? "s" : ""} selected
                 </p>
               </div>
             </div>
@@ -199,7 +208,10 @@ export const AssetDrawer = ({
               <Input
                 placeholder="Search by Asset ID or Name..."
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9 h-9"
               />
             </div>
@@ -320,7 +332,9 @@ export const AssetDrawer = ({
           ) : assets.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-2 text-center px-6">
               <Package className="h-12 w-12 text-muted-foreground/40" />
-              <p className="text-muted-foreground font-medium">No assets found</p>
+              <p className="text-muted-foreground font-medium">
+                No assets found
+              </p>
               <p className="text-xs text-muted-foreground">
                 This building doesn't have any assets yet.
               </p>
@@ -328,7 +342,9 @@ export const AssetDrawer = ({
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-2 text-center px-6">
               <Search className="h-10 w-10 text-muted-foreground/40" />
-              <p className="text-muted-foreground font-medium">No results match your filters</p>
+              <p className="text-muted-foreground font-medium">
+                No results match your filters
+              </p>
               <p className="text-xs text-muted-foreground">
                 Try adjusting your search or floor filter.
               </p>
@@ -359,8 +375,11 @@ export const AssetDrawer = ({
                   return (
                     <TableRow
                       key={asset.id}
-                      className={`cursor-pointer transition-colors ${isSelected ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"
-                        }`}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected
+                          ? "bg-primary/5 hover:bg-primary/10"
+                          : "hover:bg-muted/50"
+                      }`}
                       onClick={() => toggleOne(asset.id)}
                     >
                       <TableCell onClick={(e) => e.stopPropagation()}>
@@ -376,7 +395,10 @@ export const AssetDrawer = ({
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-xs font-normal">
+                        <Badge
+                          variant="outline"
+                          className="text-xs font-normal"
+                        >
                           {asset.floor_name || "—"}
                         </Badge>
                       </TableCell>
@@ -410,7 +432,8 @@ export const AssetDrawer = ({
           <div className="px-6 py-3 border-t bg-muted/20 shrink-0 flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
               Showing {(page - 1) * PAGE_SIZE + 1}–
-              {Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} assets
+              {Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}{" "}
+              assets
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -439,16 +462,16 @@ export const AssetDrawer = ({
         {/* ── Sticky Footer ── */}
         <div className="px-6 py-4 border-t bg-background shrink-0 flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{draftSelected.size}</span>{" "}
+            <span className="font-semibold text-foreground">
+              {draftSelected.size}
+            </span>{" "}
             asset{draftSelected.size !== 1 ? "s" : ""} selected
           </p>
           <div className="flex gap-3">
             <Button variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
-            <Button onClick={handleSave}>
-              Save Selection
-            </Button>
+            <Button onClick={handleSave}>Save Selection</Button>
           </div>
         </div>
       </SheetContent>
@@ -459,7 +482,7 @@ export const AssetDrawer = ({
 // ─── Main Scope Step ───────────────────────────────────────────────────────────
 export const FRAScopeStep = ({
   form,
-  onAutoSave
+  onAutoSave,
 }: {
   form: UseFormReturn<any>;
   onAutoSave?: (data: any) => Promise<void>;
@@ -488,7 +511,7 @@ export const FRAScopeStep = ({
   // Derive the Set of selected IDs from the form state
   const selectedAssetIds = useMemo(
     () => new Set<string>(assetsScope.map((a: any) => a.asset)),
-    [assetsScope]
+    [assetsScope],
   );
 
   // ── API Queries ──
@@ -511,10 +534,13 @@ export const FRAScopeStep = ({
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ["assets", selectedBuilding, selectedFloors],
-    queryFn: () => listAssets({ 
-      building: selectedBuilding,
-      ...(selectedFloors.length > 0 ? { floor__in: selectedFloors.join(',') } : {}) 
-    }),
+    queryFn: () =>
+      listAssets({
+        building: selectedBuilding,
+        ...(selectedFloors.length > 0
+          ? { floor__in: selectedFloors.join(",") }
+          : {}),
+      }),
     enabled: !!selectedBuilding,
   });
 
@@ -708,7 +734,13 @@ export const FRAScopeStep = ({
                       <button
                         type="button"
                         className="ml-0.5 rounded-full hover:bg-primary/20 transition-colors p-0.5"
-                        onClick={() => field.onChange((field.value || []).filter((id: string) => id !== f.id))}
+                        onClick={() =>
+                          field.onChange(
+                            (field.value || []).filter(
+                              (id: string) => id !== f.id,
+                            ),
+                          )
+                        }
                         aria-label={`Remove ${f.floor_name}`}
                       >
                         <X className="h-3 w-3" />

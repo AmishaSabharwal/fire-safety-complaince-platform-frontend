@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Team {
   id: string;
@@ -35,8 +35,13 @@ export interface SiteVisit {
   created_at: string;
 }
 
-export async function listTeams(params?: Record<string, unknown>): Promise<Team[]> {
-  const res = await api.get<{ count: number; results: Team[] }>('/api/teams/', params);
+export async function listTeams(
+  params?: Record<string, unknown>,
+): Promise<Team[]> {
+  const res = await api.get<{ count: number; results: Team[] }>(
+    "/api/teams/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -46,11 +51,14 @@ export async function getTeam(id: string): Promise<Team> {
 }
 
 export async function createTeam(data: Partial<Team>): Promise<Team> {
-  const res = await api.post<{ data: Team }>('/api/teams/create/', data);
+  const res = await api.post<{ data: Team }>("/api/teams/create/", data);
   return res.data;
 }
 
-export async function updateTeam(id: string, data: Partial<Team>): Promise<Team> {
+export async function updateTeam(
+  id: string,
+  data: Partial<Team>,
+): Promise<Team> {
   const res = await api.patch<{ data: Team }>(`/api/teams/${id}/update/`, data);
   return res.data;
 }
@@ -69,27 +77,53 @@ export async function addTeamMember(
   teamId: string,
   data: { user: string; role?: TeamMember["role"] },
 ): Promise<TeamMember> {
-  const res = await api.post<{ data: TeamMember }>(`/api/teams/${teamId}/members/`, data);
+  const res = await api.post<{ data: TeamMember }>(
+    `/api/teams/${teamId}/members/`,
+    data,
+  );
   return res.data;
 }
 
-export async function updateTeamMember(teamId: string, memberId: string, data: Partial<TeamMember>): Promise<TeamMember> {
-  const res = await api.patch<{ data: TeamMember }>(`/api/teams/${teamId}/members/${memberId}/update/`, data);
+export async function updateTeamMember(
+  teamId: string,
+  memberId: string,
+  data: Partial<TeamMember>,
+): Promise<TeamMember> {
+  const res = await api.patch<{ data: TeamMember }>(
+    `/api/teams/${teamId}/members/${memberId}/update/`,
+    data,
+  );
   return res.data;
 }
 
 // Site Visits
-export async function listSiteVisits(params?: Record<string, unknown>): Promise<SiteVisit[]> {
-  const res = await api.get<{ count: number; results: SiteVisit[] }>('/api/site-visits/', params);
+export async function listSiteVisits(
+  params?: Record<string, unknown>,
+): Promise<SiteVisit[]> {
+  const res = await api.get<{ count: number; results: SiteVisit[] }>(
+    "/api/site-visits/",
+    params,
+  );
   return extractResults(res);
 }
 
-export async function createSiteVisit(data: Partial<SiteVisit>): Promise<SiteVisit> {
-  const res = await api.post<{ data: SiteVisit }>('/api/site-visits/create/', data);
+export async function createSiteVisit(
+  data: Partial<SiteVisit>,
+): Promise<SiteVisit> {
+  const res = await api.post<{ data: SiteVisit }>(
+    "/api/site-visits/create/",
+    data,
+  );
   return res.data;
 }
 
-export async function updateSiteVisit(id: string, data: Partial<SiteVisit>): Promise<SiteVisit> {
-  const res = await api.patch<{ data: SiteVisit }>(`/api/site-visits/${id}/`, data);
+export async function updateSiteVisit(
+  id: string,
+  data: Partial<SiteVisit>,
+): Promise<SiteVisit> {
+  const res = await api.patch<{ data: SiteVisit }>(
+    `/api/site-visits/${id}/`,
+    data,
+  );
   return res.data;
 }

@@ -1,16 +1,29 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { listTimesheets, approveTimesheet, rejectTimesheet } from "@/services/timesheets";
+import {
+  listTimesheets,
+  approveTimesheet,
+  rejectTimesheet,
+} from "@/services/timesheets";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -28,7 +41,10 @@ const activityLabels: Record<string, string> = {
 
 export const TimesheetApprovals = () => {
   const queryClient = useQueryClient();
-  const [rejectDialog, setRejectDialog] = useState<{ open: boolean; entryId: string }>({ open: false, entryId: "" });
+  const [rejectDialog, setRejectDialog] = useState<{
+    open: boolean;
+    entryId: string;
+  }>({ open: false, entryId: "" });
   const [rejectionReason, setRejectionReason] = useState("");
 
   const { data: entries = [], isLoading } = useQuery({
@@ -66,7 +82,10 @@ export const TimesheetApprovals = () => {
     }
   };
 
-  if (isLoading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  if (isLoading)
+    return (
+      <div className="text-center py-8 text-muted-foreground">Loading...</div>
+    );
 
   if (entries.length === 0) {
     return (
@@ -82,7 +101,9 @@ export const TimesheetApprovals = () => {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Pending Approvals ({entries.length})</CardTitle>
+          <CardTitle className="text-base">
+            Pending Approvals ({entries.length})
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
@@ -103,12 +124,19 @@ export const TimesheetApprovals = () => {
                     <TableCell className="font-medium">
                       {entry.user_name || "Unknown"}
                     </TableCell>
-                    <TableCell>{format(new Date(entry.date), "dd MMM yyyy")}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{activityLabels[entry.activity_type] || entry.activity_type}</Badge>
+                      {format(new Date(entry.date), "dd MMM yyyy")}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {activityLabels[entry.activity_type] ||
+                          entry.activity_type}
+                      </Badge>
                     </TableCell>
                     <TableCell>{entry.hours}h</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{entry.description || "—"}</TableCell>
+                    <TableCell className="max-w-[200px] truncate">
+                      {entry.description || "—"}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
                         <Button
@@ -137,7 +165,12 @@ export const TimesheetApprovals = () => {
         </CardContent>
       </Card>
 
-      <Dialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, entryId: rejectDialog.entryId })}>
+      <Dialog
+        open={rejectDialog.open}
+        onOpenChange={(open) =>
+          setRejectDialog({ open, entryId: rejectDialog.entryId })
+        }
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Reject Timesheet Entry</DialogTitle>
@@ -152,8 +185,15 @@ export const TimesheetApprovals = () => {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDialog({ open: false, entryId: "" })}>Cancel</Button>
-            <Button variant="destructive" onClick={handleReject}>Reject</Button>
+            <Button
+              variant="outline"
+              onClick={() => setRejectDialog({ open: false, entryId: "" })}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleReject}>
+              Reject
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -36,10 +36,11 @@ export function StatsCard({
             <span
               className={cn(
                 "ml-1",
-                trend.isPositive ? "text-green-600" : "text-red-600"
+                trend.isPositive ? "text-green-600" : "text-red-600",
               )}
             >
-              {trend.isPositive ? "+" : "-"}{trend.value}%
+              {trend.isPositive ? "+" : "-"}
+              {trend.value}%
             </span>
           )}
         </p>

@@ -3,7 +3,14 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { resetPassword } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Shield, Loader2, ArrowLeft, CheckCircle } from "lucide-react";
@@ -82,7 +89,9 @@ const ResetPassword = () => {
     if (error) {
       toast({
         title: "Error",
-        description: error.message || "Failed to reset password. The link may have expired.",
+        description:
+          error.message ||
+          "Failed to reset password. The link may have expired.",
         variant: "destructive",
       });
     } else {
@@ -101,14 +110,14 @@ const ResetPassword = () => {
               <Shield className="h-8 w-8" />
               <div className="flex flex-col items-start">
                 <span className="font-semibold">Fire Door</span>
-                <span className="text-xs text-muted-foreground">Compliance Platform</span>
+                <span className="text-xs text-muted-foreground">
+                  Compliance Platform
+                </span>
               </div>
             </div>
           </div>
           <CardTitle className="text-2xl">Set New Password</CardTitle>
-          <CardDescription>
-            Enter your new password below
-          </CardDescription>
+          <CardDescription>Enter your new password below</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
@@ -124,7 +133,8 @@ const ResetPassword = () => {
                 minLength={8}
               />
               <p className="text-xs text-muted-foreground">
-                Must be at least 8 characters with uppercase, lowercase, number, and special character
+                Must be at least 8 characters with uppercase, lowercase, number,
+                and special character
               </p>
             </div>
             <div className="space-y-2">

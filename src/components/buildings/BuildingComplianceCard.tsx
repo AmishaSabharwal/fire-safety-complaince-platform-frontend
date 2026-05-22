@@ -23,7 +23,9 @@ const STATUS_LABELS: Record<string, string> = {
   work_in_progress: "Work in Progress",
 };
 
-export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardProps) => {
+export const BuildingComplianceCard = ({
+  buildingId,
+}: BuildingComplianceCardProps) => {
   const { data: chartData } = useQuery({
     queryKey: ["building-compliance", buildingId],
     queryFn: async () => {
@@ -46,12 +48,15 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
           totals.requires_inspection += Number(floor.overdue_count ?? 0);
           totals.not_inspected += Number(
             floor.total_assets
-              ? Math.max(0, Number(floor.total_assets) -
-                Number(floor.compliant_count ?? 0) -
-                Number(floor.non_compliant_count ?? 0) -
-                Number(floor.overdue_count ?? 0) -
-                Number(floor.gap_violation_count ?? 0))
-              : 0
+              ? Math.max(
+                  0,
+                  Number(floor.total_assets) -
+                    Number(floor.compliant_count ?? 0) -
+                    Number(floor.non_compliant_count ?? 0) -
+                    Number(floor.overdue_count ?? 0) -
+                    Number(floor.gap_violation_count ?? 0),
+                )
+              : 0,
           );
         }
         return Object.entries(totals)
@@ -77,17 +82,20 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
           color: STATUS_COLORS[status] || "hsl(var(--muted))",
         }));
     },
-
   });
 
   if (!chartData || chartData.length === 0) {
     return (
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Compliance Summary</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            Compliance Summary
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">No assets registered yet</p>
+          <p className="text-sm text-muted-foreground">
+            No assets registered yet
+          </p>
         </CardContent>
       </Card>
     );
@@ -100,14 +108,24 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Compliance Summary</CardTitle>
+        <CardTitle className="text-sm font-medium">
+          Compliance Summary
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
           <div className="h-28 w-28 sm:h-32 sm:w-32">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={chartData} dataKey="value" cx="50%" cy="50%" innerRadius={25} outerRadius={50} paddingAngle={2}>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={25}
+                  outerRadius={50}
+                  paddingAngle={2}
+                >
                   {chartData.map((entry, i) => (
                     <Cell key={i} fill={entry.color} />
                   ))}
@@ -121,9 +139,15 @@ export const BuildingComplianceCard = ({ buildingId }: BuildingComplianceCardPro
             <p className="text-xs text-muted-foreground">Compliance Rate</p>
             <div className="mx-auto mt-2 w-full max-w-xs space-y-1 sm:mx-0 sm:max-w-none">
               {chartData.map((d) => (
-                <div key={d.name} className="flex items-center justify-between text-xs">
+                <div
+                  key={d.name}
+                  className="flex items-center justify-between text-xs"
+                >
                   <div className="flex items-center gap-1.5">
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />
+                    <div
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: d.color }}
+                    />
                     <span className="text-muted-foreground">{d.name}</span>
                   </div>
                   <span className="font-medium">{d.value}</span>

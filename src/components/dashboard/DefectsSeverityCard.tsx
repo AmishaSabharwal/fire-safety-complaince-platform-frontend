@@ -1,4 +1,10 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { AlertTriangle, AlertCircle, Info } from "lucide-react";
 
 interface DefectsSeverityCardProps {
@@ -26,7 +32,9 @@ export function DefectsSeverityCard({ data }: DefectsSeverityCardProps) {
             </div>
             <span className="font-medium">Critical</span>
           </div>
-          <span className="text-2xl font-bold text-destructive">{data.critical}</span>
+          <span className="text-2xl font-bold text-destructive">
+            {data.critical}
+          </span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -36,7 +44,9 @@ export function DefectsSeverityCard({ data }: DefectsSeverityCardProps) {
             </div>
             <span className="font-medium">Major</span>
           </div>
-          <span className="text-2xl font-bold text-orange-500">{data.major}</span>
+          <span className="text-2xl font-bold text-orange-500">
+            {data.major}
+          </span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -46,7 +56,9 @@ export function DefectsSeverityCard({ data }: DefectsSeverityCardProps) {
             </div>
             <span className="font-medium">Minor</span>
           </div>
-          <span className="text-2xl font-bold text-yellow-600">{data.minor}</span>
+          <span className="text-2xl font-bold text-yellow-600">
+            {data.minor}
+          </span>
         </div>
       </CardContent>
     </Card>

@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Floor {
   id: string;
@@ -13,7 +13,7 @@ export interface Floor {
   asset_count?: number;
   created_at: string;
   updated_at: string;
-  name?: string
+  name?: string;
 }
 
 export interface FloorDetail extends Floor {
@@ -27,8 +27,13 @@ export interface FloorDetail extends Floor {
   }>;
 }
 
-export async function listFloors(params?: Record<string, any>): Promise<Floor[]> {
-  const res = await api.get<{ count: number; results: Floor[] }>('/api/floors/', params);
+export async function listFloors(
+  params?: Record<string, any>,
+): Promise<Floor[]> {
+  const res = await api.get<{ count: number; results: Floor[] }>(
+    "/api/floors/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -38,12 +43,18 @@ export async function getFloor(id: string): Promise<FloorDetail> {
 }
 
 export async function createFloor(data: Partial<Floor>): Promise<Floor> {
-  const res = await api.post<{ data: Floor }>('/api/floors/create/', data);
+  const res = await api.post<{ data: Floor }>("/api/floors/create/", data);
   return res.data;
 }
 
-export async function updateFloor(id: string, data: Partial<Floor>): Promise<Floor> {
-  const res = await api.patch<{ data: Floor }>(`/api/floors/${id}/update/`, data);
+export async function updateFloor(
+  id: string,
+  data: Partial<Floor>,
+): Promise<Floor> {
+  const res = await api.patch<{ data: Floor }>(
+    `/api/floors/${id}/update/`,
+    data,
+  );
   return res.data;
 }
 
@@ -51,7 +62,13 @@ export async function deleteFloor(id: string): Promise<void> {
   await api.delete(`/api/floors/${id}/delete/`);
 }
 
-export async function uploadFloorPlan(floorId: string, file: File): Promise<Floor> {
-  const res = await api.upload<{ data: Floor }>(`/api/floors/${floorId}/floor-plan/`, file);
+export async function uploadFloorPlan(
+  floorId: string,
+  file: File,
+): Promise<Floor> {
+  const res = await api.upload<{ data: Floor }>(
+    `/api/floors/${floorId}/floor-plan/`,
+    file,
+  );
   return res.data;
 }

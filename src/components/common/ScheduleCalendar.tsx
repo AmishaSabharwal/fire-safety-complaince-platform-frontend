@@ -39,7 +39,8 @@ function buildTimeSlots() {
   for (let hour = 8; hour <= 18; hour++) {
     const hh = String(hour).padStart(2, "0");
     slots.push({
-      label: hour === 12 ? "12 PM" : hour < 12 ? `${hour} AM` : `${hour - 12} PM`,
+      label:
+        hour === 12 ? "12 PM" : hour < 12 ? `${hour} AM` : `${hour - 12} PM`,
       value: `${hh}:00`,
     });
   }
@@ -59,15 +60,25 @@ export function ScheduleCalendar({
   userIds: string[];
   selectable?: boolean;
   selectedRange?: { from?: Date | undefined; to?: Date | undefined };
-  onSelectRange?: (r: { from?: Date | undefined; to?: Date | undefined }) => void;
+  onSelectRange?: (r: {
+    from?: Date | undefined;
+    to?: Date | undefined;
+  }) => void;
   minDate?: Date;
   className?: string;
 }) {
-  const effectiveRange = selectable ? selectedRange : { from: undefined, to: undefined };
+  const effectiveRange = selectable
+    ? selectedRange
+    : { from: undefined, to: undefined };
   const effectiveOnSelectRange = selectable ? onSelectRange : () => {};
   const [view, setView] = useState<ViewMode>("month");
-  const [cursorDate, setCursorDate] = useState<Date>(effectiveRange.from ?? new Date());
-  const effectiveMinDate = useMemo(() => startOfDay(minDate ?? new Date()), [minDate]);
+  const [cursorDate, setCursorDate] = useState<Date>(
+    effectiveRange.from ?? new Date(),
+  );
+  const effectiveMinDate = useMemo(
+    () => startOfDay(minDate ?? new Date()),
+    [minDate],
+  );
 
   const rangeFrom = effectiveRange?.from;
   const rangeTo = effectiveRange?.to;
@@ -81,8 +92,10 @@ export function ScheduleCalendar({
     return ds >= rangeFromStr && ds <= rangeToStr;
   };
 
-  const isRangeStart = (d: Date) => (rangeFromStr ? toDateOnly(d) === rangeFromStr : false);
-  const isRangeEnd = (d: Date) => (rangeToStr ? toDateOnly(d) === rangeToStr : false);
+  const isRangeStart = (d: Date) =>
+    rangeFromStr ? toDateOnly(d) === rangeFromStr : false;
+  const isRangeEnd = (d: Date) =>
+    rangeToStr ? toDateOnly(d) === rangeToStr : false;
 
   const pickDate = (d: Date) => {
     if (!selectable) return;
@@ -113,7 +126,10 @@ export function ScheduleCalendar({
     // week
     const start = startOfWeek(cursorDate, { weekStartsOn: 1 });
     const end = endOfWeek(cursorDate, { weekStartsOn: 1 });
-    return { start: format(start, "yyyy-MM-dd"), end: format(end, "yyyy-MM-dd") };
+    return {
+      start: format(start, "yyyy-MM-dd"),
+      end: format(end, "yyyy-MM-dd"),
+    };
   }, [cursorDate, view]);
 
   const { data: assignments = [], isLoading } = useQuery({
@@ -122,29 +138,47 @@ export function ScheduleCalendar({
       if (!userIds.length) return [];
       const results: Assignment[] = [];
 
-      const surveys = await listBuildingSurveys({ date_from: range.start, date_to: range.end });
+      const surveys = await listBuildingSurveys({
+        date_from: range.start,
+        date_to: range.end,
+      });
       surveys
         .filter((s: any) => userIds.includes(String(s.surveyor_id)))
         .forEach((s: any) => {
           if (!s?.survey_date) return;
-          results.push({ type: "survey", date: String(s.survey_date).slice(0, 10) });
+          results.push({
+            type: "survey",
+            date: String(s.survey_date).slice(0, 10),
+          });
         });
 
-      const visits = await listSiteVisits({ date_from: range.start, date_to: range.end });
+      const visits = await listSiteVisits({
+        date_from: range.start,
+        date_to: range.end,
+      });
       visits
         .filter((v: any) => userIds.includes(String(v.user)))
         .forEach((v: any) => {
           if (!v?.scheduled_date) return;
-          results.push({ type: v.visit_type === "survey" ? "survey" : "work_order", date: String(v.scheduled_date).slice(0, 10) });
+          results.push({
+            type: v.visit_type === "survey" ? "survey" : "work_order",
+            date: String(v.scheduled_date).slice(0, 10),
+          });
         });
 
-      const workOrders = await listWorkOrders({ status: ["in_progress", "created"] });
+      const workOrders = await listWorkOrders({
+        status: ["in_progress", "created"],
+      });
       workOrders
-        .filter((wo: any) => wo.assigned_to && userIds.includes(String(wo.assigned_to)))
+        .filter(
+          (wo: any) =>
+            wo.assigned_to && userIds.includes(String(wo.assigned_to)),
+        )
         .forEach((wo: any) => {
           if (!wo?.due_date) return;
           const dateOnly = format(new Date(wo.due_date), "yyyy-MM-dd");
-          if (dateOnly >= range.start && dateOnly <= range.end) results.push({ type: "work_order", date: dateOnly });
+          if (dateOnly >= range.start && dateOnly <= range.end)
+            results.push({ type: "work_order", date: dateOnly });
         });
 
       return results;
@@ -216,13 +250,22 @@ export function ScheduleCalendar({
           }}
           className="rounded-md border border-gray-200 bg-white p-0.5"
         >
-          <ToggleGroupItem value="week" className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700">
+          <ToggleGroupItem
+            value="week"
+            className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700"
+          >
             Week
           </ToggleGroupItem>
-          <ToggleGroupItem value="day" className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700">
+          <ToggleGroupItem
+            value="day"
+            className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700"
+          >
             Day
           </ToggleGroupItem>
-          <ToggleGroupItem value="month" className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700">
+          <ToggleGroupItem
+            value="month"
+            className="h-8 px-3 text-xs font-bold data-[state=on]:bg-blue-50 data-[state=on]:text-blue-700"
+          >
             Month
           </ToggleGroupItem>
         </ToggleGroup>
@@ -248,7 +291,9 @@ export function ScheduleCalendar({
             month={cursorDate}
             onMonthChange={setCursorDate}
             modifiers={{
-              busy: Array.from(assignmentDates.keys()).map((d) => new Date(d + "T00:00:00")),
+              busy: Array.from(assignmentDates.keys()).map(
+                (d) => new Date(d + "T00:00:00"),
+              ),
             }}
             modifiersClassNames={{
               busy: "bg-orange-500/10 rounded-md",
@@ -261,12 +306,13 @@ export function ScheduleCalendar({
               month: "w-full space-y-4",
               table: "w-full border-collapse",
               head_row: "grid grid-cols-7",
-              head_cell: "w-full text-center text-muted-foreground rounded-md font-normal text-[0.8rem]",
+              head_cell:
+                "w-full text-center text-muted-foreground rounded-md font-normal text-[0.8rem]",
               row: "grid grid-cols-7 w-full mt-2",
               cell: "w-full h-20 p-1 text-center text-sm relative focus-within:relative focus-within:z-20",
               day: cn(
                 "h-full w-full rounded-md justify-start items-start px-2 py-1 font-medium text-left hover:bg-gray-50",
-                "text-gray-900"
+                "text-gray-900",
               ),
               day_selected: "!text-gray-900",
               ...(selectable
@@ -291,7 +337,13 @@ export function ScheduleCalendar({
       ) : (
         <div className="rounded-md border border-gray-200 bg-white overflow-hidden">
           {/* Week/Day timetable */}
-          <div className="grid" style={{ gridTemplateColumns: view === "day" ? "72px 1fr" : "72px repeat(7, minmax(0, 1fr))" }}>
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns:
+                view === "day" ? "72px 1fr" : "72px repeat(7, minmax(0, 1fr))",
+            }}
+          >
             <div className="border-b border-gray-200 bg-gray-50" />
             {(view === "day" ? [cursorDate] : weekDays).map((d) => {
               const dateOnly = toDateOnly(d);
@@ -300,27 +352,40 @@ export function ScheduleCalendar({
               const end = selectable ? isRangeEnd(d) : false;
               const headerClass = cn(
                 "border-b border-gray-200 px-3 py-2 text-left transition-colors",
-                selectable ? "hover:bg-gray-50 cursor-pointer" : "cursor-default",
-                inRange ? "bg-blue-50" : "bg-gray-50"
+                selectable
+                  ? "hover:bg-gray-50 cursor-pointer"
+                  : "cursor-default",
+                inRange ? "bg-blue-50" : "bg-gray-50",
               );
               const content = (
                 <>
-                  <div className="text-[11px] font-black text-gray-900">{format(d, "EEE")}</div>
-                  <div className={cn("text-[10px] font-bold", inRange ? "text-blue-700" : "text-gray-500")}>
-                    {format(d, "dd MMM")} {start ? "• Start" : end ? "• End" : ""}
+                  <div className="text-[11px] font-black text-gray-900">
+                    {format(d, "EEE")}
+                  </div>
+                  <div
+                    className={cn(
+                      "text-[10px] font-bold",
+                      inRange ? "text-blue-700" : "text-gray-500",
+                    )}
+                  >
+                    {format(d, "dd MMM")}{" "}
+                    {start ? "• Start" : end ? "• End" : ""}
                   </div>
                 </>
               );
-              return (
-                selectable ? (
-                  <button key={dateOnly} type="button" onClick={() => pickDate(d)} className={headerClass}>
-                    {content}
-                  </button>
-                ) : (
-                  <div key={dateOnly} className={headerClass}>
-                    {content}
-                  </div>
-                )
+              return selectable ? (
+                <button
+                  key={dateOnly}
+                  type="button"
+                  onClick={() => pickDate(d)}
+                  className={headerClass}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div key={dateOnly} className={headerClass}>
+                  {content}
+                </div>
               );
             })}
 
@@ -339,7 +404,7 @@ export function ScheduleCalendar({
                       key={`${dateOnly}-${slot.value}`}
                       className={cn(
                         "border-b border-gray-100 border-l border-gray-100 px-2 py-2 min-h-[48px]",
-                        inRange ? "bg-blue-50/30" : "bg-white"
+                        inRange ? "bg-blue-50/30" : "bg-white",
                       )}
                     >
                       {slot.value === "09:00" && (
@@ -348,11 +413,15 @@ export function ScheduleCalendar({
                             "rounded-md px-2 py-1 text-[10px] font-bold border inline-flex items-center gap-2",
                             isBusy
                               ? "bg-orange-500/5 border-orange-500/20 text-orange-700"
-                              : "bg-green-500/5 border-green-500/20 text-green-700"
+                              : "bg-green-500/5 border-green-500/20 text-green-700",
                           )}
                         >
                           <span>{isBusy ? "Busy" : "Available"}</span>
-                          {isBusy && <span className="text-orange-500/70">({busyCount})</span>}
+                          {isBusy && (
+                            <span className="text-orange-500/70">
+                              ({busyCount})
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -371,7 +440,9 @@ export function ScheduleCalendar({
               <span className="h-2 w-2 rounded-full bg-orange-500/70" />
               Busy
             </div>
-            {isLoading && <div className="ml-auto text-xs text-gray-400">Loading…</div>}
+            {isLoading && (
+              <div className="ml-auto text-xs text-gray-400">Loading…</div>
+            )}
           </div>
         </div>
       )}

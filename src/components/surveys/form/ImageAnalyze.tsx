@@ -10,7 +10,10 @@ export interface AnalysisPreviewProps {
   onChange?: (updates: { rectifications?: string[]; sor?: string[] }) => void;
   onAddSOR?: (sor: SORItem) => void;
   onAddRectification?: (text: string) => void;
-  onResultsChange?: (updated: { rectifications: string[]; sorList: SORItem[] }) => void;
+  onResultsChange?: (updated: {
+    rectifications: string[];
+    sorList: SORItem[];
+  }) => void;
   readOnly?: boolean;
 }
 
@@ -41,13 +44,13 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
     aiResults?.analysis_result ||
     aiResults?.data?.analysis_result ||
     aiResults ||
-  {};
+    {};
 
   const [rectifications, setRectifications] = useState<string[]>(
-    analysis?.Rectification || analysis?.rectification || []
+    analysis?.Rectification || analysis?.rectification || [],
   );
   const [sorList, setSorList] = useState<SORItem[]>(
-    Array.isArray(analysis?.SOR) ? analysis.SOR : []
+    Array.isArray(analysis?.SOR) ? analysis.SOR : [],
   );
 
   // Which rectification index is actively being edited
@@ -69,7 +72,10 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
 
   if (!aiResults) return null;
 
-  const imageUrl = aiResults?.image_url || aiResults?.image ||  (defectImage ? URL.createObjectURL(defectImage) : null);
+  const imageUrl =
+    aiResults?.image_url ||
+    aiResults?.image ||
+    (defectImage ? URL.createObjectURL(defectImage) : null);
 
   // ── Rectification edit handlers ────────────────────────────────────────────
 
@@ -86,12 +92,14 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
   const confirmEditRect = (idx: number) => {
     const oldVal = rectifications[idx];
     const newVal = editingRectVal.trim();
-    const updatedRects = rectifications?.map((r, i) => (i === idx ? newVal : r));
+    const updatedRects = rectifications?.map((r, i) =>
+      i === idx ? newVal : r,
+    );
     setRectifications(updatedRects);
 
     // Update selectedRectifications to reflect the renamed value
     const updatedSelected = selectedRectifications?.map((s) =>
-      s === oldVal ? newVal : s
+      s === oldVal ? newVal : s,
     );
     onChange?.({ rectifications: updatedSelected });
     onResultsChange?.({ rectifications: updatedRects, sorList });
@@ -111,7 +119,7 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
 
   const updatePendingRect = (uid: string, text: string) => {
     setPendingRects((prev) =>
-      prev.map((p) => (p.uid === uid ? { ...p, text } : p))
+      prev.map((p) => (p.uid === uid ? { ...p, text } : p)),
     );
   };
 
@@ -140,7 +148,11 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
     <div className="w-full space-y-4">
       {imageUrl && (
         <div className="rounded-xl border overflow-hidden bg-muted/30">
-          <img src={imageUrl} className="w-full max-h-[300px] object-contain" alt="analysis" />
+          <img
+            src={imageUrl}
+            className="w-full max-h-[300px] object-contain"
+            alt="analysis"
+          />
         </div>
       )}
 
@@ -150,10 +162,10 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
 
         {rectifications?.map((option: string, idx: number) => {
           const isChecked = selectedRectifications?.some((s) =>
-            s.startsWith(option.slice(0, 20))
+            s.startsWith(option.slice(0, 20)),
           );
           const storedVersion = selectedRectifications?.find((s) =>
-            s.startsWith(option.slice(0, 20))
+            s.startsWith(option.slice(0, 20)),
           );
           const displayValue = storedVersion ?? option;
           const isEditing = editingRectIdx === idx;
@@ -163,7 +175,7 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
               key={idx}
               className={cn(
                 "flex items-start gap-2 rounded-md border px-3 py-2",
-                isChecked ? "border-primary bg-primary/5" : "border-border"
+                isChecked ? "border-primary bg-primary/5" : "border-border",
               )}
             >
               {/* Checkbox */}
@@ -177,8 +189,8 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
                     if (!onChange) return;
                     const updated = isChecked
                       ? selectedRectifications?.filter(
-                        (s) => !s.startsWith(option.slice(0, 20))
-                      )
+                          (s) => !s.startsWith(option.slice(0, 20)),
+                        )
                       : [...selectedRectifications, option];
                     onChange({ rectifications: updated });
                   }}
@@ -247,7 +259,9 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
                 rows={2}
                 placeholder="Enter rectification text…"
                 value={pending?.text}
-                onChange={(e) => updatePendingRect(pending?.uid, e.target.value)}
+                onChange={(e) =>
+                  updatePendingRect(pending?.uid, e.target.value)
+                }
                 className="w-full text-xs bg-transparent outline-none resize-none placeholder:text-muted-foreground"
               />
               <div className="flex gap-2 justify-end">
@@ -270,13 +284,13 @@ export const AnalysisResponse: React.FC<AnalysisPreviewProps> = ({
           ))}
 
         {/* + Add rectification */}
-          <button
-            type="button"
-            onClick={addPendingRect}
-            className="w-full text-xs border border-dashed border-border rounded-md py-2 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-          >
-            + Add rectification
-          </button>
+        <button
+          type="button"
+          onClick={addPendingRect}
+          className="w-full text-xs border border-dashed border-border rounded-md py-2 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+        >
+          + Add rectification
+        </button>
       </div>
     </div>
   );

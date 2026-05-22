@@ -43,7 +43,7 @@ export const AssignSurveyorDialog = ({
     queryKey: ["surveyors"],
     queryFn: async () => {
       const users = await listUsers({ role: "surveyor" });
-      return users.map(u => ({
+      return users.map((u) => ({
         user_id: u.user_id || u.id,
         full_name: u.full_name || `${u.first_name} ${u.last_name}`.trim(),
         email: u.email,
@@ -65,7 +65,9 @@ export const AssignSurveyorDialog = ({
     onOpenChange(newOpen);
   };
 
-  const selectedSurveyor = surveyors?.find((s) => s.user_id === selectedSurveyorId);
+  const selectedSurveyor = surveyors?.find(
+    (s) => s.user_id === selectedSurveyorId,
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -89,7 +91,8 @@ export const AssignSurveyorDialog = ({
               </div>
             ) : surveyors?.length === 0 ? (
               <div className="text-sm text-muted-foreground">
-                No surveyors available. Please add users with the Surveyor role first.
+                No surveyors available. Please add users with the Surveyor role
+                first.
               </div>
             ) : (
               <Select

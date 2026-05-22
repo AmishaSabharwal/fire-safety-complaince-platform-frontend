@@ -10,13 +10,20 @@ interface CustomerActivityTabProps {
   buildingIds: string[];
 }
 
-function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+function safeFormat(
+  value: string | null | undefined,
+  fmt: string,
+  fallback = "—",
+): string {
   if (!value) return fallback;
   const date = new Date(value);
   return isNaN(date.getTime()) ? fallback : format(date, fmt);
 }
 
-export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivityTabProps) => {
+export const CustomerActivityTab = ({
+  customerId,
+  buildingIds,
+}: CustomerActivityTabProps) => {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["customer-activity", customerId],
     queryFn: async () => {
@@ -24,7 +31,8 @@ export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivit
     },
   });
 
-  if (isLoading) return <p className="text-muted-foreground py-4">Loading activity...</p>;
+  if (isLoading)
+    return <p className="text-muted-foreground py-4">Loading activity...</p>;
 
   if (!logs || logs.length === 0) {
     return (
@@ -39,10 +47,14 @@ export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivit
 
   const actionVariant = (action: string) => {
     switch (action) {
-      case "INSERT": return "default";
-      case "UPDATE": return "secondary";
-      case "DELETE": return "destructive";
-      default: return "outline";
+      case "INSERT":
+        return "default";
+      case "UPDATE":
+        return "secondary";
+      case "DELETE":
+        return "destructive";
+      default:
+        return "outline";
     }
   };
 
@@ -51,10 +63,16 @@ export const CustomerActivityTab = ({ customerId, buildingIds }: CustomerActivit
       <CardContent className="pt-6">
         <div className="space-y-3">
           {logs.map((log) => (
-            <div key={log.id} className="flex items-start gap-3 border-b border-border pb-3 last:border-0">
+            <div
+              key={log.id}
+              className="flex items-start gap-3 border-b border-border pb-3 last:border-0"
+            >
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <Badge variant={actionVariant(log.action)} className="text-xs">
+                  <Badge
+                    variant={actionVariant(log.action)}
+                    className="text-xs"
+                  >
                     {log.action}
                   </Badge>
                   <span className="text-sm font-medium">{log.table_name}</span>

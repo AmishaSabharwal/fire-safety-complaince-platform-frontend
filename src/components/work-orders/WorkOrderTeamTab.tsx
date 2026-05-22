@@ -11,7 +11,10 @@ interface WorkOrderTeamTabProps {
   assignedTo: string | null;
 }
 
-export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) {
+export function WorkOrderTeamTab({
+  teamId,
+  assignedTo,
+}: WorkOrderTeamTabProps) {
   const { data: teamInfo } = useQuery({
     queryKey: ["wo-team-info", teamId],
     queryFn: async () => {
@@ -57,8 +60,8 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
   const calendarUserIds = teamId
     ? members.map((m) => m.user_id)
     : assignedTo
-    ? [assignedTo]
-    : [];
+      ? [assignedTo]
+      : [];
 
   if (!teamId && !assignedTo) {
     return (
@@ -83,18 +86,27 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
             </Link>
           </div>
           {teamInfo.description && (
-            <p className="text-xs text-muted-foreground mb-3">{teamInfo.description}</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              {teamInfo.description}
+            </p>
           )}
           <div className="divide-y">
             {members.map((m) => (
-              <div key={m.user_id} className="flex items-center justify-between py-2.5">
+              <div
+                key={m.user_id}
+                className="flex items-center justify-between py-2.5"
+              >
                 <div className="flex items-center gap-2.5">
                   <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center">
                     <UserCircle className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">{m.full_name || m.email || "Unknown"}</p>
-                    {m.email && <p className="text-xs text-muted-foreground">{m.email}</p>}
+                    <p className="text-sm font-medium">
+                      {m.full_name || m.email || "Unknown"}
+                    </p>
+                    {m.email && (
+                      <p className="text-xs text-muted-foreground">{m.email}</p>
+                    )}
                   </div>
                 </div>
                 <Badge variant="outline" className="text-[10px]">
@@ -103,7 +115,9 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
               </div>
             ))}
             {members.length === 0 && (
-              <p className="text-xs text-muted-foreground py-2">No members in this team.</p>
+              <p className="text-xs text-muted-foreground py-2">
+                No members in this team.
+              </p>
             )}
           </div>
         </div>
@@ -118,7 +132,9 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
               <UserCircle className="h-5 w-5 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">{assignedProfile.full_name || "Unknown"}</p>
+              <p className="text-sm font-medium">
+                {assignedProfile.full_name || "Unknown"}
+              </p>
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Mail className="h-3 w-3" />
                 {assignedProfile.email}
@@ -131,7 +147,9 @@ export function WorkOrderTeamTab({ teamId, assignedTo }: WorkOrderTeamTabProps) 
       {/* Availability Calendar */}
       {calendarUserIds.length > 0 && (
         <div className="rounded-lg border p-4">
-          <h3 className="text-xs font-medium text-muted-foreground mb-3">Availability</h3>
+          <h3 className="text-xs font-medium text-muted-foreground mb-3">
+            Availability
+          </h3>
           <AvailabilityCalendar userIds={calendarUserIds} mode="display" />
         </div>
       )}

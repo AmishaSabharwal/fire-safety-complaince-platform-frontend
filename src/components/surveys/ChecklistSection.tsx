@@ -1,7 +1,12 @@
 import { ChecklistItem } from "@/lib/inspectionChecklists";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Check, X, Minus, Info, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRef, useState, useEffect } from "react";
@@ -19,7 +24,9 @@ interface ChecklistSectionProps {
   disabled?: boolean;
   isCustom?: boolean;
   editableRectification: Record<string, string>;
-  setEditableRectification: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  setEditableRectification: React.Dispatch<
+    React.SetStateAction<Record<string, string>>
+  >;
   editableSOR: Record<string, string>;
   setEditableSOR: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onAiResult?: (itemId: string, result: any, label: string) => void;
@@ -52,22 +59,27 @@ export function ChecklistSection({
   surveyId,
   onSaveDraft,
 }: ChecklistSectionProps) {
-  const checkedCount = items.filter((item) => values[item?.id] && values[item?.id] !== "").length;
+  const checkedCount = items.filter(
+    (item) => values[item?.id] && values[item?.id] !== "",
+  ).length;
   const failCount = items.filter((item) => values[item?.id] === "fail").length;
-  const progressPercent = items.length > 0 ? (checkedCount / items.length) * 100 : 0;
+  const progressPercent =
+    items.length > 0 ? (checkedCount / items.length) * 100 : 0;
   const [images, setImages] = useState<Record<string, File | null>>({});
   const [aiResults, setAiResults] = useState<Record<string, any>>({});
   const [activeItem, setActiveItem] = useState<ChecklistItem | null>(null);
   const closedBySaveRef = useRef(false);
-  const [expandedFailItems, setExpandedFailItems] = useState<Record<string, boolean>>({});
+  const [expandedFailItems, setExpandedFailItems] = useState<
+    Record<string, boolean>
+  >({});
 
   // Auto-expand all fail items by default when in report view (disabled mode)
   useEffect(() => {
     if (disabled && items && Object.keys(values).length > 0) {
-      setExpandedFailItems(prev => {
+      setExpandedFailItems((prev) => {
         const next = { ...prev };
         let changed = false;
-        items.forEach(item => {
+        items.forEach((item) => {
           if (values[item.id] === "fail" && !next[item.id]) {
             next[item.id] = true;
             changed = true;
@@ -77,7 +89,8 @@ export function ChecklistSection({
       });
     }
   }, [disabled, items, values]);
-  const isFromSaved = (itemId: string) => !!aiResultsFromParent?.[itemId] && !aiResults[itemId];
+  const isFromSaved = (itemId: string) =>
+    !!aiResultsFromParent?.[itemId] && !aiResults[itemId];
   const isReadOnly = (itemId: string) => !!disabled || isFromSaved(itemId);
   const localAiResults = aiResults;
   const mergedAiResults = {
@@ -88,11 +101,14 @@ export function ChecklistSection({
   const getSavedSummary = (item: ChecklistItem) => {
     let res = mergedAiResults?.[item.id];
     if (!res && item.label) {
-      res = mergedAiResults?.[item.label] || mergedAiResults?.[item.label.trim()] || mergedAiResults?.[item.label.trim().toLowerCase()];
+      res =
+        mergedAiResults?.[item.label] ||
+        mergedAiResults?.[item.label.trim()] ||
+        mergedAiResults?.[item.label.trim().toLowerCase()];
       if (!res) {
         // Fallback: search values manually by case-insensitive match
         const foundKey = Object.keys(mergedAiResults || {}).find(
-          k => k.toLowerCase() === item.label.trim().toLowerCase()
+          (k) => k.toLowerCase() === item.label.trim().toLowerCase(),
         );
         if (foundKey) res = mergedAiResults[foundKey];
       }
@@ -104,27 +120,39 @@ export function ChecklistSection({
 
     const rectifications: string[] = Array.isArray(analysis?.Rectification)
       ? analysis.Rectification
-      : (Array.isArray(analysis?.rectification) ? analysis.rectification : []);
+      : Array.isArray(analysis?.rectification)
+        ? analysis.rectification
+        : [];
 
     const sorList: any[] = Array.isArray(analysis?.SOR)
       ? analysis.SOR
-      : (Array.isArray(analysis?.sor) ? analysis.sor : []);
+      : Array.isArray(analysis?.sor)
+        ? analysis.sor
+        : [];
 
-    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl) return null;
+    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl)
+      return null;
     return { rectifications, sorList, imageUrl };
   };
 
   const getDraftSummary = (item: ChecklistItem) => {
-    const rectifications = (editableRectification[item.id] || "").split("\n").filter(Boolean);
-    const selectedSORIds = new Set((editableSOR[item.id] || "").split("\n").filter(Boolean));
+    const rectifications = (editableRectification[item.id] || "")
+      .split("\n")
+      .filter(Boolean);
+    const selectedSORIds = new Set(
+      (editableSOR[item.id] || "").split("\n").filter(Boolean),
+    );
 
     let res = mergedAiResults?.[item.id];
     if (!res && item.label) {
-      res = mergedAiResults?.[item.label] || mergedAiResults?.[item.label.trim()] || mergedAiResults?.[item.label.trim().toLowerCase()];
+      res =
+        mergedAiResults?.[item.label] ||
+        mergedAiResults?.[item.label.trim()] ||
+        mergedAiResults?.[item.label.trim().toLowerCase()];
       if (!res) {
         // Fallback: search values manually by case-insensitive match
         const foundKey = Object.keys(mergedAiResults || {}).find(
-          k => k.toLowerCase() === item.label.trim().toLowerCase()
+          (k) => k.toLowerCase() === item.label.trim().toLowerCase(),
         );
         if (foundKey) res = mergedAiResults[foundKey];
       }
@@ -134,16 +162,18 @@ export function ChecklistSection({
 
     const analysisSorList: any[] = Array.isArray(analysis?.SOR)
       ? analysis.SOR
-      : (Array.isArray(analysis?.sor) ? analysis.sor : []);
+      : Array.isArray(analysis?.sor)
+        ? analysis.sor
+        : [];
 
     const sorList = analysisSorList.filter((sor: any, idx: number) =>
-      selectedSORIds.has(String(sor?.id ?? idx))
+      selectedSORIds.has(String(sor?.id ?? idx)),
     );
 
-    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl) return null;
+    if (rectifications.length === 0 && sorList.length === 0 && !imageUrl)
+      return null;
     return { rectifications, sorList, imageUrl };
   };
-
 
   const handleToggle = (itemId: string, newValue: ChecklistValue) => {
     if (disabled) return;
@@ -157,7 +187,9 @@ export function ChecklistSection({
         <div className="flex items-center gap-2 min-w-0">
           <h4 className="text-sm font-medium truncate">{title}</h4>
           {isCustom && (
-            <Badge variant="outline" className="text-[10px] shrink-0">Custom</Badge>
+            <Badge variant="outline" className="text-[10px] shrink-0">
+              Custom
+            </Badge>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -191,7 +223,7 @@ export function ChecklistSection({
                   "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
                   val === "pass" && "bg-emerald-50 dark:bg-emerald-950/20",
                   val === "fail" && "bg-red-50 dark:bg-red-950/20",
-                  val === "na" && "bg-muted/50"
+                  val === "na" && "bg-muted/50",
                 )}
               >
                 <div className="flex gap-0.5 shrink-0">
@@ -204,7 +236,7 @@ export function ChecklistSection({
                       val === "pass"
                         ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
                         : "border-border hover:border-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-muted-foreground",
-                      disabled && "opacity-50 cursor-not-allowed"
+                      disabled && "opacity-50 cursor-not-allowed",
                     )}
                     aria-label="Pass"
                   >
@@ -217,10 +249,16 @@ export function ChecklistSection({
                       const wasFail = values[item?.id] === "fail";
                       handleToggle(item?.id, "fail");
                       if (!wasFail) {
-                        setExpandedFailItems((prev) => ({ ...prev, [item.id]: true }));
+                        setExpandedFailItems((prev) => ({
+                          ...prev,
+                          [item.id]: true,
+                        }));
                         setActiveItem(item);
                       } else {
-                        setExpandedFailItems((prev) => ({ ...prev, [item.id]: false }));
+                        setExpandedFailItems((prev) => ({
+                          ...prev,
+                          [item.id]: false,
+                        }));
                       }
                     }}
                     className={cn(
@@ -228,7 +266,7 @@ export function ChecklistSection({
                       val === "fail"
                         ? "bg-red-600 text-white border-red-600 shadow-sm"
                         : "border-border hover:border-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground",
-                      disabled && "opacity-50 cursor-not-allowed"
+                      disabled && "opacity-50 cursor-not-allowed",
                     )}
                     aria-label="Fail"
                   >
@@ -243,7 +281,7 @@ export function ChecklistSection({
                       val === "na"
                         ? "bg-muted text-foreground border-border shadow-sm"
                         : "border-border hover:bg-muted text-muted-foreground",
-                      disabled && "opacity-50 cursor-not-allowed"
+                      disabled && "opacity-50 cursor-not-allowed",
                     )}
                     aria-label="N/A"
                   >
@@ -251,7 +289,9 @@ export function ChecklistSection({
                   </button>
                 </div>
 
-                <span className="flex-1 min-w-0 text-sm leading-tight">{item?.label}</span>
+                <span className="flex-1 min-w-0 text-sm leading-tight">
+                  {item?.label}
+                </span>
                 {(item?.description || item?.regulatoryRef) && (
                   <TooltipProvider delayDuration={200}>
                     <Tooltip>
@@ -261,7 +301,9 @@ export function ChecklistSection({
                       <TooltipContent side="left" className="max-w-xs text-xs">
                         {item?.description && <p>{item?.description}</p>}
                         {item?.regulatoryRef && (
-                          <p className="mt-1 font-medium text-muted-foreground">{item?.regulatoryRef}</p>
+                          <p className="mt-1 font-medium text-muted-foreground">
+                            {item?.regulatoryRef}
+                          </p>
                         )}
                       </TooltipContent>
                     </Tooltip>
@@ -270,38 +312,70 @@ export function ChecklistSection({
                 {isFail && (
                   <button
                     type="button"
-                    onClick={() => setExpandedFailItems((prev) => ({ ...prev, [item.id]: !isExpanded }))}
+                    onClick={() =>
+                      setExpandedFailItems((prev) => ({
+                        ...prev,
+                        [item.id]: !isExpanded,
+                      }))
+                    }
                     className={cn(
                       "h-7 w-7 rounded-md flex items-center justify-center transition-all border",
-                      "border-border hover:bg-muted text-muted-foreground"
+                      "border-border hover:bg-muted text-muted-foreground",
                     )}
-                    aria-label={isExpanded ? "Collapse details" : "Expand details"}
+                    aria-label={
+                      isExpanded ? "Collapse details" : "Expand details"
+                    }
                     aria-expanded={isExpanded}
                     aria-controls={detailsId}
                   >
-                    {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
                   </button>
                 )}
               </div>
               {isFail && isExpanded && (
-                <div id={detailsId} className="ml-10 mt-2 flex flex-col gap-2 items-start">
+                <div
+                  id={detailsId}
+                  className="ml-10 mt-2 flex flex-col gap-2 items-start"
+                >
                   {/* While editing (draft), show a tiny selection summary */}
-                  {(editableRectification[item?.id] || editableSOR[item?.id]) && !isReadOnly(item?.id) && (
-                    <div className="text-xs text-muted-foreground flex gap-3">
-                      {editableRectification[item?.id] && (
-                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> {editableRectification[item?.id].split("\n").filter(Boolean).length} Rectification(s)</span>
-                      )}
-                      {editableSOR[item?.id] && (
-                        <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> {editableSOR[item?.id].split("\n").filter(Boolean).length} SOR(s)</span>
-                      )}
-                    </div>
-                  )}
+                  {(editableRectification[item?.id] || editableSOR[item?.id]) &&
+                    !isReadOnly(item?.id) && (
+                      <div className="text-xs text-muted-foreground flex gap-3">
+                        {editableRectification[item?.id] && (
+                          <span className="flex items-center gap-1">
+                            <Check className="h-3 w-3 text-primary" />{" "}
+                            {
+                              editableRectification[item?.id]
+                                .split("\n")
+                                .filter(Boolean).length
+                            }{" "}
+                            Rectification(s)
+                          </span>
+                        )}
+                        {editableSOR[item?.id] && (
+                          <span className="flex items-center gap-1">
+                            <Check className="h-3 w-3 text-primary" />{" "}
+                            {
+                              editableSOR[item?.id].split("\n").filter(Boolean)
+                                .length
+                            }{" "}
+                            SOR(s)
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                   {/* After completion / revisit: show the saved selections as a read-only summary under the checklist item */}
                   {/* Show summary both during draft (after modal Save) and after revisit */}
                   {(() => {
                     const readOnly = isReadOnly(item?.id);
-                    const summary = readOnly ? getSavedSummary(item) : getDraftSummary(item);
+                    const summary = readOnly
+                      ? getSavedSummary(item)
+                      : getDraftSummary(item);
                     if (!summary) return null;
 
                     const { rectifications, sorList, imageUrl } = summary;
@@ -310,7 +384,9 @@ export function ChecklistSection({
                       <div className="w-full max-w-3xl space-y-4">
                         {rectifications.length > 0 && (
                           <div>
-                            <div className="font-semibold text-primary mb-1 text-xs">Rectifications</div>
+                            <div className="font-semibold text-primary mb-1 text-xs">
+                              Rectifications
+                            </div>
                             <ul className="list-disc pl-5 space-y-1 text-xs text-muted-foreground">
                               {rectifications.map((opt, i) => (
                                 <li key={i}>{opt}</li>
@@ -321,28 +397,60 @@ export function ChecklistSection({
 
                         {sorList.length > 0 && (
                           <div>
-                            <div className="font-semibold text-primary mb-1 text-xs">SOR</div>
+                            <div className="font-semibold text-primary mb-1 text-xs">
+                              SOR
+                            </div>
                             <div className="rounded-md border border-border overflow-hidden">
                               <table className="w-full text-xs">
                                 <thead>
                                   <tr className="bg-muted/50 border-b border-border">
-                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Code</th>
-                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Description</th>
-                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Category</th>
-                                    <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">Price</th>
-                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">Unit</th>
+                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                                      Code
+                                    </th>
+                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                                      Description
+                                    </th>
+                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                                      Category
+                                    </th>
+                                    <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">
+                                      Price
+                                    </th>
+                                    <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">
+                                      Unit
+                                    </th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {sorList.map((sor: any, idx: number) => (
-                                    <tr key={sor?.id ?? sor?.sor_code ?? idx} className="border-b border-border last:border-0">
-                                      <td className="px-3 py-1.5 font-mono text-muted-foreground">{sor?.sor_code ?? sor?.code ?? String(sor)}</td>
-                                      <td className="px-3 py-1.5">{sor?.short_description ?? sor?.description ?? ""}</td>
-                                      <td className="px-3 py-1.5 text-muted-foreground capitalize">{(sor?.category || "").replace(/_/g, " ")}</td>
-                                      <td className="px-3 py-1.5 text-right font-medium">
-                                        {sor?.price != null ? `£${sor?.price}` : ""}
+                                    <tr
+                                      key={sor?.id ?? sor?.sor_code ?? idx}
+                                      className="border-b border-border last:border-0"
+                                    >
+                                      <td className="px-3 py-1.5 font-mono text-muted-foreground">
+                                        {sor?.sor_code ??
+                                          sor?.code ??
+                                          String(sor)}
                                       </td>
-                                      <td className="px-3 py-1.5 text-muted-foreground">{sor?.unit ?? ""}</td>
+                                      <td className="px-3 py-1.5">
+                                        {sor?.short_description ??
+                                          sor?.description ??
+                                          ""}
+                                      </td>
+                                      <td className="px-3 py-1.5 text-muted-foreground capitalize">
+                                        {(sor?.category || "").replace(
+                                          /_/g,
+                                          " ",
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-1.5 text-right font-medium">
+                                        {sor?.price != null
+                                          ? `£${sor?.price}`
+                                          : ""}
+                                      </td>
+                                      <td className="px-3 py-1.5 text-muted-foreground">
+                                        {sor?.unit ?? ""}
+                                      </td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -353,10 +461,8 @@ export function ChecklistSection({
                       </div>
                     );
                   })()}
-
                 </div>
               )}
-
             </div>
           );
         })}
@@ -377,7 +483,8 @@ export function ChecklistSection({
 
           const itemId = item.id;
           const hasSavedAnalysis = !!mergedAiResults?.[itemId]?.analysis_result;
-          const hasDraftSelections = !!editableRectification[itemId] || !!editableSOR[itemId];
+          const hasDraftSelections =
+            !!editableRectification[itemId] || !!editableSOR[itemId];
 
           if (!hasSavedAnalysis && !hasDraftSelections) {
             setExpandedFailItems((prev) => ({ ...prev, [itemId]: false }));
@@ -387,18 +494,30 @@ export function ChecklistSection({
               onChange(itemId, "");
             }
           }
-
         }}
-
-        checklistItem={activeItem ? { id: activeItem?.id, label: activeItem?.label } : null}
-        assetInfo={assetInfo || { code: "N/A", type: "Unknown", status: "Unknown" }}
+        checklistItem={
+          activeItem ? { id: activeItem?.id, label: activeItem?.label } : null
+        }
+        assetInfo={
+          assetInfo || { code: "N/A", type: "Unknown", status: "Unknown" }
+        }
         surveyId={surveyId}
-        initialState={activeItem ? {
-          image: images[activeItem?.id] || null,
-          aiResults: mergedAiResults[activeItem?.id] || null,
-          selectedRectifications: editableRectification[activeItem?.id] ? editableRectification[activeItem?.id].split("\n").filter(Boolean) : [],
-          selectedSOR: editableSOR[activeItem?.id] ? editableSOR[activeItem?.id].split("\n").filter(Boolean) : [],
-        } : undefined}
+        initialState={
+          activeItem
+            ? {
+                image: images[activeItem?.id] || null,
+                aiResults: mergedAiResults[activeItem?.id] || null,
+                selectedRectifications: editableRectification[activeItem?.id]
+                  ? editableRectification[activeItem?.id]
+                      .split("\n")
+                      .filter(Boolean)
+                  : [],
+                selectedSOR: editableSOR[activeItem?.id]
+                  ? editableSOR[activeItem?.id].split("\n").filter(Boolean)
+                  : [],
+              }
+            : undefined
+        }
         onSave={(checklistId, newState) => {
           const hasAnything =
             !!newState.image ||
@@ -408,15 +527,29 @@ export function ChecklistSection({
 
           closedBySaveRef.current = hasAnything;
 
-          if (newState.image) setImages(prev => ({ ...prev, [checklistId]: newState.image }));
+          if (newState.image)
+            setImages((prev) => ({ ...prev, [checklistId]: newState.image }));
           if (newState.aiResults) {
-            setAiResults(prev => ({ ...prev, [checklistId]: newState.aiResults }));
-            onAiResult?.(checklistId, newState.aiResults, activeItem?.label || "");
+            setAiResults((prev) => ({
+              ...prev,
+              [checklistId]: newState.aiResults,
+            }));
+            onAiResult?.(
+              checklistId,
+              newState.aiResults,
+              activeItem?.label || "",
+            );
           }
-          setEditableRectification(prev => ({ ...prev, [checklistId]: newState.selectedRectifications.join("\n") }));
-          setEditableSOR(prev => ({ ...prev, [checklistId]: newState.selectedSOR.join("\n") }));
+          setEditableRectification((prev) => ({
+            ...prev,
+            [checklistId]: newState.selectedRectifications.join("\n"),
+          }));
+          setEditableSOR((prev) => ({
+            ...prev,
+            [checklistId]: newState.selectedSOR.join("\n"),
+          }));
           if (onSaveDraft) {
-            // We use a tiny timeout to ensure the state updates above are processed 
+            // We use a tiny timeout to ensure the state updates above are processed
             // before the parent reads the data for saving.
             setTimeout(() => onSaveDraft(), 100);
           }

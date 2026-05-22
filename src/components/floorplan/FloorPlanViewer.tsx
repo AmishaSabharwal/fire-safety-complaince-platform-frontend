@@ -39,8 +39,10 @@ export const FloorPlanViewer = ({
   const MAX_SCALE = 4;
   const ZOOM_STEP = 0.3;
 
-  const handleZoomIn = () => setScale((s) => Math.min(MAX_SCALE, s + ZOOM_STEP));
-  const handleZoomOut = () => setScale((s) => Math.max(MIN_SCALE, s - ZOOM_STEP));
+  const handleZoomIn = () =>
+    setScale((s) => Math.min(MAX_SCALE, s + ZOOM_STEP));
+  const handleZoomOut = () =>
+    setScale((s) => Math.max(MIN_SCALE, s - ZOOM_STEP));
   const handleFitToScreen = () => {
     setScale(1);
     setTranslate({ x: 0, y: 0 });
@@ -54,7 +56,7 @@ export const FloorPlanViewer = ({
       const delta = e.deltaY > 0 ? -0.15 : 0.15;
       setScale((s) => Math.max(MIN_SCALE, Math.min(MAX_SCALE, s + delta)));
     },
-    [isPlacingAsset]
+    [isPlacingAsset],
   );
 
   // Pan handlers
@@ -82,7 +84,11 @@ export const FloorPlanViewer = ({
     if (!isPanning) return;
 
     const handleMove = (e: PointerEvent) => {
-      if (activePanPointerId.current !== null && e.pointerId !== activePanPointerId.current) return;
+      if (
+        activePanPointerId.current !== null &&
+        e.pointerId !== activePanPointerId.current
+      )
+        return;
       const dx = e.clientX - panStart.current.x;
       const dy = e.clientY - panStart.current.y;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasPanned.current = true;
@@ -93,7 +99,11 @@ export const FloorPlanViewer = ({
     };
 
     const handleUp = (e: PointerEvent) => {
-      if (activePanPointerId.current !== null && e.pointerId !== activePanPointerId.current) return;
+      if (
+        activePanPointerId.current !== null &&
+        e.pointerId !== activePanPointerId.current
+      )
+        return;
       activePanPointerId.current = null;
       setIsPanning(false);
     };
@@ -120,8 +130,10 @@ export const FloorPlanViewer = ({
     (clientX: number, clientY: number) => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const x = ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
-      const y = ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
+      const x =
+        ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
+      const y =
+        ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
       onFloorPlanClick(x, y);
     },
     [onFloorPlanClick, scale, translate],
@@ -172,19 +184,31 @@ export const FloorPlanViewer = ({
         clientY = e.clientY;
       }
 
-      const x = Math.max(0, Math.min(100, ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100));
-      const y = Math.max(0, Math.min(100, ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100));
+      const x = Math.max(
+        0,
+        Math.min(
+          100,
+          ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100,
+        ),
+      );
+      const y = Math.max(
+        0,
+        Math.min(
+          100,
+          ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100,
+        ),
+      );
 
       onAssetDrag(assetId, x, y);
     },
-    [onAssetDrag, scale, translate]
+    [onAssetDrag, scale, translate],
   );
 
   const handleAssetClick = useCallback(
     (assetId: string) => {
       onAssetSelect?.(assetId);
     },
-    [onAssetSelect]
+    [onAssetSelect],
   );
 
   return (
@@ -231,7 +255,11 @@ export const FloorPlanViewer = ({
       <div
         ref={containerRef}
         className={`relative w-full h-[48vh] max-h-[520px] sm:h-auto sm:aspect-video bg-muted rounded-lg overflow-hidden ${
-          isPlacingAsset ? "cursor-crosshair" : isPanning ? "cursor-grabbing" : "cursor-grab"
+          isPlacingAsset
+            ? "cursor-crosshair"
+            : isPanning
+              ? "cursor-grabbing"
+              : "cursor-grab"
         }`}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}

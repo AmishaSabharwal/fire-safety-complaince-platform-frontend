@@ -30,7 +30,13 @@ import { createUser } from "@/services/users";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
-type AppRole = "admin" | "management" | "surveyor" | "compliance_officer" | "operations" | "site_team";
+type AppRole =
+  | "admin"
+  | "management"
+  | "surveyor"
+  | "compliance_officer"
+  | "operations"
+  | "site_team";
 
 const nameNoSpaceNoNumberNoSpecial = /^[A-Za-z]+$/;
 
@@ -39,12 +45,25 @@ const userSchema = z.object({
   first_name: z
     .string()
     .min(1, "First name is required")
-    .regex(nameNoSpaceNoNumberNoSpecial, "Only letters allowed (no spaces, numbers, or special characters)"),
+    .regex(
+      nameNoSpaceNoNumberNoSpecial,
+      "Only letters allowed (no spaces, numbers, or special characters)",
+    ),
   last_name: z
     .string()
     .min(1, "Last name is required")
-    .regex(nameNoSpaceNoNumberNoSpecial, "Only letters allowed (no spaces, numbers, or special characters)"),
-  role: z.enum(["admin", "management", "surveyor", "compliance_officer", "operations", "site_team"]),
+    .regex(
+      nameNoSpaceNoNumberNoSpecial,
+      "Only letters allowed (no spaces, numbers, or special characters)",
+    ),
+  role: z.enum([
+    "admin",
+    "management",
+    "surveyor",
+    "compliance_officer",
+    "operations",
+    "site_team",
+  ]),
 });
 
 type UserFormValues = z.infer<typeof userSchema>;
@@ -55,7 +74,11 @@ interface AddUserDialogProps {
   onSuccess: () => void;
 }
 
-export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogProps) => {
+export const AddUserDialog = ({
+  open,
+  onOpenChange,
+  onSuccess,
+}: AddUserDialogProps) => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -108,7 +131,8 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
         <DialogHeader>
           <DialogTitle>Add Team Member</DialogTitle>
           <DialogDescription>
-            Create a new user account and assign their role. A temporary password will be emailed to the user.
+            Create a new user account and assign their role. A temporary
+            password will be emailed to the user.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -120,7 +144,11 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
                 <FormItem>
                   <FormLabel>First Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="John" autoComplete="given-name" {...field} />
+                    <Input
+                      placeholder="John"
+                      autoComplete="given-name"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -134,7 +162,11 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
                 <FormItem>
                   <FormLabel>Last Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Smith" autoComplete="family-name" {...field} />
+                    <Input
+                      placeholder="Smith"
+                      autoComplete="family-name"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -148,7 +180,11 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
                 <FormItem>
                   <FormLabel>Email *</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="john@company.com" {...field} />
+                    <Input
+                      type="email"
+                      placeholder="john@company.com"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -161,20 +197,30 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Role *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {(["admin", "management", "surveyor", "compliance_officer", "operations", "site_team"] as AppRole[]).map(
-                        (role) => (
-                          <SelectItem key={role} value={role}>
-                            {formatRole(role)}
-                          </SelectItem>
-                        )
-                      )}
+                      {(
+                        [
+                          "admin",
+                          "management",
+                          "surveyor",
+                          "compliance_officer",
+                          "operations",
+                          "site_team",
+                        ] as AppRole[]
+                      ).map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {formatRole(role)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -183,7 +229,11 @@ export const AddUserDialog = ({ open, onOpenChange, onSuccess }: AddUserDialogPr
             />
 
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={loading}>

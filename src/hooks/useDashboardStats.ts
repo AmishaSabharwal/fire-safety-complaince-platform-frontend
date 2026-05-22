@@ -67,7 +67,7 @@ export function useRecentSurveys() {
     queryKey: ["recent-surveys", user?.id],
     queryFn: async (): Promise<RecentSurvey[]> => {
       const data = await listBuildingSurveys({
-        ordering: '-survey_date',
+        ordering: "-survey_date",
         page_size: 5,
       });
       return (data || []).map((item: any) => ({
@@ -89,8 +89,8 @@ export function useMySurveys(surveyorId: string | undefined) {
     queryFn: async (): Promise<RecentSurvey[]> => {
       const data = await listBuildingSurveys({
         surveyor_id: surveyorId!,
-        status__in: 'draft,in_progress',
-        ordering: '-survey_date',
+        status__in: "draft,in_progress",
+        ordering: "-survey_date",
         page_size: 10,
       });
       return (data || []).map((item: any) => ({
@@ -112,8 +112,8 @@ export function useMyWorkOrders(userId: string | undefined) {
     queryFn: async (): Promise<WorkOrder[]> => {
       const data = await listWorkOrders({
         assigned_to: userId!,
-        status__in: 'created,in_progress',
-        ordering: '-priority',
+        status__in: "created,in_progress",
+        ordering: "-priority",
         page_size: 10,
       });
       return (data || []).map((item: any) => ({
@@ -136,8 +136,8 @@ export function useAllWorkOrders() {
     queryKey: ["all-work-orders", user?.id],
     queryFn: async (): Promise<WorkOrder[]> => {
       const data = await listWorkOrders({
-        status__in: 'created,in_progress',
-        ordering: '-priority',
+        status__in: "created,in_progress",
+        ordering: "-priority",
         page_size: 5,
       });
       return (data || []).map((item: any) => ({

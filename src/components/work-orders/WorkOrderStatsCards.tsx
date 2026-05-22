@@ -8,7 +8,13 @@ type Props = {
   overdue: number;
 };
 
-export function WorkOrderStatsCards({ created, in_progress, completed, verified, overdue }: Props) {
+export function WorkOrderStatsCards({
+  created,
+  in_progress,
+  completed,
+  verified,
+  overdue,
+}: Props) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
       <Card>
@@ -37,7 +43,11 @@ export function WorkOrderStatsCards({ created, in_progress, completed, verified,
       </Card>
       <Card>
         <CardContent className="pt-4">
-          <div className={`text-2xl font-bold ${overdue > 0 ? "text-destructive" : ""}`}>{overdue}</div>
+          <div
+            className={`text-2xl font-bold ${overdue > 0 ? "text-destructive" : ""}`}
+          >
+            {overdue}
+          </div>
           <p className="text-sm text-muted-foreground">Overdue</p>
         </CardContent>
       </Card>

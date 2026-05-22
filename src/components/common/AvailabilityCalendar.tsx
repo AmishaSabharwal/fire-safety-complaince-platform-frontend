@@ -83,7 +83,9 @@ export function AvailabilityCalendar({
       workOrders
         .filter((wo: any) => wo.assigned_to && userIds.includes(wo.assigned_to))
         .forEach((wo: any) => {
-          const woDate = wo.due_date ? format(new Date(wo.due_date), "yyyy-MM-dd") : null;
+          const woDate = wo.due_date
+            ? format(new Date(wo.due_date), "yyyy-MM-dd")
+            : null;
           if (woDate && woDate >= monthStart && woDate <= monthEnd) {
             results.push({
               type: "work_order",
@@ -110,16 +112,26 @@ export function AvailabilityCalendar({
   }, [assignments]);
 
   const surveyDates = useMemo(
-    () => assignments.filter((a) => a.type === "survey").map((a) => new Date(a.date + "T00:00:00")),
-    [assignments]
+    () =>
+      assignments
+        .filter((a) => a.type === "survey")
+        .map((a) => new Date(a.date + "T00:00:00")),
+    [assignments],
   );
   const woDates = useMemo(
-    () => assignments.filter((a) => a.type === "work_order").map((a) => new Date(a.date + "T00:00:00")),
-    [assignments]
+    () =>
+      assignments
+        .filter((a) => a.type === "work_order")
+        .map((a) => new Date(a.date + "T00:00:00")),
+    [assignments],
   );
 
-  const selectedDateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : null;
-  const selectedAssignments = selectedDateStr ? dateAssignmentMap.get(selectedDateStr) || [] : [];
+  const selectedDateStr = selectedDate
+    ? format(selectedDate, "yyyy-MM-dd")
+    : null;
+  const selectedAssignments = selectedDateStr
+    ? dateAssignmentMap.get(selectedDateStr) || []
+    : [];
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -157,7 +169,8 @@ export function AvailabilityCalendar({
       {selectedDate && selectedAssignments.length > 0 && (
         <div className="space-y-1.5 px-3">
           <p className="text-xs font-medium text-muted-foreground">
-            {format(selectedDate, "dd MMM yyyy")} — {selectedAssignments.length} assignment{selectedAssignments.length !== 1 ? "s" : ""}
+            {format(selectedDate, "dd MMM yyyy")} — {selectedAssignments.length}{" "}
+            assignment{selectedAssignments.length !== 1 ? "s" : ""}
           </p>
           {selectedAssignments.map((a, i) => (
             <div
@@ -166,7 +179,7 @@ export function AvailabilityCalendar({
                 "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs border",
                 a.type === "survey"
                   ? "bg-primary/5 border-primary/20 text-primary"
-                  : "bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400"
+                  : "bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400",
               )}
             >
               {a.type === "survey" ? (
@@ -175,7 +188,9 @@ export function AvailabilityCalendar({
                 <Wrench className="h-3 w-3 shrink-0" />
               )}
               <span className="truncate font-medium">{a.buildingName}</span>
-              <span className="text-muted-foreground ml-auto truncate">{a.detail}</span>
+              <span className="text-muted-foreground ml-auto truncate">
+                {a.detail}
+              </span>
             </div>
           ))}
         </div>

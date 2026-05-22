@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { createTimesheet, updateTimesheet, listTimesheets } from "@/services/timesheets";
+import {
+  createTimesheet,
+  updateTimesheet,
+  listTimesheets,
+} from "@/services/timesheets";
 import { listBuildingSurveys } from "@/services/surveys";
 import { listWorkOrders } from "@/services/workOrders";
 import { listQuotations } from "@/services/quotations";
@@ -26,7 +30,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -104,7 +112,7 @@ export const TimesheetEntryDialog = ({
             surveys.slice(0, 50).map((s: any) => ({
               id: s.id,
               label: `${s.building_name || "Building"} — ${format(new Date(s.survey_date), "dd MMM yyyy")}`,
-            }))
+            })),
           );
         } else if (activityType === "work_order") {
           const workOrders = await listWorkOrders();
@@ -112,7 +120,7 @@ export const TimesheetEntryDialog = ({
             workOrders.slice(0, 50).map((w: any) => ({
               id: w.id,
               label: `WO — ${w.description?.substring(0, 40) || w.status} (${format(new Date(w.created_at), "dd MMM")})`,
-            }))
+            })),
           );
         } else if (activityType === "quotation") {
           const quotations = await listQuotations();
@@ -120,7 +128,7 @@ export const TimesheetEntryDialog = ({
             quotations.slice(0, 50).map((q: any) => ({
               id: q.id,
               label: `${q.quotation_number} (${q.status})`,
-            }))
+            })),
           );
         }
       } catch (e) {
@@ -142,7 +150,11 @@ export const TimesheetEntryDialog = ({
     // Daily hours validation
     try {
       const dateStr = format(date, "yyyy-MM-dd");
-      const existingEntries = await listTimesheets({ user: user.id, date_from: dateStr, date_to: dateStr });
+      const existingEntries = await listTimesheets({
+        user: user.id,
+        date_from: dateStr,
+        date_to: dateStr,
+      });
 
       const existingHours = (existingEntries || [])
         .filter((e: any) => !editEntry || e.id !== editEntry.id)
@@ -151,12 +163,16 @@ export const TimesheetEntryDialog = ({
       const totalForDay = existingHours + numHours;
 
       if (totalForDay > 24) {
-        toast.error(`Cannot exceed 24h per day. You already have ${existingHours}h logged for this date.`);
+        toast.error(
+          `Cannot exceed 24h per day. You already have ${existingHours}h logged for this date.`,
+        );
         return;
       }
       if (totalForDay > 12) {
         // Soft warning but allow
-        toast.warning(`Total hours for ${dateStr} will be ${totalForDay}h — that's above 12h.`);
+        toast.warning(
+          `Total hours for ${dateStr} will be ${totalForDay}h — that's above 12h.`,
+        );
       }
     } catch (e) {
       console.error("Validation check failed", e);
@@ -168,9 +184,12 @@ export const TimesheetEntryDialog = ({
         date: format(date, "yyyy-MM-dd"),
         hours: numHours,
         activity_type: activityType,
-        related_survey: activityType === "survey" && referenceId ? referenceId : null,
-        related_work_order: activityType === "work_order" && referenceId ? referenceId : null,
-        related_quotation: activityType === "quotation" && referenceId ? referenceId : null,
+        related_survey:
+          activityType === "survey" && referenceId ? referenceId : null,
+        related_work_order:
+          activityType === "work_order" && referenceId ? referenceId : null,
+        related_quotation:
+          activityType === "quotation" && referenceId ? referenceId : null,
         description: description || null,
         status: "draft" as const,
       };
@@ -194,7 +213,9 @@ export const TimesheetEntryDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{editEntry ? "Edit Time Entry" : "Log Time"}</DialogTitle>
+          <DialogTitle>
+            {editEntry ? "Edit Time Entry" : "Log Time"}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -203,14 +224,21 @@ export const TimesheetEntryDialog = ({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !date && "text-muted-foreground",
+                  )}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {format(date, "EEE, dd MMM yyyy")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
-                <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} />
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => d && setDate(d)}
+                />
               </PopoverContent>
             </Popover>
           </div>
@@ -218,10 +246,14 @@ export const TimesheetEntryDialog = ({
           <div className="space-y-2">
             <Label>Activity Type</Label>
             <Select value={activityType} onValueChange={setActivityType}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {ACTIVITY_TYPES.map((a) => (
-                  <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                  <SelectItem key={a.value} value={a.value}>
+                    {a.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -232,11 +264,17 @@ export const TimesheetEntryDialog = ({
               <Label>Reference</Label>
               <Select value={referenceId} onValueChange={setReferenceId}>
                 <SelectTrigger>
-                  <SelectValue placeholder={loadingRefs ? "Loading..." : "Select reference (optional)"} />
+                  <SelectValue
+                    placeholder={
+                      loadingRefs ? "Loading..." : "Select reference (optional)"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {references.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -266,7 +304,9 @@ export const TimesheetEntryDialog = ({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           <Button onClick={handleSave} disabled={saving}>
             {saving ? "Saving..." : editEntry ? "Update" : "Save"}
           </Button>

@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +37,10 @@ type AnalysisModalState = {
 type AnalysisModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (checklistItemId: string | undefined, state: AnalysisModalState) => void;
+  onSave: (
+    checklistItemId: string | undefined,
+    state: AnalysisModalState,
+  ) => void;
   checklistItem?: ChecklistItemLike | null;
   assetInfo?: AssetInfoLike | null;
   surveyId: string;
@@ -102,9 +109,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
       selectedRectifications: hasExisting
         ? initialState?.selectedRectifications || []
         : [],
-      selectedSOR: hasExisting
-        ? initialState?.selectedSOR || []
-        : [],
+      selectedSOR: hasExisting ? initialState?.selectedSOR || [] : [],
     });
     setCurrentStep(hasExisting ? 1 : 0);
     setCompletedSteps(hasExisting ? new Set([0]) : new Set());
@@ -126,7 +131,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
       const res = await getDefectAnalysis(
         surveyId,
         state?.image,
-        checklistItem?.label
+        checklistItem?.label,
       );
 
       updateState({
@@ -155,14 +160,20 @@ export function AnalysisModal(props: AnalysisModalProps) {
         surveyId,
         checklistItem?.label,
         state?.selectedRectifications,
-        state?.aiResults?.image_url
+        state?.aiResults?.image_url,
       );
 
       const next = res?.data || res;
-      const preservedImageUrl = next?.image_url || state?.aiResults?.image_url || null;
-      const preservedImageKey = next?.image_key || state?.aiResults?.image_key || null;
+      const preservedImageUrl =
+        next?.image_url || state?.aiResults?.image_url || null;
+      const preservedImageKey =
+        next?.image_key || state?.aiResults?.image_key || null;
       updateState({
-        aiResults: { ...(next || {}), image_url: preservedImageUrl, image_key: preservedImageKey },
+        aiResults: {
+          ...(next || {}),
+          image_url: preservedImageUrl,
+          image_key: preservedImageKey,
+        },
         selectedSOR: [],
       });
 
@@ -201,7 +212,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
     onClose();
   };
 
-  const progressPercent = Math.round(((currentStep) / (STEPS?.length - 1)) * 100);
+  const progressPercent = Math.round((currentStep / (STEPS?.length - 1)) * 100);
 
   const transitionTo = (nextStep: number, direction: "left" | "right") => {
     setTimeout(() => {
@@ -221,8 +232,10 @@ export function AnalysisModal(props: AnalysisModalProps) {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
-        <DialogContent onPointerDownOutside={(e) => e.preventDefault()} className="w-[95vw] max-w-5xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden [&>button]:hidden rounded-md ">
-
+        <DialogContent
+          onPointerDownOutside={(e) => e.preventDefault()}
+          className="w-[95vw] max-w-5xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden [&>button]:hidden rounded-md "
+        >
           {/* HEADER */}
           <DialogHeader className="p-2 sm:p-6 space-y-2 sm:space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -267,7 +280,10 @@ export function AnalysisModal(props: AnalysisModalProps) {
             {/* Step indicators */}
             <div className="relative flex items-start justify-between">
               {/* Connecting line behind steps */}
-              <div className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0" style={{ left: "2rem", right: "2rem" }} />
+              <div
+                className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0"
+                style={{ left: "2rem", right: "2rem" }}
+              />
 
               {STEPS?.map((s, index) => {
                 const isCompleted = completedSteps?.has(index);
@@ -278,7 +294,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
                   <button
                     key={index}
                     onClick={() => handleStepClick(index)}
-                    disabled={index > currentStep && !completedSteps?.has(index - 1)}
+                    disabled={
+                      index > currentStep && !completedSteps?.has(index - 1)
+                    }
                     className="relative z-10 flex flex-col items-center gap-2 group flex-1 disabled:cursor-not-allowed"
                   >
                     {/* Circle */}
@@ -286,11 +304,12 @@ export function AnalysisModal(props: AnalysisModalProps) {
                       className={`
                         flex items-center justify-center h-8 w-8 rounded-full border-2 text-sm font-semibold
                         transition-all duration-300 ease-out
-                        ${isCompleted || isPast
-                          ? "bg-zinc-900 border-zinc-900 text-white"
-                          : isActive
-                            ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
-                            : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
+                        ${
+                          isCompleted || isPast
+                            ? "bg-zinc-900 border-zinc-900 text-white"
+                            : isActive
+                              ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
+                              : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
                         }
                       `}
                     >
@@ -304,8 +323,13 @@ export function AnalysisModal(props: AnalysisModalProps) {
                     {/* Label */}
                     <div className="text-center">
                       <div
-                        className={`text-xs font-semibold transition-colors duration-200 ${isActive ? "text-zinc-900" : isPast || isCompleted ? "text-zinc-600" : "text-zinc-400"
-                          }`}
+                        className={`text-xs font-semibold transition-colors duration-200 ${
+                          isActive
+                            ? "text-zinc-900"
+                            : isPast || isCompleted
+                              ? "text-zinc-600"
+                              : "text-zinc-400"
+                        }`}
                       >
                         {s.label}
                       </div>
@@ -337,7 +361,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
             {currentStep === 1 && (
               <AnalysisResponse
                 defectImage={state.image}
-                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
+                aiResults={
+                  state.aiResults || { analysis_result: { Rectification: [] } }
+                }
                 selectedRectifications={state?.selectedRectifications}
                 onChange={({ rectifications }) => {
                   updateState({ selectedRectifications: rectifications });
@@ -348,7 +374,8 @@ export function AnalysisModal(props: AnalysisModalProps) {
                     aiResults: {
                       ...state?.aiResults,
                       analysis_result: {
-                        ...(state?.aiResults?.analysis_result ?? state?.aiResults),
+                        ...(state?.aiResults?.analysis_result ??
+                          state?.aiResults),
                         Rectification: rectifications,
                       },
                     },
@@ -359,7 +386,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
             {currentStep === 2 && state?.aiResults && (
               <SORResponse
                 defectImage={state.image}
-                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
+                aiResults={
+                  state.aiResults || { analysis_result: { Rectification: [] } }
+                }
                 selectedRectifications={state?.selectedRectifications}
                 selectedSOR={state?.selectedSOR}
                 onChange={({ sor }) => {
@@ -371,7 +400,8 @@ export function AnalysisModal(props: AnalysisModalProps) {
                     aiResults: {
                       ...state?.aiResults,
                       analysis_result: {
-                        ...(state?.aiResults?.analysis_result ?? state?.aiResults),
+                        ...(state?.aiResults?.analysis_result ??
+                          state?.aiResults),
                         SOR: sorList,
                       },
                     },
@@ -384,7 +414,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
             {currentStep === 3 && (
               <AnalysisPreview
                 defectImage={state.image}
-                aiResults={state.aiResults || { analysis_result: { Rectification: [] } }}
+                aiResults={
+                  state.aiResults || { analysis_result: { Rectification: [] } }
+                }
                 selectedRectifications={state?.selectedRectifications}
                 selectedSOR={state?.selectedSOR}
                 showOnlySelected
@@ -412,39 +444,41 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
-                <Button onClick={() => {
-                  if (!state?.image) {
-                    toast.error("Please upload defect image");
-                    return;
-                  }
-                  setStep(1)
-                }}>
+                <Button
+                  onClick={() => {
+                    if (!state?.image) {
+                      toast.error("Please upload defect image");
+                      return;
+                    }
+                    setStep(1);
+                  }}
+                >
                   Skip AI & Add Manually
                 </Button>
-                <Button onClick={handleAnalyze}>
-                  Analyze with AI
-                </Button></>
+                <Button onClick={handleAnalyze}>Analyze with AI</Button>
+              </>
             )}
             {currentStep === 1 && (
               <>
                 <Button variant="outline" onClick={() => setStep(0)}>
                   Back
                 </Button>
-                <Button onClick={() => {
-                  if (!state?.selectedRectifications?.length) {
-                    toast.error("Select at least one item");
-                    return;
-                  }
-                  handleSorAnalyze();
-                }}>
+                <Button
+                  onClick={() => {
+                    if (!state?.selectedRectifications?.length) {
+                      toast.error("Select at least one item");
+                      return;
+                    }
+                    handleSorAnalyze();
+                  }}
+                >
                   Get SOR with AI
                 </Button>
                 <Button
                   onClick={() => {
-                    const rectifications =
-                      state?.selectedRectifications?.length
-                        ? state.selectedRectifications
-                        : state?.aiResults?.analysis_result?.Rectification ||
+                    const rectifications = state?.selectedRectifications?.length
+                      ? state.selectedRectifications
+                      : state?.aiResults?.analysis_result?.Rectification ||
                         state?.aiResults?.Rectification ||
                         [];
 
@@ -471,27 +505,28 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={() => setStep(1)}>
                   Back
                 </Button>
-                <Button onClick={() => {
-                  const rectifications =
-                    state?.selectedRectifications?.length
+                <Button
+                  onClick={() => {
+                    const rectifications = state?.selectedRectifications?.length
                       ? state.selectedRectifications
                       : state?.aiResults?.analysis_result?.Rectification ||
-                      state?.aiResults?.Rectification ||
-                      [];
+                        state?.aiResults?.Rectification ||
+                        [];
 
-                  updateState({
-                    selectedRectifications: rectifications,
-                    aiResults: {
-                      ...(state?.aiResults || {}),
-                      analysis_result: {
-                        ...(state?.aiResults?.analysis_result || {}),
-                        Rectification: rectifications,
+                    updateState({
+                      selectedRectifications: rectifications,
+                      aiResults: {
+                        ...(state?.aiResults || {}),
+                        analysis_result: {
+                          ...(state?.aiResults?.analysis_result || {}),
+                          Rectification: rectifications,
+                        },
                       },
-                    },
-                  });
+                    });
 
-                  setStep(3);
-                }}>
+                    setStep(3);
+                  }}
+                >
                   Preview
                 </Button>
               </>
@@ -503,9 +538,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
                   Back to Edit
                 </Button>
 
-                <Button onClick={handleSave}>
-                  Confirm & Save
-                </Button>
+                <Button onClick={handleSave}>Confirm & Save</Button>
               </>
             )}
           </DialogFooter>
@@ -522,9 +555,11 @@ export function AnalysisModal(props: AnalysisModalProps) {
             Are you sure you want to save these rectifications and SOR items?
             <br />
             <br />
-            <span className="font-semibold text-foreground">Important:</span> Once
-            saved, this analysis will be locked and you will not be able to edit
-            it further for this defect.
+            <span className="font-semibold text-foreground">
+              Important:
+            </span>{" "}
+            Once saved, this analysis will be locked and you will not be able to
+            edit it further for this defect.
           </>
         }
       />
