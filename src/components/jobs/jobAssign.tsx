@@ -73,14 +73,14 @@ type Props = {
 };
 
 export function JobAssign({ workOrderId, defects, members }: Props) {
-    const queryClient = useQueryClient();
-    const [showUnassigned, setShowUnassigned] = useState(true);
-    const [showAssigned, setShowAssigned] = useState(true);
+  const queryClient = useQueryClient();
+  const [showUnassigned, setShowUnassigned] = useState(true);
+  const [showAssigned, setShowAssigned] = useState(true);
 
-    const [selectedDefects, setSelectedDefects] = useState<string[]>([]);
-    const [selectedMember, setSelectedMember] = useState("");
-    const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
-    const [isSaving, setIsSaving] = useState(false);
+  const [selectedDefects, setSelectedDefects] = useState<string[]>([]);
+  const [selectedMember, setSelectedMember] = useState("");
+  const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // All keyed by defectKey = String(defect.id)
   const [taskStatus, setTaskStatus] = useState<Record<string, string>>({});
@@ -365,305 +365,318 @@ export function JobAssign({ workOrderId, defects, members }: Props) {
                 </div>
               </div>
 
-                            {isExpanded && (
-                                <div className="lg:col-span-10 p-4 space-y-6">
-                                    {(() => {
-                                        const unassignedDefects = defectsForAsset.filter(
-                                            (d) => !taskMapByDefectId[String(d.id)]
+              {isExpanded && (
+                <div className="lg:col-span-10 p-4 space-y-6">
+                  {(() => {
+                    const unassignedDefects = defectsForAsset.filter(
+                      (d) => !taskMapByDefectId[String(d.id)],
+                    );
+
+                    const assignedDefects = defectsForAsset.filter(
+                      (d) => taskMapByDefectId[String(d.id)],
+                    );
+
+                    return (
+                      <div className="space-y-6">
+                        {/* ===================================================== */}
+                        {/* UNASSIGNED TASKS */}
+                        {/* ===================================================== */}
+                        {unassignedDefects.length > 0 && (
+                          <div className="rounded-2xl border overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setShowUnassigned((p) => !p)}
+                              className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
+                            >
+                              <div>
+                                <h3 className="text-sm font-bold text-gray-900">
+                                  Unassigned Tasks
+                                </h3>
+
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {unassignedDefects.length} remaining
+                                </p>
+                              </div>
+
+                              <ChevronDown
+                                className={cn(
+                                  "h-4 w-4 transition-transform",
+                                  showUnassigned && "rotate-180",
+                                )}
+                              />
+                            </button>
+
+                            {showUnassigned && (
+                              <div className="p-5 space-y-5 bg-white">
+                                {/* TOP ACTION BAR */}
+                                <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+                                  <div className="w-full md:max-w-[260px]">
+                                    <Select
+                                      value={selectedMember}
+                                      onValueChange={setSelectedMember}
+                                    >
+                                      <SelectTrigger className="h-10">
+                                        <SelectValue placeholder="Assign member" />
+                                      </SelectTrigger>
+
+                                      <SelectContent>
+                                        {members.map((member) => (
+                                          <SelectItem
+                                            key={member.id}
+                                            value={String(member.id)}
+                                          >
+                                            {member.user_name}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+
+                                  <Button
+                                    type="button"
+                                    disabled={
+                                      !selectedMember ||
+                                      selectedDefects.length === 0 ||
+                                      isSaving
+                                    }
+                                    onClick={async () => {
+                                      try {
+                                        setIsSaving(true);
+
+                                        await createTask(workOrderId, {
+                                          assigned_to: selectedMember,
+                                          defect_ids: selectedDefects,
+                                        });
+
+                                        toast.success("Tasks assigned");
+
+                                        setSelectedDefects([]);
+                                        setSelectedMember("");
+
+                                        await queryClient.invalidateQueries({
+                                          queryKey: [
+                                            "work-order-tasks",
+                                            workOrderId,
+                                          ],
+                                        });
+                                      } catch (error: any) {
+                                        toast.error(
+                                          error?.message || "Failed to assign",
                                         );
-
-                                        const assignedDefects = defectsForAsset.filter((d) =>
-                                            taskMapByDefectId[String(d.id)]
-                                        );
-
-                                        return (
-                                            <div className="space-y-6">
-
-                                                {/* ===================================================== */}
-                                                {/* UNASSIGNED TASKS */}
-                                                {/* ===================================================== */}
-                                                {unassignedDefects.length > 0 && (
-                                                    <div className="rounded-2xl border overflow-hidden">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowUnassigned((p) => !p)}
-                                                            className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
-                                                        >
-                                                            <div>
-                                                                <h3 className="text-sm font-bold text-gray-900">
-                                                                    Unassigned Tasks
-                                                                </h3>
-
-                                                                <p className="text-xs text-gray-500 mt-1">
-                                                                    {unassignedDefects.length} remaining
-                                                                </p>
-                                                            </div>
-
-                                                            <ChevronDown
-                                                                className={cn(
-                                                                    "h-4 w-4 transition-transform",
-                                                                    showUnassigned && "rotate-180"
-                                                                )}
-                                                            />
-                                                        </button>
-
-                                                        {showUnassigned && (
-                                                            <div className="p-5 space-y-5 bg-white">
-
-                                                                {/* TOP ACTION BAR */}
-                                                                <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-
-                                                                    <div className="w-full md:max-w-[260px]">
-                                                                        <Select
-                                                                            value={selectedMember}
-                                                                            onValueChange={setSelectedMember}
-                                                                        >
-                                                                            <SelectTrigger className="h-10">
-                                                                                <SelectValue placeholder="Assign member" />
-                                                                            </SelectTrigger>
-
-                                                                            <SelectContent>
-                                                                                {members.map((member) => (
-                                                                                    <SelectItem
-                                                                                        key={member.id}
-                                                                                        value={String(member.id)}
-                                                                                    >
-                                                                                        {member.user_name}
-                                                                                    </SelectItem>
-                                                                                ))}
-                                                                            </SelectContent>
-                                                                        </Select>
-                                                                    </div>
-
-                                                                    <Button
-                                                                        type="button"
-                                                                        disabled={
-                                                                            !selectedMember ||
-                                                                            selectedDefects.length === 0 ||
-                                                                            isSaving
-                                                                        }
-                                                                        onClick={async () => {
-                                                                            try {
-                                                                                setIsSaving(true);
-
-                                                                                await createTask(workOrderId, {
-                                                                                    assigned_to: selectedMember,
-                                                                                    defect_ids: selectedDefects,
-                                                                                });
-
-                                                                                toast.success("Tasks assigned");
-
-                                                                                setSelectedDefects([]);
-                                                                                setSelectedMember("");
-
-                                                                                await queryClient.invalidateQueries({
-                                                                                    queryKey: ["work-order-tasks", workOrderId],
-                                                                                });
-                                                                            } catch (error: any) {
-                                                                                toast.error(
-                                                                                    error?.message || "Failed to assign"
-                                                                                );
-                                                                            } finally {
-                                                                                setIsSaving(false);
-                                                                            }
-                                                                        }}
-                                                                    >
-                                                                        Assign Selected
-                                                                    </Button>
-                                                                </div>
-
-                                                                {/* TABLE HEADER */}
-                                                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                                                    <div className="col-span-1"></div>
-                                                                    <div className="col-span-2">Defect ID</div>
-                                                                    <div className="col-span-3">Defect Detail</div>
-                                                                    <div className="col-span-4">Task</div>
-                                                                </div>
-
-                                                                {/* TASK LIST */}
-                                                                <div className="space-y-3">
-                                                                    {unassignedDefects.map((defect, idx) => {
-                                                                        const defectKey = String(defect.id);
-
-                                                                        const defectId = String(
-                                                                            (defect as any)?.source_defect_id ||
-                                                                            (defect as any)?.defect_id ||
-                                                                            ""
-                                                                        ).trim();
-
-                                                                        return (
-                                                                            <div
-                                                                                key={defect.id}
-                                                                                className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border p-4 hover:bg-gray-50 transition"
-                                                                            >
-
-                                                                                {/* CHECKBOX */}
-                                                                                <div className="lg:col-span-1 flex items-center">
-                                                                                    <input
-                                                                                        type="checkbox"
-                                                                                        checked={selectedDefects.includes(defectKey)}
-                                                                                        onChange={(e) => {
-                                                                                            if (e.target.checked) {
-                                                                                                setSelectedDefects((prev) => [
-                                                                                                    ...prev,
-                                                                                                    defectKey,
-                                                                                                ]);
-                                                                                            } else {
-                                                                                                setSelectedDefects((prev) =>
-                                                                                                    prev.filter((id) => id !== defectKey)
-                                                                                                );
-                                                                                            }
-                                                                                        }}
-                                                                                        className="h-4 w-4 mt-1"
-                                                                                    />
-                                                                                </div>
-
-                                                                                {/* DEFECT ID */}
-                                                                                <div className="lg:col-span-2">
-                                                                                    <p className="text-xs font-mono text-gray-700">
-                                                                                        {defectId || "—"}
-                                                                                    </p>
-                                                                                </div>
-
-                                                                                {/* DETAIL */}
-                                                                                <div className="lg:col-span-3 flex items-start gap-3">
-                                                                                    <Badge
-                                                                                        variant="outline"
-                                                                                        className={cn(
-                                                                                            "text-[10px] uppercase",
-                                                                                            SEVERITY_STYLES[defect.severity]
-                                                                                        )}
-                                                                                    >
-                                                                                        {defect.severity}
-                                                                                    </Badge>
-                                                                                    <p className="text-sm text-gray-700">
-                                                                                        {defectLabel(defect, idx)}
-                                                                                    </p>
-                                                                                </div>
-
-                                                                                {/* TASK */}
-                                                                                <div className="lg:col-span-4">
-                                                                                    <p className="text-sm font-semibold text-gray-900">
-                                                                                        {taskForDefect(defect, taskByDefectId)}
-                                                                                    </p>
-                                                                                </div>
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                                {/* ===================================================== */}
-                                                {/* ASSIGNED TASKS */}
-                                                {/* ===================================================== */}
-                                                {assignedDefects.length > 0 && (
-                                                    <div className="rounded-2xl border overflow-hidden">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowAssigned((p) => !p)}
-                                                            className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
-                                                        >
-                                                            <div>
-                                                                <h3 className="text-sm font-bold text-gray-900">
-                                                                    Assigned Tasks
-                                                                </h3>
-
-                                                                <p className="text-xs text-gray-500 mt-1">
-                                                                    {assignedDefects.length} assigned
-                                                                </p>
-                                                            </div>
-
-                                                            <ChevronDown
-                                                                className={cn(
-                                                                    "h-4 w-4 transition-transform",
-                                                                    showAssigned && "rotate-180"
-                                                                )}
-                                                            />
-                                                        </button>
-
-                                                        {showAssigned && (
-                                                            <div className="p-5 space-y-3 bg-white">
-
-                                                                {/* HEADER */}
-                                                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                                                    <div className="col-span-2">Defect ID</div>
-                                                                    <div className="col-span-3">Defect Detail</div>
-                                                                    <div className="col-span-4">Task</div>
-                                                                    <div className="col-span-2">Assigned To</div>
-                                                                </div>
-
-                                                                {assignedDefects.map((defect, idx) => {
-                                                                    const defectKey = String(defect.id);
-
-                                                                    const assignedTask =
-                                                                        taskMapByDefectId[defectKey];
-
-                                                                    const defectId = String(
-                                                                        (defect as any)?.source_defect_id ||
-                                                                        (defect as any)?.defect_id ||
-                                                                        ""
-                                                                    ).trim();
-
-                                                                    return (
-                                                                        <div
-                                                                            key={defect.id}
-                                                                            className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border bg-gray-50 p-4"
-                                                                        >
-
-                                                                            {/* DEFECT ID */}
-                                                                            <div className="lg:col-span-2">
-                                                                                <p className="text-xs font-mono text-gray-700">
-                                                                                    {defectId || "—"}
-                                                                                </p>
-                                                                            </div>
-
-                                                                            {/* DETAIL */}
-                                                                            <div className="lg:col-span-3 flex items-start gap-3">
-                                                                                <Badge
-                                                                                    variant="outline"
-                                                                                    className={cn(
-                                                                                        "text-[10px] uppercase",
-                                                                                        SEVERITY_STYLES[defect.severity]
-                                                                                    )}
-                                                                                >
-                                                                                    {defect.severity}
-                                                                                </Badge>
-                                                                                <p className="text-sm text-gray-700">
-                                                                                    {defectLabel(defect, idx)}
-                                                                                </p>
-                                                                            </div>
-
-                                                                            {/* TASK */}
-                                                                            <div className="lg:col-span-4">
-                                                                                <p className="text-sm font-semibold text-gray-900">
-                                                                                    {taskForDefect(defect, taskByDefectId)}
-                                                                                </p>
-                                                                            </div>
-
-                                                                            {/* ASSIGNED MEMBER */}
-                                                                            <div className="lg:col-span-2">
-                                                                                <Badge className="bg-blue-100 text-blue-700 border-0">
-                                                                                    {assignedTask?.assigned_to_member_name}
-                                                                                </Badge>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })()}
+                                      } finally {
+                                        setIsSaving(false);
+                                      }
+                                    }}
+                                  >
+                                    Assign Selected
+                                  </Button>
                                 </div>
+
+                                {/* TABLE HEADER */}
+                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                  <div className="col-span-1"></div>
+                                  <div className="col-span-2">Defect ID</div>
+                                  <div className="col-span-3">
+                                    Defect Detail
+                                  </div>
+                                  <div className="col-span-4">Task</div>
+                                </div>
+
+                                {/* TASK LIST */}
+                                <div className="space-y-3">
+                                  {unassignedDefects.map((defect, idx) => {
+                                    const defectKey = String(defect.id);
+
+                                    const defectId = String(
+                                      (defect as any)?.source_defect_id ||
+                                        (defect as any)?.defect_id ||
+                                        "",
+                                    ).trim();
+
+                                    return (
+                                      <div
+                                        key={defect.id}
+                                        className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border p-4 hover:bg-gray-50 transition"
+                                      >
+                                        {/* CHECKBOX */}
+                                        <div className="lg:col-span-1 flex items-center">
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedDefects.includes(
+                                              defectKey,
+                                            )}
+                                            onChange={(e) => {
+                                              if (e.target.checked) {
+                                                setSelectedDefects((prev) => [
+                                                  ...prev,
+                                                  defectKey,
+                                                ]);
+                                              } else {
+                                                setSelectedDefects((prev) =>
+                                                  prev.filter(
+                                                    (id) => id !== defectKey,
+                                                  ),
+                                                );
+                                              }
+                                            }}
+                                            className="h-4 w-4 mt-1"
+                                          />
+                                        </div>
+
+                                        {/* DEFECT ID */}
+                                        <div className="lg:col-span-2">
+                                          <p className="text-xs font-mono text-gray-700">
+                                            {defectId || "—"}
+                                          </p>
+                                        </div>
+
+                                        {/* DETAIL */}
+                                        <div className="lg:col-span-3 flex items-start gap-3">
+                                          <Badge
+                                            variant="outline"
+                                            className={cn(
+                                              "text-[10px] uppercase",
+                                              SEVERITY_STYLES[defect.severity],
+                                            )}
+                                          >
+                                            {defect.severity}
+                                          </Badge>
+                                          <p className="text-sm text-gray-700">
+                                            {defectLabel(defect, idx)}
+                                          </p>
+                                        </div>
+
+                                        {/* TASK */}
+                                        <div className="lg:col-span-4">
+                                          <p className="text-sm font-semibold text-gray-900">
+                                            {taskForDefect(
+                                              defect,
+                                              taskByDefectId,
+                                            )}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             )}
-                        </CardContent>
-                    </Card>
-                );
-            })}
-        </div>
-    );
+                          </div>
+                        )}
+                        {/* ===================================================== */}
+                        {/* ASSIGNED TASKS */}
+                        {/* ===================================================== */}
+                        {assignedDefects.length > 0 && (
+                          <div className="rounded-2xl border overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setShowAssigned((p) => !p)}
+                              className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
+                            >
+                              <div>
+                                <h3 className="text-sm font-bold text-gray-900">
+                                  Assigned Tasks
+                                </h3>
+
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {assignedDefects.length} assigned
+                                </p>
+                              </div>
+
+                              <ChevronDown
+                                className={cn(
+                                  "h-4 w-4 transition-transform",
+                                  showAssigned && "rotate-180",
+                                )}
+                              />
+                            </button>
+
+                            {showAssigned && (
+                              <div className="p-5 space-y-3 bg-white">
+                                {/* HEADER */}
+                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                  <div className="col-span-2">Defect ID</div>
+                                  <div className="col-span-3">
+                                    Defect Detail
+                                  </div>
+                                  <div className="col-span-4">Task</div>
+                                  <div className="col-span-2">Assigned To</div>
+                                </div>
+
+                                {assignedDefects.map((defect, idx) => {
+                                  const defectKey = String(defect.id);
+
+                                  const assignedTask =
+                                    taskMapByDefectId[defectKey];
+
+                                  const defectId = String(
+                                    (defect as any)?.source_defect_id ||
+                                      (defect as any)?.defect_id ||
+                                      "",
+                                  ).trim();
+
+                                  return (
+                                    <div
+                                      key={defect.id}
+                                      className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border bg-gray-50 p-4"
+                                    >
+                                      {/* DEFECT ID */}
+                                      <div className="lg:col-span-2">
+                                        <p className="text-xs font-mono text-gray-700">
+                                          {defectId || "—"}
+                                        </p>
+                                      </div>
+
+                                      {/* DETAIL */}
+                                      <div className="lg:col-span-3 flex items-start gap-3">
+                                        <Badge
+                                          variant="outline"
+                                          className={cn(
+                                            "text-[10px] uppercase",
+                                            SEVERITY_STYLES[defect.severity],
+                                          )}
+                                        >
+                                          {defect.severity}
+                                        </Badge>
+                                        <p className="text-sm text-gray-700">
+                                          {defectLabel(defect, idx)}
+                                        </p>
+                                      </div>
+
+                                      {/* TASK */}
+                                      <div className="lg:col-span-4">
+                                        <p className="text-sm font-semibold text-gray-900">
+                                          {taskForDefect(
+                                            defect,
+                                            taskByDefectId,
+                                          )}
+                                        </p>
+                                      </div>
+
+                                      {/* ASSIGNED MEMBER */}
+                                      <div className="lg:col-span-2">
+                                        <Badge className="bg-blue-100 text-blue-700 border-0">
+                                          {
+                                            assignedTask?.assigned_to_member_name
+                                          }
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
 }

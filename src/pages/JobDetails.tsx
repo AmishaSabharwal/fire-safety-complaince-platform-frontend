@@ -58,7 +58,7 @@ export default function JobDetails() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
-  const [activeTab, setActiveTab] = useState<"job" | "assign_task" >("job");
+  const [activeTab, setActiveTab] = useState<"job" | "assign_task">("job");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -130,8 +130,18 @@ export default function JobDetails() {
         subtitle: assignedAt || "N/A",
         done: Boolean((wo as any)?.team || (wo as any)?.assigned_to),
       },
-      { key: "assigned", title: "Tasks Assigned", subtitle: assignedTo || "N/A", done: true },
-      { key: "completed", title: "Work Completed", subtitle: completedAt || "Pending", done: Boolean((wo as any)?.completed_at) },
+      {
+        key: "assigned",
+        title: "Tasks Assigned",
+        subtitle: assignedTo || "N/A",
+        done: true,
+      },
+      {
+        key: "completed",
+        title: "Work Completed",
+        subtitle: completedAt || "Pending",
+        done: Boolean((wo as any)?.completed_at),
+      },
     ];
   }, [wo]);
 
