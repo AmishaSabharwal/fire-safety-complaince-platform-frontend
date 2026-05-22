@@ -11,15 +11,15 @@ import { Shield, Loader2, ArrowLeft, Mail } from "lucide-react";
 
 const ForgotPassword = () => {
   const { user, loading: authLoading } = useAuth();
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const { toast } = useToast();
 
   // If already logged in, redirect to dashboard
   if (!authLoading && user) {
     return <Navigate to="/" replace />;
   }
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

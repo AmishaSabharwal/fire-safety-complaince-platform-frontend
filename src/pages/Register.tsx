@@ -11,11 +11,6 @@ import { Shield, Loader2, Building2 } from "lucide-react";
 
 const Register = () => {
   const { user, loading: authLoading } = useAuth();
-
-  // If already logged in, redirect to dashboard
-  if (!authLoading && user) {
-    return <Navigate to="/" replace />;
-  }
   const [name, setName] = useState("");
   const [company_reg_number, setCompanyRegNumber] = useState("");
   const [owner_first_name, setOwnerFirstName] = useState("");
@@ -27,6 +22,11 @@ const Register = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [errors, setErrors] = useState<any>([]);
+
+  // If already logged in, redirect to dashboard
+  if (!authLoading && user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -401,32 +401,6 @@ export default function JobDetails() {
                   </Card>
                 </div>
 
-                {false && (
-                  <Card className="border border-gray-200 shadow-sm">
-                    <CardContent className="p-5">
-                      <div className="mt-4 space-y-2">
-                        {defects.length === 0 ? (
-                          <div className="rounded-md border border-dashed border-gray-200 p-8 text-sm text-gray-500 text-center">No defects found for this work order.</div>
-                        ) : (
-                          (defects as any[]).slice(0, 10).map((d) => (
-                            <div key={d.id} className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="text-sm font-black text-gray-900 truncate">{d.component || "Defect"}</div>
-                                  <div className="text-xs text-gray-500 line-clamp-2">{d.description}</div>
-                                </div>
-                                <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest shrink-0">
-                                  {String(d.status || "identified").replace(/_/g, " ")}
-                                </Badge>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                        {defects.length > 10 && <div className="text-xs text-gray-500">Showing 10 of {defects.length} defects.</div>}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
               </div>
             </div>
           </TabsContent>

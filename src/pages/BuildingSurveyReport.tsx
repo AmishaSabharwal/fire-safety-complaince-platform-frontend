@@ -719,7 +719,7 @@ export default function BuildingSurveyReport() {
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : "bg-amber-50 text-amber-700 border-amber-200"
                           }`}>
-                          {(report?.survey?.status).replaceAll("_", " ")}
+                          {(report?.survey?.status || "").replaceAll("_", " ")}
                         </span>
                       </td>
                     </tr>
