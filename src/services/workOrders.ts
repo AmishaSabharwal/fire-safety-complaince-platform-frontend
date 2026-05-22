@@ -36,6 +36,7 @@ export interface WorkOrderDefect {
   status: string;
   before_photo_url: string | null;
   after_photo_url: string | null;
+  defect_id?: string | null;
   source_defect_id?: string | null;
   notes: string | null;
   quotation_item: string | null;

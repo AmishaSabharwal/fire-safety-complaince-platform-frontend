@@ -5,7 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, optimizeWorkOrderPlanTaskAi, updateWorkOrderDefect, type WorkOrderDefect } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderDefects, generateWorkOrderPlanTasksAi, optimizeWorkOrderPlanTaskAi, updateWorkOrderDefect, type WorkOrderAiPlanTask, type WorkOrderDefect, type WorkOrderDetail } from "@/services/workOrders";
 import { getBuilding } from "@/services/buildings";
 import { getAsset, type AssetDetail } from "@/services/assets";
 import {
@@ -92,7 +92,7 @@ export default function PlanWorkOrder() {
   const [savingTaskForDefectId, setSavingTaskForDefectId] = useState<string | null>(null);
   const [generatingTaskForDefectId, setGeneratingTaskForDefectId] = useState<string | null>(null);
 
-  const { data: wo } = useQuery({
+  const { data: wo } = useQuery<WorkOrderDetail>({
     queryKey: ["plan-work-order", workOrderId, "work-order"],
     queryFn: async () => getWorkOrder(workOrderId),
     enabled: !!workOrderId,
@@ -100,9 +100,9 @@ export default function PlanWorkOrder() {
   });
 
   const { data: building } = useQuery({
-    queryKey: ["plan-work-order", workOrderId, "building", (wo as any)?.building || ""],
-    queryFn: async () => getBuilding(String((wo as any)?.building)),
-    enabled: Boolean((wo as any)?.building),
+    queryKey: ["plan-work-order", workOrderId, "building", wo?.building || ""],
+    queryFn: async () => getBuilding(String(wo?.building)),
+    enabled: Boolean(wo?.building),
     retry: 1,
     staleTime: 5 * 60 * 1000,
   });
@@ -143,7 +143,7 @@ export default function PlanWorkOrder() {
 
         // Use the asset image (tagged while placing the asset on the floor).
         // Defect evidence images are shown per-defect using `before_photo_url`.
-        const assetImageUrl = (asset as any)?.image_url || (asset as any)?.image_file || null;
+        const assetImageUrl = asset.image_url || asset.image_file || null;
 
         const tasksByDefectId = defectsForAsset.reduce<Record<string, string>>((acc, d) => {
           const task = aiTasksByDefectId[String(d.id)];
@@ -178,7 +178,7 @@ export default function PlanWorkOrder() {
     if (!planData?.assetsByFloorId) return;
     const defects = Object.values(planData.assetsByFloorId)
       .flat()
-      .flatMap((a) => (a.defectItems || []) as any[])
+      .flatMap((a) => a.defectItems || [])
       .filter(Boolean);
 
     if (!defects.length) return;
@@ -213,7 +213,7 @@ export default function PlanWorkOrder() {
   }, [defectAssets]);
 
   const activeAssetLabel = defectAssets.find((a) => a.id === activeAssetId)?.id || "Select asset";
-  const hasAssignedTeam = Boolean((wo as any)?.team || (wo as any)?.assigned_to);
+  const hasAssignedTeam = Boolean(wo?.team || wo?.assigned_to);
   const showAssignArrow = defectAssets.length > 0 && hasAssignedTeam;
 
   const toggleExpand = (id: string) => {
@@ -285,39 +285,6 @@ export default function PlanWorkOrder() {
         </div>
 
         {/* Mobile: Collapsible asset selector intentionally hidden. */}
-        {false && sidebarOpen && (
-          <div className="hidden bg-white border-b border-gray-200 px-4 py-3 flex-col gap-2 z-10 shadow-sm">
-            {defectAssets.map((asset) => (
-              <button
-                key={asset.id}
-                onClick={() => {
-                  setActiveAssetId(asset.id);
-                  setSidebarOpen(false);
-                }}
-                className={`w-full text-left p-3 rounded-xl border transition-all ${
-                  activeAssetId === asset.id
-                    ? "bg-blue-50 border-blue-400 ring-1 ring-blue-200"
-                    : "bg-gray-50 border-gray-200"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 shrink-0">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-gray-800">{asset.id}</div>
-                      <div className="text-xs text-gray-400">{asset.name}</div>
-                    </div>
-                  </div>
-                  <div className="hidden" />
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
 
         {!workOrderId ? (
           <div className="bg-white border border-gray-200 rounded-lg p-8 text-sm text-gray-600 shadow-sm">
@@ -692,7 +659,7 @@ export default function PlanWorkOrder() {
                               </div>
                             ) : (
                             (() => {
-                              const defects = (asset.defectItems || []).filter(Boolean) as any[];
+                              const defects = (asset.defectItems || []).filter(Boolean) as WorkOrderDefect[];
                               const firstDefectId = String(defects?.[0]?.id || "");
                               const activeDefectId = String(activeDefectIdByAssetId[asset.id] || firstDefectId || "");
                               const activeDefect =
@@ -714,22 +681,15 @@ export default function PlanWorkOrder() {
                                 setTaskTabByDefectId((prev) => ({ ...prev, [defectKey]: next }));
                               };
 
-                              const setDraft = (next: string) => {
-                                if (!defectKey) return;
-                                setTaskDraftByDefectId((prev) => ({ ...prev, [defectKey]: next }));
-                              };
+                               const setDraft = (next: string) => {
+                                 if (!defectKey) return;
+                                 setTaskDraftByDefectId((prev) => ({ ...prev, [defectKey]: next }));
+                               };
 
-                              const saveDraftAsTask = () => {
-                                const next = (draft || "").trim();
-                                if (!defectKey || !next) return;
-                                setTaskByDefectId((prev) => ({ ...prev, [defectKey]: next }));
-                              };
-
-                              const useTaskText = (text: string) => {
+                              const applyTaskText = (text: string) => {
                                 const next = String(text || "").trim();
                                 if (!defectKey || !next) return;
                                 setDraft(next);
-                                setTaskByDefectId((prev) => ({ ...prev, [defectKey]: next }));
                               };
 
                               return (
@@ -911,9 +871,7 @@ export default function PlanWorkOrder() {
                                                           type="button"
                                                           className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
                                                           disabled={!defectKey || !(optimizedTask || "").trim()}
-                                                          onClick={() => {
-                                                            useTaskText(optimizedTask);
-                                                          }}
+                                                          onClick={() => applyTaskText(optimizedTask)}
                                                         >
                                                           Use this task
                                                         </Button>
@@ -925,16 +883,17 @@ export default function PlanWorkOrder() {
                                                           disabled={
                                                             !defectKey ||
                                                             isSavingTask ||
-                                                            !String((savedTask || optimizedTask || draft) || "").trim()
+                                                            !String((optimizedTask || draft) || "").trim()
                                                           }
                                                           onClick={async () => {
                                                             if (!defectKey) return;
-                                                            const text = String((savedTask || optimizedTask || draft) || "").trim();
+                                                            const text = String((optimizedTask || draft) || "").trim();
                                                             if (!text) return;
                                                             setSavingTaskForDefectId(defectKey);
                                                             try {
                                                               await updateWorkOrderDefect(workOrderId, defectKey, { notes: text });
                                                               setTaskByDefectId((prev) => ({ ...prev, [defectKey]: text }));
+                                                              setDraft(text);
                                                             } finally {
                                                               setSavingTaskForDefectId(null);
                                                             }
@@ -958,67 +917,55 @@ export default function PlanWorkOrder() {
                                                       <div className="text-[11px] text-gray-400 font-semibold">
                                                         {charCount} / {maxChars} characters
                                                       </div>
-                                                      {activeTab === "ai" ? (
-                                                        <Button
-                                                          type="button"
-                                                          className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
-                                                          disabled={!defectKey || isGeneratingTask}
-                                                          onClick={async () => {
+                                                       {activeTab === "ai" ? (
+                                                         <Button
+                                                           type="button"
+                                                           className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
+                                                           disabled={!defectKey || isGeneratingTask}
+                                                           onClick={async () => {
                                                             if (!defectKey) return;
                                                             setGeneratingTaskForDefectId(defectKey);
                                                             try {
                                                               const aiTasks = await generateWorkOrderPlanTasksAi(workOrderId, { defect_ids: [defectKey] });
-                                                              const aiTask = (aiTasks || []).find((t: any) => String(t?.defect_id) === defectKey)?.task;
-                                                              if (aiTask) {
-                                                                setDraft(String(aiTask));
-                                                                setTaskByDefectId((prev) => ({ ...prev, [defectKey]: String(aiTask) }));
-                                                              }
-                                                            } finally {
-                                                              setGeneratingTaskForDefectId(null);
-                                                            }
-                                                          }}
-                                                        >
-                                                          {isGeneratingTask ? "Generating..." : "Generate Task"}
-                                                        </Button>
-                                                      ) : (
-                                                        <Button
-                                                          type="button"
-                                                          className="h-9 px-3 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
-                                                          disabled={!defectKey || !(draft || "").trim()}
-                                                          onClick={() => {
-                                                            saveDraftAsTask();
-                                                          }}
-                                                        >
-                                                          Add Task
-                                                        </Button>
-                                                      )}
-                                                    </div>
+                                                              const aiTask = (aiTasks || []).find((t: WorkOrderAiPlanTask) => String(t?.defect_id) === defectKey)?.task;
+                                                               if (aiTask) {
+                                                                 setDraft(String(aiTask));
+                                                               }
+                                                             } finally {
+                                                               setGeneratingTaskForDefectId(null);
+                                                             }
+                                                           }}
+                                                         >
+                                                           {isGeneratingTask ? "Generating..." : "Generate Task"}
+                                                         </Button>
+                                                       ) : null}
+                                                     </div>
 
-                                                    <div className="flex justify-end pt-1">
-                                                      <Button
-                                                        type="button"
-                                                        className="h-9 px-4 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
-                                                        disabled={
-                                                          !defectKey ||
-                                                          isSavingTask ||
-                                                          !String((savedTask || draft) || "").trim()
-                                                        }
-                                                        onClick={async () => {
-                                                          if (!defectKey) return;
-                                                          const text = String((savedTask || draft) || "").trim();
-                                                          if (!text) return;
-                                                          setSavingTaskForDefectId(defectKey);
-                                                          try {
-                                                            await updateWorkOrderDefect(workOrderId, defectKey, { notes: text });
-                                                            setTaskByDefectId((prev) => ({ ...prev, [defectKey]: text }));
-                                                          } finally {
-                                                            setSavingTaskForDefectId(null);
-                                                          }
-                                                        }}
-                                                      >
-                                                        {isSavingTask ? "Saving..." : "Save"}
-                                                      </Button>
-                                                    </div>
+                                                     <div className="flex justify-end pt-1">
+                                                       <Button
+                                                         type="button"
+                                                         className="h-9 px-4 text-xs font-bold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300 disabled:text-white"
+                                                         disabled={
+                                                           !defectKey ||
+                                                           isSavingTask ||
+                                                           !String(draft || "").trim()
+                                                         }
+                                                         onClick={async () => {
+                                                           if (!defectKey) return;
+                                                           const text = String(draft || "").trim();
+                                                           if (!text) return;
+                                                           setSavingTaskForDefectId(defectKey);
+                                                           try {
+                                                             await updateWorkOrderDefect(workOrderId, defectKey, { notes: text });
+                                                             setTaskByDefectId((prev) => ({ ...prev, [defectKey]: text }));
+                                                           } finally {
+                                                             setSavingTaskForDefectId(null);
+                                                           }
+                                                         }}
+                                                       >
+                                                         {isSavingTask ? "Saving..." : "Save"}
+                                                       </Button>
+                                                     </div>
 
                                                   </div>
                                                 )}
@@ -1044,7 +991,7 @@ export default function PlanWorkOrder() {
                                 </div>
                               );
                             })() /*
-                            (asset.defectItems || []).filter(Boolean).map((defect: any) => {
+                            (asset.defectItems || []).filter(Boolean).map((defect: WorkOrderDefect) => {
                               const defectIdLabel = String(defect?.source_defect_id || defect?.defect_id || defect?.id || "").trim();
                               const defectKey = String(defect?.id || "").trim();
                               const defectImage = defect?.before_photo_url || null;
@@ -1124,7 +1071,7 @@ export default function PlanWorkOrder() {
                                           setGeneratingTaskForDefectId(defectKey);
                                           try {
                                             const aiTasks = await generateWorkOrderPlanTasksAi(workOrderId, { defect_ids: [defectKey] });
-                                            const aiTask = (aiTasks || []).find((t: any) => String(t?.defect_id) === defectKey)?.task;
+                                            const aiTask = (aiTasks || []).find((t: WorkOrderAiPlanTask) => String(t?.defect_id) === defectKey)?.task;
                                             if (aiTask) {
                                               setTaskByDefectId((prev) => ({ ...prev, [defectKey]: String(aiTask) }));
                                             }
