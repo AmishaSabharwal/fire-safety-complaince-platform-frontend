@@ -4,7 +4,6 @@ on:
   pull_request:
     branches:
       - pre-dev
-  workflow_dispatch:
 
 jobs:
   lint-and-typecheck:
