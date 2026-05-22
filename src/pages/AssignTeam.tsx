@@ -80,23 +80,31 @@ export default function AssignTeam() {
     return teamMembers.map((m) => String((m as any).user)).filter(Boolean);
   }, [assignTo, selectedUserId, teamMembers]);
 
+  const workOrderRecordId = wo?.id;
+  const workOrderStartDate = wo?.start_date;
+  const workOrderDueDate = wo?.due_date;
+  const workOrderTeamId = wo?.team;
+  const workOrderAssignedUserId = wo?.assigned_to;
+
   useEffect(() => {
-    if (!wo) return;
-    const from = wo.start_date
-      ? parseISO(String(wo.start_date).slice(0, 10))
+    if (!workOrderRecordId) return;
+    const from = workOrderStartDate
+      ? parseISO(String(workOrderStartDate).slice(0, 10))
       : undefined;
-    const to = wo.due_date
-      ? parseISO(String(wo.due_date).slice(0, 10))
+    const to = workOrderDueDate
+      ? parseISO(String(workOrderDueDate).slice(0, 10))
       : undefined;
     if (!from && !to) return;
     setSelectedRange({ from, to: to || undefined });
-  }, [wo?.id]);
+  }, [workOrderRecordId, workOrderStartDate, workOrderDueDate]);
 
   useEffect(() => {
-    if (!wo) return;
+    if (!workOrderRecordId) return;
 
-    const teamId = wo.team ? String(wo.team) : "";
-    const assignedUserId = wo.assigned_to ? String(wo.assigned_to) : "";
+    const teamId = workOrderTeamId ? String(workOrderTeamId) : "";
+    const assignedUserId = workOrderAssignedUserId
+      ? String(workOrderAssignedUserId)
+      : "";
 
     if (teamId) {
       setAssignTo("team");
@@ -115,7 +123,7 @@ export default function AssignTeam() {
     }
 
     setSaved(false);
-  }, [wo?.id, wo?.team, wo?.assigned_to]);
+  }, [workOrderRecordId, workOrderTeamId, workOrderAssignedUserId]);
 
   const rangeLabel = useMemo(() => {
     const from = selectedRange?.from;
