@@ -7,7 +7,7 @@ export interface FRA {
   customer_name: string;
   building_name: string;
   due_date: string;
-  status: 'draft' | 'assigned' | 'in_progress' | 'completed' | 'on_hold';
+  status: "draft" | "assigned" | "in_progress" | "completed" | "on_hold";
   progress_percentage: number;
   created_at: string;
   documents?: any[];
@@ -60,8 +60,13 @@ export const getFRAReportData = async (id: string) => {
   return extractData(response);
 };
 
-export const downloadFRAProjectSummaryPdf = async (fraId: string, jobNumber?: string): Promise<void> => {
-  const { blob, filename } = await api.getBlob(`/api/reports/fra/${fraId}/pdf/`);
+export const downloadFRAProjectSummaryPdf = async (
+  fraId: string,
+  jobNumber?: string,
+): Promise<void> => {
+  const { blob, filename } = await api.getBlob(
+    `/api/reports/fra/${fraId}/pdf/`,
+  );
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

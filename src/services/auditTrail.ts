@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api } from "@/lib/api";
 
 export interface AuditLog {
   id: string;
@@ -15,8 +15,13 @@ export interface AuditLog {
   created_at: string;
 }
 
-export async function listAuditLogs(params?: Record<string, any>): Promise<{ results: AuditLog[]; count: number }> {
-  const res = await api.get<{ count: number; results: AuditLog[] }>('/api/audit-logs/', params);
+export async function listAuditLogs(
+  params?: Record<string, any>,
+): Promise<{ results: AuditLog[]; count: number }> {
+  const res = await api.get<{ count: number; results: AuditLog[] }>(
+    "/api/audit-logs/",
+    params,
+  );
   return { results: res.results || [], count: res.count || 0 };
 }
 

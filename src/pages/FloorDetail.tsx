@@ -20,7 +20,14 @@ import { FloorPlanViewer } from "@/components/floorplan/FloorPlanViewer";
 import { AssetSidePanel } from "@/components/floorplan/AssetSidePanel";
 import { AssetDialog } from "@/components/assets/AssetDialog";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
@@ -33,7 +40,10 @@ const FloorDetail = () => {
   const [uploading, setUploading] = useState(false);
   const [assetDialogOpen, setAssetDialogOpen] = useState(false);
   const [placingAsset, setPlacingAsset] = useState(false);
-  const [pendingPosition, setPendingPosition] = useState<{ x: number; y: number } | null>(null);
+  const [pendingPosition, setPendingPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 
   const { data: floor, isLoading } = useQuery({
@@ -59,7 +69,11 @@ const FloorDetail = () => {
       toast({ title: "Floor plan uploaded successfully" });
       queryClient.invalidateQueries({ queryKey: ["floor", id] });
     } catch (error: any) {
-      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
@@ -77,7 +91,10 @@ const FloorDetail = () => {
       await updateAssetPosition(assetId, x, y);
       refetchAssets();
     } catch {
-      toast({ title: "Failed to update asset position", variant: "destructive" });
+      toast({
+        title: "Failed to update asset position",
+        variant: "destructive",
+      });
     }
   };
 
@@ -88,15 +105,34 @@ const FloorDetail = () => {
   };
 
   if (isLoading) {
-    return <AppLayout><div className="flex items-center justify-center py-8"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div></AppLayout>;
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AppLayout>
+    );
   }
 
   if (!floor) {
-    return <AppLayout><div className="flex flex-col items-center justify-center py-8"><p className="text-muted-foreground">Floor not found</p><Button variant="link" onClick={() => navigate(-1)}>Go back</Button></div></AppLayout>;
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center py-8">
+          <p className="text-muted-foreground">Floor not found</p>
+          <Button variant="link" onClick={() => navigate(-1)}>
+            Go back
+          </Button>
+        </div>
+      </AppLayout>
+    );
   }
 
-  const building = (floor as any).buildings ?? { id: (floor as any).building, name: (floor as any).building_name };
-  const customer = (floor as any).buildings?.customers ?? (floor as any).customer ?? null;
+  const building = (floor as any).buildings ?? {
+    id: (floor as any).building,
+    name: (floor as any).building_name,
+  };
+  const customer =
+    (floor as any).buildings?.customers ?? (floor as any).customer ?? null;
 
   return (
     <AppLayout>
@@ -114,7 +150,9 @@ const FloorDetail = () => {
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to={`/customers/${building?.customer_id}`}>{customer?.name}</Link>
+                    <Link to={`/customers/${building?.customer_id}`}>
+                      {customer?.name}
+                    </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
               </>
@@ -124,7 +162,9 @@ const FloorDetail = () => {
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to={`/buildings/${building?.id}`}>{building?.name}</Link>
+                    <Link to={`/buildings/${building?.id}`}>
+                      {building?.name}
+                    </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
               </>
@@ -139,17 +179,40 @@ const FloorDetail = () => {
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight">{floor?.floor_name} (Floor {floor?.floor_number})</h1>
-            <p className="text-muted-foreground break-words">{building?.name} • {customer?.name}</p>
+            <h1 className="text-2xl font-bold leading-tight">
+              {floor?.floor_name} (Floor {floor?.floor_number})
+            </h1>
+            <p className="text-muted-foreground break-words">
+              {building?.name} • {customer?.name}
+            </p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
-            <Button className="w-full sm:w-auto" variant="outline" onClick={() => fileInputRef?.current?.click()} disabled={uploading}>
-              {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept="image/*"
+              onChange={handleFileUpload}
+            />
+            <Button
+              className="w-full sm:w-auto"
+              variant="outline"
+              onClick={() => fileInputRef?.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="mr-2 h-4 w-4" />
+              )}
               {floor?.floor_plan_url ? "Replace Plan" : "Upload Plan"}
             </Button>
             {floor?.floor_plan_url && (
-              <Button className="w-full sm:w-auto" variant={placingAsset ? "secondary" : "default"} onClick={() => setPlacingAsset(!placingAsset)}>
+              <Button
+                className="w-full sm:w-auto"
+                variant={placingAsset ? "secondary" : "default"}
+                onClick={() => setPlacingAsset(!placingAsset)}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 {placingAsset ? "Cancel Placement" : "Tag Asset"}
               </Button>
@@ -159,7 +222,9 @@ const FloorDetail = () => {
 
         {placingAsset && (
           <Card className="border-dashed border-2 border-primary bg-primary/5">
-            <CardContent className="py-3 text-center text-sm">Click on the floor plan to place a new asset marker</CardContent>
+            <CardContent className="py-3 text-center text-sm">
+              Click on the floor plan to place a new asset marker
+            </CardContent>
           </Card>
         )}
 
@@ -179,8 +244,15 @@ const FloorDetail = () => {
             ) : (
               <div className="flex flex-col items-center justify-center py-16 border-2 border-dashed rounded-lg">
                 <Upload className="h-12 w-12 text-muted-foreground mb-4" />
-                <p className="text-muted-foreground mb-2">No floor plan uploaded</p>
-                <Button variant="outline" onClick={() => fileInputRef?.current?.click()}>Upload Floor Plan</Button>
+                <p className="text-muted-foreground mb-2">
+                  No floor plan uploaded
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef?.current?.click()}
+                >
+                  Upload Floor Plan
+                </Button>
               </div>
             )}
             {uploading && (
@@ -194,13 +266,16 @@ const FloorDetail = () => {
         {/* Assets table */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Assets on this floor ({assets?.length || 0})</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Assets on this floor ({assets?.length || 0})
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {(assets?.length || 0) === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-8 px-4">
                 No assets registered on this floor yet.
-                {floor?.floor_plan_url && " Click 'Tag Asset' and place it on the floor plan."}
+                {floor?.floor_plan_url &&
+                  " Click 'Tag Asset' and place it on the floor plan."}
               </p>
             ) : (
               <>
@@ -208,9 +283,14 @@ const FloorDetail = () => {
                 <div className="space-y-3 p-4 sm:hidden">
                   {assets?.map((asset: any) => {
                     const isSelected = selectedAssetId === asset?.id;
-                    const complianceLabel = asset?.compliance_status?.replace(/_/g, " ") || "Not inspected";
+                    const complianceLabel =
+                      asset?.compliance_status?.replace(/_/g, " ") ||
+                      "Not inspected";
                     const lastInspected = asset?.last_service_date
-                      ? format(new Date(asset?.last_service_date), "dd MMM yyyy")
+                      ? format(
+                          new Date(asset?.last_service_date),
+                          "dd MMM yyyy",
+                        )
                       : "—";
 
                     return (
@@ -226,7 +306,9 @@ const FloorDetail = () => {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <StatusDot status={asset?.compliance_status} />
-                              <p className="truncate text-sm font-medium">{asset?.asset_reference || "—"}</p>
+                              <p className="truncate text-sm font-medium">
+                                {asset?.asset_reference || "—"}
+                              </p>
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
                               {getAssetTypeLabel(asset?.asset_type)}
@@ -234,8 +316,13 @@ const FloorDetail = () => {
                           </div>
 
                           <div className="flex shrink-0 items-center gap-2">
-                            {asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}
-                            <Badge variant="outline" className="text-[10px] capitalize">
+                            {asset?.qr_code && (
+                              <QrCode className="h-4 w-4 text-muted-foreground" />
+                            )}
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] capitalize"
+                            >
                               {complianceLabel}
                             </Badge>
                           </div>
@@ -243,11 +330,17 @@ const FloorDetail = () => {
 
                         <div className="mt-3 grid grid-cols-2 gap-3">
                           <div>
-                            <p className="text-[10px] font-medium text-muted-foreground">Fire Rating</p>
-                            <p className="mt-1 text-xs">{asset?.fire_rating || "—"}</p>
+                            <p className="text-[10px] font-medium text-muted-foreground">
+                              Fire Rating
+                            </p>
+                            <p className="mt-1 text-xs">
+                              {asset?.fire_rating || "—"}
+                            </p>
                           </div>
                           <div>
-                            <p className="text-[10px] font-medium text-muted-foreground">Last Inspected</p>
+                            <p className="text-[10px] font-medium text-muted-foreground">
+                              Last Inspected
+                            </p>
                             <p className="mt-1 text-xs">{lastInspected}</p>
                           </div>
                         </div>
@@ -266,28 +359,56 @@ const FloorDetail = () => {
                         <TableHead>Type</TableHead>
                         <TableHead>Fire Rating</TableHead>
                         <TableHead>Compliance</TableHead>
-                        <TableHead className="hidden md:table-cell">Last Inspected</TableHead>
+                        <TableHead className="hidden md:table-cell">
+                          Last Inspected
+                        </TableHead>
                         <TableHead className="w-10"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {assets?.map((asset: any) => {
-                        const complianceLabel = asset?.compliance_status?.replace(/_/g, " ") || "Not inspected";
+                        const complianceLabel =
+                          asset?.compliance_status?.replace(/_/g, " ") ||
+                          "Not inspected";
                         return (
                           <TableRow
                             key={asset?.id}
                             className={`cursor-pointer transition-colors ${selectedAssetId === asset?.id ? "bg-primary/5" : ""}`}
                             onClick={() => setSelectedAssetId(asset?.id)}
                           >
-                            <TableCell className="px-3"><StatusDot status={asset?.compliance_status} /></TableCell>
-                            <TableCell className="font-medium text-sm">{asset?.asset_reference}</TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{getAssetTypeLabel(asset?.asset_type)}</TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{asset?.fire_rating || "—"}</TableCell>
-                            <TableCell><Badge variant="outline" className="text-[10px] capitalize">{complianceLabel}</Badge></TableCell>
-                            <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
-                              {asset?.last_service_date ? format(new Date(asset?.last_service_date), "dd MMM yyyy") : "—"}
+                            <TableCell className="px-3">
+                              <StatusDot status={asset?.compliance_status} />
                             </TableCell>
-                            <TableCell className="px-3">{asset?.qr_code && <QrCode className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                            <TableCell className="font-medium text-sm">
+                              {asset?.asset_reference}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {getAssetTypeLabel(asset?.asset_type)}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {asset?.fire_rating || "—"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] capitalize"
+                              >
+                                {complianceLabel}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
+                              {asset?.last_service_date
+                                ? format(
+                                    new Date(asset?.last_service_date),
+                                    "dd MMM yyyy",
+                                  )
+                                : "—"}
+                            </TableCell>
+                            <TableCell className="px-3">
+                              {asset?.qr_code && (
+                                <QrCode className="h-4 w-4 text-muted-foreground" />
+                              )}
+                            </TableCell>
                           </TableRow>
                         );
                       })}
@@ -304,7 +425,9 @@ const FloorDetail = () => {
       <AssetSidePanel
         asset={selectedAsset}
         open={!!selectedAssetId && !!selectedAsset}
-        onOpenChange={(open) => { if (!open) setSelectedAssetId(null); }}
+        onOpenChange={(open) => {
+          if (!open) setSelectedAssetId(null);
+        }}
         floorName={floor?.floor_name}
         buildingName={building?.name}
       />
@@ -321,13 +444,14 @@ const FloorDetail = () => {
 };
 
 const StatusDot = ({ status }: { status: string }) => {
-  const colorClass = {
-    compliant: "bg-status-compliant",
-    non_compliant: "bg-status-non-compliant",
-    requires_inspection: "bg-status-attention",
-    work_in_progress: "bg-status-in-progress",
-    not_inspected: "bg-status-not-inspected",
-  }[status] || "bg-status-not-inspected";
+  const colorClass =
+    {
+      compliant: "bg-status-compliant",
+      non_compliant: "bg-status-non-compliant",
+      requires_inspection: "bg-status-attention",
+      work_in_progress: "bg-status-in-progress",
+      not_inspected: "bg-status-not-inspected",
+    }[status] || "bg-status-not-inspected";
 
   return <span className={`h-3 w-3 rounded-full ${colorClass}`} />;
 };

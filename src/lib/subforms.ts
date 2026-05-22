@@ -29,19 +29,27 @@ function safeParse<T>(raw: string | null): T | null {
 
 export function listSubFormTemplates(): SubFormTemplate[] {
   if (typeof window === "undefined") return [];
-  const parsed = safeParse<{ templates: SubFormTemplate[] }>(window.localStorage.getItem(STORAGE_KEY));
+  const parsed = safeParse<{ templates: SubFormTemplate[] }>(
+    window.localStorage.getItem(STORAGE_KEY),
+  );
   const templates = parsed?.templates;
   return Array.isArray(templates) ? templates : [];
 }
 
-export function getSubFormTemplate(idOrName: string): SubFormTemplate | undefined {
+export function getSubFormTemplate(
+  idOrName: string,
+): SubFormTemplate | undefined {
   const key = String(idOrName || "").trim();
   if (!key) return undefined;
   const templates = listSubFormTemplates();
-  return templates.find((t) => t.id === key) || templates.find((t) => t.name === key);
+  return (
+    templates.find((t) => t.id === key) || templates.find((t) => t.name === key)
+  );
 }
 
-export function upsertSubFormTemplate(template: SubFormTemplate): SubFormTemplate[] {
+export function upsertSubFormTemplate(
+  template: SubFormTemplate,
+): SubFormTemplate[] {
   if (typeof window === "undefined") return [];
   const existing = listSubFormTemplates();
   const next = [template, ...existing.filter((t) => t.id !== template.id)];
@@ -50,22 +58,28 @@ export function upsertSubFormTemplate(template: SubFormTemplate): SubFormTemplat
 }
 
 export function isSubFormNameTaken(name: string, excludeId?: string): boolean {
-  const n = String(name || "").trim().toLowerCase();
+  const n = String(name || "")
+    .trim()
+    .toLowerCase();
   if (!n) return false;
   return listSubFormTemplates().some((t) => {
     if (excludeId && t.id === excludeId) return false;
-    return String(t.name || "").trim().toLowerCase() === n;
+    return (
+      String(t.name || "")
+        .trim()
+        .toLowerCase() === n
+    );
   });
 }
 
 export function makeSubFormId(name: string) {
-  const base = String(name || "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-]/g, "")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40) || "subform";
+  const base =
+    String(name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "subform";
   return `${base}-${Date.now()}`;
 }
-

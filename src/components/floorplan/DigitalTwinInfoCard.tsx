@@ -19,7 +19,10 @@ function safeString(value: unknown) {
   return str.length ? str : null;
 }
 
-function latestByDate<T extends Record<string, any>>(items: T[], fields: string[]) {
+function latestByDate<T extends Record<string, any>>(
+  items: T[],
+  fields: string[],
+) {
   if (!items.length) return null;
   const getTime = (item: T) => {
     for (const field of fields) {
@@ -36,14 +39,31 @@ function latestByDate<T extends Record<string, any>>(items: T[], fields: string[
 const statusBadgeVariant = (status?: string) => {
   if (!status) return "secondary" as const;
   const s = status.toLowerCase();
-  if (["completed", "approved", "accepted"].includes(s)) return "default" as const;
-  if (["in_progress", "in-progress", "ongoing", "active", "open", "draft"].includes(s))
+  if (["completed", "approved", "accepted"].includes(s))
+    return "default" as const;
+  if (
+    [
+      "in_progress",
+      "in-progress",
+      "ongoing",
+      "active",
+      "open",
+      "draft",
+    ].includes(s)
+  )
     return "secondary" as const;
-  if (["rejected", "cancelled", "canceled", "failed"].includes(s)) return "destructive" as const;
+  if (["rejected", "cancelled", "canceled", "failed"].includes(s))
+    return "destructive" as const;
   return "outline" as const;
 };
 
-const DetailRow = ({ label, value }: { label: string; value: string | number | null | undefined }) => {
+const DetailRow = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) => {
   const v = value == null ? null : String(value);
   if (!v) return null;
   return (
@@ -106,35 +126,64 @@ export function DigitalTwinInfoCard({
   });
 
   const buildingAddress = useMemo(() => {
-    const parts = [safeString(building?.address), safeString(building?.city), safeString(building?.postcode)].filter(
-      Boolean
-    );
+    const parts = [
+      safeString(building?.address),
+      safeString(building?.city),
+      safeString(building?.postcode),
+    ].filter(Boolean);
     return parts.length ? parts.join(", ") : null;
   }, [building]);
 
-  const latestSurvey = useMemo(() => latestByDate<BuildingSurvey>(buildingSurveys, ["survey_date", "created_at"]), [buildingSurveys]);
-  const latestQuotation = useMemo(() => latestByDate<Quotation>(quotations, ["created_at", "updated_at"]), [quotations]);
-  const latestWorkOrder = useMemo(() => latestByDate<WorkOrder>(workOrders, ["created_at", "updated_at"]), [workOrders]);
+  const latestSurvey = useMemo(
+    () =>
+      latestByDate<BuildingSurvey>(buildingSurveys, [
+        "survey_date",
+        "created_at",
+      ]),
+    [buildingSurveys],
+  );
+  const latestQuotation = useMemo(
+    () => latestByDate<Quotation>(quotations, ["created_at", "updated_at"]),
+    [quotations],
+  );
+  const latestWorkOrder = useMemo(
+    () => latestByDate<WorkOrder>(workOrders, ["created_at", "updated_at"]),
+    [workOrders],
+  );
 
   const workOrderDefects = useMemo(
-    () => workOrders.reduce((sum, wo) => sum + (Number(wo.defect_count) || 0), 0),
-    [workOrders]
+    () =>
+      workOrders.reduce((sum, wo) => sum + (Number(wo.defect_count) || 0), 0),
+    [workOrders],
   );
 
   const assetTotalDefects = useMemo(() => {
-    return (assetSurveys || []).reduce((sum: number, s: any) => sum + (Number(s?.defect_count) || 0), 0);
+    return (assetSurveys || []).reduce(
+      (sum: number, s: any) => sum + (Number(s?.defect_count) || 0),
+      0,
+    );
   }, [assetSurveys]);
 
-  const assetLatestSurvey = useMemo(() => latestByDate<any>(assetSurveys || [], ["survey_date", "created_at"]), [assetSurveys]);
+  const assetLatestSurvey = useMemo(
+    () => latestByDate<any>(assetSurveys || [], ["survey_date", "created_at"]),
+    [assetSurveys],
+  );
 
   if (selectedAssetId) {
-    const qrValue = (asset as any)?.qr_code || `${window.location.origin}/assets/${selectedAssetId}`;
+    const qrValue =
+      (asset as any)?.qr_code ||
+      `${window.location.origin}/assets/${selectedAssetId}`;
     return (
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-sm">Asset Details</CardTitle>
-            <Button variant="ghost" size="icon" onClick={onClearAsset} title="Clear selection">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClearAsset}
+              title="Clear selection"
+            >
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -145,8 +194,17 @@ export function DigitalTwinInfoCard({
           </div>
 
           <div className="space-y-1">
-            <DetailRow label="Asset Code" value={(asset as any)?.asset_reference || selectedAssetId} />
-            <DetailRow label="Asset Type" value={safeString((asset as any)?.asset_type)?.replace(/_/g, " ") || null} />
+            <DetailRow
+              label="Asset Code"
+              value={(asset as any)?.asset_reference || selectedAssetId}
+            />
+            <DetailRow
+              label="Asset Type"
+              value={
+                safeString((asset as any)?.asset_type)?.replace(/_/g, " ") ||
+                null
+              }
+            />
             {!!(asset as any)?.compliance_status && (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Status</span>
@@ -155,8 +213,16 @@ export function DigitalTwinInfoCard({
                 </Badge>
               </div>
             )}
-            <DetailRow label="Surveys" value={(asset as any)?.survey_count ?? (assetSurveys?.length || 0)} />
-            <DetailRow label="Work Orders" value={(asset as any)?.work_order_count ?? null} />
+            <DetailRow
+              label="Surveys"
+              value={
+                (asset as any)?.survey_count ?? (assetSurveys?.length || 0)
+              }
+            />
+            <DetailRow
+              label="Work Orders"
+              value={(asset as any)?.work_order_count ?? null}
+            />
           </div>
 
           <Separator />
@@ -165,11 +231,17 @@ export function DigitalTwinInfoCard({
             <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Defects / Rectification
             </h4>
-            <DetailRow label="Total defects (from surveys)" value={assetTotalDefects} />
+            <DetailRow
+              label="Total defects (from surveys)"
+              value={assetTotalDefects}
+            />
             {assetLatestSurvey?.status && (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Latest survey</span>
-                <Badge variant={statusBadgeVariant(assetLatestSurvey?.status)} className="capitalize">
+                <Badge
+                  variant={statusBadgeVariant(assetLatestSurvey?.status)}
+                  className="capitalize"
+                >
                   {String(assetLatestSurvey?.status).replace(/_/g, " ")}
                 </Badge>
               </div>
@@ -177,7 +249,10 @@ export function DigitalTwinInfoCard({
           </div>
 
           <div className="flex gap-2">
-            <Button className="w-full" onClick={() => navigate(`/assets/${selectedAssetId}`)}>
+            <Button
+              className="w-full"
+              onClick={() => navigate(`/assets/${selectedAssetId}`)}
+            >
               <ExternalLink className="mr-2 h-4 w-4" />
               Open Asset
             </Button>
@@ -199,10 +274,22 @@ export function DigitalTwinInfoCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <DetailRow label="Customer" value={safeString(b?.customer_name) || safeString((b as any)?.customers?.name)} />
+          <DetailRow
+            label="Customer"
+            value={
+              safeString(b?.customer_name) ||
+              safeString((b as any)?.customers?.name)
+            }
+          />
           <DetailRow label="Address" value={buildingAddress} />
-          <DetailRow label="Contact" value={safeString(b?.responsible_person_name)} />
-          <DetailRow label="Phone" value={safeString(b?.responsible_person_phone)} />
+          <DetailRow
+            label="Contact"
+            value={safeString(b?.responsible_person_name)}
+          />
+          <DetailRow
+            label="Phone"
+            value={safeString(b?.responsible_person_phone)}
+          />
         </div>
 
         <Separator />
@@ -218,7 +305,10 @@ export function DigitalTwinInfoCard({
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Survey status</span>
             {latestSurvey?.status ? (
-              <Badge variant={statusBadgeVariant(latestSurvey.status)} className="capitalize">
+              <Badge
+                variant={statusBadgeVariant(latestSurvey.status)}
+                className="capitalize"
+              >
                 {String(latestSurvey.status).replace(/_/g, " ")}
               </Badge>
             ) : (
@@ -228,7 +318,10 @@ export function DigitalTwinInfoCard({
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Quotation status</span>
             {latestQuotation?.status ? (
-              <Badge variant={statusBadgeVariant(latestQuotation.status)} className="capitalize">
+              <Badge
+                variant={statusBadgeVariant(latestQuotation.status)}
+                className="capitalize"
+              >
                 {String(latestQuotation.status).replace(/_/g, " ")}
               </Badge>
             ) : (
@@ -237,7 +330,9 @@ export function DigitalTwinInfoCard({
           </div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Work orders</span>
-            <span className="font-medium">{(b?.work_order_count ?? workOrders.length) || 0}</span>
+            <span className="font-medium">
+              {(b?.work_order_count ?? workOrders.length) || 0}
+            </span>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">WO defects</span>
@@ -246,7 +341,10 @@ export function DigitalTwinInfoCard({
           {latestWorkOrder?.status && (
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Latest WO</span>
-              <Badge variant={statusBadgeVariant(latestWorkOrder.status)} className="capitalize">
+              <Badge
+                variant={statusBadgeVariant(latestWorkOrder.status)}
+                className="capitalize"
+              >
                 {String(latestWorkOrder.status).replace(/_/g, " ")}
               </Badge>
             </div>
@@ -256,4 +354,3 @@ export function DigitalTwinInfoCard({
     </Card>
   );
 }
-

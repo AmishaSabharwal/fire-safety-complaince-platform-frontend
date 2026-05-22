@@ -10,7 +10,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { getAssetTypeLabel, getAssetTypeIcon } from "@/lib/assetTypes";
-import { ExternalLink, Printer, ClipboardList, MapPin, Calendar } from "lucide-react";
+import {
+  ExternalLink,
+  Printer,
+  ClipboardList,
+  MapPin,
+  Calendar,
+} from "lucide-react";
 import { format } from "date-fns";
 
 interface AssetSidePanelProps {
@@ -22,11 +28,26 @@ interface AssetSidePanelProps {
 }
 
 const statusConfig: Record<string, { label: string; className: string }> = {
-  compliant: { label: "Compliant", className: "bg-status-compliant text-white" },
-  non_compliant: { label: "Non-Compliant", className: "bg-status-non-compliant text-white" },
-  requires_inspection: { label: "Requires Inspection", className: "bg-status-attention text-white" },
-  work_in_progress: { label: "Work In Progress", className: "bg-status-in-progress text-white" },
-  not_inspected: { label: "Not Inspected", className: "bg-status-not-inspected text-white" },
+  compliant: {
+    label: "Compliant",
+    className: "bg-status-compliant text-white",
+  },
+  non_compliant: {
+    label: "Non-Compliant",
+    className: "bg-status-non-compliant text-white",
+  },
+  requires_inspection: {
+    label: "Requires Inspection",
+    className: "bg-status-attention text-white",
+  },
+  work_in_progress: {
+    label: "Work In Progress",
+    className: "bg-status-in-progress text-white",
+  },
+  not_inspected: {
+    label: "Not Inspected",
+    className: "bg-status-not-inspected text-white",
+  },
 };
 
 export const AssetSidePanel = ({
@@ -41,8 +62,10 @@ export const AssetSidePanel = ({
   if (!asset) return null;
 
   const Icon = getAssetTypeIcon(asset?.asset_type);
-  const status = statusConfig[asset?.compliance_status] || statusConfig.not_inspected;
-  const qrValue = asset?.qr_code || `${window.location.origin}/assets/${asset?.id}`;
+  const status =
+    statusConfig[asset?.compliance_status] || statusConfig.not_inspected;
+  const qrValue =
+    asset?.qr_code || `${window.location.origin}/assets/${asset?.id}`;
 
   const handlePrintQR = () => {
     const printWindow = window.open("", "_blank", "width=400,height=500");
@@ -76,14 +99,21 @@ export const AssetSidePanel = ({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-[380px] sm:max-w-[380px] overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="w-[380px] sm:max-w-[380px] overflow-y-auto"
+      >
         <SheetHeader className="pb-4">
           <div className="flex items-center gap-3">
-            <div className={`flex items-center justify-center w-10 h-10 rounded-full ${status.className}`}>
+            <div
+              className={`flex items-center justify-center w-10 h-10 rounded-full ${status.className}`}
+            >
               <Icon className="h-5 w-5" />
             </div>
             <div>
-              <SheetTitle className="text-left">{asset?.asset_reference}</SheetTitle>
+              <SheetTitle className="text-left">
+                {asset?.asset_reference}
+              </SheetTitle>
               <p className="text-sm text-muted-foreground">
                 {getAssetTypeLabel(asset?.asset_type)}
               </p>
@@ -94,7 +124,9 @@ export const AssetSidePanel = ({
         <div className="space-y-5">
           {/* Status Badge */}
           <div>
-            <Badge className={`${status.className} border-0`}>{status.label}</Badge>
+            <Badge className={`${status.className} border-0`}>
+              {status.label}
+            </Badge>
           </div>
 
           {/* QR Code */}
@@ -116,11 +148,12 @@ export const AssetSidePanel = ({
             {asset?.manufacturer && (
               <DetailRow label="Manufacturer" value={asset?.manufacturer} />
             )}
-            {asset?.model && (
-              <DetailRow label="Model" value={asset?.model} />
-            )}
+            {asset?.model && <DetailRow label="Model" value={asset?.model} />}
             {asset?.certification_number && (
-              <DetailRow label="Certification" value={asset?.certification_number} />
+              <DetailRow
+                label="Certification"
+                value={asset?.certification_number}
+              />
             )}
           </div>
 
@@ -128,12 +161,18 @@ export const AssetSidePanel = ({
 
           {/* Location */}
           <div className="space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Location</h4>
+            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Location
+            </h4>
             <div className="flex items-start gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
                 {floorName && <p className="text-sm">{floorName}</p>}
-                {buildingName && <p className="text-sm text-muted-foreground">{buildingName}</p>}
+                {buildingName && (
+                  <p className="text-sm text-muted-foreground">
+                    {buildingName}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -142,18 +181,31 @@ export const AssetSidePanel = ({
 
           {/* Inspection Dates */}
           <div className="space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Inspection</h4>
+            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Inspection
+            </h4>
             <div className="flex items-start gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div className="space-y-1">
                 {asset?.last_service_date && (
-                  <p className="text-sm">Last: {format(new Date(asset?.last_service_date), "dd MMM yyyy")}</p>
+                  <p className="text-sm">
+                    Last:{" "}
+                    {format(new Date(asset?.last_service_date), "dd MMM yyyy")}
+                  </p>
                 )}
                 {asset?.next_inspection_due && (
-                  <p className="text-sm">Next: {format(new Date(asset?.next_inspection_due), "dd MMM yyyy")}</p>
+                  <p className="text-sm">
+                    Next:{" "}
+                    {format(
+                      new Date(asset?.next_inspection_due),
+                      "dd MMM yyyy",
+                    )}
+                  </p>
                 )}
                 {!asset?.last_service_date && !asset?.next_inspection_due && (
-                  <p className="text-sm text-muted-foreground">No inspection records</p>
+                  <p className="text-sm text-muted-foreground">
+                    No inspection records
+                  </p>
                 )}
               </div>
             </div>
@@ -163,11 +215,18 @@ export const AssetSidePanel = ({
 
           {/* Actions */}
           <div className="space-y-2">
-            <Button className="w-full" onClick={() => navigate(`/assets/${asset?.id}`)}>
+            <Button
+              className="w-full"
+              onClick={() => navigate(`/assets/${asset?.id}`)}
+            >
               <ExternalLink className="mr-2 h-4 w-4" />
               View Full Details
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => navigate(`/surveys`)}>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate(`/surveys`)}
+            >
               <ClipboardList className="mr-2 h-4 w-4" />
               Start Survey
             </Button>

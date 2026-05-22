@@ -44,12 +44,18 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
   });
 
   const handleSuccess = () => {
-    queryClient.invalidateQueries({ queryKey: ["building-floors", buildingId] });
-    queryClient.invalidateQueries({ queryKey: ["floor-asset-counts", buildingId] });
+    queryClient.invalidateQueries({
+      queryKey: ["building-floors", buildingId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["floor-asset-counts", buildingId],
+    });
     setDialogOpen(false);
   };
 
-  const sortedFloors = [...floors].sort((a, b) => a?.floor_number - b?.floor_number);
+  const sortedFloors = [...floors].sort(
+    (a, b) => a?.floor_number - b?.floor_number,
+  );
 
   // Group by block
   const groups: Record<string, typeof sortedFloors> = {};
@@ -65,7 +71,9 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
     return a.localeCompare(b);
   });
 
-  const hasMultipleGroups = groupKeys?.length > 1 || (groupKeys?.length === 1 && groupKeys[0] !== "General");
+  const hasMultipleGroups =
+    groupKeys?.length > 1 ||
+    (groupKeys?.length === 1 && groupKeys[0] !== "General");
 
   const renderFloorRow = (floor: Floor) => {
     const count = assetCounts?.[floor?.id] || 0;
@@ -81,7 +89,9 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm">{floor?.floor_name}</p>
           {floor?.notes && (
-            <p className="text-xs text-muted-foreground truncate">{floor?.notes}</p>
+            <p className="text-xs text-muted-foreground truncate">
+              {floor?.notes}
+            </p>
           )}
         </div>
         {floor?.zone && (
@@ -134,9 +144,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
               ))}
             </div>
           ) : (
-            <div className="space-y-2">
-              {sortedFloors?.map(renderFloorRow)}
-            </div>
+            <div className="space-y-2">{sortedFloors?.map(renderFloorRow)}</div>
           )}
         </CardContent>
       </Card>
@@ -163,16 +171,22 @@ const BlockGroup = ({
   renderFloorRow: (floor: Floor) => React.ReactNode;
 }) => {
   const [open, setOpen] = useState(true);
-  const totalAssets = floors?.reduce((sum, f) => sum + (assetCounts[f?.id] || 0), 0);
+  const totalAssets = floors?.reduce(
+    (sum, f) => sum + (assetCounts[f?.id] || 0),
+    0,
+  );
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-muted/50 transition-colors">
-        <ChevronRight className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`} />
+        <ChevronRight
+          className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`}
+        />
         <span className="font-semibold text-sm">{blockName}</span>
         <Badge variant="outline" className="text-xs ml-auto">
           {floors?.length} floor{floors?.length !== 1 ? "s" : ""}
-          {totalAssets > 0 && ` • ${totalAssets} asset${totalAssets !== 1 ? "s" : ""}`}
+          {totalAssets > 0 &&
+            ` • ${totalAssets} asset${totalAssets !== 1 ? "s" : ""}`}
         </Badge>
       </CollapsibleTrigger>
       <CollapsibleContent className="pl-6 space-y-2 mt-2">

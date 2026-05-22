@@ -8,14 +8,30 @@ import {
   deleteCustomChecklistItem,
 } from "@/services/settings";
 import { api } from "@/lib/api";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ChevronDown, Plus, Trash2, Lock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -44,15 +60,28 @@ export function ChecklistManager() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: async ({ assetType, checklistCode, enabled }: { assetType: string; checklistCode: string; enabled: boolean }) => {
+    mutationFn: async ({
+      assetType,
+      checklistCode,
+      enabled,
+    }: {
+      assetType: string;
+      checklistCode: string;
+      enabled: boolean;
+    }) => {
       const existing = enabledChecklists?.find(
-        (c: any) => c.asset_type === assetType && c.checklist_code === checklistCode
+        (c: any) =>
+          c.asset_type === assetType && c.checklist_code === checklistCode,
       );
       if (existing) {
         await updateChecklist(existing.id, { enabled } as any);
       } else {
         // Create new checklist record via API
-        await api.post('/api/settings/checklists/', { asset_type: assetType, checklist_code: checklistCode, enabled });
+        await api.post("/api/settings/checklists/", {
+          asset_type: assetType,
+          checklist_code: checklistCode,
+          enabled,
+        });
       }
     },
     onSuccess: () => {
@@ -63,7 +92,12 @@ export function ChecklistManager() {
   });
 
   const addCustomMutation = useMutation({
-    mutationFn: async (item: { asset_type: string; item_label: string; item_description: string; item_type: string }) => {
+    mutationFn: async (item: {
+      asset_type: string;
+      item_label: string;
+      item_description: string;
+      item_type: string;
+    }) => {
       await createCustomChecklistItem(item as any);
     },
     onSuccess: () => {
@@ -86,7 +120,7 @@ export function ChecklistManager() {
 
   const isEnabled = (assetType: string, code: string) => {
     const record = enabledChecklists?.find(
-      (c) => c.asset_type === assetType && c.checklist_code === code
+      (c) => c.asset_type === assetType && c.checklist_code === code,
     );
     return record ? record.enabled : true; // enabled by default
   };
@@ -106,22 +140,25 @@ export function ChecklistManager() {
       <div>
         <h2 className="text-lg font-semibold">Inspection Checklists</h2>
         <p className="text-sm text-muted-foreground">
-          Enable or disable standard inspection checklists per asset type. Add custom items as needed.
+          Enable or disable standard inspection checklists per asset type. Add
+          custom items as needed.
         </p>
       </div>
 
       {assetTypes.map(({ assetType, label }) => {
         const applicableChecklists = STANDARD_CHECKLISTS.filter((c) =>
-          c.assetTypes.includes(assetType)
+          c.assetTypes.includes(assetType),
         );
-        const assetCustomItems = customItems?.filter((ci) => ci.asset_type === assetType) || [];
+        const assetCustomItems =
+          customItems?.filter((ci) => ci.asset_type === assetType) || [];
 
         return (
           <Card key={assetType}>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">{label}</CardTitle>
               <CardDescription>
-                {applicableChecklists.length} standard checklist{applicableChecklists.length !== 1 ? "s" : ""} available
+                {applicableChecklists.length} standard checklist
+                {applicableChecklists.length !== 1 ? "s" : ""} available
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -132,7 +169,11 @@ export function ChecklistManager() {
                   assetType={assetType}
                   enabled={isEnabled(assetType, checklist.code)}
                   onToggle={(enabled) =>
-                    toggleMutation.mutate({ assetType, checklistCode: checklist.code, enabled })
+                    toggleMutation.mutate({
+                      assetType,
+                      checklistCode: checklist.code,
+                      enabled,
+                    })
                   }
                 />
               ))}
@@ -158,7 +199,9 @@ export function ChecklistManager() {
                         <div>
                           <span className="text-sm">{item.item_label}</span>
                           {item.item_description && (
-                            <p className="text-xs text-muted-foreground">{item.item_description}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.item_description}
+                            </p>
                           )}
                           <Badge variant="outline" className="text-[10px] mt-1">
                             {item.item_type.replace("_", "/")}
@@ -208,7 +251,9 @@ function ChecklistToggle({
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">{checklist.name}</p>
-            <p className="text-xs text-muted-foreground truncate">{checklist.items.length} items</p>
+            <p className="text-xs text-muted-foreground truncate">
+              {checklist.items.length} items
+            </p>
           </div>
         </CollapsibleTrigger>
         <Switch checked={enabled} onCheckedChange={onToggle} />
@@ -216,11 +261,17 @@ function ChecklistToggle({
       <CollapsibleContent>
         <div className="ml-6 mt-1 space-y-1 pb-2">
           {checklist.items.map((item) => (
-            <div key={item.id} className="flex items-center gap-2 text-xs text-muted-foreground py-0.5">
+            <div
+              key={item.id}
+              className="flex items-center gap-2 text-xs text-muted-foreground py-0.5"
+            >
               <Lock className="h-3 w-3 shrink-0" />
               <span>{item.label}</span>
               {item.regulatoryRef && (
-                <Badge variant="outline" className="text-[9px] ml-auto shrink-0">
+                <Badge
+                  variant="outline"
+                  className="text-[9px] ml-auto shrink-0"
+                >
                   {item.regulatoryRef}
                 </Badge>
               )}
@@ -237,7 +288,12 @@ function AddCustomItemForm({
   onAdd,
 }: {
   assetType: string;
-  onAdd: (item: { asset_type: string; item_label: string; item_description: string; item_type: string }) => void;
+  onAdd: (item: {
+    asset_type: string;
+    item_label: string;
+    item_description: string;
+    item_type: string;
+  }) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
@@ -246,7 +302,12 @@ function AddCustomItemForm({
 
   const handleSubmit = () => {
     if (!label.trim()) return;
-    onAdd({ asset_type: assetType, item_label: label.trim(), item_description: description.trim(), item_type: type });
+    onAdd({
+      asset_type: assetType,
+      item_label: label.trim(),
+      item_description: description.trim(),
+      item_type: type,
+    });
     setLabel("");
     setDescription("");
     setType("pass_fail");
@@ -297,8 +358,12 @@ function AddCustomItemForm({
         </Select>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" onClick={handleSubmit} disabled={!label.trim()}>Add</Button>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button size="sm" onClick={handleSubmit} disabled={!label.trim()}>
+          Add
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
       </div>
     </div>
   );

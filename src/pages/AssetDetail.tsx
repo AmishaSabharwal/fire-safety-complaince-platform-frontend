@@ -3,15 +3,35 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getAsset, getAssetSurveyHistory, updateAsset } from "@/services/assets";
+import {
+  getAsset,
+  getAssetSurveyHistory,
+  updateAsset,
+} from "@/services/assets";
 import { uploadAndGetUrl } from "@/services/files";
 import { api } from "@/lib/api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  ArrowLeft, Plus, Loader2, ClipboardCheck, Calendar,
-  Building, MapPin, Layers, History, ScrollText, QrCode, Printer,
+  ArrowLeft,
+  Plus,
+  Loader2,
+  ClipboardCheck,
+  Calendar,
+  Building,
+  MapPin,
+  Layers,
+  History,
+  ScrollText,
+  QrCode,
+  Printer,
 } from "lucide-react";
 import { AssetPassportTimeline } from "@/components/assets/AssetPassportTimeline";
 import { useToast } from "@/hooks/use-toast";
@@ -29,7 +49,10 @@ const statusColors: Record<string, string> = {
 };
 
 const surveyStatusBadge = (status: string) => {
-  const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  const variants: Record<
+    string,
+    "default" | "secondary" | "destructive" | "outline"
+  > = {
     draft: "secondary",
     in_progress: "outline",
     submitted: "default",
@@ -73,7 +96,11 @@ const AssetDetail = () => {
       await queryClient.invalidateQueries({ queryKey: ["asset", id] });
     },
     onError: (error: any) => {
-      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
     },
     onSettled: () => {
       setAssetImageUploading(false);
@@ -96,15 +123,28 @@ const AssetDetail = () => {
       <AppLayout>
         <div className="flex flex-col items-center justify-center py-8">
           <p className="text-muted-foreground">Asset not found</p>
-          <Button variant="link" onClick={() => navigate(-1)}>Go back</Button>
+          <Button variant="link" onClick={() => navigate(-1)}>
+            Go back
+          </Button>
         </div>
       </AppLayout>
     );
   }
 
-  const floor = (asset as any).floors ?? { id: (asset as any).floor, name: (asset as any).floor_name, floor_number: (asset as any).floor_number };
-  const building = (asset as any).floors?.buildings ?? { id: (asset as any).building_id, name: (asset as any).building_name, address: (asset as any).building_address };
-  const customer = (asset as any).floors?.buildings?.customers ?? { id: (asset as any).customer_id, name: (asset as any).customer_name };
+  const floor = (asset as any).floors ?? {
+    id: (asset as any).floor,
+    name: (asset as any).floor_name,
+    floor_number: (asset as any).floor_number,
+  };
+  const building = (asset as any).floors?.buildings ?? {
+    id: (asset as any).building_id,
+    name: (asset as any).building_name,
+    address: (asset as any).building_address,
+  };
+  const customer = (asset as any).floors?.buildings?.customers ?? {
+    id: (asset as any).customer_id,
+    name: (asset as any).customer_name,
+  };
   const AssetIcon = getAssetTypeIcon(asset.asset_type);
 
   return (
@@ -112,26 +152,31 @@ const AssetDetail = () => {
       <div className="space-y-6 pb-20">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/floors/${floor?.id}`)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(`/floors/${floor?.id}`)}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex-1">
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold">{asset.asset_reference}</h1>
-              <span className={`h-3 w-3 rounded-full ${statusColors[asset.compliance_status]}`} />
+              <span
+                className={`h-3 w-3 rounded-full ${statusColors[asset.compliance_status]}`}
+              />
             </div>
             <p className="text-muted-foreground capitalize">
-              {getAssetTypeLabel(asset.asset_type)} • {asset.compliance_status.split("_").join(" ")}
+              {getAssetTypeLabel(asset.asset_type)} •{" "}
+              {asset.compliance_status.split("_").join(" ")}
             </p>
           </div>
-          <Button onClick={() => navigate(`/surveys`)}>
-            New Survey
-          </Button>
+          <Button onClick={() => navigate(`/surveys`)}>New Survey</Button>
         </div>
 
         {/* Asset Info Cards */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
                 <AssetIcon className="h-4 w-4" />
@@ -142,7 +187,9 @@ const AssetDetail = () => {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-muted-foreground">Asset Type</p>
-                  <p className="font-medium">{getAssetTypeLabel(asset.asset_type)}</p>
+                  <p className="font-medium">
+                    {getAssetTypeLabel(asset.asset_type)}
+                  </p>
                 </div>
                 {asset.fire_rating && (
                   <div>
@@ -153,7 +200,9 @@ const AssetDetail = () => {
                 {asset.asset_category && (
                   <div>
                     <p className="text-muted-foreground">Category</p>
-                    <p className="font-medium capitalize">{asset.asset_category.split("_").join(" ")}</p>
+                    <p className="font-medium capitalize">
+                      {asset.asset_category.split("_").join(" ")}
+                    </p>
                   </div>
                 )}
                 {asset.manufacturer && (
@@ -177,31 +226,44 @@ const AssetDetail = () => {
                 {asset.installation_date && (
                   <div>
                     <p className="text-muted-foreground">Installation Date</p>
-                    <p className="font-medium">{format(new Date(asset.installation_date), "d MMM yyyy")}</p>
+                    <p className="font-medium">
+                      {format(new Date(asset.installation_date), "d MMM yyyy")}
+                    </p>
                   </div>
                 )}
                 {asset.warranty_expiry && (
                   <div>
                     <p className="text-muted-foreground">Warranty Expiry</p>
-                    <p className="font-medium">{format(new Date(asset.warranty_expiry), "d MMM yyyy")}</p>
+                    <p className="font-medium">
+                      {format(new Date(asset.warranty_expiry), "d MMM yyyy")}
+                    </p>
                   </div>
                 )}
                 {asset.last_service_date && (
                   <div>
                     <p className="text-muted-foreground">Last Service</p>
-                    <p className="font-medium">{format(new Date(asset.last_service_date), "d MMM yyyy")}</p>
+                    <p className="font-medium">
+                      {format(new Date(asset.last_service_date), "d MMM yyyy")}
+                    </p>
                   </div>
                 )}
                 {asset.service_interval_months && (
                   <div>
                     <p className="text-muted-foreground">Service Interval</p>
-                    <p className="font-medium">{asset.service_interval_months} months</p>
+                    <p className="font-medium">
+                      {asset.service_interval_months} months
+                    </p>
                   </div>
                 )}
                 {asset.next_inspection_due && (
                   <div>
                     <p className="text-muted-foreground">Next Inspection</p>
-                    <p className="font-medium">{format(new Date(asset.next_inspection_due), "d MMM yyyy")}</p>
+                    <p className="font-medium">
+                      {format(
+                        new Date(asset.next_inspection_due),
+                        "d MMM yyyy",
+                      )}
+                    </p>
                   </div>
                 )}
               </div>
@@ -225,25 +287,33 @@ const AssetDetail = () => {
               <CardContent className="space-y-3">
                 <div
                   className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
-                  onClick={() => customer && navigate(`/customers/${customer.id}`)}
+                  onClick={() =>
+                    customer && navigate(`/customers/${customer.id}`)
+                  }
                 >
                   <Building className="h-4 w-4 text-muted-foreground" />
                   <span>{customer?.name}</span>
                 </div>
                 <div
                   className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
-                  onClick={() => building && navigate(`/buildings/${building.id}`)}
+                  onClick={() =>
+                    building && navigate(`/buildings/${building.id}`)
+                  }
                 >
                   <Building className="h-4 w-4 text-muted-foreground" />
                   <span>{building?.name}</span>
-                  <span className="text-muted-foreground">• {building?.address}</span>
+                  <span className="text-muted-foreground">
+                    • {building?.address}
+                  </span>
                 </div>
                 <div
                   className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
                   onClick={() => floor && navigate(`/floors/${floor.id}`)}
                 >
                   <Layers className="h-4 w-4 text-muted-foreground" />
-                  <span>{floor?.name} (Floor {floor?.floor_number})</span>
+                  <span>
+                    {floor?.name} (Floor {floor?.floor_number})
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -258,17 +328,30 @@ const AssetDetail = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center gap-3">
-                  <div className="bg-white p-3 rounded-lg" id="qr-code-container">
-                    <QRCodeSVG value={`${window.location.origin}/assets/${id}`} size={140} level="M" />
+                  <div
+                    className="bg-white p-3 rounded-lg"
+                    id="qr-code-container"
+                  >
+                    <QRCodeSVG
+                      value={`${window.location.origin}/assets/${id}`}
+                      size={140}
+                      level="M"
+                    />
                   </div>
-                  <p className="text-xs text-muted-foreground text-center">{asset.asset_reference}</p>
+                  <p className="text-xs text-muted-foreground text-center">
+                    {asset.asset_reference}
+                  </p>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const svg = document.querySelector("#qr-code-container svg");
+                      const svg = document.querySelector(
+                        "#qr-code-container svg",
+                      );
                       if (!svg) return;
-                      const svgData = new XMLSerializer().serializeToString(svg);
+                      const svgData = new XMLSerializer().serializeToString(
+                        svg,
+                      );
                       const win = window.open("", "_blank");
                       if (win) {
                         win.document.write(`
@@ -327,13 +410,18 @@ const AssetDetail = () => {
                     variant="outline"
                     size="sm"
                     className="w-full"
-                    disabled={assetImageUploading || updateAssetImageMutation.isPending}
+                    disabled={
+                      assetImageUploading || updateAssetImageMutation.isPending
+                    }
                     onClick={() => assetImageInputRef.current?.click()}
                   >
-                    {assetImageUploading || updateAssetImageMutation.isPending ? (
+                    {assetImageUploading ||
+                    updateAssetImageMutation.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : null}
-                    {((asset as any)?.image_url ? "Change Image" : "Upload Image")}
+                    {(asset as any)?.image_url
+                      ? "Change Image"
+                      : "Upload Image"}
                   </Button>
                 </CardContent>
               </Card>
@@ -361,7 +449,10 @@ const AssetDetail = () => {
                   <ScrollText className="h-4 w-4" />
                   Golden Thread Lifecycle
                 </CardTitle>
-                <CardDescription>Complete audit trail: installation, inspections, defects, remediation</CardDescription>
+                <CardDescription>
+                  Complete audit trail: installation, inspections, defects,
+                  remediation
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <AssetPassportTimeline assetId={id!} asset={asset} />
@@ -376,7 +467,9 @@ const AssetDetail = () => {
                   <History className="h-4 w-4" />
                   Survey History
                 </CardTitle>
-                <CardDescription>All inspections for this asset</CardDescription>
+                <CardDescription>
+                  All inspections for this asset
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {surveysLoading ? (
@@ -405,7 +498,10 @@ const AssetDetail = () => {
                             <div className="flex items-center gap-2">
                               <Calendar className="h-4 w-4 text-muted-foreground" />
                               <span className="font-medium">
-                                {format(new Date(survey.survey_date), "d MMM yyyy")}
+                                {format(
+                                  new Date(survey.survey_date),
+                                  "d MMM yyyy",
+                                )}
                               </span>
                               <Badge variant={surveyStatusBadge(survey.status)}>
                                 {survey.status.split("_").join(" ")}

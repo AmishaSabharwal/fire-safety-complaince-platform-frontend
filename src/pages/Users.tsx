@@ -2,7 +2,13 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -24,7 +30,13 @@ import { listUsers, updateUserRole } from "@/services/users";
 import { useToast } from "@/hooks/use-toast";
 import { AddUserDialog } from "@/components/users/AddUserDialog";
 
-type AppRole = "admin" | "management" | "surveyor" | "compliance_officer" | "operations" | "site_team";
+type AppRole =
+  | "admin"
+  | "management"
+  | "surveyor"
+  | "compliance_officer"
+  | "operations"
+  | "site_team";
 
 const Users = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -49,7 +61,10 @@ const Users = () => {
       await queryClient.invalidateQueries({ queryKey: ["users"] });
       await queryClient.invalidateQueries({ queryKey: ["surveyors"] });
       await queryClient.invalidateQueries({ queryKey: ["operations-users"] });
-      await queryClient.invalidateQueries({ queryKey: ["available-team-users"], exact: false });
+      await queryClient.invalidateQueries({
+        queryKey: ["available-team-users"],
+        exact: false,
+      });
       await queryClient.invalidateQueries({ queryKey: ["surveys"] });
       await queryClient.invalidateQueries({ queryKey: ["building-surveys"] });
       await queryClient.invalidateQueries({ queryKey: ["team-members"] });
@@ -57,7 +72,11 @@ const Users = () => {
       await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
       await queryClient.invalidateQueries({ queryKey: ["quotations"] });
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: err.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -68,7 +87,14 @@ const Users = () => {
       .join(" ");
   };
 
-  const allRoleOptions: AppRole[] = ["admin", "management", "surveyor", "compliance_officer", "operations", "site_team" as AppRole];
+  const allRoleOptions: AppRole[] = [
+    "admin",
+    "management",
+    "surveyor",
+    "compliance_officer",
+    "operations",
+    "site_team" as AppRole,
+  ];
 
   return (
     <AppLayout>
@@ -76,7 +102,9 @@ const Users = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold">User Management</h1>
-            <p className="text-muted-foreground">Manage team members and their roles</p>
+            <p className="text-muted-foreground">
+              Manage team members and their roles
+            </p>
           </div>
           <Button onClick={() => setDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -109,11 +137,18 @@ const Users = () => {
                     const currentRole = getUserRole(u);
 
                     return (
-                      <div key={u.id} className="rounded-lg border bg-background p-4">
+                      <div
+                        key={u.id}
+                        className="rounded-lg border bg-background p-4"
+                      >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="font-medium leading-6">{u.full_name || "Unnamed"}</div>
-                            <div className="text-sm text-muted-foreground truncate">{u.email}</div>
+                            <div className="font-medium leading-6">
+                              {u.full_name || "Unnamed"}
+                            </div>
+                            <div className="text-sm text-muted-foreground truncate">
+                              {u.email}
+                            </div>
                           </div>
                           {currentRole && (
                             <Badge variant="secondary" className="shrink-0">
@@ -125,7 +160,9 @@ const Users = () => {
                         <div className="mt-3">
                           <Select
                             value={currentRole || ""}
-                            onValueChange={(value) => handleChangeRole(u.id, value as AppRole)}
+                            onValueChange={(value) =>
+                              handleChangeRole(u.id, value as AppRole)
+                            }
                           >
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder="Assign role..." />
@@ -151,7 +188,9 @@ const Users = () => {
                       <TableRow>
                         <TableHead>Name</TableHead>
                         <TableHead>Email</TableHead>
-                        <TableHead className="whitespace-nowrap">Role</TableHead>
+                        <TableHead className="whitespace-nowrap">
+                          Role
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -160,14 +199,18 @@ const Users = () => {
 
                         return (
                           <TableRow key={u.id}>
-                            <TableCell className="font-medium">{u.full_name || "Unnamed"}</TableCell>
+                            <TableCell className="font-medium">
+                              {u.full_name || "Unnamed"}
+                            </TableCell>
                             <TableCell className="max-w-[520px]">
                               <span className="block truncate">{u.email}</span>
                             </TableCell>
                             <TableCell className="whitespace-nowrap">
                               <Select
                                 value={currentRole || ""}
-                                onValueChange={(value) => handleChangeRole(u.id, value as AppRole)}
+                                onValueChange={(value) =>
+                                  handleChangeRole(u.id, value as AppRole)
+                                }
                               >
                                 <SelectTrigger className="w-44">
                                   <SelectValue placeholder="Assign role..." />
@@ -201,7 +244,10 @@ const Users = () => {
           queryClient.invalidateQueries({ queryKey: ["users"] });
           queryClient.invalidateQueries({ queryKey: ["surveyors"] });
           queryClient.invalidateQueries({ queryKey: ["operations-users"] });
-          queryClient.invalidateQueries({ queryKey: ["available-team-users"], exact: false });
+          queryClient.invalidateQueries({
+            queryKey: ["available-team-users"],
+            exact: false,
+          });
           setDialogOpen(false);
         }}
       />

@@ -47,18 +47,31 @@ const statusTextColors: Record<SurveyAssetStatus, string> = {
 };
 
 type Offset = { x: number; y: number };
-type DragState = { startX: number; startY: number; originX: number; originY: number };
+type DragState = {
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+};
 type PinchState = { startDistance: number; startZoom: number };
 
-const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+const clampZoom = (value: number) =>
+  Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
 const getTouchDistance = (touches: React.TouchList) => {
   if (touches.length < 2) return 0;
   const [first, second] = [touches[0], touches[1]];
-  return Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+  return Math.hypot(
+    second.clientX - first.clientX,
+    second.clientY - first.clientY,
+  );
 };
 
-const clampOffset = (offset: Offset, zoom: number, dimensions: { width: number; height: number }) => {
+const clampOffset = (
+  offset: Offset,
+  zoom: number,
+  dimensions: { width: number; height: number },
+) => {
   if (zoom <= 1 || dimensions.width === 0 || dimensions.height === 0) {
     return { x: 0, y: 0 };
   }
@@ -86,7 +99,10 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   const pinchStateRef = useRef<PinchState | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [naturalSize, setNaturalSize] = useState<{
+    width: number;
+    height: number;
+  }>({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -166,8 +182,18 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     const imageWidth = naturalSize.width;
     const imageHeight = naturalSize.height;
 
-    if (containerWidth === 0 || containerHeight === 0 || imageWidth === 0 || imageHeight === 0) {
-      return { left: 0, top: 0, width: containerWidth, height: containerHeight };
+    if (
+      containerWidth === 0 ||
+      containerHeight === 0 ||
+      imageWidth === 0 ||
+      imageHeight === 0
+    ) {
+      return {
+        left: 0,
+        top: 0,
+        width: containerWidth,
+        height: containerHeight,
+      };
     }
 
     const containerRatio = containerWidth / containerHeight;
@@ -182,7 +208,12 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     const height = containerHeight;
     const width = height * imageRatio;
     return { left: (containerWidth - width) / 2, top: 0, width, height };
-  }, [dimensions.height, dimensions.width, naturalSize.height, naturalSize.width]);
+  }, [
+    dimensions.height,
+    dimensions.width,
+    naturalSize.height,
+    naturalSize.width,
+  ]);
 
   const assetMarkerSizeClass =
     "h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 [&_svg]:h-2.5 [&_svg]:w-2.5 sm:[&_svg]:h-3 sm:[&_svg]:w-3 lg:[&_svg]:h-4 lg:[&_svg]:w-4";
@@ -193,7 +224,10 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     setOffset((current) => clampOffset(current, clampedZoom, dimensions));
   };
 
-  const applyZoomAtPoint = (nextZoom: number, point: { x: number; y: number }) => {
+  const applyZoomAtPoint = (
+    nextZoom: number,
+    point: { x: number; y: number },
+  ) => {
     const clampedZoom = clampZoom(nextZoom);
     if (clampedZoom === zoom) return;
 
@@ -211,7 +245,10 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   };
 
   const isMarkerTarget = (target: EventTarget | null) => {
-    return target instanceof HTMLElement && !!target.closest("[data-asset-marker='true']");
+    return (
+      target instanceof HTMLElement &&
+      !!target.closest("[data-asset-marker='true']")
+    );
   };
 
   const startDragging = (clientX: number, clientY: number) => {
@@ -245,15 +282,16 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
       applyZoom(zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
     };
 
-      const handleTouchMoveRaw = (e: TouchEvent) => {
-        if (e.touches.length === 2 && pinchStateRef.current) {
-          e.preventDefault();
-          const distance = getTouchDistance(e.touches);
-          if (distance === 0) return;
+    const handleTouchMoveRaw = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStateRef.current) {
+        e.preventDefault();
+        const distance = getTouchDistance(e.touches);
+        if (distance === 0) return;
 
         const startDistance = pinchStateRef.current.startDistance || 1;
         if (startDistance === 0) return;
-        const nextZoom = pinchStateRef.current.startZoom * (distance / startDistance);
+        const nextZoom =
+          pinchStateRef.current.startZoom * (distance / startDistance);
         applyZoom(nextZoom);
         return;
       }
@@ -276,7 +314,9 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
     };
 
     element.addEventListener("wheel", handleWheelRaw, { passive: false });
-    element.addEventListener("touchmove", handleTouchMoveRaw, { passive: false });
+    element.addEventListener("touchmove", handleTouchMoveRaw, {
+      passive: false,
+    });
 
     return () => {
       element.removeEventListener("wheel", handleWheelRaw);
@@ -360,7 +400,11 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
             fill
               ? "relative h-full w-full overflow-hidden rounded-lg bg-muted min-h-0 aspect-auto"
               : "relative w-full overflow-hidden rounded-lg bg-muted min-h-[240px] aspect-[4/3] sm:min-h-[320px] lg:min-h-[420px] lg:aspect-[16/9]",
-            zoom > 1 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default",
+            zoom > 1
+              ? isDragging
+                ? "cursor-grabbing"
+                : "cursor-grab"
+              : "cursor-default",
           )}
           style={{ touchAction: "none" }}
           onMouseDown={handleMouseDown}
@@ -386,7 +430,10 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
               onLoad={() => {
                 const img = imageRef.current;
                 if (img?.naturalWidth && img?.naturalHeight) {
-                  setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
+                  setNaturalSize({
+                    width: img.naturalWidth,
+                    height: img.naturalHeight,
+                  });
                 }
                 setImageLoaded(true);
               }}
@@ -398,8 +445,10 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
                 const isSelected = asset.id === selectedAssetId;
                 const xCoord = asset.floor_plan_x ?? asset.position_x ?? 0;
                 const yCoord = asset.floor_plan_y ?? asset.position_y ?? 0;
-                const x = containFrame.left + (xCoord / 100) * containFrame.width;
-                const y = containFrame.top + (yCoord / 100) * containFrame.height;
+                const x =
+                  containFrame.left + (xCoord / 100) * containFrame.width;
+                const y =
+                  containFrame.top + (yCoord / 100) * containFrame.height;
                 const Icon = getAssetTypeIcon(asset.asset_type);
 
                 return (
@@ -414,7 +463,9 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
                           assetMarkerSizeClass,
                           statusColors[status],
                           statusTextColors[status],
-                          isSelected ? "ring-2 ring-primary ring-offset-2 scale-110" : "",
+                          isSelected
+                            ? "ring-2 ring-primary ring-offset-2 scale-110"
+                            : "",
                         )}
                         style={{ left: x, top: y }}
                       >
@@ -424,8 +475,12 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
                     <TooltipContent>
                       <div className="text-sm">
                         <p className="font-medium">{asset.asset_reference}</p>
-                        <p className="text-muted-foreground">{getAssetTypeLabel(asset.asset_type)}</p>
-                        <p className="text-muted-foreground capitalize">{status.replace("_", " ")}</p>
+                        <p className="text-muted-foreground">
+                          {getAssetTypeLabel(asset.asset_type)}
+                        </p>
+                        <p className="text-muted-foreground capitalize">
+                          {status.replace("_", " ")}
+                        </p>
                       </div>
                     </TooltipContent>
                   </Tooltip>
@@ -435,7 +490,8 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
 
           {assets.length > positionedAssets.length && (
             <div className="absolute bottom-2 left-2 right-2 rounded bg-background/90 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-              {assets.length - positionedAssets.length} asset(s) not placed on floor plan
+              {assets.length - positionedAssets.length} asset(s) not placed on
+              floor plan
             </div>
           )}
         </div>

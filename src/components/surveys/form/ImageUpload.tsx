@@ -57,7 +57,8 @@ export const ImageUpload = ({
         ) : (
           <div
             onClick={() => inputRef.current?.click()}
-            className="h-full border border-border/80 rounded-xl flex-1 p-4 sm:p-6 flex flex-col items-center justify-center gap-1 sm:gap-2 text-center cursor-pointer text-xs sm:text-sm text-muted-foreground px-3">
+            className="h-full border border-border/80 rounded-xl flex-1 p-4 sm:p-6 flex flex-col items-center justify-center gap-1 sm:gap-2 text-center cursor-pointer text-xs sm:text-sm text-muted-foreground px-3"
+          >
             <Upload className="h-8 w-8 " />
             <div>{label}</div>
             <div className="text-xs">Supported formats: JPG, JPEG, PNG</div>

@@ -2,7 +2,18 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ArrowLeft, ArrowRight, Building2, ExternalLink, Globe, Hash, Mail, MapPin, Phone, Users, } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  ExternalLink,
+  Globe,
+  Hash,
+  Mail,
+  MapPin,
+  Phone,
+  Users,
+} from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +24,12 @@ import { cn } from "@/lib/utils";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
-import { getWorkOrder, listWorkOrderDefects, updateWorkOrder, type WorkOrderDefect } from "@/services/workOrders";
+import {
+  getWorkOrder,
+  listWorkOrderDefects,
+  updateWorkOrder,
+  type WorkOrderDefect,
+} from "@/services/workOrders";
 import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
 import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
@@ -51,7 +67,9 @@ export default function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">("job");
+  const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">(
+    "job",
+  );
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -113,14 +131,24 @@ export default function JobDetails() {
     const completedAt = safeDateTimeLabel((wo as any)?.completed_at);
 
     return [
-      { key: "created", title: "Work Order Created", subtitle: createdAt || "N/A", done: true },
+      {
+        key: "created",
+        title: "Work Order Created",
+        subtitle: createdAt || "N/A",
+        done: true,
+      },
       {
         key: "assigned",
         title: "Team Assigned",
         subtitle: assignedAt || "N/A",
         done: Boolean((wo as any)?.team || (wo as any)?.assigned_to),
       },
-      { key: "completed", title: "Work Completed", subtitle: completedAt || "Pending", done: Boolean((wo as any)?.completed_at) },
+      {
+        key: "completed",
+        title: "Work Completed",
+        subtitle: completedAt || "Pending",
+        done: Boolean((wo as any)?.completed_at),
+      },
     ];
   }, [wo]);
 
@@ -129,12 +157,23 @@ export default function JobDetails() {
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <Button type="button" variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back" className="mt-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(-1)}
+              aria-label="Back"
+              className="mt-0.5"
+            >
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-[22px] font-bold text-gray-900 leading-tight">Job Details</h1>
-              <p className="text-sm text-gray-500">Detailed view of the current work order status and requirements.</p>
+              <h1 className="text-[22px] font-bold text-gray-900 leading-tight">
+                Job Details
+              </h1>
+              <p className="text-sm text-gray-500">
+                Detailed view of the current work order status and requirements.
+              </p>
             </div>
           </div>
         </div>
@@ -172,8 +211,14 @@ export default function JobDetails() {
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Customer Information</div>
-                        <div className="mt-2 text-base font-black text-gray-900 truncate">{(customer as any)?.name || (wo as any)?.customer_name || "Customer"}</div>
+                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
+                          Customer Information
+                        </div>
+                        <div className="mt-2 text-base font-black text-gray-900 truncate">
+                          {(customer as any)?.name ||
+                            (wo as any)?.customer_name ||
+                            "Customer"}
+                        </div>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                           <span className="inline-flex items-center gap-1">
                             <Hash className="h-3.5 w-3.5" />
@@ -196,12 +241,21 @@ export default function JobDetails() {
                       <div className="flex items-center gap-2 shrink-0">
                         {(customer as any)?.contract_status && (
                           <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200">
-                            {String((customer as any)?.contract_status).replace(/_/g, " ")}
+                            {String((customer as any)?.contract_status).replace(
+                              /_/g,
+                              " ",
+                            )}
                           </Badge>
                         )}
                         {(customer as any)?.service_tier && (
-                          <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
-                            {String((customer as any)?.service_tier).replace(/_/g, " ")}
+                          <Badge
+                            variant="secondary"
+                            className="uppercase text-[10px] font-black tracking-widest"
+                          >
+                            {String((customer as any)?.service_tier).replace(
+                              /_/g,
+                              " ",
+                            )}
                           </Badge>
                         )}
                       </div>
@@ -209,26 +263,40 @@ export default function JobDetails() {
 
                     <Separator className="my-4" />
 
-                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Primary Contact</div>
+                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                      Primary Contact
+                    </div>
                     <div className="mt-2 space-y-1 text-sm">
-                      <div className="font-bold text-gray-900">{(customer as any)?.primary_contact_name || "N/A"}</div>
+                      <div className="font-bold text-gray-900">
+                        {(customer as any)?.primary_contact_name || "N/A"}
+                      </div>
                       <div className="text-xs text-gray-500">
                         <div className="flex items-center gap-2">
                           <Mail className="h-3.5 w-3.5" />
-                          <span className="truncate">{(customer as any)?.primary_contact_email || "N/A"}</span>
+                          <span className="truncate">
+                            {(customer as any)?.primary_contact_email || "N/A"}
+                          </span>
                         </div>
                       </div>
                       <div className="text-xs text-gray-500">
                         <div className="flex items-center gap-2">
                           <Phone className="h-3.5 w-3.5" />
-                          <span className="truncate">{(customer as any)?.primary_contact_phone || "N/A"}</span>
+                          <span className="truncate">
+                            {(customer as any)?.primary_contact_phone || "N/A"}
+                          </span>
                         </div>
                       </div>
                       <div className="text-xs text-gray-500">
                         <div className="flex items-start gap-2">
                           <MapPin className="h-3.5 w-3.5 mt-0.5" />
                           <span className="line-clamp-2">
-                            {[(customer as any)?.address, (customer as any)?.city, (customer as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
+                            {[
+                              (customer as any)?.address,
+                              (customer as any)?.city,
+                              (customer as any)?.postcode,
+                            ]
+                              .filter(Boolean)
+                              .join(", ") || "N/A"}
                           </span>
                         </div>
                       </div>
@@ -238,15 +306,27 @@ export default function JobDetails() {
 
                 <Card className="border border-gray-200 shadow-sm">
                   <CardContent className="p-5">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Building Information</div>
+                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
+                      Building Information
+                    </div>
                     <div className="mt-3 flex items-start gap-3">
                       <div className="h-10 w-10 rounded-xl border border-gray-200 bg-white grid place-items-center text-gray-700">
                         <Building2 className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-black text-gray-900 truncate">{(building as any)?.name || (wo as any)?.building_name || "Building"}</div>
+                        <div className="text-sm font-black text-gray-900 truncate">
+                          {(building as any)?.name ||
+                            (wo as any)?.building_name ||
+                            "Building"}
+                        </div>
                         <div className="mt-1 text-xs text-gray-500 line-clamp-2">
-                          {[(building as any)?.address, (building as any)?.city, (building as any)?.postcode].filter(Boolean).join(", ") || "N/A"}
+                          {[
+                            (building as any)?.address,
+                            (building as any)?.city,
+                            (building as any)?.postcode,
+                          ]
+                            .filter(Boolean)
+                            .join(", ") || "N/A"}
                         </div>
                       </div>
                     </div>
@@ -255,13 +335,23 @@ export default function JobDetails() {
 
                     <div className="grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Reference</div>
-                        <div className="mt-1 font-black text-gray-900">{(building as any)?.reference_code || "N/A"}</div>
+                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                          Reference
+                        </div>
+                        <div className="mt-1 font-black text-gray-900">
+                          {(building as any)?.reference_code || "N/A"}
+                        </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Floors</div>
+                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                          Floors
+                        </div>
                         <div className="mt-1 font-black text-gray-900">
-                          {Number((building as any)?.total_floors ?? (building as any)?.floor_count ?? 0) || "N/A"}
+                          {Number(
+                            (building as any)?.total_floors ??
+                              (building as any)?.floor_count ??
+                              0,
+                          ) || "N/A"}
                         </div>
                       </div>
                     </div>
@@ -270,36 +360,59 @@ export default function JobDetails() {
 
                 <Card className="border border-gray-200 shadow-sm">
                   <CardContent className="p-5">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Work Order Summary</div>
+                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
+                      Work Order Summary
+                    </div>
 
                     <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WO Number</div>
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                            WO Number
+                          </div>
                           <div className="mt-1 text-base font-black text-gray-900">
-                            {woLoading ? "Loadingâ€¦" : (wo as any)?.work_order_number || `WO-${workOrderId}`}
+                            {woLoading
+                              ? "Loadingâ€¦"
+                              : (wo as any)?.work_order_number ||
+                                `WO-${workOrderId}`}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Date</div>
-                          <div className="mt-1 text-sm font-black text-gray-900">{safeDateLabel((wo as any)?.created_at)}</div>
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                            Date
+                          </div>
+                          <div className="mt-1 text-sm font-black text-gray-900">
+                            {safeDateLabel((wo as any)?.created_at)}
+                          </div>
                         </div>
                       </div>
 
                       <div className="mt-4 grid grid-cols-2 gap-3">
                         <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</div>
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                            Status
+                          </div>
                           <div className="mt-1">
-                            <Badge variant="secondary" className="uppercase text-[10px] font-black tracking-widest">
-                              {String((wo as any)?.status || "created").replace(/_/g, " ")}
+                            <Badge
+                              variant="secondary"
+                              className="uppercase text-[10px] font-black tracking-widest"
+                            >
+                              {String((wo as any)?.status || "created").replace(
+                                /_/g,
+                                " ",
+                              )}
                             </Badge>
                           </div>
                         </div>
                         <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Priority</div>
+                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                            Priority
+                          </div>
                           <div className="mt-1">
                             <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 uppercase text-[10px] font-black tracking-widest border border-amber-200">
-                              {String((wo as any)?.priority || "medium").replace(/_/g, " ")}
+                              {String(
+                                (wo as any)?.priority || "medium",
+                              ).replace(/_/g, " ")}
                             </Badge>
                           </div>
                         </div>
@@ -313,21 +426,51 @@ export default function JobDetails() {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
                   <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
                     <CardContent className="p-0 h-full">
-                      <div
-                        className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col"
-                      >
-                        <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">Workflow Progress</div>
+                      <div className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col">
+                        <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">
+                          Workflow Progress
+                        </div>
 
                         <div className="mt-5 space-y-5 flex-1">
                           {workflowSteps.map((step, idx) => (
-                            <div key={step.key} className="flex items-start gap-4">
+                            <div
+                              key={step.key}
+                              className="flex items-start gap-4"
+                            >
                               <div className="relative">
-                                <div className={cn("h-3.5 w-3.5 rounded-full mt-1", step.done ? "bg-emerald-500" : "bg-gray-300")} />
-                                {idx !== workflowSteps.length - 1 && <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />}
+                                <div
+                                  className={cn(
+                                    "h-3.5 w-3.5 rounded-full mt-1",
+                                    step.done
+                                      ? "bg-emerald-500"
+                                      : "bg-gray-300",
+                                  )}
+                                />
+                                {idx !== workflowSteps.length - 1 && (
+                                  <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />
+                                )}
                               </div>
                               <div className="min-w-0">
-                                <div className={cn("text-sm font-black", step.done ? "text-gray-900" : "text-gray-500")}>{step.title}</div>
-                                <div className={cn("text-xs mt-0.5", step.done ? "text-gray-600" : "text-gray-400")}>{step.subtitle}</div>
+                                <div
+                                  className={cn(
+                                    "text-sm font-black",
+                                    step.done
+                                      ? "text-gray-900"
+                                      : "text-gray-500",
+                                  )}
+                                >
+                                  {step.title}
+                                </div>
+                                <div
+                                  className={cn(
+                                    "text-xs mt-0.5",
+                                    step.done
+                                      ? "text-gray-600"
+                                      : "text-gray-400",
+                                  )}
+                                >
+                                  {step.subtitle}
+                                </div>
                               </div>
                             </div>
                           ))}
@@ -343,18 +486,27 @@ export default function JobDetails() {
                   <Card className="border border-gray-200 shadow-sm h-full">
                     <CardContent className="p-5 h-full flex flex-col">
                       <div className="flex items-start justify-between gap-4">
-                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">Assigned Team</div>
+                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
+                          Assigned Team
+                        </div>
                         {workOrderId && !shouldLockTeamChange && (
                           <Button
                             variant="link"
                             className="p-0 h-auto text-xs font-black text-blue-600"
-                            onClick={() => navigate(`/work-orders/${workOrderId}/assign-team`)}
+                            onClick={() =>
+                              navigate(
+                                `/work-orders/${workOrderId}/assign-team`,
+                              )
+                            }
                           >
                             Change
                           </Button>
                         )}
                         {workOrderId && shouldLockTeamChange && (
-                          <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
+                          <ArrowRight
+                            className="h-4 w-4 text-gray-400"
+                            aria-hidden="true"
+                          />
                         )}
                       </div>
 
@@ -364,10 +516,18 @@ export default function JobDetails() {
                         </div>
                         <div className="min-w-0 flex-1 text-left">
                           <div className="text-sm font-black text-gray-900 inline-flex items-center gap-2">
-                            <span className="min-w-0 truncate">{(wo as any)?.team_name || "Unassigned"}</span>
-                            {teamMembers.length ? <span className="text-gray-500 font-bold shrink-0">({teamMembers.length} members)</span> : null}
+                            <span className="min-w-0 truncate">
+                              {(wo as any)?.team_name || "Unassigned"}
+                            </span>
+                            {teamMembers.length ? (
+                              <span className="text-gray-500 font-bold shrink-0">
+                                ({teamMembers.length} members)
+                              </span>
+                            ) : null}
                           </div>
-                          <div className="mt-1 text-[10px] font-black tracking-widest uppercase text-blue-600">{teamId ? "Active Team" : "No team assigned"}</div>
+                          <div className="mt-1 text-[10px] font-black tracking-widest uppercase text-blue-600">
+                            {teamId ? "Active Team" : "No team assigned"}
+                          </div>
                         </div>
                       </div>
 
@@ -383,9 +543,14 @@ export default function JobDetails() {
                                   {initials(m.user_name || m.user_email)}
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="text-sm font-black text-gray-900 truncate">{m.user_name || m.user_email || "Member"}</div>
+                                  <div className="text-sm font-black text-gray-900 truncate">
+                                    {m.user_name || m.user_email || "Member"}
+                                  </div>
                                   <div className="text-[10px] text-gray-500 uppercase tracking-widest font-black">
-                                    {String(m.role || "member").replace(/_/g, " ")}
+                                    {String(m.role || "member").replace(
+                                      /_/g,
+                                      " ",
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -394,13 +559,16 @@ export default function JobDetails() {
                               </Badge>
                             </div>
                           ))}
-                          {teamMembers.length > 6 && <div className="text-xs text-gray-500">Showing 6 of {teamMembers.length} members.</div>}
+                          {teamMembers.length > 6 && (
+                            <div className="text-xs text-gray-500">
+                              Showing 6 of {teamMembers.length} members.
+                            </div>
+                          )}
                         </div>
                       )}
                     </CardContent>
                   </Card>
                 </div>
-
               </div>
             </div>
           </TabsContent>
@@ -417,12 +585,14 @@ export default function JobDetails() {
             <Card className="border border-gray-200 shadow-sm">
               <CardContent className="p-5">
                 <div>
-                  <WorkOrderSitePacksTab workOrderId={workOrderId} buildingId={buildingId} />
+                  <WorkOrderSitePacksTab
+                    workOrderId={workOrderId}
+                    buildingId={buildingId}
+                  />
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
-
         </Tabs>
       </div>
     </AppLayout>

@@ -24,7 +24,10 @@ export const AppHeader = () => {
     window.location.href = "/login";
   };
 
-  const getInitials = (name: string | null | undefined, email: string | undefined) => {
+  const getInitials = (
+    name: string | null | undefined,
+    email: string | undefined,
+  ) => {
     if (name) {
       return name
         .split(" ")
@@ -55,7 +58,9 @@ export const AppHeader = () => {
             <Shield className="h-5 w-5" />
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold">Fire Safety</span>
-              <span className="text-[10px] text-muted-foreground">Compliance Platform</span>
+              <span className="text-[10px] text-muted-foreground">
+                Compliance Platform
+              </span>
             </div>
           </div>
         )}
@@ -74,7 +79,10 @@ export const AppHeader = () => {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2 h-9 px-2">
+            <Button
+              variant="ghost"
+              className="flex items-center gap-2 h-9 px-2"
+            >
               <Avatar className="h-7 w-7">
                 <AvatarFallback className="text-xs bg-primary text-primary-foreground">
                   {getInitials(profile?.full_name, user?.email)}
@@ -100,7 +108,10 @@ export const AppHeader = () => {
               Profile
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              className="text-destructive"
+            >
               <LogOut className="mr-2 h-4 w-4" />
               Sign Out
             </DropdownMenuItem>

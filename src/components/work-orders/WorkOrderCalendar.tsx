@@ -2,8 +2,16 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, isSameMonth, isSameDay, addMonths, subMonths,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  eachDayOfInterval,
+  format,
+  isSameMonth,
+  isSameDay,
+  addMonths,
+  subMonths,
 } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
@@ -48,18 +56,31 @@ export function WorkOrderCalendar({ workOrders }: { workOrders: WorkOrder[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+        >
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <h3 className="font-semibold">{format(currentMonth, "MMMM yyyy")}</h3>
-        <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+        >
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
 
       <div className="grid grid-cols-7 gap-px bg-border rounded-md overflow-hidden">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-          <div key={d} className="bg-muted p-2 text-center text-xs font-medium text-muted-foreground">{d}</div>
+          <div
+            key={d}
+            className="bg-muted p-2 text-center text-xs font-medium text-muted-foreground"
+          >
+            {d}
+          </div>
         ))}
         {days.map((day) => {
           const key = format(day, "yyyy-MM-dd");
@@ -72,7 +93,9 @@ export function WorkOrderCalendar({ workOrders }: { workOrders: WorkOrder[] }) {
               key={key}
               className={`bg-card p-1.5 min-h-[80px] ${!isCurrentMonth ? "opacity-40" : ""} ${isToday ? "ring-1 ring-primary ring-inset" : ""}`}
             >
-              <div className="text-xs text-muted-foreground mb-1">{format(day, "d")}</div>
+              <div className="text-xs text-muted-foreground mb-1">
+                {format(day, "d")}
+              </div>
               <div className="space-y-0.5">
                 {orders.slice(0, 3).map((wo) => (
                   <button
@@ -81,13 +104,19 @@ export function WorkOrderCalendar({ workOrders }: { workOrders: WorkOrder[] }) {
                     className="w-full text-left"
                   >
                     <div className="flex items-center gap-1">
-                      <div className={`h-2 w-2 rounded-full flex-shrink-0 ${STATUS_COLORS[wo.status] || "bg-muted-foreground"}`} />
-                      <span className="text-[10px] truncate">{wo.asset_reference}</span>
+                      <div
+                        className={`h-2 w-2 rounded-full flex-shrink-0 ${STATUS_COLORS[wo.status] || "bg-muted-foreground"}`}
+                      />
+                      <span className="text-[10px] truncate">
+                        {wo.asset_reference}
+                      </span>
                     </div>
                   </button>
                 ))}
                 {orders.length > 3 && (
-                  <span className="text-[10px] text-muted-foreground">+{orders.length - 3} more</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    +{orders.length - 3} more
+                  </span>
                 )}
               </div>
             </div>

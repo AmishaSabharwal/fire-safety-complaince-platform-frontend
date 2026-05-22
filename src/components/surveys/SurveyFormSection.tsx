@@ -18,7 +18,17 @@ import { getSubFormTemplate } from "@/lib/subforms";
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "number" | "condition" | "textarea" | "checkbox" | "radio" | "date" | "datetime" | "file" | "subform";
+  type:
+    | "text"
+    | "number"
+    | "condition"
+    | "textarea"
+    | "checkbox"
+    | "radio"
+    | "date"
+    | "datetime"
+    | "file"
+    | "subform";
   required?: boolean;
   options?: string[];
 }
@@ -76,7 +86,12 @@ export const SurveyFormSection = ({
             onValueChange={(v) => onChange(field.name, v)}
             disabled={disabled}
           >
-            <SelectTrigger className={cn("w-full", hasError && "border-destructive ring-destructive")}>
+            <SelectTrigger
+              className={cn(
+                "w-full",
+                hasError && "border-destructive ring-destructive",
+              )}
+            >
               <SelectValue placeholder="Select condition" />
             </SelectTrigger>
             <SelectContent>
@@ -90,19 +105,27 @@ export const SurveyFormSection = ({
         );
 
       case "radio": {
-        const options = (field.options || []).map((s) => String(s).trim()).filter(Boolean);
+        const options = (field.options || [])
+          .map((s) => String(s).trim())
+          .filter(Boolean);
         const finalOptions = options.length > 0 ? options : ["Yes", "No"];
         return (
           <RadioGroup
             value={String(value || "")}
             onValueChange={(v) => onChange(field.name, v)}
             disabled={disabled}
-            className={cn("grid gap-2", hasError && "rounded-md border border-destructive p-2")}
+            className={cn(
+              "grid gap-2",
+              hasError && "rounded-md border border-destructive p-2",
+            )}
           >
             {finalOptions.map((opt) => (
               <div key={opt} className="flex items-center gap-2">
                 <RadioGroupItem value={opt} id={`${field.name}-${opt}`} />
-                <Label htmlFor={`${field.name}-${opt}`} className="text-sm text-muted-foreground">
+                <Label
+                  htmlFor={`${field.name}-${opt}`}
+                  className="text-sm text-muted-foreground"
+                >
                   {opt}
                 </Label>
               </div>
@@ -185,19 +208,33 @@ export const SurveyFormSection = ({
               }}
               className={cn(hasError && "border-destructive ring-destructive")}
             />
-            {value ? <div className="text-xs text-muted-foreground">Selected: {String(value)}</div> : null}
+            {value ? (
+              <div className="text-xs text-muted-foreground">
+                Selected: {String(value)}
+              </div>
+            ) : null}
           </div>
         );
 
       case "subform": {
         if (subformDepth >= 1) {
-          return <div className="text-xs text-muted-foreground">Nested sub-forms are not supported.</div>;
+          return (
+            <div className="text-xs text-muted-foreground">
+              Nested sub-forms are not supported.
+            </div>
+          );
         }
 
         const templateId = field.options?.[0];
-        const template = templateId ? getSubFormTemplate(templateId) : undefined;
+        const template = templateId
+          ? getSubFormTemplate(templateId)
+          : undefined;
         if (!template) {
-          return <div className="text-xs text-muted-foreground">Select a sub-form template in Form Builder.</div>;
+          return (
+            <div className="text-xs text-muted-foreground">
+              Select a sub-form template in Form Builder.
+            </div>
+          );
         }
 
         const prefix = `${field.name}__`;
@@ -220,11 +257,19 @@ export const SurveyFormSection = ({
           options: ff.options,
         }));
 
-        const fieldsToRender = nestedFields.length > 0 ? nestedFields : fallbackFields;
+        const fieldsToRender =
+          nestedFields.length > 0 ? nestedFields : fallbackFields;
 
         return (
-          <div className={cn("rounded-md border p-3", hasError && "border-destructive")}>
-            <div className="text-xs font-medium text-muted-foreground mb-3">Sub-Form: {template.name}</div>
+          <div
+            className={cn(
+              "rounded-md border p-3",
+              hasError && "border-destructive",
+            )}
+          >
+            <div className="text-xs font-medium text-muted-foreground mb-3">
+              Sub-Form: {template.name}
+            </div>
             <SurveyFormSection
               title={template.name}
               fields={fieldsToRender}
@@ -258,15 +303,32 @@ export const SurveyFormSection = ({
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className={`grid gap-4 ${fields.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div
+          className={`grid gap-4 ${fields.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}
+        >
           {fields.map((field) => (
             <div
               key={field.name}
-              className={field.type === "textarea" || field.type === "file" || field.type === "subform" ? "col-span-full" : ""}
+              className={
+                field.type === "textarea" ||
+                field.type === "file" ||
+                field.type === "subform"
+                  ? "col-span-full"
+                  : ""
+              }
             >
-              <Label className={cn("text-xs mb-1.5 block", errors?.[field.name] ? "text-destructive" : "text-muted-foreground")}>
+              <Label
+                className={cn(
+                  "text-xs mb-1.5 block",
+                  errors?.[field.name]
+                    ? "text-destructive"
+                    : "text-muted-foreground",
+                )}
+              >
                 {field.label}
-                {field.required && <span className="text-destructive ml-0.5">*</span>}
+                {field.required && (
+                  <span className="text-destructive ml-0.5">*</span>
+                )}
               </Label>
               {renderField(field)}
             </div>

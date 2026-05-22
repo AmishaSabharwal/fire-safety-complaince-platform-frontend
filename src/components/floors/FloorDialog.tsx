@@ -182,7 +182,10 @@ export const FloorDialog = ({
                 <FormItem>
                   <FormLabel>Notes</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Any notes about this floor..." {...field} />
+                    <Textarea
+                      placeholder="Any notes about this floor..."
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

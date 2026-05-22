@@ -1,4 +1,4 @@
-import { api, extractResults, extractData } from '@/lib/api';
+import { api, extractResults, extractData } from "@/lib/api";
 
 export interface Building {
   id: string;
@@ -32,8 +32,13 @@ export interface BuildingDetail extends Building {
   work_order_count?: number;
 }
 
-export async function listBuildings(params?: Record<string, any>): Promise<Building[]> {
-  const res = await api.get<{ count: number; results: Building[] }>('/api/buildings/', params);
+export async function listBuildings(
+  params?: Record<string, any>,
+): Promise<Building[]> {
+  const res = await api.get<{ count: number; results: Building[] }>(
+    "/api/buildings/",
+    params,
+  );
   // Map customer_name to nested customers.name for frontend compatibility
   const buildings = extractResults(res);
   return buildings.map((b: any) => ({
@@ -47,13 +52,24 @@ export async function getBuilding(id: string): Promise<BuildingDetail> {
   return res.data;
 }
 
-export async function createBuilding(data: Partial<Building>): Promise<Building> {
-  const res = await api.post<{ data: Building }>('/api/buildings/create/', data);
+export async function createBuilding(
+  data: Partial<Building>,
+): Promise<Building> {
+  const res = await api.post<{ data: Building }>(
+    "/api/buildings/create/",
+    data,
+  );
   return res.data;
 }
 
-export async function updateBuilding(id: string, data: Partial<Building>): Promise<Building> {
-  const res = await api.patch<{ data: Building }>(`/api/buildings/${id}/update/`, data);
+export async function updateBuilding(
+  id: string,
+  data: Partial<Building>,
+): Promise<Building> {
+  const res = await api.patch<{ data: Building }>(
+    `/api/buildings/${id}/update/`,
+    data,
+  );
   return res.data;
 }
 
@@ -67,7 +83,9 @@ export async function getBuildingCompliance(id: string): Promise<any> {
 }
 
 export async function getReferenceCode(): Promise<any> {
-  const res = await api.get<{ data }>(`/api/buildings/generate-reference-code/`);
+  const res = await api.get<{ data }>(
+    `/api/buildings/generate-reference-code/`,
+  );
   return res.data;
 }
 
@@ -84,18 +102,29 @@ export type BuildingSitePackDocument = {
   updated_at: string;
 };
 
-export async function listBuildingSitePackDocuments(buildingId: string, params?: { key?: string }): Promise<BuildingSitePackDocument[]> {
-  const res = await api.get<{ data: BuildingSitePackDocument[] } | { results: BuildingSitePackDocument[] }>(
-    `/api/buildings/${buildingId}/site-packs/`,
-    params || {}
-  );
+export async function listBuildingSitePackDocuments(
+  buildingId: string,
+  params?: { key?: string },
+): Promise<BuildingSitePackDocument[]> {
+  const res = await api.get<
+    | { data: BuildingSitePackDocument[] }
+    | { results: BuildingSitePackDocument[] }
+  >(`/api/buildings/${buildingId}/site-packs/`, params || {});
   return extractResults(res);
 }
 
 export async function addBuildingSitePackDocument(
   buildingId: string,
-  data: { key: string; label?: string | null; file_name: string; file_url: string }
+  data: {
+    key: string;
+    label?: string | null;
+    file_name: string;
+    file_url: string;
+  },
 ): Promise<BuildingSitePackDocument> {
-  const res = await api.post<{ data: BuildingSitePackDocument }>(`/api/buildings/${buildingId}/site-packs/`, data);
+  const res = await api.post<{ data: BuildingSitePackDocument }>(
+    `/api/buildings/${buildingId}/site-packs/`,
+    data,
+  );
   return res.data;
 }

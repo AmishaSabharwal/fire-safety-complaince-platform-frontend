@@ -19,8 +19,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { uploadAndGetUrl } from "@/services/files";
-import { uploadSurveyPhoto, deleteSurveyPhoto, SurveyPhoto } from "@/services/surveys";
-import { Camera, Upload, Trash2, Loader2, Image, X, ZoomIn } from "lucide-react";
+import {
+  uploadSurveyPhoto,
+  deleteSurveyPhoto,
+  SurveyPhoto,
+} from "@/services/surveys";
+import {
+  Camera,
+  Upload,
+  Trash2,
+  Loader2,
+  Image,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface PhotoCaptureProps {
@@ -51,7 +63,7 @@ export const PhotoCapture = ({
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [uploading, setUploading] = useState(false);
   const [captionDialogOpen, setCaptionDialogOpen] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -69,7 +81,7 @@ export const PhotoCapture = ({
     setPreviewUrl(url);
     setPendingFile(file);
     setCaptionDialogOpen(true);
-    
+
     // Reset input
     e.target.value = "";
   };
@@ -80,7 +92,7 @@ export const PhotoCapture = ({
     setUploading(true);
     try {
       // Upload the file and get its URL
-      const photoUrl = await uploadAndGetUrl(pendingFile, 'survey-photos');
+      const photoUrl = await uploadAndGetUrl(pendingFile, "survey-photos");
 
       // Create the survey photo record
       await uploadSurveyPhoto(surveyId, {
@@ -163,10 +175,7 @@ export const PhotoCapture = ({
                   <Camera className="h-4 w-4 mr-1" />
                   <span className="hidden sm:inline">Camera</span>
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                >
+                <Button size="sm" onClick={() => fileInputRef.current?.click()}>
                   <Upload className="h-4 w-4 mr-1" />
                   <span className="hidden sm:inline">Upload</span>
                 </Button>
@@ -231,18 +240,21 @@ export const PhotoCapture = ({
       </Card>
 
       {/* Caption Dialog */}
-      <Dialog open={captionDialogOpen} onOpenChange={(open) => {
-        if (!open && !uploading) {
-          setCaptionDialogOpen(false);
-          setPendingFile(null);
-          setCaption("");
-          setComponent("");
-          if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-            setPreviewUrl(null);
+      <Dialog
+        open={captionDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && !uploading) {
+            setCaptionDialogOpen(false);
+            setPendingFile(null);
+            setCaption("");
+            setComponent("");
+            if (previewUrl) {
+              URL.revokeObjectURL(previewUrl);
+              setPreviewUrl(null);
+            }
           }
-        }
-      }}>
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Photo Details</DialogTitle>

@@ -6,9 +6,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { getCustomer, createCustomer, updateCustomer, getAccountReference } from "@/services/customers";
+import {
+  getCustomer,
+  createCustomer,
+  updateCustomer,
+  getAccountReference,
+} from "@/services/customers";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, Loader2, Building2, User, CreditCard, FileText, Check } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
+  Building2,
+  User,
+  CreditCard,
+  FileText,
+  Check,
+} from "lucide-react";
 import { CompanyInfoStep } from "@/components/customers/form/CompanyInfoStep";
 import { ContactsStep } from "@/components/customers/form/ContactsStep";
 import { BillingStep } from "@/components/customers/form/BillingStep";
@@ -49,25 +63,53 @@ const STEPS = [
     label: "Company",
     description: "Basic company details",
     icon: Building2,
-    fields: ["name", "account_reference", "contract_status", "industry_sector", "website", "company_reg_number", "vat_number"],
+    fields: [
+      "name",
+      "account_reference",
+      "contract_status",
+      "industry_sector",
+      "website",
+      "company_reg_number",
+      "vat_number",
+    ],
   },
   {
     label: "Contacts",
     description: "Primary & secondary contacts",
     icon: User,
-    fields: ["primary_contact_name", "primary_contact_email", "primary_contact_phone", "secondary_contact_name", "secondary_contact_email", "secondary_contact_phone"],
+    fields: [
+      "primary_contact_name",
+      "primary_contact_email",
+      "primary_contact_phone",
+      "secondary_contact_name",
+      "secondary_contact_email",
+      "secondary_contact_phone",
+    ],
   },
   {
     label: "Billing",
     description: "Billing & finance info",
     icon: CreditCard,
-    fields: ["billing_address", "invoice_email", "payment_terms", "credit_limit", "purchase_order_required"],
+    fields: [
+      "billing_address",
+      "invoice_email",
+      "payment_terms",
+      "credit_limit",
+      "purchase_order_required",
+    ],
   },
   {
     label: "Contract",
     description: "Contract terms & notes",
     icon: FileText,
-    fields: ["service_tier", "renewal_type", "contract_start_date", "contract_end_date", "contract_value", "notes"],
+    fields: [
+      "service_tier",
+      "renewal_type",
+      "contract_start_date",
+      "contract_end_date",
+      "contract_value",
+      "notes",
+    ],
   },
 ];
 
@@ -99,8 +141,11 @@ function buildFormData(data: CustomerFormValues): FormData {
     renewal_type: data.renewal_type || "",
     notes: data.notes || "",
   };
-  Object.entries(payload).forEach(([key, value]) => formData.append(key, value));
-  if (data.company_logo instanceof File) formData.append("company_logo", data.company_logo);
+  Object.entries(payload).forEach(([key, value]) =>
+    formData.append(key, value),
+  );
+  if (data.company_logo instanceof File)
+    formData.append("company_logo", data.company_logo);
   return formData;
 }
 
@@ -113,7 +158,9 @@ const CustomerForm = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [animating, setAnimating] = useState(false);
-  const [slideDirection, setSlideDirection] = useState<"left" | "right">("right");
+  const [slideDirection, setSlideDirection] = useState<"left" | "right">(
+    "right",
+  );
   const isEditing = !!id;
 
   const { data: customer, isLoading: customerLoading } = useQuery({
@@ -124,14 +171,30 @@ const CustomerForm = () => {
 
   const form = useForm<CustomerFormValues>({
     defaultValues: {
-      name: "", account_reference: "", contract_status: "pending",
-      industry_sector: "", company_reg_number: "", vat_number: "", website: "",
-      primary_contact_name: "", primary_contact_email: "", primary_contact_phone: "",
-      secondary_contact_name: "", secondary_contact_email: "", secondary_contact_phone: "",
-      billing_address: "", invoice_email: "", payment_terms: "",
-      purchase_order_required: false, credit_limit: undefined,
-      service_tier: "", contract_start_date: "", contract_end_date: "",
-      contract_value: undefined, renewal_type: "", notes: "",
+      name: "",
+      account_reference: "",
+      contract_status: "pending",
+      industry_sector: "",
+      company_reg_number: "",
+      vat_number: "",
+      website: "",
+      primary_contact_name: "",
+      primary_contact_email: "",
+      primary_contact_phone: "",
+      secondary_contact_name: "",
+      secondary_contact_email: "",
+      secondary_contact_phone: "",
+      billing_address: "",
+      invoice_email: "",
+      payment_terms: "",
+      purchase_order_required: false,
+      credit_limit: undefined,
+      service_tier: "",
+      contract_start_date: "",
+      contract_end_date: "",
+      contract_value: undefined,
+      renewal_type: "",
+      notes: "",
     },
   });
 
@@ -140,7 +203,10 @@ const CustomerForm = () => {
     const fetchAccountReference = async () => {
       try {
         const accountRefData = await getAccountReference();
-        form?.setValue("account_reference", accountRefData?.account_reference || "");
+        form?.setValue(
+          "account_reference",
+          accountRefData?.account_reference || "",
+        );
       } catch (err) {
         console.error("Failed to fetch account reference:", err);
       }
@@ -152,21 +218,29 @@ const CustomerForm = () => {
     if (customer) {
       const c = customer as any;
       form?.reset({
-        name: c?.name || "", account_reference: c?.account_reference || "",
+        name: c?.name || "",
+        account_reference: c?.account_reference || "",
         contract_status: c?.contract_status || "pending",
-        industry_sector: c?.industry_sector || "", company_reg_number: c?.company_reg_number || "",
-        vat_number: c?.vat_number || "", website: c?.website || "",
+        industry_sector: c?.industry_sector || "",
+        company_reg_number: c?.company_reg_number || "",
+        vat_number: c?.vat_number || "",
+        website: c?.website || "",
         primary_contact_name: c?.primary_contact_name || "",
         primary_contact_email: c?.primary_contact_email || "",
         primary_contact_phone: c?.primary_contact_phone || "",
         secondary_contact_name: c?.secondary_contact_name || "",
         secondary_contact_email: c?.secondary_contact_email || "",
         secondary_contact_phone: c?.secondary_contact_phone || "",
-        billing_address: c?.billing_address || "", invoice_email: c?.invoice_email || "",
-        payment_terms: c?.payment_terms || "", purchase_order_required: c?.purchase_order_required || false,
-        credit_limit: c?.credit_limit || undefined, service_tier: c?.service_tier || "",
-        contract_start_date: c?.contract_start_date || "", contract_end_date: c?.contract_end_date || "",
-        contract_value: c?.contract_value || undefined, renewal_type: c?.renewal_type || "",
+        billing_address: c?.billing_address || "",
+        invoice_email: c?.invoice_email || "",
+        payment_terms: c?.payment_terms || "",
+        purchase_order_required: c?.purchase_order_required || false,
+        credit_limit: c?.credit_limit || undefined,
+        service_tier: c?.service_tier || "",
+        contract_start_date: c?.contract_start_date || "",
+        contract_end_date: c?.contract_end_date || "",
+        contract_value: c?.contract_value || undefined,
+        renewal_type: c?.renewal_type || "",
         notes: c?.notes || "",
       });
     }
@@ -197,11 +271,15 @@ const CustomerForm = () => {
       if (fieldErrors) {
         form?.clearErrors();
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as any, { type: "server", message: (messages as string[])[0] });
+          form?.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
         });
         const errorFields = Object.keys(fieldErrors);
         const currentStepFields = STEPS[currentStep].fields;
-        if (currentStepFields?.some((f) => errorFields?.includes(f))) return false;
+        if (currentStepFields?.some((f) => errorFields?.includes(f)))
+          return false;
         if (currentStep < STEPS.length - 1) setCurrentStep((prev) => prev + 1);
       }
       return false;
@@ -225,7 +303,9 @@ const CustomerForm = () => {
     }
   };
 
-  useEffect(() => { form?.clearErrors(); }, [currentStep]);
+  useEffect(() => {
+    form?.clearErrors();
+  }, [currentStep]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");
@@ -260,12 +340,19 @@ const CustomerForm = () => {
         navigate(`/customers/${newCustomer?.id}`);
       }
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
       const fieldErrors = error?.data;
       if (fieldErrors) {
         form.clearErrors();
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form.setError(field as any, { type: "server", message: (messages as string[])[0] });
+          form.setError(field as any, {
+            type: "server",
+            message: (messages as string[])[0],
+          });
         });
       }
     } finally {
@@ -289,7 +376,7 @@ const CustomerForm = () => {
   const step = STEPS[currentStep];
   const StepIcon = step?.icon;
   const isLastStep = currentStep === STEPS?.length - 1;
-  const progressPercent = Math.round(((currentStep) / (STEPS.length - 1)) * 100);
+  const progressPercent = Math.round((currentStep / (STEPS.length - 1)) * 100);
 
   return (
     <AppLayout>
@@ -313,7 +400,6 @@ const CustomerForm = () => {
 
       <div className="min-h-screen bg-[#f8f8f7] py-8 px-4">
         <div className="max-w-5xl mx-auto space-y-6">
-
           {/* ── Page Header ─────────────────────────────────────────────── */}
           <div className="flex items-center gap-3">
             <button
@@ -327,7 +413,9 @@ const CustomerForm = () => {
                 {isEditing ? `Edit Customer` : "New Customer"}
               </h1>
               <p className="text-xs text-zinc-400 mt-0.5">
-                {isEditing ? `Editing ${customer?.name}` : "Create a new customer account"}
+                {isEditing
+                  ? `Editing ${customer?.name}`
+                  : "Create a new customer account"}
               </p>
             </div>
           </div>
@@ -355,7 +443,10 @@ const CustomerForm = () => {
             {/* Step indicators */}
             <div className="relative flex items-start justify-between">
               {/* Connecting line behind steps */}
-              <div className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0" style={{ left: "2rem", right: "2rem" }} />
+              <div
+                className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0"
+                style={{ left: "2rem", right: "2rem" }}
+              />
 
               {STEPS.map((s, index) => {
                 const isCompleted = completedSteps.has(index);
@@ -367,7 +458,9 @@ const CustomerForm = () => {
                   <button
                     key={index}
                     onClick={() => handleStepClick(index)}
-                    disabled={index > currentStep && !completedSteps.has(index - 1)}
+                    disabled={
+                      index > currentStep && !completedSteps.has(index - 1)
+                    }
                     className="relative z-10 flex flex-col items-center gap-2 group flex-1 disabled:cursor-not-allowed"
                   >
                     {/* Circle */}
@@ -375,11 +468,12 @@ const CustomerForm = () => {
                       className={`
                         flex items-center justify-center h-8 w-8 rounded-full border-2 text-sm font-semibold
                         transition-all duration-300 ease-out
-                        ${isCompleted || isPast
-                          ? "bg-zinc-900 border-zinc-900 text-white"
-                          : isActive
-                          ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
-                          : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
+                        ${
+                          isCompleted || isPast
+                            ? "bg-zinc-900 border-zinc-900 text-white"
+                            : isActive
+                              ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
+                              : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
                         }
                       `}
                     >
@@ -394,7 +488,11 @@ const CustomerForm = () => {
                     <div className="text-center">
                       <div
                         className={`text-xs font-semibold transition-colors duration-200 ${
-                          isActive ? "text-zinc-900" : isPast || isCompleted ? "text-zinc-600" : "text-zinc-400"
+                          isActive
+                            ? "text-zinc-900"
+                            : isPast || isCompleted
+                              ? "text-zinc-600"
+                              : "text-zinc-400"
                         }`}
                       >
                         {s.label}
@@ -419,8 +517,12 @@ const CustomerForm = () => {
                     <StepIcon className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-zinc-900">{step?.label}</div>
-                    <div className="text-xs text-zinc-400">{step?.description}</div>
+                    <div className="text-sm font-semibold text-zinc-900">
+                      {step?.label}
+                    </div>
+                    <div className="text-xs text-zinc-400">
+                      {step?.description}
+                    </div>
                   </div>
                 </div>
 
@@ -432,8 +534,8 @@ const CustomerForm = () => {
                       animating
                         ? "step-exit"
                         : slideDirection === "right"
-                        ? "step-enter-right"
-                        : "step-enter-left"
+                          ? "step-enter-right"
+                          : "step-enter-left"
                     }
                   >
                     <div className="px-6 py-6">
@@ -449,7 +551,9 @@ const CustomerForm = () => {
                 <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-100 bg-zinc-50/30">
                   <button
                     type="button"
-                    onClick={currentStep === 0 ? () => navigate(-1) : handleBack}
+                    onClick={
+                      currentStep === 0 ? () => navigate(-1) : handleBack
+                    }
                     className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800 border border-zinc-200 bg-white hover:bg-zinc-50 rounded-lg px-4 py-2 transition-all font-medium shadow-sm"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
@@ -465,8 +569,8 @@ const CustomerForm = () => {
                           i === currentStep
                             ? "w-4 h-1.5 bg-zinc-900"
                             : i < currentStep
-                            ? "w-1.5 h-1.5 bg-zinc-400"
-                            : "w-1.5 h-1.5 bg-zinc-200"
+                              ? "w-1.5 h-1.5 bg-zinc-400"
+                              : "w-1.5 h-1.5 bg-zinc-200"
                         }`}
                       />
                     ))}
@@ -478,7 +582,9 @@ const CustomerForm = () => {
                       disabled={loading}
                       className="flex items-center gap-1.5 text-sm font-medium bg-zinc-900 hover:bg-zinc-700 text-white rounded-lg px-5 py-2 transition-all shadow-sm disabled:opacity-60"
                     >
-                      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {loading && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
                       {isEditing ? "Update Customer" : "Create Customer"}
                       {!loading && <Check className="h-3.5 w-3.5" />}
                     </button>

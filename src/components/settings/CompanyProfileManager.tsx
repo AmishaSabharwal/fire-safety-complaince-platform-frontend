@@ -6,11 +6,23 @@ import {
   type CompanyProfile as CompanyProfileType,
 } from "@/services/settings";
 import { COMPLIANCE_PROFILES } from "@/lib/complianceProfiles";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, ShieldCheck } from "lucide-react";
@@ -101,7 +113,8 @@ export function CompanyProfileManager() {
         <CardHeader>
           <CardTitle>Company Profile</CardTitle>
           <CardDescription>
-            Your company details for quotations and reports. The country selection drives which compliance standards apply.
+            Your company details for quotations and reports. The country
+            selection drives which compliance standards apply.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -181,7 +194,9 @@ export function CompanyProfileManager() {
               <Input
                 id="reg"
                 value={form.company_reg_number || ""}
-                onChange={(e) => updateField("company_reg_number", e.target.value)}
+                onChange={(e) =>
+                  updateField("company_reg_number", e.target.value)
+                }
               />
             </div>
 
@@ -199,7 +214,10 @@ export function CompanyProfileManager() {
 
           <div>
             <h3 className="text-sm font-medium mb-3">Report Branding</h3>
-            <p className="text-xs text-muted-foreground mb-4">These colors will be used in survey reports and exported documents.</p>
+            <p className="text-xs text-muted-foreground mb-4">
+              These colors will be used in survey reports and exported
+              documents.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Primary Color</Label>
@@ -207,12 +225,16 @@ export function CompanyProfileManager() {
                   <input
                     type="color"
                     value={form.primary_color || "#1e3a5f"}
-                    onChange={(e) => updateField("primary_color", e.target.value)}
+                    onChange={(e) =>
+                      updateField("primary_color", e.target.value)
+                    }
                     className="h-10 w-10 rounded cursor-pointer border"
                   />
                   <Input
                     value={form.primary_color || ""}
-                    onChange={(e) => updateField("primary_color", e.target.value)}
+                    onChange={(e) =>
+                      updateField("primary_color", e.target.value)
+                    }
                     placeholder="#1e3a5f"
                   />
                 </div>
@@ -223,12 +245,16 @@ export function CompanyProfileManager() {
                   <input
                     type="color"
                     value={form.secondary_color || "#e94560"}
-                    onChange={(e) => updateField("secondary_color", e.target.value)}
+                    onChange={(e) =>
+                      updateField("secondary_color", e.target.value)
+                    }
                     className="h-10 w-10 rounded cursor-pointer border"
                   />
                   <Input
                     value={form.secondary_color || ""}
-                    onChange={(e) => updateField("secondary_color", e.target.value)}
+                    onChange={(e) =>
+                      updateField("secondary_color", e.target.value)
+                    }
                     placeholder="#e94560"
                   />
                 </div>
@@ -258,11 +284,13 @@ export function CompanyProfileManager() {
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-primary" />
               <CardTitle className="text-sm">
-                Active Compliance: {activeComplianceProfile.flag} {activeComplianceProfile.country_name}
+                Active Compliance: {activeComplianceProfile.flag}{" "}
+                {activeComplianceProfile.country_name}
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Saving will automatically enable the compliance standards below and disable all others.
+              Saving will automatically enable the compliance standards below
+              and disable all others.
             </CardDescription>
           </CardHeader>
           <CardContent>

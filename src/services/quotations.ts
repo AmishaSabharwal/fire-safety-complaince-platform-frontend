@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Quotation {
   id: string;
@@ -40,23 +40,42 @@ export interface QuotationDetail extends Quotation {
   items?: QuotationItem[];
 }
 
-export async function listQuotations(params?: Record<string, any>): Promise<Quotation[]> {
-  const res = await api.get<{ count: number; results: Quotation[] }>('/api/quotations/', params);
+export async function listQuotations(
+  params?: Record<string, any>,
+): Promise<Quotation[]> {
+  const res = await api.get<{ count: number; results: Quotation[] }>(
+    "/api/quotations/",
+    params,
+  );
   return extractResults(res);
 }
 
 export async function getQuotation(id: string): Promise<QuotationDetail> {
-  const res = await api.get<{ data: QuotationDetail }>(`/api/quotations/${id}/`);
+  const res = await api.get<{ data: QuotationDetail }>(
+    `/api/quotations/${id}/`,
+  );
   return res.data;
 }
 
-export async function updateQuotation(id: string, data: any): Promise<Quotation> {
-  const res = await api.patch<{ data: Quotation }>(`/api/quotations/${id}/update/`, data);
+export async function updateQuotation(
+  id: string,
+  data: any,
+): Promise<Quotation> {
+  const res = await api.patch<{ data: Quotation }>(
+    `/api/quotations/${id}/update/`,
+    data,
+  );
   return res.data;
 }
 
-export async function updateQuotationStatus(id: string, statusValue: string): Promise<Quotation> {
-  const res = await api.patch<{ data: Quotation }>(`/api/quotations/${id}/status/`, { status: statusValue });
+export async function updateQuotationStatus(
+  id: string,
+  statusValue: string,
+): Promise<Quotation> {
+  const res = await api.patch<{ data: Quotation }>(
+    `/api/quotations/${id}/status/`,
+    { status: statusValue },
+  );
   return res.data;
 }
 
@@ -64,16 +83,19 @@ export async function deleteQuotation(id: string): Promise<void> {
   await api.delete(`/api/quotations/${id}/delete/`);
 }
 
-export async function generateWorkOrdersFromQuotation(quotationId: string): Promise<any> {
+export async function generateWorkOrdersFromQuotation(
+  quotationId: string,
+): Promise<any> {
   // Send an explicit JSON body so the backend consistently parses request.data as an object.
-  const res = await api.post<{ data: any }>(`/api/quotations/${quotationId}/generate-work-orders/`, {});
+  const res = await api.post<{ data: any }>(
+    `/api/quotations/${quotationId}/generate-work-orders/`,
+    {},
+  );
   return res.data;
 }
 
 export async function downloadQuotationPdf(id: string): Promise<void> {
-  const { blob, filename } = await api.getBlob(
-    `/api/quotations/${id}/pdf/`
-  );
+  const { blob, filename } = await api.getBlob(`/api/quotations/${id}/pdf/`);
 
   const url = URL.createObjectURL(blob);
 
@@ -89,9 +111,7 @@ export async function downloadQuotationPdf(id: string): Promise<void> {
 }
 
 export async function getQuotationPreview(id: string): Promise<string> {
-  const { blob } = await api.getBlob(
-    `/api/quotations/${id}/pdf/`
-  );
+  const { blob } = await api.getBlob(`/api/quotations/${id}/pdf/`);
 
   return URL.createObjectURL(blob);
 }

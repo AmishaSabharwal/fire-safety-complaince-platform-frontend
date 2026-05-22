@@ -3,7 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { FileText } from "lucide-react";
 import { listQuotations } from "@/services/quotations";
@@ -15,32 +20,46 @@ interface CustomerQuotationsTabProps {
 
 const statusVariant = (s: string) => {
   switch (s) {
-    case "accepted": return "default";
-    case "sent": return "secondary";
-    case "draft": return "outline";
-    case "rejected": case "expired": return "destructive";
-    default: return "secondary";
+    case "accepted":
+      return "default";
+    case "sent":
+      return "secondary";
+    case "draft":
+      return "outline";
+    case "rejected":
+    case "expired":
+      return "destructive";
+    default:
+      return "secondary";
   }
 };
 
-export const CustomerQuotationsTab = ({ customerId }: CustomerQuotationsTabProps) => {
+export const CustomerQuotationsTab = ({
+  customerId,
+}: CustomerQuotationsTabProps) => {
   const navigate = useNavigate();
 
   const { data: quotations, isLoading } = useQuery({
     queryKey: ["customer-quotations", customerId],
     queryFn: async () => {
-      return await listQuotations({ customer: customerId, ordering: "-created_at" });
+      return await listQuotations({
+        customer: customerId,
+        ordering: "-created_at",
+      });
     },
   });
 
-  if (isLoading) return <p className="text-muted-foreground py-4">Loading quotations...</p>;
+  if (isLoading)
+    return <p className="text-muted-foreground py-4">Loading quotations...</p>;
 
   if (!quotations || quotations.length === 0) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-8 text-center">
           <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-          <p className="text-muted-foreground">No quotations found for this customer</p>
+          <p className="text-muted-foreground">
+            No quotations found for this customer
+          </p>
         </CardContent>
       </Card>
     );
@@ -65,13 +84,20 @@ export const CustomerQuotationsTab = ({ customerId }: CustomerQuotationsTabProps
                 className="cursor-pointer hover:bg-muted/50"
                 onClick={() => navigate(`/quotations/${q.id}`)}
               >
-                <TableCell className="font-medium">{q.quotation_number}</TableCell>
-                <TableCell>{format(new Date(q.created_at), "dd MMM yyyy")}</TableCell>
+                <TableCell className="font-medium">
+                  {q.quotation_number}
+                </TableCell>
+                <TableCell>
+                  {format(new Date(q.created_at), "dd MMM yyyy")}
+                </TableCell>
                 <TableCell>
                   <Badge variant={statusVariant(q.status)}>{q.status}</Badge>
                 </TableCell>
                 <TableCell className="text-right font-medium">
-                  £{Number(q.total_amount).toLocaleString("en-GB", { minimumFractionDigits: 2 })}
+                  £
+                  {Number(q.total_amount).toLocaleString("en-GB", {
+                    minimumFractionDigits: 2,
+                  })}
                 </TableCell>
               </TableRow>
             ))}

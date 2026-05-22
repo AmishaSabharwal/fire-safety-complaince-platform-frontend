@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Timesheet {
   id: string;
@@ -26,18 +26,34 @@ export interface TimesheetSummary {
   by_activity_type: Record<string, number>;
 }
 
-export async function listTimesheets(params?: Record<string, any>): Promise<Timesheet[]> {
-  const res = await api.get<{ count: number; results: Timesheet[] }>('/api/timesheets/', params);
+export async function listTimesheets(
+  params?: Record<string, any>,
+): Promise<Timesheet[]> {
+  const res = await api.get<{ count: number; results: Timesheet[] }>(
+    "/api/timesheets/",
+    params,
+  );
   return extractResults(res);
 }
 
-export async function createTimesheet(data: Partial<Timesheet>): Promise<Timesheet> {
-  const res = await api.post<{ data: Timesheet }>('/api/timesheets/create/', data);
+export async function createTimesheet(
+  data: Partial<Timesheet>,
+): Promise<Timesheet> {
+  const res = await api.post<{ data: Timesheet }>(
+    "/api/timesheets/create/",
+    data,
+  );
   return res.data;
 }
 
-export async function updateTimesheet(id: string, data: Partial<Timesheet>): Promise<Timesheet> {
-  const res = await api.patch<{ data: Timesheet }>(`/api/timesheets/${id}/`, data);
+export async function updateTimesheet(
+  id: string,
+  data: Partial<Timesheet>,
+): Promise<Timesheet> {
+  const res = await api.patch<{ data: Timesheet }>(
+    `/api/timesheets/${id}/`,
+    data,
+  );
   return res.data;
 }
 
@@ -46,20 +62,33 @@ export async function deleteTimesheet(id: string): Promise<void> {
 }
 
 export async function submitTimesheets(ids: string[]): Promise<void> {
-  await api.post('/api/timesheets/submit/', { timesheet_ids: ids });
+  await api.post("/api/timesheets/submit/", { timesheet_ids: ids });
 }
 
 export async function approveTimesheet(id: string): Promise<Timesheet> {
-  const res = await api.post<{ data: Timesheet }>(`/api/timesheets/${id}/approve/`);
+  const res = await api.post<{ data: Timesheet }>(
+    `/api/timesheets/${id}/approve/`,
+  );
   return res.data;
 }
 
-export async function rejectTimesheet(id: string, rejection_reason?: string): Promise<Timesheet> {
-  const res = await api.post<{ data: Timesheet }>(`/api/timesheets/${id}/reject/`, { rejection_reason});
+export async function rejectTimesheet(
+  id: string,
+  rejection_reason?: string,
+): Promise<Timesheet> {
+  const res = await api.post<{ data: Timesheet }>(
+    `/api/timesheets/${id}/reject/`,
+    { rejection_reason },
+  );
   return res.data;
 }
 
-export async function getTimesheetSummary(params?: Record<string, any>): Promise<TimesheetSummary> {
-  const res = await api.get<{ data: TimesheetSummary }>('/api/timesheets/summary/', params);
+export async function getTimesheetSummary(
+  params?: Record<string, any>,
+): Promise<TimesheetSummary> {
+  const res = await api.get<{ data: TimesheetSummary }>(
+    "/api/timesheets/summary/",
+    params,
+  );
   return res.data;
 }

@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface UserProfile {
   id: string;
@@ -18,8 +18,13 @@ export interface UserProfile {
   created_at: string;
 }
 
-export async function listUsers(params?: Record<string, any>): Promise<UserProfile[]> {
-  const res = await api.get<{ count: number; results: UserProfile[] }>('/api/users/', params);
+export async function listUsers(
+  params?: Record<string, any>,
+): Promise<UserProfile[]> {
+  const res = await api.get<{ count: number; results: UserProfile[] }>(
+    "/api/users/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -28,18 +33,34 @@ export async function getUser(id: string): Promise<UserProfile> {
   return res.data;
 }
 
-export async function createUser(data: { email: string; first_name: string; last_name: string; role: string }): Promise<UserProfile> {
-  const res = await api.post<{ data: UserProfile }>('/api/users/create/', data);
+export async function createUser(data: {
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+}): Promise<UserProfile> {
+  const res = await api.post<{ data: UserProfile }>("/api/users/create/", data);
   return res.data;
 }
 
-export async function updateUserRole(id: string, role: string): Promise<UserProfile> {
-  const res = await api.patch<{ data: UserProfile }>(`/api/users/${id}/role/`, { role });
+export async function updateUserRole(
+  id: string,
+  role: string,
+): Promise<UserProfile> {
+  const res = await api.patch<{ data: UserProfile }>(`/api/users/${id}/role/`, {
+    role,
+  });
   return res.data;
 }
 
-export async function updateUserStatus(id: string, isActive: boolean): Promise<UserProfile> {
-  const res = await api.patch<{ data: UserProfile }>(`/api/users/${id}/status/`, { is_active: isActive });
+export async function updateUserStatus(
+  id: string,
+  isActive: boolean,
+): Promise<UserProfile> {
+  const res = await api.patch<{ data: UserProfile }>(
+    `/api/users/${id}/status/`,
+    { is_active: isActive },
+  );
   return res.data;
 }
 

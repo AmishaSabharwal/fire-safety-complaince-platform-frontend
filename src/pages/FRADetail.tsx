@@ -26,10 +26,31 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { getFRA, deleteFRA, downloadFRAProjectSummaryPdf } from "@/services/fra";
+import {
+  getFRA,
+  deleteFRA,
+  downloadFRAProjectSummaryPdf,
+} from "@/services/fra";
 import { listQuotations } from "@/services/quotations";
 import { listWorkOrders } from "@/services/workOrders";
-import { ArrowLeft, Edit, Trash2, Loader2, FileText, Target, Calendar, User, MapPin, CheckCircle2, Activity, Clock, FileBadge, Banknote, Wrench, Building2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Edit,
+  Trash2,
+  Loader2,
+  FileText,
+  Target,
+  Calendar,
+  User,
+  MapPin,
+  CheckCircle2,
+  Activity,
+  Clock,
+  FileBadge,
+  Banknote,
+  Wrench,
+  Building2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FRABuildingDetailsTab } from "@/components/fra/FRABuildingDetailsTab";
 import { ProjectSummaryReport } from "@/components/fra/reports/ProjectSummaryReport";
@@ -53,8 +74,10 @@ const FRADetail = () => {
 
   // building_survey_id and building_survey_status are now returned directly
   // by the FRA detail API — no need to query all surveys for the building.
-  const buildingSurveyId: string | null = (fra as any)?.building_survey_id ?? null;
-  const buildingSurveyStatus: string | null = (fra as any)?.building_survey_status ?? null;
+  const buildingSurveyId: string | null =
+    (fra as any)?.building_survey_id ?? null;
+  const buildingSurveyStatus: string | null =
+    (fra as any)?.building_survey_status ?? null;
 
   // We will define showSurveyReport after data fetching
 
@@ -74,16 +97,19 @@ const FRADetail = () => {
 
   const relatedQuotations = quotationsData || [];
   const relatedQuotationIds = relatedQuotations.map((q: any) => q.id);
-  const relatedWorkOrders = workOrdersData?.filter((wo: any) => relatedQuotationIds.includes(wo.quotation)) || [];
+  const relatedWorkOrders =
+    workOrdersData?.filter((wo: any) =>
+      relatedQuotationIds.includes(wo.quotation),
+    ) || [];
 
-  // OPTIMAL FIX: Survey Report tab is shown if status is 'submitted' 
+  // OPTIMAL FIX: Survey Report tab is shown if status is 'submitted'
   // OR if child data (Quotations/Work Orders) already exists.
   // This removes the "lag" where reports are hidden even when they are ready.
-  const showSurveyReport = !!buildingSurveyId && (
-    buildingSurveyStatus === 'submitted' ||
-    relatedQuotations.length > 0 ||
-    relatedWorkOrders.length > 0
-  );
+  const showSurveyReport =
+    !!buildingSurveyId &&
+    (buildingSurveyStatus === "submitted" ||
+      relatedQuotations.length > 0 ||
+      relatedWorkOrders.length > 0);
 
   const timelineLoading = isLoading || quotesLoading || woLoading;
 
@@ -91,9 +117,17 @@ const FRADetail = () => {
   const [summaryDownloading, setSummaryDownloading] = useState(false);
   const handleDownloadSummary = async () => {
     setSummaryDownloading(true);
-    try { await downloadFRAProjectSummaryPdf(fra?.id, fra?.job_number); }
-    catch { toast({ title: "Download failed", description: "Could not generate PDF.", variant: "destructive" }); }
-    finally { setSummaryDownloading(false); }
+    try {
+      await downloadFRAProjectSummaryPdf(fra?.id, fra?.job_number);
+    } catch {
+      toast({
+        title: "Download failed",
+        description: "Could not generate PDF.",
+        variant: "destructive",
+      });
+    } finally {
+      setSummaryDownloading(false);
+    }
   };
 
   const timelineEvents: any[] = [];
@@ -126,7 +160,9 @@ const FRADetail = () => {
     });
 
     // 3. Survey in-progress
-    if (['in_progress', 'completed', 'submitted'].includes(buildingSurveyStatus!)) {
+    if (
+      ["in_progress", "completed", "submitted"].includes(buildingSurveyStatus!)
+    ) {
       timelineEvents.push({
         id: `survey-inprogress-${buildingSurveyId}`,
         title: "Survey in-progress",
@@ -140,7 +176,7 @@ const FRADetail = () => {
     }
 
     // 4. Survey completed
-    if (['completed', 'submitted'].includes(buildingSurveyStatus!)) {
+    if (["completed", "submitted"].includes(buildingSurveyStatus!)) {
       timelineEvents.push({
         id: `survey-completed-${buildingSurveyId}`,
         title: "Survey completed",
@@ -154,7 +190,7 @@ const FRADetail = () => {
     }
 
     // 5. Surveyed -------- Report generated
-    if (buildingSurveyStatus === 'submitted') {
+    if (buildingSurveyStatus === "submitted") {
       timelineEvents.push({
         id: `survey-report-${buildingSurveyId}`,
         title: "Surveyed — Report generated",
@@ -182,7 +218,7 @@ const FRADetail = () => {
     });
 
     // 7. Awaiting for approval
-    if (['sent', 'accepted', 'rejected'].includes(q.status)) {
+    if (["sent", "accepted", "rejected"].includes(q.status)) {
       timelineEvents.push({
         id: `quote-sent-${q.id}`,
         title: "Awaiting for approval",
@@ -196,7 +232,7 @@ const FRADetail = () => {
     }
 
     // 8. Quotation approved / rejected
-    if (q.status === 'accepted') {
+    if (q.status === "accepted") {
       timelineEvents.push({
         id: `quote-accepted-${q.id}`,
         title: "Quotation approved",
@@ -207,7 +243,7 @@ const FRADetail = () => {
         bgColor: "bg-green-500/10",
         ringColor: "ring-green-500/20",
       });
-    } else if (q.status === 'rejected') {
+    } else if (q.status === "rejected") {
       timelineEvents.push({
         id: `quote-rejected-${q.id}`,
         title: "Quotation rejected",
@@ -261,7 +297,7 @@ const FRADetail = () => {
     }
 
     // 12. Work order started -------- work order in progress
-    if (['in_progress', 'completed', 'verified'].includes(wo.status)) {
+    if (["in_progress", "completed", "verified"].includes(wo.status)) {
       timelineEvents.push({
         id: `wo-inprogress-${wo.id}`,
         title: "Work order started — work order in progress",
@@ -275,7 +311,7 @@ const FRADetail = () => {
     }
 
     // 15. Work order completed
-    if (['completed', 'verified'].includes(wo.status)) {
+    if (["completed", "verified"].includes(wo.status)) {
       timelineEvents.push({
         id: `wo-completed-${wo.id}`,
         title: "Work order completed",
@@ -289,7 +325,9 @@ const FRADetail = () => {
     }
   });
 
-  timelineEvents.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  timelineEvents.sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+  );
 
   const handleDelete = async () => {
     if (!id) return;
@@ -300,7 +338,11 @@ const FRADetail = () => {
       queryClient.invalidateQueries({ queryKey: ["fras"] });
       navigate("/fra");
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
       setDeleting(false);
     }
@@ -331,11 +373,16 @@ const FRADetail = () => {
 
   const getStatusVariant = (status: string) => {
     switch (status) {
-      case "completed": return "default";
-      case "in_progress": return "secondary";
-      case "assigned": return "outline";
-      case "on_hold": return "destructive";
-      default: return "secondary";
+      case "completed":
+        return "default";
+      case "in_progress":
+        return "secondary";
+      case "assigned":
+        return "outline";
+      case "on_hold":
+        return "destructive";
+      default:
+        return "secondary";
     }
   };
 
@@ -344,18 +391,27 @@ const FRADetail = () => {
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/fra")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/fra")}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold">{fra.job_number}</h1>
-                <Badge variant={getStatusVariant(fra.status)} className="capitalize">
-                  {fra.status.replace('_', ' ')}
+                <Badge
+                  variant={getStatusVariant(fra.status)}
+                  className="capitalize"
+                >
+                  {fra.status.replace("_", " ")}
                 </Badge>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground mt-1">
-                <p>{fra.customer_name} • {fra.building_name}</p>
+                <p>
+                  {fra.customer_name} • {fra.building_name}
+                </p>
                 {fra.surveyor_name && (
                   <>
                     <span className="mx-1">•</span>
@@ -378,18 +434,28 @@ const FRADetail = () => {
               </Button>
             )}
             {!fra.surveyor && (
-              <Button variant="outline" onClick={() => navigate(`/fra/${id}/edit?step=4`)}>
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/fra/${id}/edit?step=4`)}
+              >
                 <User className="mr-2 h-4 w-4" />
                 Assign Surveyor
               </Button>
             )}
-            <Button variant="outline" onClick={() => navigate(`/fra/${id}/edit`)}>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/fra/${id}/edit`)}
+            >
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </AlertDialogTrigger>
@@ -397,12 +463,17 @@ const FRADetail = () => {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Assessment</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete this FRA and all surveyor assignments. This action cannot be undone.
+                    This will permanently delete this FRA and all surveyor
+                    assignments. This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
                     {deleting ? "Deleting..." : "Delete"}
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -419,24 +490,38 @@ const FRADetail = () => {
                 <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
                   <FileText className="h-3.5 w-3.5" />
                 </div>
-                <CardTitle className="text-sm font-semibold">General Info</CardTitle>
+                <CardTitle className="text-sm font-semibold">
+                  General Info
+                </CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-5 flex-1 space-y-4 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Type</span>
-                <span className="text-sm font-semibold text-foreground">{fra.fra_type.replace(/_/g, ' ')}</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Type
+                </span>
+                <span className="text-sm font-semibold text-foreground">
+                  {fra.fra_type.replace(/_/g, " ")}
+                </span>
               </div>
               {fra.description && (
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">Description</span>
-                  <span className="text-sm text-muted-foreground leading-snug block">{fra.description}</span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">
+                    Description
+                  </span>
+                  <span className="text-sm text-muted-foreground leading-snug block">
+                    {fra.description}
+                  </span>
                 </div>
               )}
               {fra.action_required && (
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">Action Required</span>
-                  <span className="text-sm text-muted-foreground leading-snug block">{fra.action_required}</span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">
+                    Action Required
+                  </span>
+                  <span className="text-sm text-muted-foreground leading-snug block">
+                    {fra.action_required}
+                  </span>
                 </div>
               )}
             </CardContent>
@@ -449,22 +534,40 @@ const FRADetail = () => {
                 <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
                   <MapPin className="h-3.5 w-3.5" />
                 </div>
-                <CardTitle className="text-sm font-semibold">Timeline & Location</CardTitle>
+                <CardTitle className="text-sm font-semibold">
+                  Timeline & Location
+                </CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-5 flex-1 flex flex-col justify-center space-y-3.5 text-sm">
               <div className="flex items-center gap-3 text-muted-foreground">
                 <MapPin className="h-4 w-4" />
-                <span className="text-foreground font-medium">{fra.building_details?.address || fra.site_address || fra.building_name}</span>
+                <span className="text-foreground font-medium">
+                  {fra.building_details?.address ||
+                    fra.site_address ||
+                    fra.building_name}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-muted-foreground">
                 <Calendar className="h-4 w-4" />
-                <span>Due: <span className="text-foreground font-medium">{fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}</span></span>
+                <span>
+                  Due:{" "}
+                  <span className="text-foreground font-medium">
+                    {fra.due_date
+                      ? new Date(fra.due_date).toLocaleDateString()
+                      : "Not set"}
+                  </span>
+                </span>
               </div>
               {fra.survey_date && (
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>Survey: <span className="text-foreground font-medium">{new Date(fra.survey_date).toLocaleDateString()}</span></span>
+                  <span>
+                    Survey:{" "}
+                    <span className="text-foreground font-medium">
+                      {new Date(fra.survey_date).toLocaleDateString()}
+                    </span>
+                  </span>
                 </div>
               )}
             </CardContent>
@@ -477,14 +580,23 @@ const FRADetail = () => {
                 <div className="p-1.5 bg-muted rounded-md border border-border/50 shadow-sm text-foreground/70">
                   <Activity className="h-3.5 w-3.5" />
                 </div>
-                <CardTitle className="text-sm font-semibold">Overall Progress</CardTitle>
+                <CardTitle className="text-sm font-semibold">
+                  Overall Progress
+                </CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-5 flex-1 flex flex-col justify-center space-y-4">
               <div className="flex items-end justify-between">
-                <span className="text-3xl font-bold tracking-tight text-foreground">{fra.progress_percentage}%</span>
+                <span className="text-3xl font-bold tracking-tight text-foreground">
+                  {fra.progress_percentage}%
+                </span>
                 <span className="text-xs font-medium text-muted-foreground bg-muted/50 px-2 py-1 rounded-md">
-                  {fra.assets_scope?.filter((a: any) => a.status === 'completed').length} of {fra.assets_scope?.length} assets
+                  {
+                    fra.assets_scope?.filter(
+                      (a: any) => a.status === "completed",
+                    ).length
+                  }{" "}
+                  of {fra.assets_scope?.length} assets
                 </span>
               </div>
               <Progress value={fra.progress_percentage} className="h-2.5" />
@@ -538,22 +650,35 @@ const FRADetail = () => {
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
                 ) : timelineEvents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center">No lifecycle events found.</p>
+                  <p className="text-sm text-muted-foreground text-center">
+                    No lifecycle events found.
+                  </p>
                 ) : (
                   <div className="space-y-8 border-l-2 border-muted/60 pl-6 ml-2 mt-2">
                     {timelineEvents.map((event) => {
                       const Icon = event.icon;
                       return (
                         <div key={event.id} className="relative">
-                          <span className={`absolute -left-[35px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-background ring-4 ${event.ringColor} ${event.color}`}>
+                          <span
+                            className={`absolute -left-[35px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-background ring-4 ${event.ringColor} ${event.color}`}
+                          >
                             <Icon className="h-3 w-3" />
                           </span>
                           <div className="flex flex-col gap-1.5 pt-0.5">
-                            <span className="text-sm font-semibold">{event.title}</span>
-                            <span className="text-xs text-muted-foreground">{event.description}</span>
+                            <span className="text-sm font-semibold">
+                              {event.title}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {event.description}
+                            </span>
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                               <Clock className="h-3 w-3" />
-                              {new Date(event.date).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                              {new Date(event.date).toLocaleString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                                hour: "numeric",
+                                minute: "2-digit",
+                              })}
                             </div>
                           </div>
                         </div>
@@ -568,8 +693,16 @@ const FRADetail = () => {
           {/* ── Project Summary Tab ── */}
           <TabsContent value="project-summary" className="mt-4">
             <div className="flex items-center justify-end mb-4">
-              <Button size="sm" onClick={handleDownloadSummary} disabled={summaryDownloading}>
-                {summaryDownloading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileText className="h-4 w-4 mr-1.5" />}
+              <Button
+                size="sm"
+                onClick={handleDownloadSummary}
+                disabled={summaryDownloading}
+              >
+                {summaryDownloading ? (
+                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                ) : (
+                  <FileText className="h-4 w-4 mr-1.5" />
+                )}
                 Download PDF
               </Button>
             </div>
@@ -583,7 +716,9 @@ const FRADetail = () => {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10">
                 <FileBadge className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <p className="text-sm font-medium text-muted-foreground">Survey Report Not Available</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Survey Report Not Available
+                </p>
                 <p className="text-xs text-muted-foreground/60 mt-1">
                   {!buildingSurveyId
                     ? "Assign a surveyor to this project to begin the survey."
@@ -600,9 +735,12 @@ const FRADetail = () => {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10">
                 <Banknote className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <p className="text-sm font-medium text-muted-foreground">Quotation Not Available</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Quotation Not Available
+                </p>
                 <p className="text-xs text-muted-foreground/60 mt-1">
-                  A quotation will appear here once it is generated from the survey report.
+                  A quotation will appear here once it is generated from the
+                  survey report.
                 </p>
               </div>
             )}
@@ -615,9 +753,12 @@ const FRADetail = () => {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10">
                 <Wrench className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <p className="text-sm font-medium text-muted-foreground">Work Order Not Available</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Work Order Not Available
+                </p>
                 <p className="text-xs text-muted-foreground/60 mt-1">
-                  A work order will appear here once it is generated from an accepted quotation.
+                  A work order will appear here once it is generated from an
+                  accepted quotation.
                 </p>
               </div>
             )}

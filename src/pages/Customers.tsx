@@ -24,7 +24,11 @@ const Customers = () => {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const { data: customers, isLoading, refetch } = useQuery({
+  const {
+    data: customers,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["customers"],
     queryFn: async () => {
       return await listCustomers({ ordering: "name" });
@@ -47,25 +51,37 @@ const Customers = () => {
   const filteredCustomers = customers?.filter((customer) => {
     const matchesSearch =
       customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.account_reference?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.primary_contact_email?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = !statusFilter || customer.contract_status === statusFilter;
+      customer.account_reference
+        ?.toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      customer.primary_contact_email
+        ?.toLowerCase()
+        .includes(searchQuery.toLowerCase());
+    const matchesStatus =
+      !statusFilter || customer.contract_status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
   const statusCounts = {
     total: customers?.length || 0,
-    active: customers?.filter((c) => c.contract_status === "active").length || 0,
-    pending: customers?.filter((c) => c.contract_status === "pending").length || 0,
-    inactive: customers?.filter((c) => c.contract_status === "inactive").length || 0,
+    active:
+      customers?.filter((c) => c.contract_status === "active").length || 0,
+    pending:
+      customers?.filter((c) => c.contract_status === "pending").length || 0,
+    inactive:
+      customers?.filter((c) => c.contract_status === "inactive").length || 0,
   };
 
   const getStatusVariant = (status: string) => {
     switch (status) {
-      case "active": return "default";
-      case "pending": return "secondary";
-      case "inactive": return "outline";
-      default: return "secondary";
+      case "active":
+        return "default";
+      case "pending":
+        return "secondary";
+      case "inactive":
+        return "outline";
+      default:
+        return "secondary";
     }
   };
 
@@ -75,9 +91,14 @@ const Customers = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold">Customers</h1>
-            <p className="text-muted-foreground">Manage your customer accounts</p>
+            <p className="text-muted-foreground">
+              Manage your customer accounts
+            </p>
           </div>
-          <Button onClick={() => navigate("/customers/new")} className="w-full sm:w-auto">
+          <Button
+            onClick={() => navigate("/customers/new")}
+            className="w-full sm:w-auto"
+          >
             <Plus className="mr-2 h-4 w-4" />
             Add Customer
           </Button>
@@ -104,7 +125,12 @@ const Customers = () => {
               {statusFilter && (
                 <Badge variant="secondary" className="w-fit capitalize">
                   {statusFilter}
-                  <button className="ml-1" onClick={() => setStatusFilter(null)}>×</button>
+                  <button
+                    className="ml-1"
+                    onClick={() => setStatusFilter(null)}
+                  >
+                    ×
+                  </button>
                 </Badge>
               )}
             </div>
@@ -118,7 +144,11 @@ const Customers = () => {
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">No customers found</p>
-                <Button variant="link" onClick={() => navigate("/customers/new")} className="mt-2">
+                <Button
+                  variant="link"
+                  onClick={() => navigate("/customers/new")}
+                  className="mt-2"
+                >
                   Add your first customer
                 </Button>
               </div>
@@ -135,12 +165,17 @@ const Customers = () => {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="font-semibold leading-snug break-words">{customer.name}</div>
+                            <div className="font-semibold leading-snug break-words">
+                              {customer.name}
+                            </div>
                             <div className="mt-0.5 text-sm text-muted-foreground">
                               {customer.primary_contact_name || "—"}
                             </div>
                           </div>
-                          <Badge variant={getStatusVariant(customer.contract_status)} className="shrink-0 capitalize">
+                          <Badge
+                            variant={getStatusVariant(customer.contract_status)}
+                            className="shrink-0 capitalize"
+                          >
                             {customer.contract_status}
                           </Badge>
                         </div>
@@ -151,20 +186,36 @@ const Customers = () => {
 
                         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
                           <div>
-                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Account Ref</div>
-                            <div className="text-sm font-medium">{customer.account_reference || "—"}</div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              Account Ref
+                            </div>
+                            <div className="text-sm font-medium">
+                              {customer.account_reference || "—"}
+                            </div>
                           </div>
                           <div>
-                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Buildings</div>
-                            <div className="text-sm font-medium">{buildingCounts?.[customer.id] || 0}</div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              Buildings
+                            </div>
+                            <div className="text-sm font-medium">
+                              {buildingCounts?.[customer.id] || 0}
+                            </div>
                           </div>
                           <div>
-                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Industry</div>
-                            <div className="text-sm font-medium">{(customer as any).industry_sector || "—"}</div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              Industry
+                            </div>
+                            <div className="text-sm font-medium">
+                              {(customer as any).industry_sector || "—"}
+                            </div>
                           </div>
                           <div>
-                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Service Tier</div>
-                            <div className="text-sm font-medium">{customer.service_tier || "—"}</div>
+                            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              Service Tier
+                            </div>
+                            <div className="text-sm font-medium">
+                              {customer.service_tier || "—"}
+                            </div>
                           </div>
                         </div>
                       </CardContent>
@@ -193,20 +244,35 @@ const Customers = () => {
                           className="cursor-pointer hover:bg-muted/50"
                           onClick={() => navigate(`/customers/${customer.id}`)}
                         >
-                          <TableCell className="font-medium break-words">{customer.name}</TableCell>
+                          <TableCell className="font-medium break-words">
+                            {customer.name}
+                          </TableCell>
                           <TableCell>
                             <div className="flex flex-col min-w-0">
-                              <span className="text-sm">{customer.primary_contact_name || "—"}</span>
+                              <span className="text-sm">
+                                {customer.primary_contact_name || "—"}
+                              </span>
                               <span className="block text-xs text-muted-foreground break-all sm:break-normal sm:truncate sm:max-w-[220px]">
                                 {customer.primary_contact_email || "—"}
                               </span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{customer.account_reference || "-"}</TableCell>
-                          <TableCell className="text-sm">{(customer as any).industry_sector || "-"}</TableCell>
-                          <TableCell>{buildingCounts?.[customer.id] || 0}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {customer.account_reference || "-"}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {(customer as any).industry_sector || "-"}
+                          </TableCell>
                           <TableCell>
-                            <Badge variant={getStatusVariant(customer.contract_status)} className="capitalize">
+                            {buildingCounts?.[customer.id] || 0}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={getStatusVariant(
+                                customer.contract_status,
+                              )}
+                              className="capitalize"
+                            >
                               {customer.contract_status}
                             </Badge>
                           </TableCell>
@@ -221,7 +287,6 @@ const Customers = () => {
           </CardContent>
         </Card>
       </div>
-
     </AppLayout>
   );
 };

@@ -47,16 +47,24 @@ const FRAs = () => {
 
   const getStatusVariant = (status: string) => {
     switch (status) {
-      case "completed": return "default";
-      case "in_progress": return "secondary";
-      case "assigned": return "outline";
-      case "on_hold": return "destructive";
-      default: return "secondary";
+      case "completed":
+        return "default";
+      case "in_progress":
+        return "secondary";
+      case "assigned":
+        return "outline";
+      case "on_hold":
+        return "destructive";
+      default:
+        return "secondary";
     }
   };
 
   const formatStatus = (status: string) => {
-    return status.replace('_', ' ').charAt(0).toUpperCase() + status.replace('_', ' ').slice(1);
+    return (
+      status.replace("_", " ").charAt(0).toUpperCase() +
+      status.replace("_", " ").slice(1)
+    );
   };
 
   return (
@@ -65,9 +73,14 @@ const FRAs = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold">Projects</h1>
-            <p className="text-muted-foreground">Manage and track building projects & assessments</p>
+            <p className="text-muted-foreground">
+              Manage and track building projects & assessments
+            </p>
           </div>
-          <Button onClick={() => navigate("/fra/new")} className="w-full sm:w-auto">
+          <Button
+            onClick={() => navigate("/fra/new")}
+            className="w-full sm:w-auto"
+          >
             <Plus className="mr-2 h-4 w-4" />
             Add Project
           </Button>
@@ -94,7 +107,12 @@ const FRAs = () => {
               {statusFilter && (
                 <Badge variant="secondary" className="w-fit capitalize">
                   {formatStatus(statusFilter)}
-                  <button className="ml-1" onClick={() => setStatusFilter(null)}>×</button>
+                  <button
+                    className="ml-1"
+                    onClick={() => setStatusFilter(null)}
+                  >
+                    ×
+                  </button>
                 </Badge>
               )}
             </div>
@@ -108,7 +126,11 @@ const FRAs = () => {
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <FileText className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">No assessments found</p>
-                <Button variant="link" onClick={() => navigate("/fra/new")} className="mt-2">
+                <Button
+                  variant="link"
+                  onClick={() => navigate("/fra/new")}
+                  className="mt-2"
+                >
                   Create your first assessment
                 </Button>
               </div>
@@ -132,15 +154,25 @@ const FRAs = () => {
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => navigate(`/fra/${fra.id}`)}
                       >
-                        <TableCell className="font-bold">{fra.job_number}</TableCell>
+                        <TableCell className="font-bold">
+                          {fra.job_number}
+                        </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-medium">{fra.customer_name}</span>
-                            <span className="text-xs text-muted-foreground">{fra.building_name}</span>
+                            <span className="font-medium">
+                              {fra.customer_name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {fra.building_name}
+                            </span>
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">
-                          {fra.fra_type.replace('_', ' ').charAt(0).toUpperCase() + fra.fra_type.replace('_', ' ').slice(1)}
+                          {fra.fra_type
+                            .replace("_", " ")
+                            .charAt(0)
+                            .toUpperCase() +
+                            fra.fra_type.replace("_", " ").slice(1)}
                         </TableCell>
                         <TableCell>
                           <Badge variant={getStatusVariant(fra.status)}>
@@ -152,11 +184,16 @@ const FRAs = () => {
                             <div className="flex justify-between text-[10px] text-muted-foreground">
                               <span>{fra.progress_percentage}%</span>
                             </div>
-                            <Progress value={fra.progress_percentage} className="h-1.5" />
+                            <Progress
+                              value={fra.progress_percentage}
+                              className="h-1.5"
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">
-                          {fra.due_date ? new Date(fra.due_date).toLocaleDateString() : "Not set"}
+                          {fra.due_date
+                            ? new Date(fra.due_date).toLocaleDateString()
+                            : "Not set"}
                         </TableCell>
                       </TableRow>
                     ))}

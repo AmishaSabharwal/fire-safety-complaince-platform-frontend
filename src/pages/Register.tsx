@@ -3,7 +3,14 @@ import { useNavigate, Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { registerCompany } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,7 +38,6 @@ const Register = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-
     setLoading(true);
 
     const { data, error } = await registerCompany({
@@ -52,7 +58,9 @@ const Register = () => {
 
     toast({
       title: "Company Registered",
-      description: data?.message || "Your company has been registered successfully. You can now sign in.",
+      description:
+        data?.message ||
+        "Your company has been registered successfully. You can now sign in.",
     });
     navigate("/login");
 
@@ -68,7 +76,9 @@ const Register = () => {
               <Shield className="h-8 w-8" />
               <div className="flex flex-col items-start">
                 <span className="font-semibold">Fire Door</span>
-                <span className="text-xs text-muted-foreground">Compliance Platform</span>
+                <span className="text-xs text-muted-foreground">
+                  Compliance Platform
+                </span>
               </div>
             </div>
           </div>
@@ -91,11 +101,15 @@ const Register = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              {errors?.name && (<p className="text-sm text-red-500">{errors.name}</p>)}
+              {errors?.name && (
+                <p className="text-sm text-red-500">{errors.name}</p>
+              )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="companyRegNumber">Company Registration Number *</Label>
+              <Label htmlFor="companyRegNumber">
+                Company Registration Number *
+              </Label>
               <Input
                 id="companyRegNumber"
                 type="text"
@@ -103,7 +117,11 @@ const Register = () => {
                 value={company_reg_number}
                 onChange={(e) => setCompanyRegNumber(e.target.value)}
               />
-              {errors?.company_reg_number && (<p className="text-sm text-red-500">{errors.company_reg_number}</p>)}
+              {errors?.company_reg_number && (
+                <p className="text-sm text-red-500">
+                  {errors.company_reg_number}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -116,7 +134,11 @@ const Register = () => {
                   value={owner_first_name}
                   onChange={(e) => setOwnerFirstName(e.target.value)}
                 />
-                {errors?.owner_first_name && (<p className="text-sm text-red-500">{errors.owner_first_name}</p>)}
+                {errors?.owner_first_name && (
+                  <p className="text-sm text-red-500">
+                    {errors.owner_first_name}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Last Name *</Label>
@@ -127,7 +149,11 @@ const Register = () => {
                   value={owner_last_name}
                   onChange={(e) => setOwnerLastName(e.target.value)}
                 />
-                {errors?.owner_last_name && (<p className="text-sm text-red-500">{errors.owner_last_name}</p>)}
+                {errors?.owner_last_name && (
+                  <p className="text-sm text-red-500">
+                    {errors.owner_last_name}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -140,7 +166,9 @@ const Register = () => {
                 value={owner_email}
                 onChange={(e) => setOwnerEmail(e.target.value)}
               />
-              {errors?.owner_email && (<p className="text-sm text-red-500">{errors.owner_email}</p>)}
+              {errors?.owner_email && (
+                <p className="text-sm text-red-500">{errors.owner_email}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -153,9 +181,12 @@ const Register = () => {
                 onChange={(e) => setOwnerPassword(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Must be at least 8 characters with uppercase, lowercase, number, and special character
+                Must be at least 8 characters with uppercase, lowercase, number,
+                and special character
               </p>
-              {errors?.owner_password && (<p className="text-sm text-red-500">{errors.owner_password}</p>)}
+              {errors?.owner_password && (
+                <p className="text-sm text-red-500">{errors.owner_password}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -167,7 +198,11 @@ const Register = () => {
                 value={owner_confirm_password}
                 onChange={(e) => setOwnerConfirmPassword(e.target.value)}
               />
-              {errors?.owner_confirm_password && (<p className="text-sm text-red-500">{errors.owner_confirm_password}</p>)}
+              {errors?.owner_confirm_password && (
+                <p className="text-sm text-red-500">
+                  {errors.owner_confirm_password}
+                </p>
+              )}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

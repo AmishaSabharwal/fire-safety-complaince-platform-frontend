@@ -48,7 +48,7 @@ export function ConfirmActionModal({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="mt-6 gap-2">
-          <AlertDialogCancel 
+          <AlertDialogCancel
             onClick={onClose}
             className="rounded-lg h-9 px-4 text-xs font-medium"
           >
@@ -61,9 +61,9 @@ export function ConfirmActionModal({
             }}
             className={cn(
               "rounded-lg h-9 px-4 text-xs font-medium shadow-sm transition-all",
-              variant === "destructive" 
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" 
-                : "bg-primary text-primary-foreground hover:bg-primary/90"
+              variant === "destructive"
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-primary text-primary-foreground hover:bg-primary/90",
             )}
           >
             {confirmText}

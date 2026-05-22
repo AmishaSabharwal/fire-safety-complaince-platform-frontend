@@ -5,15 +5,40 @@ import { listUsers } from "@/services/users";
 import { getCompanyProfile } from "@/services/settings";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { Download, ClipboardList, Building2, Users, CheckCircle2, AlertTriangle, FileText } from "lucide-react";
+import {
+  Download,
+  ClipboardList,
+  Building2,
+  Users,
+  CheckCircle2,
+  AlertTriangle,
+  FileText,
+} from "lucide-react";
 import { exportToCsv } from "@/lib/exportCsv";
 import { format } from "date-fns";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+  PieChart,
+  Pie,
+} from "recharts";
 
 interface SurveyReportProps {
   dateFrom: string;
@@ -66,10 +91,12 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
           getCompanyProfile().catch(() => null),
         ]);
 
-        setSurveys(surveyData.map((s: any) => ({
-          ...s,
-          buildings: { name: s.building_name, address: s.building_address },
-        })));
+        setSurveys(
+          surveyData.map((s: any) => ({
+            ...s,
+            buildings: { name: s.building_name, address: s.building_address },
+          })),
+        );
         setCompany(companyData);
 
         const map: Record<string, string> = {};
@@ -93,14 +120,21 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
   }, [dateFrom, dateTo]);
 
   // Metrics
-  const byStatus = surveys.reduce((acc, s) => {
-    acc[s.status] = (acc[s.status] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const byStatus = surveys.reduce(
+    (acc, s) => {
+      acc[s.status] = (acc[s.status] || 0) + 1;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
 
   const approvedCount = byStatus["completed"] || 0;
-  const completionRate = surveys.length > 0 ? Math.round((approvedCount / surveys.length) * 100) : 0;
-  const totalAssetsSurveyed = Object.values(assetCounts).reduce((sum: number, c) => sum + (c as number), 0);
+  const completionRate =
+    surveys.length > 0 ? Math.round((approvedCount / surveys.length) * 100) : 0;
+  const totalAssetsSurveyed = Object.values(assetCounts).reduce(
+    (sum: number, c) => sum + (c as number),
+    0,
+  );
 
   const statusChartData = Object.entries(byStatus).map(([status, count]) => ({
     status: status.replace(/_/g, " "),
@@ -109,21 +143,33 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
   }));
 
   // Group by building
-  const byBuilding = surveys.reduce((acc, s) => {
-    const bName = s.buildings?.name || "Unknown";
-    if (!acc[bName]) acc[bName] = { name: bName, address: s.buildings?.address || "", surveys: [] };
-    acc[bName].surveys.push(s);
-    return acc;
-  }, {} as Record<string, { name: string; address: string; surveys: any[] }>);
+  const byBuilding = surveys.reduce(
+    (acc, s) => {
+      const bName = s.buildings?.name || "Unknown";
+      if (!acc[bName])
+        acc[bName] = {
+          name: bName,
+          address: s.buildings?.address || "",
+          surveys: [],
+        };
+      acc[bName].surveys.push(s);
+      return acc;
+    },
+    {} as Record<string, { name: string; address: string; surveys: any[] }>,
+  );
 
   // Surveyor performance
-  const bySurveyor = surveys.reduce((acc, s) => {
-    const name = profiles[s.surveyor_id] || "Unknown";
-    if (!acc[name]) acc[name] = { name, total: 0, completed: 0 };
-    acc[name].total++;
-    if (s.status === "completed" || s.status === "submitted") acc[name].completed++;
-    return acc;
-  }, {} as Record<string, { name: string; total: number; completed: number }>);
+  const bySurveyor = surveys.reduce(
+    (acc, s) => {
+      const name = profiles[s.surveyor_id] || "Unknown";
+      if (!acc[name]) acc[name] = { name, total: 0, completed: 0 };
+      acc[name].total++;
+      if (s.status === "completed" || s.status === "submitted")
+        acc[name].completed++;
+      return acc;
+    },
+    {} as Record<string, { name: string; total: number; completed: number }>,
+  );
 
   const handleExport = () => {
     exportToCsv(
@@ -143,7 +189,7 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
         { key: "date", label: "Date" },
         { key: "status", label: "Status" },
         { key: "assets_surveyed", label: "Assets Surveyed" },
-      ]
+      ],
     );
   };
 
@@ -161,22 +207,33 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
       <div className="flex items-start justify-between print:mb-4">
         <div className="space-y-1">
           {company?.logo_url && (
-            <img src={company.logo_url} alt="Company logo" className="h-10 mb-2 print:h-8" />
+            <img
+              src={company.logo_url}
+              alt="Company logo"
+              className="h-10 mb-2 print:h-8"
+            />
           )}
-          <h2 className="text-xl font-bold tracking-tight">Fire Safety Survey Report</h2>
+          <h2 className="text-xl font-bold tracking-tight">
+            Fire Safety Survey Report
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {format(new Date(dateFrom), "dd MMM yyyy")} — {format(new Date(dateTo), "dd MMM yyyy")}
+            {format(new Date(dateFrom), "dd MMM yyyy")} —{" "}
+            {format(new Date(dateTo), "dd MMM yyyy")}
           </p>
           {company?.company_name && (
-            <p className="text-xs text-muted-foreground">{company.company_name}</p>
+            <p className="text-xs text-muted-foreground">
+              {company.company_name}
+            </p>
           )}
         </div>
         <div className="flex gap-2 print:hidden">
           <Button variant="outline" size="sm" onClick={() => window.print()}>
-            <FileText className="h-4 w-4 mr-1" />Print
+            <FileText className="h-4 w-4 mr-1" />
+            Print
           </Button>
           <Button variant="outline" size="sm" onClick={handleExport}>
-            <Download className="h-4 w-4 mr-1" />Export CSV
+            <Download className="h-4 w-4 mr-1" />
+            Export CSV
           </Button>
         </div>
       </div>
@@ -193,14 +250,18 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <ClipboardList className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Total Surveys</span>
+                <span className="text-xs text-muted-foreground">
+                  Total Surveys
+                </span>
               </div>
               <span className="text-2xl font-bold">{surveys.length}</span>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <CheckCircle2 className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Completion Rate</span>
+                <span className="text-xs text-muted-foreground">
+                  Completion Rate
+                </span>
               </div>
               <span className="text-2xl font-bold">{completionRate}%</span>
               <Progress value={completionRate} className="h-1 mt-1.5" />
@@ -210,12 +271,16 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
                 <Building2 className="h-4 w-4 text-primary" />
                 <span className="text-xs text-muted-foreground">Buildings</span>
               </div>
-              <span className="text-2xl font-bold">{Object.keys(byBuilding).length}</span>
+              <span className="text-2xl font-bold">
+                {Object.keys(byBuilding).length}
+              </span>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <AlertTriangle className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Assets Surveyed</span>
+                <span className="text-xs text-muted-foreground">
+                  Assets Surveyed
+                </span>
               </div>
               <span className="text-2xl font-bold">{totalAssetsSurveyed}</span>
             </div>
@@ -228,7 +293,9 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Status Distribution</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Status Distribution
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={200}>
@@ -246,7 +313,13 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
                     labelLine={false}
                   >
                     {statusChartData.map((entry, i) => (
-                      <Cell key={i} fill={BAR_COLORS[entry.key] || PIE_COLORS[i % PIE_COLORS.length]} />
+                      <Cell
+                        key={i}
+                        fill={
+                          BAR_COLORS[entry.key] ||
+                          PIE_COLORS[i % PIE_COLORS.length]
+                        }
+                      />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -257,17 +330,31 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Surveys by Status</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Surveys by Status
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={statusChartData} layout="vertical">
-                  <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="status" tick={{ fontSize: 11 }} width={90} />
+                  <XAxis
+                    type="number"
+                    tick={{ fontSize: 11 }}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="status"
+                    tick={{ fontSize: 11 }}
+                    width={90}
+                  />
                   <Tooltip />
                   <Bar dataKey="count" radius={[0, 4, 4, 0]}>
                     {statusChartData.map((entry, i) => (
-                      <Cell key={i} fill={BAR_COLORS[entry.key] || "hsl(var(--primary))"} />
+                      <Cell
+                        key={i}
+                        fill={BAR_COLORS[entry.key] || "hsl(var(--primary))"}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
@@ -292,24 +379,33 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
                   <div>
                     <h4 className="text-sm font-semibold">{group.name}</h4>
                     {group.address && (
-                      <p className="text-xs text-muted-foreground">{group.address}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {group.address}
+                      </p>
                     )}
                   </div>
                   <Badge variant="outline" className="text-xs">
-                    {group.surveys.length} survey{group.surveys.length !== 1 ? "s" : ""}
+                    {group.surveys.length} survey
+                    {group.surveys.length !== 1 ? "s" : ""}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
-                  {["draft", "in_progress", "completed", "submitted"].map((st) => {
-                    const count = group.surveys.filter((s: any) => s.status === st).length;
-                    if (count === 0) return null;
-                    return (
-                      <div key={st} className="text-xs">
-                        <span className="text-muted-foreground capitalize">{st.replace(/_/g, " ")}: </span>
-                        <span className="font-medium">{count}</span>
-                      </div>
-                    );
-                  })}
+                  {["draft", "in_progress", "completed", "submitted"].map(
+                    (st) => {
+                      const count = group.surveys.filter(
+                        (s: any) => s.status === st,
+                      ).length;
+                      if (count === 0) return null;
+                      return (
+                        <div key={st} className="text-xs">
+                          <span className="text-muted-foreground capitalize">
+                            {st.replace(/_/g, " ")}:{" "}
+                          </span>
+                          <span className="font-medium">{count}</span>
+                        </div>
+                      );
+                    },
+                  )}
                 </div>
                 <Separator className="mt-3" />
               </div>
@@ -338,16 +434,23 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
               </TableHeader>
               <TableBody>
                 {Object.values(bySurveyor).map((sv: any) => {
-                  const rate = sv.total > 0 ? Math.round((sv.completed / sv.total) * 100) : 0;
+                  const rate =
+                    sv.total > 0
+                      ? Math.round((sv.completed / sv.total) * 100)
+                      : 0;
                   return (
                     <TableRow key={sv.name}>
                       <TableCell className="font-medium">{sv.name}</TableCell>
                       <TableCell className="text-right">{sv.total}</TableCell>
-                      <TableCell className="text-right">{sv.completed}</TableCell>
+                      <TableCell className="text-right">
+                        {sv.completed}
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Progress value={rate} className="h-1 w-16" />
-                          <span className="text-xs text-muted-foreground w-8">{rate}%</span>
+                          <span className="text-xs text-muted-foreground w-8">
+                            {rate}%
+                          </span>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -381,22 +484,36 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
             <TableBody>
               {surveys.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     No surveys found in this date range
                   </TableCell>
                 </TableRow>
               ) : (
                 surveys.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="font-medium">{s.buildings?.name || "—"}</TableCell>
+                    <TableCell className="font-medium">
+                      {s.buildings?.name || "—"}
+                    </TableCell>
                     <TableCell className="text-xs text-muted-foreground hidden sm:table-cell max-w-[200px] truncate">
                       {s.buildings?.address || "—"}
                     </TableCell>
-                    <TableCell>{profiles[s.surveyor_id] || "Unknown"}</TableCell>
-                    <TableCell>{format(new Date(s.survey_date), "dd MMM yyyy")}</TableCell>
-                    <TableCell className="text-right">{assetCounts[s.id] || 0}</TableCell>
                     <TableCell>
-                      <Badge variant={statusColors[s.status] as any} className="capitalize text-[10px]">
+                      {profiles[s.surveyor_id] || "Unknown"}
+                    </TableCell>
+                    <TableCell>
+                      {format(new Date(s.survey_date), "dd MMM yyyy")}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {assetCounts[s.id] || 0}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={statusColors[s.status] as any}
+                        className="capitalize text-[10px]"
+                      >
                         {s.status.replace(/_/g, " ")}
                       </Badge>
                     </TableCell>
@@ -414,7 +531,10 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
           Report generated on {format(new Date(), "dd MMMM yyyy 'at' HH:mm")}
           {company?.company_name && ` • ${company.company_name}`}
         </p>
-        <p className="mt-0.5">This report is for internal use only and should be treated as confidential.</p>
+        <p className="mt-0.5">
+          This report is for internal use only and should be treated as
+          confidential.
+        </p>
       </div>
     </div>
   );

@@ -23,16 +23,33 @@ import { FRA_TYPE_CHOICES } from "@/lib/fraConstants";
 import { uploadFRADocument } from "@/services/fra";
 import { listCustomers } from "@/services/customers";
 import { listBuildings } from "@/services/buildings";
-import { Loader2, Upload, X, FileIcon, Bold, Italic, Underline, List } from "lucide-react";
+import {
+  Loader2,
+  Upload,
+  X,
+  FileIcon,
+  Bold,
+  Italic,
+  Underline,
+  List,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const RichTextToolbar = () => (
   <div className="flex items-center gap-1 p-1 border-b bg-muted/30">
-    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"><Bold className="h-3.5 w-3.5" /></Button>
-    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"><Italic className="h-3.5 w-3.5" /></Button>
-    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"><Underline className="h-3.5 w-3.5" /></Button>
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0">
+      <Bold className="h-3.5 w-3.5" />
+    </Button>
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0">
+      <Italic className="h-3.5 w-3.5" />
+    </Button>
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0">
+      <Underline className="h-3.5 w-3.5" />
+    </Button>
     <div className="w-[1px] h-4 bg-border mx-1" />
-    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"><List className="h-3.5 w-3.5" /></Button>
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0">
+      <List className="h-3.5 w-3.5" />
+    </Button>
   </div>
 );
 
@@ -57,8 +74,12 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
   });
 
   // Resolve display names from already-fetched data
-  const selectedCustomerObj = customers?.find((c: any) => c.id === selectedCustomer);
-  const selectedBuildingObj = buildings?.find((b: any) => b.id === selectedBuilding);
+  const selectedCustomerObj = customers?.find(
+    (c: any) => c.id === selectedCustomer,
+  );
+  const selectedBuildingObj = buildings?.find(
+    (b: any) => b.id === selectedBuilding,
+  );
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -74,7 +95,11 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
       form.setValue("documents", newDocuments);
       toast({ title: "Success", description: "Files uploaded successfully." });
     } catch (error) {
-      toast({ title: "Error", description: "Failed to upload files.", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Failed to upload files.",
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
@@ -96,7 +121,11 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
             <FormItem>
               <FormLabel>Job Number *</FormLabel>
               <FormControl>
-                <Input {...field} disabled className="bg-muted/50 font-mono font-bold" />
+                <Input
+                  {...field}
+                  disabled
+                  className="bg-muted/50 font-mono font-bold"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -138,9 +167,9 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
             <div className="border rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
               <RichTextToolbar />
               <FormControl>
-                <Textarea 
+                <Textarea
                   className="border-0 focus-visible:ring-0 min-h-[120px] rounded-none"
-                  {...field} 
+                  {...field}
                 />
               </FormControl>
             </div>
@@ -158,9 +187,9 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
             <div className="border rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
               <RichTextToolbar />
               <FormControl>
-                <Textarea 
+                <Textarea
                   className="border-0 focus-visible:ring-0 min-h-[120px] rounded-none"
-                  {...field} 
+                  {...field}
                 />
               </FormControl>
             </div>
@@ -199,7 +228,12 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
               <FormLabel>Building Address</FormLabel>
               <FormControl>
                 <Input
-                  value={selectedBuildingObj?.address || selectedBuildingObj?.name || field.value || ""}
+                  value={
+                    selectedBuildingObj?.address ||
+                    selectedBuildingObj?.name ||
+                    field.value ||
+                    ""
+                  }
                   disabled
                   className="bg-muted/50 cursor-not-allowed"
                   placeholder="Selected in Step 1"
@@ -255,14 +289,19 @@ export const FRADetailsStep = ({ form }: { form: UseFormReturn<any> }) => {
               onChange={handleFileUpload}
             />
             <p className="text-xs text-muted-foreground">
-              Note: Supported file extensions: png, jpg, jpeg, txt, pdf, doc, docx, csv, xls, xlsx, zip
+              Note: Supported file extensions: png, jpg, jpeg, txt, pdf, doc,
+              docx, csv, xls, xlsx, zip
             </p>
           </div>
 
           {documents.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {documents.map((doc: any, index: number) => (
-                <Badge key={index} variant="secondary" className="flex items-center gap-2 py-1.5 px-3">
+                <Badge
+                  key={index}
+                  variant="secondary"
+                  className="flex items-center gap-2 py-1.5 px-3"
+                >
                   <FileIcon className="h-3 w-3" />
                   <span className="max-w-[150px] truncate">{doc.filename}</span>
                   <button type="button" onClick={() => removeDocument(index)}>

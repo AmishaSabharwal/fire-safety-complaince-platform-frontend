@@ -23,16 +23,28 @@ import {
 } from "@/components/ui/table";
 import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
 import {
-  ClipboardCheck, Search, Loader2, Calendar, Eye, Play, FileText,
+  ClipboardCheck,
+  Search,
+  Loader2,
+  Calendar,
+  Eye,
+  Play,
+  FileText,
   CheckCircle,
-  Pause
+  Pause,
 } from "lucide-react";
-import { SortableTableHead, useSort } from "@/components/ui/sortable-table-head";
+import {
+  SortableTableHead,
+  useSort,
+} from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 
 const surveyStatusBadge = (status: string) => {
-  const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  const variants: Record<
+    string,
+    "default" | "secondary" | "destructive" | "outline"
+  > = {
     draft: "secondary",
     in_progress: "outline",
     completed: "default",
@@ -44,9 +56,12 @@ const surveyStatusBadge = (status: string) => {
 };
 
 const surveyStatusBadgeClassName = (status: string) => {
-  if (status === "submitted") return "bg-black text-white dark:bg-white dark:text-black border-transparent";
-  if (status === "quotation_created") return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border-transparent";
-  if (status === "work_order_created") return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
+  if (status === "submitted")
+    return "bg-black text-white dark:bg-white dark:text-black border-transparent";
+  if (status === "quotation_created")
+    return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border-transparent";
+  if (status === "work_order_created")
+    return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
   return "";
 };
 
@@ -90,7 +105,11 @@ const getPrimarySurveyAction = (survey: BuildingSurvey) => {
     };
   }
 
-  if (survey.status === "submitted" || survey.status === "quotation_created" || survey.status === "work_order_created") {
+  if (
+    survey.status === "submitted" ||
+    survey.status === "quotation_created" ||
+    survey.status === "work_order_created"
+  ) {
     return {
       label: "Report",
       icon: FileText,
@@ -121,21 +140,33 @@ const Surveys = () => {
 
   // Filter surveys
   const filteredSurveys = useMemo(() => {
-    return surveys?.filter((survey) => {
-      const matchesSearch =
-        survey.building_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        survey.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        survey.surveyor_name?.toLowerCase().includes(searchTerm.toLowerCase());
+    return (
+      surveys?.filter((survey) => {
+        const matchesSearch =
+          survey.building_name
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          survey.customer_name
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          survey.surveyor_name
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase());
 
-      let matchesStatus = statusFilter === "all" || survey.status === statusFilter;
+        let matchesStatus =
+          statusFilter === "all" || survey.status === statusFilter;
 
-      // Handle special grouping for 'submitted' which includes work orders
-      if (statusFilter === "submitted") {
-        matchesStatus = survey.status === "submitted" || survey.status === "quotation_created" || survey.status === "work_order_created";
-      }
+        // Handle special grouping for 'submitted' which includes work orders
+        if (statusFilter === "submitted") {
+          matchesStatus =
+            survey.status === "submitted" ||
+            survey.status === "quotation_created" ||
+            survey.status === "work_order_created";
+        }
 
-      return matchesSearch && matchesStatus;
-    }) || [];
+        return matchesSearch && matchesStatus;
+      }) || []
+    );
   }, [surveys, searchTerm, statusFilter]);
 
   // Sort filtered surveys
@@ -144,12 +175,26 @@ const Surveys = () => {
     sorted.sort((a, b) => {
       let cmp = 0;
       switch (sortColumn) {
-        case "building": cmp = (a.building_name || "").localeCompare(b.building_name || ""); break;
-        case "customer": cmp = (a.customer_name || "").localeCompare(b.customer_name || ""); break;
-        case "surveyor": cmp = (a.surveyor_name || "").localeCompare(b.surveyor_name || ""); break;
-        case "date": cmp = new Date(a.survey_date).getTime() - new Date(b.survey_date).getTime(); break;
-        case "status": cmp = a.status.localeCompare(b.status); break;
-        case "progress": cmp = (a.progress_percentage || 0) - (b.progress_percentage || 0); break;
+        case "building":
+          cmp = (a.building_name || "").localeCompare(b.building_name || "");
+          break;
+        case "customer":
+          cmp = (a.customer_name || "").localeCompare(b.customer_name || "");
+          break;
+        case "surveyor":
+          cmp = (a.surveyor_name || "").localeCompare(b.surveyor_name || "");
+          break;
+        case "date":
+          cmp =
+            new Date(a.survey_date).getTime() -
+            new Date(b.survey_date).getTime();
+          break;
+        case "status":
+          cmp = a.status.localeCompare(b.status);
+          break;
+        case "progress":
+          cmp = (a.progress_percentage || 0) - (b.progress_percentage || 0);
+          break;
       }
       return sortDirection === "asc" ? cmp : -cmp;
     });
@@ -159,17 +204,22 @@ const Surveys = () => {
   // Summary stats for the cards
   const stats = useMemo(() => {
     const counts = { draft: 0, in_progress: 0, completed: 0, submitted: 0 };
-    surveys?.forEach(s => {
-      if (s.status === 'draft') counts.draft++;
-      else if (s.status === 'in_progress') counts.in_progress++;
-      else if (s.status === 'completed') counts.completed++;
-      else if (s.status === 'submitted' || s.status === "quotation_created" || s.status === 'work_order_created') counts.submitted++;
+    surveys?.forEach((s) => {
+      if (s.status === "draft") counts.draft++;
+      else if (s.status === "in_progress") counts.in_progress++;
+      else if (s.status === "completed") counts.completed++;
+      else if (
+        s.status === "submitted" ||
+        s.status === "quotation_created" ||
+        s.status === "work_order_created"
+      )
+        counts.submitted++;
     });
     return counts;
   }, [surveys]);
 
   const toggleStatusFilter = (status: string) => {
-    setStatusFilter(prev => prev === status ? "all" : status);
+    setStatusFilter((prev) => (prev === status ? "all" : status));
   };
 
   return (
@@ -218,7 +268,8 @@ const Surveys = () => {
           <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
-              statusFilter === "draft" && "border-primary bg-primary/5 ring-1 ring-primary"
+              statusFilter === "draft" &&
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("draft")}
           >
@@ -230,7 +281,8 @@ const Surveys = () => {
           <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
-              statusFilter === "in_progress" && "border-primary bg-primary/5 ring-1 ring-primary"
+              statusFilter === "in_progress" &&
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("in_progress")}
           >
@@ -242,19 +294,23 @@ const Surveys = () => {
           <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
-              statusFilter === "completed" && "border-primary bg-primary/5 ring-1 ring-primary"
+              statusFilter === "completed" &&
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("completed")}
           >
             <CardContent className="p-6">
-              <div className="text-3xl font-bold text-primary">{stats.completed}</div>
+              <div className="text-3xl font-bold text-primary">
+                {stats.completed}
+              </div>
               <p className="text-sm text-muted-foreground mt-1">Completed</p>
             </CardContent>
           </Card>
           <Card
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
-              statusFilter === "submitted" && "border-primary bg-primary/5 ring-1 ring-primary"
+              statusFilter === "submitted" &&
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("submitted")}
           >
@@ -281,13 +337,55 @@ const Surveys = () => {
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
-                      <SortableTableHead column="survey_id" label="Survey ID" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="building" label="Building" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="customer" label="Customer" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="surveyor" label="Surveyor" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="date" label="Date" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="progress" label="Progress" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
-                      <SortableTableHead column="status" label="Status" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortableTableHead
+                        column="survey_id"
+                        label="Survey ID"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="building"
+                        label="Building"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="customer"
+                        label="Customer"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="surveyor"
+                        label="Surveyor"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="date"
+                        label="Date"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="progress"
+                        label="Progress"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
+                      <SortableTableHead
+                        column="status"
+                        label="Status"
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={handleSort}
+                      />
                       <TableHead className="text-center">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -295,34 +393,48 @@ const Surveys = () => {
                     {sortedSurveys.map((survey) => {
                       const primaryAction = getPrimarySurveyAction(survey);
                       return (
-                        <TableRow key={survey.id} className="hover:bg-muted/20 transition-colors">
+                        <TableRow
+                          key={survey.id}
+                          className="hover:bg-muted/20 transition-colors"
+                        >
                           <TableCell className="font-medium">
                             {survey.id || "—"}
                           </TableCell>
                           <TableCell className="font-medium">
                             {survey.building_name || "—"}
                           </TableCell>
+                          <TableCell>{survey.customer_name || "—"}</TableCell>
                           <TableCell>
-                            {survey.customer_name || "—"}
-                          </TableCell>
-                          <TableCell>
-                            {survey.surveyor_name || <span className="text-muted-foreground italic">Unassigned</span>}
+                            {survey.surveyor_name || (
+                              <span className="text-muted-foreground italic">
+                                Unassigned
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                               <Calendar className="h-3.5 w-3.5" />
-                              {survey.survey_date ? format(parseISO(survey.survey_date), "dd MMM yyyy") : "—"}
+                              {survey.survey_date
+                                ? format(
+                                    parseISO(survey.survey_date),
+                                    "dd MMM yyyy",
+                                  )
+                                : "—"}
                             </div>
                           </TableCell>
                           <TableCell>
                             <div className="text-sm font-medium">
-                              {survey.surveyed_assets || 0}/{survey.total_assets || 0} doors
+                              {survey.surveyed_assets || 0}/
+                              {survey.total_assets || 0} doors
                             </div>
                           </TableCell>
                           <TableCell>
                             <Badge
                               variant={surveyStatusBadge(survey.status)}
-                              className={cn("px-2.5 py-0.5", surveyStatusBadgeClassName(survey.status))}
+                              className={cn(
+                                "px-2.5 py-0.5",
+                                surveyStatusBadgeClassName(survey.status),
+                              )}
                             >
                               {statusLabel(survey.status)}
                             </Badge>
@@ -333,7 +445,9 @@ const Surveys = () => {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                onClick={() => navigate(primaryAction.onClickPath)}
+                                onClick={() =>
+                                  navigate(primaryAction.onClickPath)
+                                }
                                 title={primaryAction.title}
                               >
                                 <primaryAction.icon className="h-4 w-4 " />
@@ -342,7 +456,9 @@ const Surveys = () => {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                onClick={() => navigate(`/building-survey/${survey.id}`)}
+                                onClick={() =>
+                                  navigate(`/building-survey/${survey.id}`)
+                                }
                                 title="View Detail"
                               >
                                 <Eye className="h-4 w-4" />

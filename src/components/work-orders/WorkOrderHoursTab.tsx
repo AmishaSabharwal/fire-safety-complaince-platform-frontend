@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { listTimesheets } from "@/services/timesheets";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Clock, ExternalLink } from "lucide-react";
@@ -36,7 +43,11 @@ export function WorkOrderHoursTab({ workOrderId }: WorkOrderHoursTabProps) {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center py-8"><div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" /></div>;
+    return (
+      <div className="flex justify-center py-8">
+        <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
   }
 
   return (
@@ -49,7 +60,9 @@ export function WorkOrderHoursTab({ workOrderId }: WorkOrderHoursTabProps) {
         </div>
         <div className="rounded-lg border p-3">
           <div className="text-xs text-muted-foreground mb-1">Approved</div>
-          <div className="text-lg font-semibold">{approvedHours.toFixed(1)}</div>
+          <div className="text-lg font-semibold">
+            {approvedHours.toFixed(1)}
+          </div>
         </div>
         <div className="rounded-lg border p-3">
           <div className="text-xs text-muted-foreground mb-1">Entries</div>
@@ -72,12 +85,23 @@ export function WorkOrderHoursTab({ workOrderId }: WorkOrderHoursTabProps) {
             <TableBody>
               {entries.map((entry) => (
                 <TableRow key={entry.id}>
-                  <TableCell className="text-xs">{format(new Date(entry.date), "dd MMM")}</TableCell>
-                  <TableCell className="text-xs font-medium">{entry.user_name}</TableCell>
-                  <TableCell className="text-xs">{Number(entry.hours).toFixed(1)}h</TableCell>
-                  <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">{entry.description || "—"}</TableCell>
+                  <TableCell className="text-xs">
+                    {format(new Date(entry.date), "dd MMM")}
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">
+                    {entry.user_name}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {Number(entry.hours).toFixed(1)}h
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
+                    {entry.description || "—"}
+                  </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={`text-[10px] ${STATUS_STYLES[entry.status] || ""}`}>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] ${STATUS_STYLES[entry.status] || ""}`}
+                    >
                       {entry.status}
                     </Badge>
                   </TableCell>

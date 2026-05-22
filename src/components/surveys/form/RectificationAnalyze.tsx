@@ -2,313 +2,356 @@ import React, { useState, useEffect } from "react";
 import { Check, X } from "lucide-react";
 
 export interface AnalysisPreviewProps {
-    defectImage: File | null;
-    aiResults: any;
-    selectedRectifications?: string[];
-    selectedSOR?: string[];
-    onChange?: (updates: { rectifications?: string[]; sor?: string[] }) => void;
-    onAddSOR?: (sor: SORItem) => void;
-    onAddRectification?: (text: string) => void;
-    onResultsChange?: (updated: { rectifications: string[]; sorList: SORItem[] }) => void;
-    readOnly?: boolean;
+  defectImage: File | null;
+  aiResults: any;
+  selectedRectifications?: string[];
+  selectedSOR?: string[];
+  onChange?: (updates: { rectifications?: string[]; sor?: string[] }) => void;
+  onAddSOR?: (sor: SORItem) => void;
+  onAddRectification?: (text: string) => void;
+  onResultsChange?: (updated: {
+    rectifications: string[];
+    sorList: SORItem[];
+  }) => void;
+  readOnly?: boolean;
 }
 
 interface SORItem {
-    id: string;
-    sor_code: string;
-    short_description: string;
-    category: string;
-    price: string | number;
-    unit: string;
+  id: string;
+  sor_code: string;
+  short_description: string;
+  category: string;
+  price: string | number;
+  unit: string;
 }
 
 const EMPTY_SOR: Omit<SORItem, "id"> = {
-    sor_code: "",
-    short_description: "",
-    category: "",
-    price: "",
-    unit: "",
+  sor_code: "",
+  short_description: "",
+  category: "",
+  price: "",
+  unit: "",
 };
 
 const categoryOptions = [
-    { value: "access_panel", label: "Access Panels" },
-    { value: "access_tower", label: "Access Tower" },
-    { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
-    { value: "associated_works", label: "Associated Works" },
-    { value: "decoration", label: "Decoration" },
+  { value: "access_panel", label: "Access Panels" },
+  { value: "access_tower", label: "Access Tower" },
+  { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
+  { value: "associated_works", label: "Associated Works" },
+  { value: "decoration", label: "Decoration" },
 ];
 
 const unitOptions = [
-    { value: "no", label: "No" },
-    { value: "week", label: "Week" },
-    { value: "sqm", label: "SqM" },
-    { value: "lm", label: "LM" },
-    { value: "unit", label: "Unit" },
-    { value: "it", label: "IT" },
-    { value: "pr", label: "PR" },
-    { value: "sm", label: "SM" },
+  { value: "no", label: "No" },
+  { value: "week", label: "Week" },
+  { value: "sqm", label: "SqM" },
+  { value: "lm", label: "LM" },
+  { value: "unit", label: "Unit" },
+  { value: "it", label: "IT" },
+  { value: "pr", label: "PR" },
+  { value: "sm", label: "SM" },
 ];
 
 export const SORResponse: React.FC<AnalysisPreviewProps> = ({
-    defectImage,
-    aiResults,
-    selectedSOR = [],
-    onChange,
-    onAddSOR,
-    onResultsChange,
-    readOnly = false,
+  defectImage,
+  aiResults,
+  selectedSOR = [],
+  onChange,
+  onAddSOR,
+  onResultsChange,
+  readOnly = false,
 }) => {
-    const analysis =
-        aiResults?.analysis_result ||
-        aiResults?.data?.analysis_result ||
-        aiResults ||
-        {};
+  const analysis =
+    aiResults?.analysis_result ||
+    aiResults?.data?.analysis_result ||
+    aiResults ||
+    {};
 
-    const [rectifications, setRectifications] = useState<string[]>(
-        analysis?.Rectification || analysis?.rectification || []
-    );
-    const [sorList, setSorList] = useState<SORItem[]>(
-        Array.isArray(analysis?.SOR) ? analysis.SOR : []
-    );
+  const [rectifications, setRectifications] = useState<string[]>(
+    analysis?.Rectification || analysis?.rectification || [],
+  );
+  const [sorList, setSorList] = useState<SORItem[]>(
+    Array.isArray(analysis?.SOR) ? analysis.SOR : [],
+  );
 
-    const [showAddSOR, setShowAddSOR] = useState(false);
-    const [newSOR, setNewSOR] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
-    const [sorError, setSorError] = useState("");
+  const [showAddSOR, setShowAddSOR] = useState(false);
+  const [newSOR, setNewSOR] = useState<Omit<SORItem, "id">>(EMPTY_SOR);
+  const [sorError, setSorError] = useState("");
 
-    useEffect(() => {
-        const a =
-            aiResults?.analysis_result ||
-            aiResults?.data?.analysis_result ||
-            aiResults;
-        setRectifications(a?.Rectification || a?.rectification || []);
-        setSorList(Array.isArray(a?.SOR) ? a.SOR : []);
-    }, [aiResults]);
+  useEffect(() => {
+    const a =
+      aiResults?.analysis_result ||
+      aiResults?.data?.analysis_result ||
+      aiResults;
+    setRectifications(a?.Rectification || a?.rectification || []);
+    setSorList(Array.isArray(a?.SOR) ? a.SOR : []);
+  }, [aiResults]);
 
-    const imageUrl = aiResults?.image_url || aiResults?.image || (defectImage ? URL.createObjectURL(defectImage) : null);
+  const imageUrl =
+    aiResults?.image_url ||
+    aiResults?.image ||
+    (defectImage ? URL.createObjectURL(defectImage) : null);
 
-    // ── Add SOR handler ─────────────────────────────────────────────────────────
-    const handleAddSOR = () => {
-        if (!newSOR?.sor_code?.trim()) { setSorError("SOR Code is required"); return; }
-        if (!newSOR?.short_description?.trim()) { setSorError("Description is required"); return; }
-        if (!newSOR?.category?.trim()) { setSorError("Select category"); return; }
-        if (!newSOR?.price) { setSorError("Enter price"); return; }
-        if (!newSOR?.unit?.trim()) { setSorError("Select units"); return; }
-        setSorError("");
+  // ── Add SOR handler ─────────────────────────────────────────────────────────
+  const handleAddSOR = () => {
+    if (!newSOR?.sor_code?.trim()) {
+      setSorError("SOR Code is required");
+      return;
+    }
+    if (!newSOR?.short_description?.trim()) {
+      setSorError("Description is required");
+      return;
+    }
+    if (!newSOR?.category?.trim()) {
+      setSorError("Select category");
+      return;
+    }
+    if (!newSOR?.price) {
+      setSorError("Enter price");
+      return;
+    }
+    if (!newSOR?.unit?.trim()) {
+      setSorError("Select units");
+      return;
+    }
+    setSorError("");
 
-        const created: SORItem = {
-            ...newSOR,
-            id: `custom-${Date.now()}`,
-            price: newSOR?.price === "" ? 0 : newSOR?.price,
-        };
-
-        const updated = [...sorList, created];
-        setSorList(updated);
-
-        if (onAddSOR) onAddSOR(created);
-        onChange?.({ sor: [...selectedSOR, created.id] });
-        onResultsChange?.({ rectifications, sorList: updated });
-
-        setNewSOR(EMPTY_SOR);
-        setShowAddSOR(false);
+    const created: SORItem = {
+      ...newSOR,
+      id: `custom-${Date.now()}`,
+      price: newSOR?.price === "" ? 0 : newSOR?.price,
     };
 
-    return (
-        <div className="w-full space-y-4">
-            {imageUrl && (
-                <div className="rounded-xl border overflow-hidden bg-muted/30">
-                    <img src={imageUrl} className="w-full max-h-[300px] object-contain" alt="analysis" />
-                </div>
-            )}
+    const updated = [...sorList, created];
+    setSorList(updated);
 
-            {/* ── RECTIFICATIONS ─────────────────────────────────────────────────── */}
-            <div className="space-y-2">
-                {rectifications && (
-                    <>
-                        <div className="font-semibold text-xs text-primary">Rectifications</div>
-                        {rectifications?.map((item: string, idx: number) => (
-                            <ul className="list-disc pl-5 space-y-1 text-xs">
-                                <li key={idx} className="text-foreground">
-                                    {item}
-                                </li>
-                            </ul>
-                        ))}
-                    </>
-                )}
-            </div>
+    if (onAddSOR) onAddSOR(created);
+    onChange?.({ sor: [...selectedSOR, created.id] });
+    onResultsChange?.({ rectifications, sorList: updated });
 
-            {/* ── SOR ────────────────────────────────────────────────────────────── */}
-            <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                    <div className="font-semibold text-xs text-primary">SOR</div>
-                </div>
-                <div className="rounded-md border overflow-hidden">
-                    <table className="w-full text-xs">
-                        <thead>
-                            <tr className="bg-muted/50 border-b">
-                                {!readOnly && <th className="w-8" />}
-                                <th className="text-left px-2 py-1">Code</th>
-                                <th className="text-left px-2 py-1">Description</th>
-                                <th className="text-left px-2 py-1">Category</th>
-                                <th className="text-right px-2 py-1">Price</th>
-                                <th className="text-left px-2 py-1">Unit</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sorList.length === 0 && !showAddSOR && (
-                                <tr>
-                                    <td
-                                        colSpan={readOnly ? 5 : 6}
-                                        className="text-center py-6 text-xs text-muted-foreground"
-                                    >
-                                        No SOR items added yet
-                                    </td>
-                                </tr>
-                            )}
-                            {sorList?.map((sor: SORItem, idx: number) => {
-                                const id = sor?.id ?? String(idx);
-                                const selected = selectedSOR?.includes(id);
+    setNewSOR(EMPTY_SOR);
+    setShowAddSOR(false);
+  };
 
-                                return (
-                                    <tr
-                                        key={id}
-                                        className="border-b last:border-0 cursor-pointer hover:bg-muted/40"
-                                        onClick={() => {
-                                            if (readOnly || !onChange) return;
-                                            const updated = selected
-                                                ? selectedSOR?.filter((s) => s !== id)
-                                                : [...selectedSOR, id];
-                                            onChange({ sor: updated });
-                                        }}
-                                    >
-                                        {!readOnly && (
-                                            <td className="px-2">
-                                                <input type="checkbox" checked={selected} readOnly />
-                                            </td>
-                                        )}
-                                        {/* Render cells — show dash if empty, so preview never looks broken */}
-                                        <td className="px-2">{sor?.sor_code || "—"}</td>
-                                        <td className="px-2">{sor?.short_description || "—"}</td>
-                                        <td className="px-2 capitalize">
-                                            {sor?.category?.replace(/_/g, " ") || "—"}
-                                        </td>
-                                        <td className="px-2 text-right">
-                                            {sor?.price !== "" && sor?.price !== undefined
-                                                ? `£${sor?.price}`
-                                                : "—"}
-                                        </td>
-                                        <td className="px-2">{sor?.unit || "—"}</td>
-                                    </tr>
-                                );
-                            })}
-
-                            {/* Inline add-SOR row */}
-                            {!readOnly && showAddSOR && (
-                                <tr className="border-t bg-primary/5">
-                                    <td className="px-2 py-1" />
-                                    <td className="px-1 py-1">
-                                        <input
-                                            autoFocus
-                                            type="text"
-                                            placeholder="Code"
-                                            value={newSOR?.sor_code}
-                                            onChange={(e) =>
-                                                setNewSOR((s) => ({ ...s, sor_code: e.target.value }))
-                                            }
-                                            className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
-                                        />
-                                    </td>
-                                    <td className="px-1 py-1">
-                                        <input
-                                            type="text"
-                                            placeholder="Description"
-                                            value={newSOR?.short_description}
-                                            onChange={(e) =>
-                                                setNewSOR((s) => ({ ...s, short_description: e.target.value }))
-                                            }
-                                            className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
-                                        />
-                                    </td>
-                                    <td className="px-1 py-1">
-                                        <select
-                                            value={newSOR?.category}
-                                            onChange={(e) =>
-                                                setNewSOR((s) => ({ ...s, category: e.target.value }))
-                                            }
-                                            className="w-full bg-background border-b border-border outline-none text-xs capitalize"
-                                        >
-                                            <option value="">Category</option>
-                                            {categoryOptions.map((c) => (
-                                                <option key={c.value} value={c.value}>{c.label}</option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                    <td className="px-1 py-1">
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            placeholder="0.00"
-                                            value={newSOR?.price}
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                if (Number(val) < 0) return;
-                                                setNewSOR((s) => ({ ...s, price: e.target.value }))
-                                            }
-                                            }
-                                            className="w-full bg-transparent border-b border-border outline-none text-xs text-right placeholder:text-muted-foreground"
-                                        />
-                                    </td>
-                                    <td className="px-1 py-1">
-                                        <select
-                                            value={newSOR?.unit}
-                                            onChange={(e) =>
-                                                setNewSOR((s) => ({ ...s, unit: e.target.value }))
-                                            }
-                                            className="w-full bg-background border-b border-border outline-none text-xs"
-                                        >
-                                            <option value="">Unit</option>
-                                            {unitOptions?.map((opt) => (
-                                                <option key={opt?.value} value={opt?.value}>{opt?.label}</option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-
-                    {/* SOR form action bar */}
-                    {!readOnly && showAddSOR && (
-                        <div className="px-3 py-2 border-t flex items-center justify-end gap-2 bg-muted/20">
-                            {sorError && <p className="text-xs text-destructive">{sorError}</p>}
-                            <div className="flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => { setShowAddSOR(false); setNewSOR(EMPTY_SOR); setSorError(""); }}
-                                    className="p-1 rounded border border-border hover:bg-muted"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleAddSOR}
-                                    className="p-1 rounded bg-primary text-primary-foreground hover:bg-primary/90"
-                                >
-                                    <Check className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                    {!readOnly && (
-                        <button
-                            type="button"
-                            onClick={() => { setShowAddSOR(true); setSorError(""); setNewSOR(EMPTY_SOR); }}
-                            className="w-full text-xs border border-dashed border-border rounded-md py-2 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-                        >
-                            + Add SOR
-                        </button>
-                    )}
-                </div>
-            </div>
+  return (
+    <div className="w-full space-y-4">
+      {imageUrl && (
+        <div className="rounded-xl border overflow-hidden bg-muted/30">
+          <img
+            src={imageUrl}
+            className="w-full max-h-[300px] object-contain"
+            alt="analysis"
+          />
         </div>
-    );
+      )}
+
+      {/* ── RECTIFICATIONS ─────────────────────────────────────────────────── */}
+      <div className="space-y-2">
+        {rectifications && (
+          <>
+            <div className="font-semibold text-xs text-primary">
+              Rectifications
+            </div>
+            {rectifications?.map((item: string, idx: number) => (
+              <ul className="list-disc pl-5 space-y-1 text-xs">
+                <li key={idx} className="text-foreground">
+                  {item}
+                </li>
+              </ul>
+            ))}
+          </>
+        )}
+      </div>
+
+      {/* ── SOR ────────────────────────────────────────────────────────────── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="font-semibold text-xs text-primary">SOR</div>
+        </div>
+        <div className="rounded-md border overflow-hidden">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-muted/50 border-b">
+                {!readOnly && <th className="w-8" />}
+                <th className="text-left px-2 py-1">Code</th>
+                <th className="text-left px-2 py-1">Description</th>
+                <th className="text-left px-2 py-1">Category</th>
+                <th className="text-right px-2 py-1">Price</th>
+                <th className="text-left px-2 py-1">Unit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorList.length === 0 && !showAddSOR && (
+                <tr>
+                  <td
+                    colSpan={readOnly ? 5 : 6}
+                    className="text-center py-6 text-xs text-muted-foreground"
+                  >
+                    No SOR items added yet
+                  </td>
+                </tr>
+              )}
+              {sorList?.map((sor: SORItem, idx: number) => {
+                const id = sor?.id ?? String(idx);
+                const selected = selectedSOR?.includes(id);
+
+                return (
+                  <tr
+                    key={id}
+                    className="border-b last:border-0 cursor-pointer hover:bg-muted/40"
+                    onClick={() => {
+                      if (readOnly || !onChange) return;
+                      const updated = selected
+                        ? selectedSOR?.filter((s) => s !== id)
+                        : [...selectedSOR, id];
+                      onChange({ sor: updated });
+                    }}
+                  >
+                    {!readOnly && (
+                      <td className="px-2">
+                        <input type="checkbox" checked={selected} readOnly />
+                      </td>
+                    )}
+                    {/* Render cells — show dash if empty, so preview never looks broken */}
+                    <td className="px-2">{sor?.sor_code || "—"}</td>
+                    <td className="px-2">{sor?.short_description || "—"}</td>
+                    <td className="px-2 capitalize">
+                      {sor?.category?.replace(/_/g, " ") || "—"}
+                    </td>
+                    <td className="px-2 text-right">
+                      {sor?.price !== "" && sor?.price !== undefined
+                        ? `£${sor?.price}`
+                        : "—"}
+                    </td>
+                    <td className="px-2">{sor?.unit || "—"}</td>
+                  </tr>
+                );
+              })}
+
+              {/* Inline add-SOR row */}
+              {!readOnly && showAddSOR && (
+                <tr className="border-t bg-primary/5">
+                  <td className="px-2 py-1" />
+                  <td className="px-1 py-1">
+                    <input
+                      autoFocus
+                      type="text"
+                      placeholder="Code"
+                      value={newSOR?.sor_code}
+                      onChange={(e) =>
+                        setNewSOR((s) => ({ ...s, sor_code: e.target.value }))
+                      }
+                      className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
+                    />
+                  </td>
+                  <td className="px-1 py-1">
+                    <input
+                      type="text"
+                      placeholder="Description"
+                      value={newSOR?.short_description}
+                      onChange={(e) =>
+                        setNewSOR((s) => ({
+                          ...s,
+                          short_description: e.target.value,
+                        }))
+                      }
+                      className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
+                    />
+                  </td>
+                  <td className="px-1 py-1">
+                    <select
+                      value={newSOR?.category}
+                      onChange={(e) =>
+                        setNewSOR((s) => ({ ...s, category: e.target.value }))
+                      }
+                      className="w-full bg-background border-b border-border outline-none text-xs capitalize"
+                    >
+                      <option value="">Category</option>
+                      {categoryOptions.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-1 py-1">
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="0.00"
+                      value={newSOR?.price}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (Number(val) < 0) return;
+                        setNewSOR((s) => ({ ...s, price: e.target.value }));
+                      }}
+                      className="w-full bg-transparent border-b border-border outline-none text-xs text-right placeholder:text-muted-foreground"
+                    />
+                  </td>
+                  <td className="px-1 py-1">
+                    <select
+                      value={newSOR?.unit}
+                      onChange={(e) =>
+                        setNewSOR((s) => ({ ...s, unit: e.target.value }))
+                      }
+                      className="w-full bg-background border-b border-border outline-none text-xs"
+                    >
+                      <option value="">Unit</option>
+                      {unitOptions?.map((opt) => (
+                        <option key={opt?.value} value={opt?.value}>
+                          {opt?.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+
+          {/* SOR form action bar */}
+          {!readOnly && showAddSOR && (
+            <div className="px-3 py-2 border-t flex items-center justify-end gap-2 bg-muted/20">
+              {sorError && (
+                <p className="text-xs text-destructive">{sorError}</p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddSOR(false);
+                    setNewSOR(EMPTY_SOR);
+                    setSorError("");
+                  }}
+                  className="p-1 rounded border border-border hover:bg-muted"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddSOR}
+                  className="p-1 rounded bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  <Check className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddSOR(true);
+                setSorError("");
+                setNewSOR(EMPTY_SOR);
+              }}
+              className="w-full text-xs border border-dashed border-border rounded-md py-2 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+            >
+              + Add SOR
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 };

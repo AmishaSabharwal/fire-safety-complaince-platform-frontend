@@ -6,17 +6,46 @@ import {
   deleteSurveyFormField,
   updateSurveyFormField,
 } from "@/services/settings";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Loader2, GripVertical, ArrowDownToLine, Save } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Plus,
+  Trash2,
+  Loader2,
+  GripVertical,
+  ArrowDownToLine,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ASSET_TYPE_CONFIG, getAssetTypeLabel } from "@/lib/assetTypes";
-import { SurveyFormSection, FormField as PreviewField } from "@/components/surveys/SurveyFormSection";
+import {
+  SurveyFormSection,
+  FormField as PreviewField,
+} from "@/components/surveys/SurveyFormSection";
 import {
   isSubFormNameTaken,
   listSubFormTemplates,
@@ -102,12 +131,16 @@ export function SurveyFormFieldManager() {
   const [draftById, setDraftById] = useState<Record<string, FieldDraft>>({});
   const [saveMode, setSaveMode] = useState<"form" | "subform">("form");
   const [subformName, setSubformName] = useState("");
-  const [subforms, setSubforms] = useState<SubFormTemplate[]>(() => listSubFormTemplates());
+  const [subforms, setSubforms] = useState<SubFormTemplate[]>(() =>
+    listSubFormTemplates(),
+  );
 
   const { data: fields, isLoading } = useQuery({
     queryKey: ["survey-form-fields", selectedAssetType],
     queryFn: async () => {
-      const data = await listSurveyFormFields({ asset_type: selectedAssetType });
+      const data = await listSurveyFormFields({
+        asset_type: selectedAssetType,
+      });
       return data as any[];
     },
   });
@@ -117,25 +150,50 @@ export function SurveyFormFieldManager() {
     return raw
       .map((f, idx) => {
         const id = String(f.id ?? f.pk ?? `${idx}`);
-        const fieldKey = String(f.field_key ?? f.field_name ?? f.fieldKey ?? "");
-        const label = String(f.field_label ?? f.label ?? f.fieldLabel ?? fieldKey);
+        const fieldKey = String(
+          f.field_key ?? f.field_name ?? f.fieldKey ?? "",
+        );
+        const label = String(
+          f.field_label ?? f.label ?? f.fieldLabel ?? fieldKey,
+        );
         const fieldType = String(f.field_type ?? f.fieldType ?? "text");
-        const required = Boolean(f.required ?? f.is_required ?? f.isRequired ?? false);
-        const sectionName = String(f.section_name ?? f.sectionName ?? "General");
-        const sortOrder = Number.isFinite(Number(f.sort_order)) ? Number(f.sort_order) : idx;
+        const required = Boolean(
+          f.required ?? f.is_required ?? f.isRequired ?? false,
+        );
+        const sectionName = String(
+          f.section_name ?? f.sectionName ?? "General",
+        );
+        const sortOrder = Number.isFinite(Number(f.sort_order))
+          ? Number(f.sort_order)
+          : idx;
         const rawOptions = f.options ?? f.field_options;
         const options = Array.isArray(rawOptions)
           ? rawOptions.map((o: any) => String(o)).filter(Boolean)
           : typeof rawOptions === "string"
-            ? rawOptions.split(",").map((s: string) => s.trim()).filter(Boolean)
+            ? rawOptions
+                .split(",")
+                .map((s: string) => s.trim())
+                .filter(Boolean)
             : rawOptions && typeof rawOptions === "object"
               ? Array.isArray((rawOptions as any).values)
-                ? (rawOptions as any).values.map((o: any) => String(o)).filter(Boolean)
+                ? (rawOptions as any).values
+                    .map((o: any) => String(o))
+                    .filter(Boolean)
                 : typeof (rawOptions as any).templateId === "string"
                   ? [String((rawOptions as any).templateId)]
                   : undefined
               : undefined;
-        return { id, fieldKey, label, fieldType, required, sectionName, sortOrder, options, raw: f };
+        return {
+          id,
+          fieldKey,
+          label,
+          fieldType,
+          required,
+          sectionName,
+          sortOrder,
+          options,
+          raw: f,
+        };
       })
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }, [fields]);
@@ -156,11 +214,16 @@ export function SurveyFormFieldManager() {
   }, [selectedAssetType, normalizedFields]);
 
   const createMutation = useMutation({
-    mutationFn: async (vars: { payload: Record<string, any>; silent?: boolean }) => {
+    mutationFn: async (vars: {
+      payload: Record<string, any>;
+      silent?: boolean;
+    }) => {
       return createSurveyFormField(vars.payload as any) as any;
     },
     onSuccess: (_created, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["survey-form-fields", selectedAssetType] });
+      queryClient.invalidateQueries({
+        queryKey: ["survey-form-fields", selectedAssetType],
+      });
       if (!vars?.silent) {
         toast.success("Field added");
       }
@@ -169,11 +232,19 @@ export function SurveyFormFieldManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Record<string, any> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Record<string, any>;
+    }) => {
       await updateSurveyFormField(id, data as any);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey-form-fields", selectedAssetType] });
+      queryClient.invalidateQueries({
+        queryKey: ["survey-form-fields", selectedAssetType],
+      });
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -183,7 +254,9 @@ export function SurveyFormFieldManager() {
       await deleteSurveyFormField(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey-form-fields", selectedAssetType] });
+      queryClient.invalidateQueries({
+        queryKey: ["survey-form-fields", selectedAssetType],
+      });
       toast.success("Field removed");
     },
     onError: (e: any) => toast.error(e.message),
@@ -198,7 +271,9 @@ export function SurveyFormFieldManager() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey-form-fields", selectedAssetType] });
+      queryClient.invalidateQueries({
+        queryKey: ["survey-form-fields", selectedAssetType],
+      });
       toast.success("Order updated");
     },
     onError: (e: any) => toast.error(e.message),
@@ -206,10 +281,15 @@ export function SurveyFormFieldManager() {
 
   const assetTypes = Object.keys(ASSET_TYPE_CONFIG);
 
-  const existingKeys = useMemo(() => new Set(normalizedFields.map((f) => f.fieldKey)), [normalizedFields]);
+  const existingKeys = useMemo(
+    () => new Set(normalizedFields.map((f) => f.fieldKey)),
+    [normalizedFields],
+  );
 
   const currentOrder = useMemo(() => {
-    return (order.length ? order : normalizedFields.map((f) => f.id)).filter(Boolean);
+    return (order.length ? order : normalizedFields.map((f) => f.id)).filter(
+      Boolean,
+    );
   }, [order, normalizedFields]);
 
   const isKeyUnique = (candidate: string, id: string) => {
@@ -223,7 +303,10 @@ export function SurveyFormFieldManager() {
   };
 
   const setDraft = (id: string, patch: FieldDraft) => {
-    setDraftById((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), ...patch } }));
+    setDraftById((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] || {}), ...patch },
+    }));
   };
 
   const commitDraft = async (id: string) => {
@@ -261,7 +344,10 @@ export function SurveyFormFieldManager() {
       }
     }
 
-    if (typeof draft.required === "boolean" && draft.required !== base.required) {
+    if (
+      typeof draft.required === "boolean" &&
+      draft.required !== base.required
+    ) {
       update.is_required = draft.required;
       update.required = draft.required;
     }
@@ -346,7 +432,9 @@ export function SurveyFormFieldManager() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["survey-form-fields", selectedAssetType] });
+      queryClient.invalidateQueries({
+        queryKey: ["survey-form-fields", selectedAssetType],
+      });
       if (saveMode === "subform") {
         toast.success(`Saved Sub-Form: ${subformName.trim()}`);
         setSubformName("");
@@ -366,7 +454,7 @@ export function SurveyFormFieldManager() {
       section_name: string;
       required: boolean;
     }>,
-    options?: { insertAtIndex?: number; silent?: boolean }
+    options?: { insertAtIndex?: number; silent?: boolean },
   ) => {
     const merged = {
       field_label: "",
@@ -406,23 +494,29 @@ export function SurveyFormFieldManager() {
           ? ["Yes", "No"]
           : merged.field_type === "subform" && subforms.length > 0
             ? [subforms[0]!.id]
-          : undefined,
+            : undefined,
       field_options:
         merged.field_type === "radio"
           ? ["Yes", "No"]
           : merged.field_type === "subform" && subforms.length > 0
             ? [subforms[0]!.id]
-          : undefined,
+            : undefined,
     };
 
-    const created: any = await createMutation.mutateAsync({ payload, silent: options?.silent });
+    const created: any = await createMutation.mutateAsync({
+      payload,
+      silent: options?.silent,
+    });
     const createdId = String(created?.id ?? created?.pk ?? "");
     if (!createdId) return;
 
     // If the field is created via drag drop, merge it into the current visual order immediately
     // and then persist a clean 0..N-1 `sort_order` sequence.
     if (typeof options?.insertAtIndex === "number") {
-      const insertAt = Math.max(0, Math.min(options.insertAtIndex, currentOrder.length));
+      const insertAt = Math.max(
+        0,
+        Math.min(options.insertAtIndex, currentOrder.length),
+      );
       const next = [...currentOrder];
       next.splice(insertAt, 0, createdId);
       setOrder(next);
@@ -431,7 +525,9 @@ export function SurveyFormFieldManager() {
   };
 
   const parseDragData = (e: React.DragEvent) => {
-    const raw = e.dataTransfer.getData("application/json") || e.dataTransfer.getData("text/plain");
+    const raw =
+      e.dataTransfer.getData("application/json") ||
+      e.dataTransfer.getData("text/plain");
     if (!raw) return null;
     try {
       return JSON.parse(raw);
@@ -452,7 +548,11 @@ export function SurveyFormFieldManager() {
     }
 
     const label = paletteItem.label;
-    handleCreate({ field_type: paletteItem.value as any, field_label: label, field_key: "" });
+    handleCreate({
+      field_type: paletteItem.value as any,
+      field_label: label,
+      field_key: "",
+    });
   };
 
   const onRowDrop = (targetId: string, e: React.DragEvent) => {
@@ -473,8 +573,15 @@ export function SurveyFormFieldManager() {
       const insertIndex = currentOrder.indexOf(targetId);
       // Insert at the drop position and persist sort_order so SurveyExecution renders the same order.
       handleCreate(
-        { field_type: paletteItem.value as any, field_label: label, field_key: "" },
-        { insertAtIndex: insertIndex < 0 ? currentOrder.length : insertIndex, silent: true }
+        {
+          field_type: paletteItem.value as any,
+          field_label: label,
+          field_key: "",
+        },
+        {
+          insertAtIndex: insertIndex < 0 ? currentOrder.length : insertIndex,
+          silent: true,
+        },
       ).then(() => {
         toast.success("Field added");
       });
@@ -504,7 +611,9 @@ export function SurveyFormFieldManager() {
             <div>
               <CardTitle>Survey Form Builder</CardTitle>
               <CardDescription>
-                Configure custom inspection fields per asset type. When custom fields are defined, they replace the default hardcoded form. Field responses are stored in the survey's checklist data.
+                Configure custom inspection fields per asset type. When custom
+                fields are defined, they replace the default hardcoded form.
+                Field responses are stored in the survey's checklist data.
               </CardDescription>
             </div>
             <div className="shrink-0 space-y-2">
@@ -516,19 +625,39 @@ export function SurveyFormFieldManager() {
                 >
                   <div className="flex items-center gap-2">
                     <RadioGroupItem value="form" id="save-mode-form" />
-                    <Label htmlFor="save-mode-form" className="text-xs text-muted-foreground">Form</Label>
+                    <Label
+                      htmlFor="save-mode-form"
+                      className="text-xs text-muted-foreground"
+                    >
+                      Form
+                    </Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <RadioGroupItem value="subform" id="save-mode-subform" />
-                    <Label htmlFor="save-mode-subform" className="text-xs text-muted-foreground">Sub-Form</Label>
+                    <Label
+                      htmlFor="save-mode-subform"
+                      className="text-xs text-muted-foreground"
+                    >
+                      Sub-Form
+                    </Label>
                   </div>
                 </RadioGroup>
 
                 <Button
                   onClick={() => saveFormMutation.mutate()}
-                  disabled={isLoading || saveFormMutation.isPending || updateMutation.isPending || reorderMutation.isPending || createMutation.isPending}
+                  disabled={
+                    isLoading ||
+                    saveFormMutation.isPending ||
+                    updateMutation.isPending ||
+                    reorderMutation.isPending ||
+                    createMutation.isPending
+                  }
                 >
-                  {saveFormMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                  {saveFormMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-2" />
+                  )}
                   Save
                 </Button>
               </div>
@@ -546,13 +675,18 @@ export function SurveyFormFieldManager() {
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label>Asset Type</Label>
-            <Select value={selectedAssetType} onValueChange={setSelectedAssetType}>
+            <Select
+              value={selectedAssetType}
+              onValueChange={setSelectedAssetType}
+            >
               <SelectTrigger className="w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {assetTypes.map(t => (
-                  <SelectItem key={t} value={t}>{getAssetTypeLabel(t)}</SelectItem>
+                {assetTypes.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {getAssetTypeLabel(t)}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -563,7 +697,9 @@ export function SurveyFormFieldManager() {
             <div className="border rounded-lg p-4 h-fit">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-medium">Fields</h3>
-                <span className="text-xs text-muted-foreground">Drag to add</span>
+                <span className="text-xs text-muted-foreground">
+                  Drag to add
+                </span>
               </div>
               <div className="space-y-2">
                 {PALETTE_ITEMS.map((item) => (
@@ -572,14 +708,24 @@ export function SurveyFormFieldManager() {
                     draggable={item.supported}
                     onDragStart={(e) => {
                       if (!item.supported) return;
-                      e.dataTransfer.setData("application/json", JSON.stringify({ kind: "palette", fieldType: item.value }));
+                      e.dataTransfer.setData(
+                        "application/json",
+                        JSON.stringify({
+                          kind: "palette",
+                          fieldType: item.value,
+                        }),
+                      );
                       e.dataTransfer.effectAllowed = "copy";
                     }}
                     className={[
                       "flex items-center justify-between rounded-md px-3 py-2 border bg-background select-none",
-                      item.supported ? "cursor-grab hover:bg-muted/50" : "opacity-50 cursor-not-allowed",
+                      item.supported
+                        ? "cursor-grab hover:bg-muted/50"
+                        : "opacity-50 cursor-not-allowed",
                     ].join(" ")}
-                    title={item.supported ? "Drag into the form" : "Coming soon"}
+                    title={
+                      item.supported ? "Drag into the form" : "Coming soon"
+                    }
                   >
                     <span className="text-sm">{item.label}</span>
                     <Button
@@ -589,7 +735,11 @@ export function SurveyFormFieldManager() {
                       disabled={!item.supported}
                       onClick={() => {
                         if (!item.supported) return;
-                        handleCreate({ field_type: item.value as any, field_label: item.label, field_key: "" });
+                        handleCreate({
+                          field_type: item.value as any,
+                          field_label: item.label,
+                          field_key: "",
+                        });
                       }}
                     >
                       <Plus className="h-4 w-4" />
@@ -598,7 +748,8 @@ export function SurveyFormFieldManager() {
                 ))}
               </div>
               <div className="mt-4 text-xs text-muted-foreground">
-                Tip: you can also click <Plus className="inline h-3 w-3 align-[-2px]" /> to add.
+                Tip: you can also click{" "}
+                <Plus className="inline h-3 w-3 align-[-2px]" /> to add.
               </div>
             </div>
 
@@ -617,7 +768,9 @@ export function SurveyFormFieldManager() {
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="text-sm font-medium">Form</h3>
-                  <p className="text-xs text-muted-foreground">Drop fields here, then reorder by dragging</p>
+                  <p className="text-xs text-muted-foreground">
+                    Drop fields here, then reorder by dragging
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <ArrowDownToLine className="h-4 w-4" />
@@ -626,11 +779,17 @@ export function SurveyFormFieldManager() {
               </div>
 
               {isLoading ? (
-                <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
               ) : normalizedFields.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground border border-dashed rounded-lg">
-                  <p className="text-sm">No custom fields configured for this asset type.</p>
-                  <p className="text-xs mt-1">Drag a field from the left to get started.</p>
+                  <p className="text-sm">
+                    No custom fields configured for this asset type.
+                  </p>
+                  <p className="text-xs mt-1">
+                    Drag a field from the left to get started.
+                  </p>
                 </div>
               ) : (
                 <Table>
@@ -650,12 +809,23 @@ export function SurveyFormFieldManager() {
                       if (!f) return null;
                       const isOver = dragOverId === f.id;
                       const draft = draftById[f.id] || {};
-                      const labelValue = typeof draft.label === "string" ? draft.label : f.label;
-                      const keyValue = typeof draft.fieldKey === "string" ? draft.fieldKey : f.fieldKey;
-                      const typeValue = typeof draft.fieldType === "string" ? draft.fieldType : f.fieldType;
-                      const requiredValue = typeof draft.required === "boolean" ? draft.required : f.required;
+                      const labelValue =
+                        typeof draft.label === "string" ? draft.label : f.label;
+                      const keyValue =
+                        typeof draft.fieldKey === "string"
+                          ? draft.fieldKey
+                          : f.fieldKey;
+                      const typeValue =
+                        typeof draft.fieldType === "string"
+                          ? draft.fieldType
+                          : f.fieldType;
+                      const requiredValue =
+                        typeof draft.required === "boolean"
+                          ? draft.required
+                          : f.required;
                       const isSubForm = typeValue === "subform";
-                      const showOptions = typeValue === "radio" || typeValue === "condition";
+                      const showOptions =
+                        typeValue === "radio" || typeValue === "condition";
                       const optionsValue =
                         typeof draft.optionsText === "string"
                           ? draft.optionsText
@@ -683,7 +853,10 @@ export function SurveyFormFieldManager() {
                               <div
                                 draggable
                                 onDragStart={(e) => {
-                                  e.dataTransfer.setData("application/json", JSON.stringify({ kind: "field", id: f.id }));
+                                  e.dataTransfer.setData(
+                                    "application/json",
+                                    JSON.stringify({ kind: "field", id: f.id }),
+                                  );
                                   e.dataTransfer.effectAllowed = "move";
                                 }}
                                 className="cursor-grab active:cursor-grabbing"
@@ -697,7 +870,9 @@ export function SurveyFormFieldManager() {
                             <Input
                               value={labelValue}
                               className="h-8"
-                              onChange={(e) => setDraft(f.id, { label: e.target.value })}
+                              onChange={(e) =>
+                                setDraft(f.id, { label: e.target.value })
+                              }
                               onBlur={() => commitDraft(f.id)}
                             />
                           </TableCell>
@@ -705,23 +880,53 @@ export function SurveyFormFieldManager() {
                             <Input
                               value={keyValue}
                               className="h-8 font-mono text-xs"
-                              onChange={(e) => setDraft(f.id, { fieldKey: e.target.value })}
+                              onChange={(e) =>
+                                setDraft(f.id, { fieldKey: e.target.value })
+                              }
                               onBlur={() => commitDraft(f.id)}
                             />
                           </TableCell>
                           <TableCell>
                             <Select
-                              value={FIELD_TYPES.some((t) => t.value === typeValue) ? (typeValue as any) : "text"}
+                              value={
+                                FIELD_TYPES.some((t) => t.value === typeValue)
+                                  ? (typeValue as any)
+                                  : "text"
+                              }
                               onValueChange={(v) => {
                                 setDraft(f.id, { fieldType: v });
-                                updateMutation.mutateAsync({ id: f.id, data: { field_type: v } }).catch(() => {});
-                                if (v === "radio" && (!f.options || f.options.length === 0)) {
-                                  updateMutation.mutateAsync({ id: f.id, data: { options: ["Yes", "No"], field_options: ["Yes", "No"] } }).catch(() => {});
+                                updateMutation
+                                  .mutateAsync({
+                                    id: f.id,
+                                    data: { field_type: v },
+                                  })
+                                  .catch(() => {});
+                                if (
+                                  v === "radio" &&
+                                  (!f.options || f.options.length === 0)
+                                ) {
+                                  updateMutation
+                                    .mutateAsync({
+                                      id: f.id,
+                                      data: {
+                                        options: ["Yes", "No"],
+                                        field_options: ["Yes", "No"],
+                                      },
+                                    })
+                                    .catch(() => {});
                                   setDraft(f.id, { optionsText: "Yes, No" });
                                 }
                                 if (v === "subform" && subforms.length > 0) {
                                   const first = subforms[0]!.id;
-                                  updateMutation.mutateAsync({ id: f.id, data: { options: [first], field_options: [first] } }).catch(() => {});
+                                  updateMutation
+                                    .mutateAsync({
+                                      id: f.id,
+                                      data: {
+                                        options: [first],
+                                        field_options: [first],
+                                      },
+                                    })
+                                    .catch(() => {});
                                   setDraft(f.id, { subformTemplateId: first });
                                 }
                               }}
@@ -731,7 +936,9 @@ export function SurveyFormFieldManager() {
                               </SelectTrigger>
                               <SelectContent>
                                 {FIELD_TYPES.map((t) => (
-                                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                  <SelectItem key={t.value} value={t.value}>
+                                    {t.label}
+                                  </SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -740,15 +947,31 @@ export function SurveyFormFieldManager() {
                                 value={selectedSubformId}
                                 onValueChange={(v) => {
                                   setDraft(f.id, { subformTemplateId: v });
-                                  updateMutation.mutateAsync({ id: f.id, data: { options: [v], field_options: [v] } }).catch(() => {});
+                                  updateMutation
+                                    .mutateAsync({
+                                      id: f.id,
+                                      data: {
+                                        options: [v],
+                                        field_options: [v],
+                                      },
+                                    })
+                                    .catch(() => {});
                                 }}
                               >
                                 <SelectTrigger className="h-8 mt-2 w-64">
-                                  <SelectValue placeholder={subforms.length ? "Select sub-form" : "No sub-forms saved"} />
+                                  <SelectValue
+                                    placeholder={
+                                      subforms.length
+                                        ? "Select sub-form"
+                                        : "No sub-forms saved"
+                                    }
+                                  />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {subforms.map((sf) => (
-                                    <SelectItem key={sf.id} value={sf.id}>{sf.name}</SelectItem>
+                                    <SelectItem key={sf.id} value={sf.id}>
+                                      {sf.name}
+                                    </SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
@@ -757,7 +980,11 @@ export function SurveyFormFieldManager() {
                                 value={optionsValue}
                                 className="h-8 mt-2 text-xs"
                                 placeholder="Options (comma-separated)"
-                                onChange={(e) => setDraft(f.id, { optionsText: e.target.value })}
+                                onChange={(e) =>
+                                  setDraft(f.id, {
+                                    optionsText: e.target.value,
+                                  })
+                                }
                                 onBlur={() => commitDraft(f.id)}
                               />
                             ) : null}
@@ -768,15 +995,21 @@ export function SurveyFormFieldManager() {
                               onCheckedChange={(c) => {
                                 const next = !!c;
                                 setDraft(f.id, { required: next });
-                                updateMutation.mutateAsync({
-                                  id: f.id,
-                                  data: { is_required: next, required: next },
-                                }).catch(() => {});
+                                updateMutation
+                                  .mutateAsync({
+                                    id: f.id,
+                                    data: { is_required: next, required: next },
+                                  })
+                                  .catch(() => {});
                               }}
                             />
                           </TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(f.id)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteMutation.mutate(f.id)}
+                            >
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </TableCell>
@@ -794,13 +1027,25 @@ export function SurveyFormFieldManager() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-medium">Preview</h3>
-                <p className="text-xs text-muted-foreground">Fill the fields here to verify behavior. This does not submit anything.</p>
+                <p className="text-xs text-muted-foreground">
+                  Fill the fields here to verify behavior. This does not submit
+                  anything.
+                </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setShowPreview((p) => !p)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowPreview((p) => !p)}
+                >
                   {showPreview ? "Hide" : "Show"}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setPreviewData({})} disabled={!showPreview}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPreviewData({})}
+                  disabled={!showPreview}
+                >
                   Clear
                 </Button>
               </div>
@@ -813,15 +1058,23 @@ export function SurveyFormFieldManager() {
                   currentOrder.forEach((id) => {
                     const f = fieldsById.get(id);
                     if (!f) return;
-                    if (!bySection[f.sectionName]) bySection[f.sectionName] = [];
+                    if (!bySection[f.sectionName])
+                      bySection[f.sectionName] = [];
                     const draft = draftById[f.id] || {};
-                    const previewType = typeof draft.fieldType === "string" ? draft.fieldType : f.fieldType;
+                    const previewType =
+                      typeof draft.fieldType === "string"
+                        ? draft.fieldType
+                        : f.fieldType;
                     const previewOptions =
-                      previewType === "subform" && typeof draft.subformTemplateId === "string"
+                      previewType === "subform" &&
+                      typeof draft.subformTemplateId === "string"
                         ? [draft.subformTemplateId]
                         : previewType === "radio" || previewType === "condition"
                           ? typeof draft.optionsText === "string"
-                            ? draft.optionsText.split(",").map((s) => s.trim()).filter(Boolean)
+                            ? draft.optionsText
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
                             : f.options
                           : f.options;
                     bySection[f.sectionName].push({
@@ -833,25 +1086,30 @@ export function SurveyFormFieldManager() {
                     });
                   });
 
-                  return Object.entries(bySection).map(([sectionName, sectionFields]) => (
-                    <SurveyFormSection
-                      key={sectionName}
-                      title={sectionName}
-                      fields={sectionFields}
-                      formData={previewData}
-                      onChange={(k, v) => setPreviewData((p) => ({ ...p, [k]: v }))}
-                    />
-                  ));
+                  return Object.entries(bySection).map(
+                    ([sectionName, sectionFields]) => (
+                      <SurveyFormSection
+                        key={sectionName}
+                        title={sectionName}
+                        fields={sectionFields}
+                        formData={previewData}
+                        onChange={(k, v) =>
+                          setPreviewData((p) => ({ ...p, [k]: v }))
+                        }
+                      />
+                    ),
+                  );
                 })()}
 
                 <div className="rounded-md bg-muted p-3">
                   <div className="text-xs font-medium mb-2">Preview Values</div>
-                  <pre className="text-xs whitespace-pre-wrap break-words">{JSON.stringify(previewData, null, 2)}</pre>
+                  <pre className="text-xs whitespace-pre-wrap break-words">
+                    {JSON.stringify(previewData, null, 2)}
+                  </pre>
                 </div>
               </div>
             ) : null}
           </div>
-
         </CardContent>
       </Card>
     </div>

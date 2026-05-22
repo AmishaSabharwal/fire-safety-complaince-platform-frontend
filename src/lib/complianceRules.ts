@@ -1,5 +1,8 @@
 import { differenceInDays, addMonths, parseISO } from "date-fns";
-import { type GapTolerances, type ComplianceProfile } from "./complianceProfiles";
+import {
+  type GapTolerances,
+  type ComplianceProfile,
+} from "./complianceProfiles";
 
 export interface GapMeasurements {
   gap_head_mm: number | null;
@@ -26,15 +29,27 @@ export interface ComplianceResult {
 /** Evaluate gap measurements against country-specific tolerances */
 export function evaluateGapCompliance(
   gaps: GapMeasurements,
-  tolerances: GapTolerances
+  tolerances: GapTolerances,
 ): ComplianceResult {
   const violations: ComplianceViolation[] = [];
 
-  const checks: { field: keyof GapMeasurements; label: string; limit: number }[] = [
+  const checks: {
+    field: keyof GapMeasurements;
+    label: string;
+    limit: number;
+  }[] = [
     { field: "gap_head_mm", label: "Head gap", limit: tolerances.head_mm },
     { field: "gap_left_mm", label: "Left jamb gap", limit: tolerances.jamb_mm },
-    { field: "gap_right_mm", label: "Right jamb gap", limit: tolerances.jamb_mm },
-    { field: "gap_bottom_mm", label: "Threshold gap", limit: tolerances.threshold_mm },
+    {
+      field: "gap_right_mm",
+      label: "Right jamb gap",
+      limit: tolerances.jamb_mm,
+    },
+    {
+      field: "gap_bottom_mm",
+      label: "Threshold gap",
+      limit: tolerances.threshold_mm,
+    },
   ];
 
   for (const check of checks) {
@@ -55,7 +70,7 @@ export function evaluateGapCompliance(
     compliant: violations.length === 0,
     violations,
     warnings: violations.map(
-      (v) => `${v.label}: ${v.measured}mm exceeds ${v.limit}mm limit`
+      (v) => `${v.label}: ${v.measured}mm exceeds ${v.limit}mm limit`,
     ),
   };
 }
@@ -64,7 +79,7 @@ export function evaluateGapCompliance(
 export function evaluateInspectionDue(
   lastInspectionDate: string | null,
   intervalMonths: number,
-  graceDays: number = 30
+  graceDays: number = 30,
 ): { overdue: boolean; daysOverdue: number; nextDueDate: string | null } {
   if (!lastInspectionDate) {
     return { overdue: true, daysOverdue: 0, nextDueDate: null };
@@ -89,14 +104,16 @@ export function getAssetComplianceStatus(
     last_service_date: string | null;
   },
   gaps: GapMeasurements | null,
-  profile: ComplianceProfile
+  profile: ComplianceProfile,
 ): ComplianceResult {
   const violations: ComplianceViolation[] = [];
   const warnings: string[] = [];
 
   // Check gap compliance
   if (gaps && profile.compliance_rules.auto_flag_gaps) {
-    const tolerances = profile.gap_tolerances[asset.asset_type] || profile.gap_tolerances.fire_door;
+    const tolerances =
+      profile.gap_tolerances[asset.asset_type] ||
+      profile.gap_tolerances.fire_door;
     if (tolerances) {
       const gapResult = evaluateGapCompliance(gaps, tolerances);
       violations.push(...gapResult.violations);
@@ -107,17 +124,17 @@ export function getAssetComplianceStatus(
   // Check inspection due
   if (profile.compliance_rules.auto_flag_overdue) {
     const freq = profile.inspection_frequencies.find(
-      (f) => f.asset_type === asset.asset_type
+      (f) => f.asset_type === asset.asset_type,
     );
     if (freq) {
       const dueResult = evaluateInspectionDue(
         asset.last_service_date,
         freq.interval_months,
-        profile.compliance_rules.overdue_grace_days
+        profile.compliance_rules.overdue_grace_days,
       );
       if (dueResult.overdue) {
         warnings.push(
-          `Inspection overdue by ${dueResult.daysOverdue} days (required every ${freq.label})`
+          `Inspection overdue by ${dueResult.daysOverdue} days (required every ${freq.label})`,
         );
       }
     }

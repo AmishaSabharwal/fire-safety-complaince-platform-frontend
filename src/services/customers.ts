@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Customer {
   id: string;
@@ -28,8 +28,13 @@ export interface CustomerDetail extends Customer {
   work_order_count?: number;
 }
 
-export async function listCustomers(params?: Record<string, any>): Promise<Customer[]> {
-  const res = await api.get<{ count: number; results: Customer[] }>('/api/customers/', params);
+export async function listCustomers(
+  params?: Record<string, any>,
+): Promise<Customer[]> {
+  const res = await api.get<{ count: number; results: Customer[] }>(
+    "/api/customers/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -39,17 +44,28 @@ export async function getCustomer(id: string): Promise<CustomerDetail> {
 }
 
 export async function getAccountReference(): Promise<CustomerDetail> {
-  const res = await api.get<{ data }>(`/api/customers/generate-account-reference/`);
+  const res = await api.get<{ data }>(
+    `/api/customers/generate-account-reference/`,
+  );
   return res.data;
 }
 
 export async function createCustomer(data: CustomerPayload): Promise<Customer> {
-  const res = await api.post<{ data: Customer }>('/api/customers/create/', data);
+  const res = await api.post<{ data: Customer }>(
+    "/api/customers/create/",
+    data,
+  );
   return res.data;
 }
 
-export async function updateCustomer(id: string, data: CustomerPayload): Promise<Customer> {
-  const res = await api.patch<{ data: Customer }>(`/api/customers/${id}/update/`, data);
+export async function updateCustomer(
+  id: string,
+  data: CustomerPayload,
+): Promise<Customer> {
+  const res = await api.patch<{ data: Customer }>(
+    `/api/customers/${id}/update/`,
+    data,
+  );
   return res.data;
 }
 

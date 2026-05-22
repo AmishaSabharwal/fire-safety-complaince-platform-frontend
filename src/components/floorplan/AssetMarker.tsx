@@ -24,7 +24,12 @@ const statusBorderColors: Record<string, string> = {
   not_inspected: "border-status-not-inspected",
 };
 
-export const AssetMarker = ({ asset, onDragEnd, onClick, isSelected }: AssetMarkerProps) => {
+export const AssetMarker = ({
+  asset,
+  onDragEnd,
+  onClick,
+  isSelected,
+}: AssetMarkerProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const markerRef = useRef<HTMLDivElement>(null);
@@ -34,8 +39,11 @@ export const AssetMarker = ({ asset, onDragEnd, onClick, isSelected }: AssetMark
   const x = Number(asset.floor_plan_x) || 50;
   const y = Number(asset.floor_plan_y) || 50;
 
-  const bgColor = statusColors[asset.compliance_status] || statusColors.not_inspected;
-  const borderColor = statusBorderColors[asset.compliance_status] || statusBorderColors.not_inspected;
+  const bgColor =
+    statusColors[asset.compliance_status] || statusColors.not_inspected;
+  const borderColor =
+    statusBorderColors[asset.compliance_status] ||
+    statusBorderColors.not_inspected;
   const Icon = getAssetTypeIcon(asset.asset_type);
 
   const handleMouseDown = (e: React.MouseEvent) => {
