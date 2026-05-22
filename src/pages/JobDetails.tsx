@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowLeft,
@@ -24,15 +24,7 @@ import { cn } from "@/lib/utils";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listTeamMembers } from "@/services/teams";
-import {
-  getWorkOrder,
-  listWorkOrderDefects,
-  updateWorkOrder,
-  type WorkOrderDefect,
-} from "@/services/workOrders";
-import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
-import SignatureCanvas from "react-signature-canvas";
-import { toast } from "sonner";
+import { getWorkOrder, listWorkOrderDefects } from "@/services/workOrders";
 import { JobAssign } from "@/components/jobs/jobAssign";
 
 function safeDateLabel(value: any) {
@@ -66,10 +58,7 @@ export default function JobDetails() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
-  const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"job" | "defects" | "site_packs">(
-    "job",
-  );
+  const [activeTab, setActiveTab] = useState<"job" | "assign_task">("job");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -118,9 +107,6 @@ export default function JobDetails() {
 
   const shouldLockTeamChange = useMemo(() => {
     const hasTasks = (defects as any[])?.length > 0;
-    // Only lock the "Change" action when a team is actually assigned.
-    // `assigned_to` can be present even when no team is set (e.g. creator/assignee),
-    // which would incorrectly force the UI into the "arrow" state.
     const hasTeamAssigned = Boolean(teamId);
     return hasTasks && hasTeamAssigned;
   }, [defects, teamId, wo]);
@@ -128,6 +114,7 @@ export default function JobDetails() {
   const workflowSteps = useMemo(() => {
     const createdAt = safeDateTimeLabel((wo as any)?.created_at);
     const assignedAt = safeDateTimeLabel((wo as any)?.updated_at);
+    const assignedTo = safeDateTimeLabel((wo as any)?.updated_at);
     const completedAt = safeDateTimeLabel((wo as any)?.completed_at);
 
     return [
@@ -142,6 +129,12 @@ export default function JobDetails() {
         title: "Team Assigned",
         subtitle: assignedAt || "N/A",
         done: Boolean((wo as any)?.team || (wo as any)?.assigned_to),
+      },
+      {
+        key: "assigned",
+        title: "Tasks Assigned",
+        subtitle: assignedTo || "N/A",
+        done: true,
       },
       {
         key: "completed",
@@ -191,16 +184,10 @@ export default function JobDetails() {
               Job Details
             </TabsTrigger>
             <TabsTrigger
-              value="defects"
+              value="assign_task"
               className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
             >
-              Defects
-            </TabsTrigger>
-            <TabsTrigger
-              value="site_packs"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
-            >
-              Site Packs
+              Assign Task
             </TabsTrigger>
           </TabsList>
 
@@ -573,25 +560,12 @@ export default function JobDetails() {
             </div>
           </TabsContent>
 
-          <TabsContent value="defects" className="mt-0">
+          <TabsContent value="assign_task" className="mt-0">
             <JobAssign
               workOrderId={workOrderId}
               defects={defects as any}
               members={teamMembers}
             />
-          </TabsContent>
-
-          <TabsContent value="site_packs" className="mt-0">
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-5">
-                <div>
-                  <WorkOrderSitePacksTab
-                    workOrderId={workOrderId}
-                    buildingId={buildingId}
-                  />
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
         </Tabs>
       </div>
