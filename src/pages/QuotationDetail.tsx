@@ -2,10 +2,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { getQuotation, updateQuotationStatus, generateWorkOrdersFromQuotation, downloadQuotationPdf, type QuotationDetail as QuotationDetailType, type QuotationItem, getQuotationPreview } from "@/services/quotations";
-import { listWorkOrders } from "@/services/workOrders";
-import { getCustomer } from "@/services/customers";
-import { getBuilding } from "@/services/buildings";
-import { getBuildingSurvey } from "@/services/surveys";
+import { listWorkOrders, type WorkOrder } from "@/services/workOrders";
+import { getCustomer, type CustomerDetail } from "@/services/customers";
+import { getBuilding, type BuildingDetail } from "@/services/buildings";
+import { getBuildingSurvey, type BuildingSurveyDetail } from "@/services/surveys";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +25,64 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-// Types are imported from services/quotations
+type LinkedQuotation = string | { id: string } | null;
+
+type WorkOrderWithLinkedQuotation = WorkOrder & {
+  quotation: LinkedQuotation;
+};
+
+type QuotationDetailView = QuotationDetailType & {
+  customer_name?: string | null;
+  building_name?: string | null;
+  building_survey?: string | null;
+  building?: string | null;
+  discount_amount?: string | null;
+};
+
+type QuotationItemView = QuotationItem & {
+  asset?: { asset_reference?: string | null } | null;
+  asset_reference?: string | null;
+  asset_type?: string | null;
+  checklist_item?: string | null;
+  component?: string | null;
+  line_total?: string | null;
+  rectification?: string[] | null;
+  severity?: string | null;
+  sor_category?: string | null;
+  sor_code?: string | null;
+  unit_price?: string | null;
+};
+
+type CustomerDetailView = CustomerDetail & {
+  contact_email?: string | null;
+};
+
+type BuildingSurveyView = BuildingSurveyDetail & {
+  building_name?: string | null;
+};
+
+type MutationError = Error & {
+  data?: {
+    non_field_errors?: string[];
+    detail?: string;
+  } | string;
+};
+
+const getLinkedQuotationId = (quotation: LinkedQuotation) =>
+  typeof quotation === "string" ? quotation : quotation?.id;
+
+const getMutationErrorMessage = (err: unknown) => {
+  const error = err as MutationError;
+  const data = error?.data;
+  const nonField = typeof data === "object" ? data?.non_field_errors : undefined;
+  return (
+    (Array.isArray(nonField) && nonField[0]) ||
+    (typeof data === "object" ? data?.detail : undefined) ||
+    (typeof data === "string" ? data : undefined) ||
+    error?.message ||
+    "Failed to generate work order"
+  );
+};
 
 const statusColors: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -56,7 +113,7 @@ export default function QuotationDetail() {
       try {
         const orders = await listWorkOrders({ quotation: id });
         // Filter on the frontend just in case the backend API doesn't filter by 'quotation' yet
-        return orders.filter((wo: any) => wo.quotation === id || wo.quotation?.id === id);
+        return (orders as WorkOrderWithLinkedQuotation[]).filter((wo) => getLinkedQuotationId(wo.quotation) === id);
       } catch {
         return [];
       }
@@ -64,7 +121,7 @@ export default function QuotationDetail() {
     enabled: !!id,
   });
 
-  const { data: quotation, isLoading } = useQuery<QuotationDetailType>({
+  const { data: quotation, isLoading } = useQuery<QuotationDetailView>({
     queryKey: ["quotation", id],
     queryFn: async () => {
       const data = await getQuotation(id!);
@@ -86,21 +143,21 @@ export default function QuotationDetail() {
 
   const { data: customer } = useQuery({
     queryKey: ["customer", quotation?.customer],
-    queryFn: async () => getCustomer((quotation as any).customer),
-    enabled: !!(quotation as any)?.customer,
+    queryFn: async () => getCustomer(quotation!.customer) as Promise<CustomerDetailView>,
+    enabled: !!quotation?.customer,
   });
 
   const { data: buildingSurvey } = useQuery({
-    queryKey: ["building-survey", (quotation as any)?.building_survey],
-    queryFn: async () => getBuildingSurvey((quotation as any).building_survey),
-    enabled: !!(quotation as any)?.building_survey,
+    queryKey: ["building-survey", quotation?.building_survey],
+    queryFn: async () => getBuildingSurvey(quotation!.building_survey!) as Promise<BuildingSurveyView>,
+    enabled: !!quotation?.building_survey,
   });
 
-  const buildingId = (quotation as any)?.building || (buildingSurvey as any)?.building;
+  const buildingId = quotation?.building || buildingSurvey?.building;
 
   const { data: building } = useQuery({
     queryKey: ["building", buildingId],
-    queryFn: async () => getBuilding(buildingId),
+    queryFn: async () => getBuilding(buildingId!) as Promise<BuildingDetail>,
     enabled: !!buildingId,
   });
 
@@ -119,19 +176,12 @@ export default function QuotationDetail() {
       await queryClient.invalidateQueries({ queryKey: ["survey"] });
       toast.success("Work order created for this quotation");
     },
-    onError: (err: any) => {
-      const data = err?.data;
-      const nonField = data?.non_field_errors;
-      const detail =
-        (Array.isArray(nonField) && nonField[0]) ||
-        data?.detail ||
-        (typeof data === "string" ? data : null);
-
-      toast.error(detail || err?.message || "Failed to generate work order");
+    onError: (err: unknown) => {
+      toast.error(getMutationErrorMessage(err));
     },
   });
 
-  const { data: items } = useQuery<QuotationItem[]>({
+  const { data: items } = useQuery<QuotationItemView[]>({
     queryKey: ["quotation-items", id],
     queryFn: async () => {
       const data = await getQuotation(id!);
@@ -189,7 +239,7 @@ export default function QuotationDetail() {
               <h1 className="text-3xl font-bold tracking-tight">{quotation.quotation_number}</h1>
               <Badge className={statusColors[quotation.status]}>{quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}</Badge>
             </div>
-            <p className="text-muted-foreground">{(quotation as any).customer_name || ""} - {(quotation as any).building_name || ""}</p>
+            <p className="text-muted-foreground">{quotation.customer_name || ""} - {quotation.building_name || ""}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {quotation.status === "draft" && (
@@ -323,13 +373,13 @@ export default function QuotationDetail() {
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
                       <div className="space-y-1">
                         <div className="text-sm font-medium">
-                          {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                          {customer?.name || quotation.customer_name || "—"}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {(customer as any)?.account_reference || "—"}
+                          {customer?.account_reference || "—"}
                         </div>
                         <div className="text-sm text-muted-foreground break-all">
-                          {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                          {customer?.contact_email || customer?.primary_contact_email || "—"}
                         </div>
                       </div>
                     </div>
@@ -340,12 +390,12 @@ export default function QuotationDetail() {
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
                       <div className="space-y-1">
                         <div className="text-sm font-medium">
-                          {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                          {building?.name || quotation.building_name || buildingSurvey?.building_name || "—"}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {((building as any)?.city || (building as any)?.postcode)
-                            ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
-                            : ((building as any)?.address || "—")}
+                          {(building?.city || building?.postcode)
+                            ? [building?.city, building?.postcode].filter(Boolean).join(" ")
+                            : (building?.address || "—")}
                         </div>
                       </div>
                     </div>
@@ -372,20 +422,20 @@ export default function QuotationDetail() {
               </CardHeader>
               <CollapsibleContent>
                 <CardContent className="pt-0">
-                  {(quotation as any).building_survey ? (
+                  {quotation.building_survey ? (
                     <div className="grid gap-4">
                       <div className="space-y-2">
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div className="text-muted-foreground">Surveyor</div>
                           <div className="font-medium truncate">
-                            {(buildingSurvey as any)?.surveyor_name || "—"}
+                            {buildingSurvey?.surveyor_name || "—"}
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div className="text-muted-foreground">Survey Date</div>
                           <div className="font-medium">
-                            {(buildingSurvey as any)?.survey_date
-                              ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                            {buildingSurvey?.survey_date
+                              ? format(new Date(buildingSurvey.survey_date), "dd MMM yyyy")
                               : "—"}
                           </div>
                         </div>
@@ -397,7 +447,7 @@ export default function QuotationDetail() {
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div className="text-muted-foreground">Report ID</div>
                           <div className="font-medium break-all">
-                            {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                            {buildingSurvey?.id || quotation.building_survey}
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-sm">
@@ -407,12 +457,12 @@ export default function QuotationDetail() {
                           </div>
                         </div>
 
-                        {(quotation as any).building_survey && (
+                        {quotation.building_survey && (
                           <div className="pt-1">
                             <Button
                               variant="link"
                               className="p-0 h-auto font-semibold"
-                              onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                              onClick={() => navigate(`/building-survey/${quotation.building_survey}/report`)}
                             >
                               View Survey Report
                             </Button>
@@ -446,13 +496,13 @@ export default function QuotationDetail() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</div>
                   <div className="space-y-1">
                     <div className="text-sm font-medium">
-                      {(customer as any)?.name || (quotation as any).customer_name || "—"}
+                      {customer?.name || quotation.customer_name || "—"}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {(customer as any)?.account_reference || "—"}
+                      {customer?.account_reference || "—"}
                     </div>
                     <div className="text-sm text-muted-foreground break-all">
-                      {(customer as any)?.contact_email || (customer as any)?.primary_contact_email || "—"}
+                      {customer?.contact_email || customer?.primary_contact_email || "—"}
                     </div>
                   </div>
                 </div>
@@ -461,12 +511,12 @@ export default function QuotationDetail() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Building</div>
                   <div className="space-y-1">
                     <div className="text-sm font-medium">
-                      {(building as any)?.name || (quotation as any).building_name || (buildingSurvey as any)?.building_name || "—"}
+                      {building?.name || quotation.building_name || buildingSurvey?.building_name || "—"}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {((building as any)?.city || (building as any)?.postcode)
-                        ? [(building as any)?.city, (building as any)?.postcode].filter(Boolean).join(" ")
-                        : ((building as any)?.address || "—")}
+                      {(building?.city || building?.postcode)
+                        ? [building?.city, building?.postcode].filter(Boolean).join(" ")
+                        : (building?.address || "—")}
                     </div>
                   </div>
                 </div>
@@ -484,20 +534,20 @@ export default function QuotationDetail() {
               </div>
             </CardHeader>
             <CardContent className="pt-0">
-              {(quotation as any).building_survey ? (
+              {quotation.building_survey ? (
                 <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
                   <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="text-muted-foreground">Surveyor</div>
                       <div className="font-medium truncate">
-                        {(buildingSurvey as any)?.surveyor_name || "—"}
+                        {buildingSurvey?.surveyor_name || "—"}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="text-muted-foreground">Survey Date</div>
                       <div className="font-medium">
-                        {(buildingSurvey as any)?.survey_date
-                          ? format(new Date((buildingSurvey as any).survey_date), "dd MMM yyyy")
+                        {buildingSurvey?.survey_date
+                          ? format(new Date(buildingSurvey.survey_date), "dd MMM yyyy")
                           : "—"}
                       </div>
                     </div>
@@ -507,7 +557,7 @@ export default function QuotationDetail() {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="text-muted-foreground">Survey ID</div>
                       <div className="font-medium break-all">
-                        {(buildingSurvey as any)?.id || (quotation as any).building_survey}
+                        {buildingSurvey?.id || quotation.building_survey}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm">
@@ -517,12 +567,12 @@ export default function QuotationDetail() {
                       </div>
                     </div>
 
-                    {(quotation as any).building_survey && (
+                    {quotation.building_survey && (
                       <div className="pt-1">
                         <Button
                           variant="link"
                           className="p-0 h-auto font-semibold"
-                          onClick={() => navigate(`/building-survey/${(quotation as any).building_survey}/report`)}
+                          onClick={() => navigate(`/building-survey/${quotation.building_survey}/report`)}
                         >
                           View Survey Report
                         </Button>
@@ -541,7 +591,7 @@ export default function QuotationDetail() {
           <CardHeader><CardTitle>Quotation Items</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-3 sm:hidden">
-              {items?.map((item: any) => (
+              {items?.map((item) => (
                 <div key={item.id} className="rounded-md border bg-background p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -600,7 +650,7 @@ export default function QuotationDetail() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {items?.map((item: any) => (
+                  {items?.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.asset_reference || item.asset_name || item.asset?.asset_reference || "—"}</TableCell>
                       <TableCell className="space-y-2">
@@ -639,11 +689,11 @@ export default function QuotationDetail() {
 
             <div className="mt-6 flex justify-start sm:justify-end">
               <div className="w-full sm:w-72 space-y-2">
-                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(parseFloat((quotation as any).subtotal || "0"))}</span></div>
-                {parseFloat((quotation as any).discount_percentage || "0") > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({(quotation as any).discount_percentage}%)</span><span className="text-destructive">-{formatCurrency(parseFloat((quotation as any).discount_amount || "0"))}</span></div>)}
-                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(parseFloat((quotation as any).tax_amount || "0"))}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(parseFloat(quotation.subtotal || "0"))}</span></div>
+                {parseFloat(quotation.discount_percentage || "0") > 0 && (<div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount ({quotation.discount_percentage}%)</span><span className="text-destructive">-{formatCurrency(parseFloat(quotation.discount_amount || "0"))}</span></div>)}
+                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(parseFloat(quotation.tax_amount || "0"))}</span></div>
                 <Separator />
-                <div className="flex justify-between font-medium text-lg"><span>Total</span><span>{formatCurrency(parseFloat((quotation as any).total_amount || "0"))}</span></div>
+                <div className="flex justify-between font-medium text-lg"><span>Total</span><span>{formatCurrency(parseFloat(quotation.total_amount || "0"))}</span></div>
               </div>
             </div>
           </CardContent>

@@ -1,9 +1,9 @@
-import { useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { listParts } from "@/services/parts";
-import { api } from "@/lib/api";
+import { listParts, type Part } from "@/services/parts";
+import { api, extractResults } from "@/lib/api";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +53,19 @@ const CATEGORY_ICONS: Record<string, string> = {
   other: "📦",
 };
 
+type PartLibraryTypeFilter = "all" | "assemblies" | "components";
+
+type PartThumbnailRow = {
+  part_id?: string | null;
+  part?: string | null;
+  image_url?: string | null;
+};
+
+type PartComponentCountRow = {
+  parent_part_id?: string | null;
+  parent_part?: string | null;
+};
+
 const PartsLibrary = () => {
   const navigate = useNavigate();
   const { isAdmin, isManagement } = useAuth();
@@ -60,7 +73,7 @@ const PartsLibrary = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [typeFilter, setTypeFilter] = useState<"all" | "assemblies" | "components">("all");
+  const [typeFilter, setTypeFilter] = useState<PartLibraryTypeFilter>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
@@ -76,12 +89,12 @@ const PartsLibrary = () => {
   const { data: partImages } = useQuery({
     queryKey: ["part-thumbnails"],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>('/api/parts/images/');
-      const items = res.data || res as any;
+      const res = await api.get<{ data?: PartThumbnailRow[]; results?: PartThumbnailRow[] }>('/api/parts/images/');
+      const items = extractResults<PartThumbnailRow>(res);
       const map: Record<string, string> = {};
-      (Array.isArray(items) ? items : []).forEach((r: any) => {
+      items.forEach((r) => {
         const partId = r.part_id || r.part;
-        if (partId && !map[partId]) map[partId] = r.image_url;
+        if (partId && r.image_url && !map[partId]) map[partId] = r.image_url;
       });
       return map;
     },
@@ -90,19 +103,19 @@ const PartsLibrary = () => {
   const { data: childCounts } = useQuery({
     queryKey: ["part-components-counts"],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>('/api/parts/components/');
-      const items = res.data || res as any;
+      const res = await api.get<{ data?: PartComponentCountRow[]; results?: PartComponentCountRow[] }>('/api/parts/components/');
+      const items = extractResults<PartComponentCountRow>(res);
       const counts: Record<string, number> = {};
-      (Array.isArray(items) ? items : []).forEach((r: any) => {
+      items.forEach((r) => {
         const parentId = r.parent_part_id || r.parent_part;
-        counts[parentId] = (counts[parentId] || 0) + 1;
+        if (parentId) counts[parentId] = (counts[parentId] || 0) + 1;
       });
       return counts;
     },
   });
 
   const sortedFiltered = useMemo(() => {
-    const filtered = (parts || []).filter((p: any) => {
+    const filtered = (parts || []).filter((p) => {
       const matchesSearch =
         !search ||
         p.part_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -117,16 +130,17 @@ const PartsLibrary = () => {
       return matchesSearch && matchesCategory && matchesStatus && matchesType;
     });
 
-    return [...filtered].sort((a: any, b: any) => {
-      const aVal = (a[sortColumn] || "").toString().toLowerCase();
-      const bVal = (b[sortColumn] || "").toString().toLowerCase();
+    return [...filtered].sort((a, b) => {
+      const column = sortColumn as keyof Part;
+      const aVal = (a[column] || "").toString().toLowerCase();
+      const bVal = (b[column] || "").toString().toLowerCase();
       const cmp = aVal.localeCompare(bVal);
       return sortDirection === "asc" ? cmp : -cmp;
     });
   }, [parts, search, categoryFilter, statusFilter, typeFilter, sortColumn, sortDirection]);
 
   // We track filter changes via deps — reset page whenever sortedFiltered length changes
-  useMemo(() => { setPage(0); }, [search, categoryFilter, statusFilter, typeFilter]);
+  useEffect(() => { setPage(0); }, [search, categoryFilter, statusFilter, typeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(sortedFiltered.length / pageSize));
   const paginatedItems = sortedFiltered.slice(page * pageSize, (page + 1) * pageSize);
@@ -147,7 +161,7 @@ const PartsLibrary = () => {
           )}
         </div>
 
-        <Tabs value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
+        <Tabs value={typeFilter} onValueChange={(v) => setTypeFilter(v as PartLibraryTypeFilter)}>
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="assemblies">Assemblies</TabsTrigger>
@@ -197,7 +211,7 @@ const PartsLibrary = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedItems.map((part: any) => {
+                  {paginatedItems.map((part) => {
                     const thumb = partImages?.[part.id];
                     return (
                       <TableRow key={part.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/parts/${part.id}`)}>

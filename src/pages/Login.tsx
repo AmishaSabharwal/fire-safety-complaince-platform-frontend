@@ -9,13 +9,19 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Shield, Loader2 } from "lucide-react";
 
+type LoginErrors = {
+  detail?: string;
+  email?: string;
+  password?: string;
+};
+
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { user, loading: authLoading, refreshAuth } = useAuth();
-  const [errors, setErrors] = useState<any>([]);
+  const [errors, setErrors] = useState<LoginErrors>({});
   // If already logged in, redirect to dashboard
   if (!authLoading && user) {
     return <Navigate to="/" replace />;

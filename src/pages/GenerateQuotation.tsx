@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { getBuildingSurvey } from "@/services/surveys";
-import { api } from "@/lib/api";
+import { getBuildingSurvey, type BuildingSurveyDetail } from "@/services/surveys";
+import { api, extractResults } from "@/lib/api";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,52 @@ type DefectItem = {
   selected: boolean;
 };
 
+type QuotationCustomerDetails = {
+  company_logo?: string | null;
+  account_reference?: string | null;
+  primary_contact_name?: string | null;
+  primary_contact_email?: string | null;
+  primary_contact_phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  postcode?: string | null;
+};
+
+type QuotationBuildingSurvey = BuildingSurveyDetail & {
+  customer_details?: QuotationCustomerDetails | null;
+};
+
+type SurveyDefectPreview = {
+  survey_id?: string | number | null;
+  surveyId?: string | number | null;
+  asset_id?: string | number | null;
+  assetId?: string | number | null;
+  asset_reference?: string | null;
+  assetReference?: string | null;
+  checklist_item?: string | null;
+  checklistItem?: string | null;
+  rectification?: string[] | string | null;
+  sor?: SorItem[] | null;
+  image_url?: string | null;
+  imageUrl?: string | null;
+};
+
+type QuotationResponse = {
+  id: string | number;
+};
+
+const parseMoney = (value: number | string | null | undefined) => {
+  if (value === null || value === undefined || value === "") return 0;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const getDefectTotal = (defect: DefectItem) =>
+  (defect.sor || []).reduce((sum, s) => {
+    const qty = Number.isFinite(Number(s.quantity)) ? Number(s.quantity) : 1;
+    return sum + parseMoney(s.price) * qty;
+  }, 0);
+
 const DEFAULT_TERMS = `1. This quotation is valid for 30 days from the date of issue.
 2. Payment terms: 50% deposit on acceptance, balance on completion.
 3. All prices are exclusive of VAT unless otherwise stated.
@@ -66,7 +112,7 @@ export default function GenerateQuotation() {
     queryKey: ["building-survey-for-quotation", buildingSurveyId],
     queryFn: async () => {
       const data = await getBuildingSurvey(buildingSurveyId!);
-      return data as any;
+      return data as QuotationBuildingSurvey;
     },
     enabled: !!buildingSurveyId,
   });
@@ -74,7 +120,7 @@ export default function GenerateQuotation() {
   const { data: surveyDefects, isLoading: loadingDefects } = useQuery({
     queryKey: ["survey-defects-for-quotation", buildingSurveyId],
     queryFn: async () => {
-      const preview = await api.get<{ data: { defects: any[] } }>(
+      const preview = await api.get<{ data?: { defects?: SurveyDefectPreview[] } }>(
         `/api/building-surveys/${buildingSurveyId}/generate-quotation/`,
       );
       return preview.data?.defects || [];
@@ -85,8 +131,8 @@ export default function GenerateQuotation() {
   const { data: sorItems } = useQuery({
     queryKey: ["sor-items"],
     queryFn: async () => {
-      const res = await api.get("/api/sor/", { page_size: 1000 });
-      return (res.data?.results || res.results || []) as any[];
+      const res = await api.get<{ data?: { results?: SorItem[] } | SorItem[]; results?: SorItem[] }>("/api/sor/", { page_size: 1000 });
+      return extractResults<SorItem>(res);
     },
   });
 
@@ -101,14 +147,14 @@ export default function GenerateQuotation() {
   useEffect(() => {
     if (!surveyDefects || initialized) return;
 
-    const items: DefectItem[] = surveyDefects.map((d: any) => ({
+    const items: DefectItem[] = surveyDefects.map((d) => ({
       id: crypto.randomUUID(),
       surveyId: String(d.survey_id || d.surveyId || ""),
       assetId: d.asset_id ? String(d.asset_id) : (d.assetId ? String(d.assetId) : null),
       assetReference: d.asset_reference || d.assetReference || null,
       checklistItem: d.checklist_item || d.checklistItem || "Unknown Defect",
       rectification: Array.isArray(d.rectification) ? d.rectification : (d.rectification ? [String(d.rectification)] : []),
-      sor: Array.isArray(d.sor) ? d.sor.map((s: any) => ({ ...s, quantity: s.quantity ?? 1, isManual: false })) : [],
+      sor: Array.isArray(d.sor) ? d.sor.map((s) => ({ ...s, quantity: s.quantity ?? 1, isManual: false })) : [],
       images: d.image_url ? [d.image_url] : (d.imageUrl ? [d.imageUrl] : []),
       selected: true,
     }));
@@ -118,18 +164,6 @@ export default function GenerateQuotation() {
   }, [surveyDefects, initialized]);
 
   const selectedItems = defectItems.filter((item) => item.selected);
-
-  const parseMoney = (value: any) => {
-    if (value === null || value === undefined || value === "") return 0;
-    const n = typeof value === "number" ? value : Number(value);
-    return Number.isFinite(n) ? n : 0;
-  };
-
-  const getDefectTotal = (defect: DefectItem) =>
-    (defect.sor || []).reduce((sum, s) => {
-      const qty = Number.isFinite(Number(s.quantity)) ? Number(s.quantity) : 1;
-      return sum + parseMoney(s.price) * qty;
-    }, 0);
 
   const calculations = useMemo(() => {
     const subtotal = selectedItems.reduce((sum, item) => sum + getDefectTotal(item), 0);
@@ -227,7 +261,7 @@ export default function GenerateQuotation() {
     );
   };
 
-  const updateSorField = (defectId: string, index: number, field: keyof SorItem, value: any) => {
+  const updateSorField = <K extends keyof SorItem>(defectId: string, index: number, field: K, value: SorItem[K]) => {
     setDefectItems((items) =>
       items.map((item) => {
         if (item.id !== defectId) return item;
@@ -239,7 +273,7 @@ export default function GenerateQuotation() {
     );
   };
 
-  const handleSorSelect = (defectId: string, index: number, sor: any) => {
+  const handleSorSelect = (defectId: string, index: number, sor: SorItem) => {
     setDefectItems((items) =>
       items.map((item) => {
         if (item.id !== defectId) return item;
@@ -280,7 +314,7 @@ export default function GenerateQuotation() {
         })),
       };
 
-      const res = await api.post<{ data: any }>(`/api/building-surveys/${buildingSurveyId}/generate-quotation/`, payload);
+      const res = await api.post<{ data: QuotationResponse }>(`/api/building-surveys/${buildingSurveyId}/generate-quotation/`, payload);
       return res.data;
     },
     onSuccess: (quotation) => { toast.success("Quotation created successfully"); navigate(`/quotations/${quotation.id}`); },

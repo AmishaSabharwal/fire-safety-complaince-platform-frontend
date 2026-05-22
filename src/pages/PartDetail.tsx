@@ -1,7 +1,20 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getPart, updatePart, listPartImages, addPartImage, deletePartImage, listPartVersions, createPartVersion, listPartComponents } from "@/services/parts";
+import {
+  getPart,
+  updatePart,
+  listPartImages,
+  addPartImage,
+  deletePartImage,
+  listPartVersions,
+  createPartVersion,
+  listPartComponents,
+  type Part,
+  type PartComponent,
+  type PartImage,
+  type PartVersion,
+} from "@/services/parts";
 import { uploadAndGetUrl } from "@/services/files";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -39,6 +52,24 @@ const DOC_TYPES = [
 ];
 
 const categoryLabel = (cat: string) => cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+type PartDocumentField = "spec_doc_url" | "installation_guide_url" | "datasheet_url";
+
+type PartDocumentUpdate = Partial<Record<PartDocumentField, string | null>>;
+
+type DisplayImage = {
+  id: string;
+  src: string;
+  caption: string;
+  isUploaded: boolean;
+};
+
+type PartComponentWithDetails = PartComponent & {
+  child_part_id?: string | null;
+  parts_library?: Partial<Part> | null;
+};
+
+const getErrorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong");
 
 const PartDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -115,25 +146,26 @@ const PartDetail = () => {
       }
       refetchImages();
       toast({ title: "Images uploaded" });
-    } catch (err: any) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      toast({ title: "Upload failed", description: getErrorMessage(err), variant: "destructive" });
     } finally {
       setUploadingImage(false);
     }
   };
 
-  const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: "spec_doc_url" | "installation_guide_url" | "datasheet_url") => {
+  const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: PartDocumentField) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingDoc(true);
     try {
       const folder = field.replace("_url", "");
       const fileUrl = await uploadAndGetUrl(file, folder);
-      await updatePart(id!, { [field]: fileUrl } as any);
+      const update: PartDocumentUpdate = { [field]: fileUrl };
+      await updatePart(id!, update);
       queryClient.invalidateQueries({ queryKey: ["part-detail", id] });
       toast({ title: "Document uploaded", description: file.name });
-    } catch (err: any) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      toast({ title: "Upload failed", description: getErrorMessage(err), variant: "destructive" });
     } finally {
       setUploadingDoc(false);
     }
@@ -144,17 +176,18 @@ const PartDetail = () => {
       await deletePartImage(id!, imageId);
       refetchImages();
       setSelectedImage(null);
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: getErrorMessage(err), variant: "destructive" });
     }
   };
 
-  const removeDoc = async (field: "spec_doc_url" | "installation_guide_url" | "datasheet_url") => {
+  const removeDoc = async (field: PartDocumentField) => {
     try {
-      await updatePart(id!, { [field]: null } as any);
+      const update: PartDocumentUpdate = { [field]: null };
+      await updatePart(id!, update);
       queryClient.invalidateQueries({ queryKey: ["part-detail", id] });
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: getErrorMessage(err), variant: "destructive" });
     }
   };
 
@@ -167,12 +200,12 @@ const PartDetail = () => {
   }
 
   // ── Derived data ──
-  const safeImages = Array.isArray(images) ? images : [];
-  const safeVersions = Array.isArray(versions) ? versions : [];
-  const safeChildParts = Array.isArray(childParts) ? childParts : [];
+  const safeImages: PartImage[] = Array.isArray(images) ? images : [];
+  const safeVersions: PartVersion[] = Array.isArray(versions) ? versions : [];
+  const safeChildParts: PartComponentWithDetails[] = Array.isArray(childParts) ? childParts : [];
 
-  const displayImages = (safeImages.length > 0)
-    ? safeImages.map((img: any) => ({ id: img.id, src: img.image_url, caption: img.caption, isUploaded: true }))
+  const displayImages: DisplayImage[] = (safeImages.length > 0)
+    ? safeImages.map((img) => ({ id: img.id, src: img.image_url, caption: img.caption || "Product image", isUploaded: true }))
     : (SAMPLE_IMAGES[part.category] || [{ src: sampleFireDoor, caption: "Product image" }]).map((img, i) => ({ id: `sample-${i}`, src: img.src, caption: img.caption, isUploaded: false }));
 
   const docSlots = [
@@ -208,7 +241,7 @@ const PartDetail = () => {
               <img src={activeImage} alt="Product" className="max-h-full max-w-full object-contain" loading="lazy" />
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {displayImages.map((img: any) => (
+              {displayImages.map((img) => (
                 <button
                   key={img.id}
                   onClick={() => setSelectedImage(img.src)}
@@ -225,9 +258,9 @@ const PartDetail = () => {
               )}
             </div>
             {/* Delete button for uploaded images */}
-            {canManage && displayImages.some((img: any) => img.isUploaded && img.src === activeImage) && (
+            {canManage && displayImages.some((img) => img.isUploaded && img.src === activeImage) && (
               <Button variant="ghost" size="sm" className="text-destructive" onClick={() => {
-                const img = displayImages.find((i: any) => i.src === activeImage && i.isUploaded);
+                const img = displayImages.find((i) => i.src === activeImage && i.isUploaded);
                 if (img) handleDeleteImage(img.id);
               }}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove Photo
@@ -279,7 +312,7 @@ const PartDetail = () => {
                 ) : (
                   <div className="relative pl-6 space-y-3">
                     <div className="absolute left-2 top-1 bottom-1 w-0.5 bg-border" />
-                    {safeVersions.slice(0, 5).map((v: any) => (
+                    {safeVersions.slice(0, 5).map((v) => (
                       <div key={v.id} className="relative">
                         <div className="absolute -left-[17px] top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />
                         <div className="flex items-center gap-2">
@@ -365,8 +398,11 @@ const PartDetail = () => {
                 <p className="text-sm text-muted-foreground py-4 text-center">No sub-components linked</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {safeChildParts.map((cp: any) => {
-                    const child = cp.parts_library || cp;
+                  {safeChildParts.map((cp) => {
+                    const child: Partial<Part> = cp.parts_library || {
+                      id: cp.child_part,
+                      part_name: cp.child_part_name,
+                    };
                     const childId = cp.child_part_id || cp.child_part;
                     const childName = child.part_name || cp.child_part_name;
                     return (

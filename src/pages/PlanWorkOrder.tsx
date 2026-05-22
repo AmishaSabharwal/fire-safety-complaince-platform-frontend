@@ -340,7 +340,7 @@ export default function PlanWorkOrder() {
                     <div className="min-w-0">
                       <div className="text-[10px] font-black tracking-widest uppercase text-gray-600">Building Unit</div>
                       <div className="text-[15px] font-black text-gray-900 tracking-tight truncate">
-                        {building?.name || wo?.building_name || "â€”"}
+                        {building?.name || wo?.building_name || "-"}
                       </div>
                     </div>
                     {building?.reference_code ? (
@@ -354,7 +354,7 @@ export default function PlanWorkOrder() {
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Location</div>
                       <div className="text-[13px] text-gray-900 font-semibold leading-snug break-words">
-                        {building?.address || "â€”"}
+                        {building?.address || "-"}
                       </div>
                       <div className="text-[11px] text-gray-500 font-semibold">
                         {[building?.city, building?.postcode].filter(Boolean).join(", ") || ""}
@@ -364,7 +364,7 @@ export default function PlanWorkOrder() {
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Manager</div>
                       <div className="text-[13px] text-gray-900 font-semibold">
-                        {building?.responsible_person_name || "â€”"}
+                        {building?.responsible_person_name || "-"}
                       </div>
                     </div>
 
@@ -394,7 +394,7 @@ export default function PlanWorkOrder() {
                         </div>
                       ) : null}
                       {!building?.responsible_person_email && !building?.responsible_person_phone ? (
-                        <div className="text-[12px] text-gray-500 font-semibold">â€”</div>
+                        <div className="text-[12px] text-gray-500 font-semibold">-”</div>
                       ) : null}
                     </div>
                   </div>
