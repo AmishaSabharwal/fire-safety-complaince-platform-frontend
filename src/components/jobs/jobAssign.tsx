@@ -1,23 +1,15 @@
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
-  Camera,
-  ChevronDown,
+  ArrowLeft,
   ClipboardList,
-  Hash,
   Image as ImageIcon,
-  Info,
+  MapPin,
 } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { getAsset, type AssetDetail } from "@/services/assets";
 import {
@@ -25,35 +17,7 @@ import {
   type WorkOrderAiPlanTask,
   type WorkOrderDefect,
 } from "@/services/workOrders";
-import { toast } from "../ui/sonner";
-import {
-  createTask,
-  getCommentDetails,
-  getTaskDetail,
-  updateTaskStatus,
-} from "@/services/tasks";
-import { Input } from "../ui/input";
-
-const SEVERITY_STYLES: Record<string, string> = {
-  critical: "bg-destructive/10 text-destructive border-destructive/20",
-  major: "bg-orange-500/10 text-orange-700 border-orange-500/20",
-  minor: "bg-yellow-500/10 text-yellow-700 border-yellow-500/20",
-};
-
-function defectLabel(defect: WorkOrderDefect, index: number) {
-  const description = String(defect?.description || "").trim();
-  return description || `Defect ${index + 1}`;
-}
-
-function taskForDefect(
-  defect: WorkOrderDefect,
-  taskByDefectId: Record<string, WorkOrderAiPlanTask>,
-) {
-  return (
-    taskByDefectId[String(defect.id)]?.task ||
-    "Inspect and rectify the reported issue."
-  );
-}
+import { getCommentDetails, getTaskDetail } from "@/services/tasks";
 
 type Members = {
   id: string;
@@ -72,62 +36,125 @@ type Props = {
   members: Members[];
 };
 
-export function JobAssign({ workOrderId, defects, members }: Props) {
-  const queryClient = useQueryClient();
-  const [showUnassigned, setShowUnassigned] = useState(true);
-  const [showAssigned, setShowAssigned] = useState(true);
+const SEVERITY_STYLES: Record<string, string> = {
+  critical: "border-red-200 bg-red-50 text-red-700",
+  major: "border-orange-200 bg-orange-50 text-orange-700",
+  minor: "border-sky-200 bg-sky-50 text-sky-700",
+};
 
-  const [selectedDefects, setSelectedDefects] = useState<string[]>([]);
-  const [selectedMember, setSelectedMember] = useState("");
-  const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+const STATUS_STYLES: Record<string, string> = {
+  completed: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  complete: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  in_progress: "border-blue-200 bg-blue-50 text-blue-700",
+  pending: "border-amber-200 bg-amber-50 text-amber-700",
+};
 
-  // All keyed by defectKey = String(defect.id)
-  const [taskStatus, setTaskStatus] = useState<Record<string, string>>({});
-  const [taskComments, setTaskComments] = useState<Record<string, string>>({});
-  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
-  const [assignedMembers, setAssignedMembers] = useState<
-    Record<string, string>
-  >({});
+function defectCode(defect: WorkOrderDefect) {
+  return (
+    String(
+      (defect as any)?.source_defect_id ||
+        (defect as any)?.defect_id ||
+        defect?.id ||
+        "",
+    ).trim() || "DEFECT"
+  ).toUpperCase();
+}
 
-  const { data: planTasks = [] } = useQuery({
-    queryKey: ["wo-plan-tasks", workOrderId],
-    queryFn: async () => await generateWorkOrderPlanTasksAi(workOrderId),
-    enabled: !!workOrderId && defects.length > 0,
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
+function statusLabel(value: any) {
+  return String(value || "pending").replace(/_/g, " ");
+}
 
-  const taskByDefectId = useMemo(() => {
-    const map: Record<string, WorkOrderAiPlanTask> = {};
-    for (const t of planTasks) map[String(t.defect_id)] = t;
-    return map;
-  }, [planTasks]);
+function severityLabel(value: any) {
+  return String(value || "minor").replace(/_/g, " ");
+}
 
-  const defectsByAssetId = useMemo(() => {
-    const groups: Record<string, WorkOrderDefect[]> = {};
-    for (const d of defects || []) {
-      const assetId = String((d as any)?.asset || "").trim();
-      if (!assetId) continue;
-      if (!groups[assetId]) groups[assetId] = [];
-      groups[assetId].push(d);
-    }
-    return groups;
-  }, [defects]);
+function defectDescription(defect?: WorkOrderDefect | null) {
+  return String(defect?.description || "Defect detail unavailable").trim();
+}
 
-  const assetIds = useMemo(
-    () => Object.keys(defectsByAssetId),
-    [defectsByAssetId],
+function taskText(
+  defect: WorkOrderDefect,
+  taskByDefectId: Record<string, WorkOrderAiPlanTask>,
+  taskMapByDefectId: Record<string, any>,
+) {
+  const key = String(defect.id);
+  const existingTask = taskMapByDefectId[key];
+  const taskFromApi = existingTask?.task_text;
+  if (Array.isArray(taskFromApi) && taskFromApi.length) {
+    return String(taskFromApi[0] || "").trim();
+  }
+  if (typeof taskFromApi === "string" && taskFromApi.trim()) {
+    return taskFromApi.trim();
+  }
+  return (
+    taskByDefectId[key]?.task ||
+    "Inspect and rectify the reported issue to the required fire-safety standard."
   );
+}
+
+function floorName(asset?: AssetDetail, fallback?: string | null) {
+  return String(
+    asset?.floor_name || asset?.floor || fallback || "Ground Floor",
+  );
+}
+
+function assetReference(assetId: string, asset?: AssetDetail) {
+  return asset?.asset_reference || asset?.name || assetId || "Unknown asset";
+}
+
+function severityBadge(severity: any) {
+  const key = String(severity || "minor").toLowerCase();
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-tight",
+        SEVERITY_STYLES[key] || SEVERITY_STYLES.minor,
+      )}
+    >
+      {severityLabel(severity)} severity
+    </Badge>
+  );
+}
+
+function statusBadge(status: any) {
+  const key = String(status || "pending").toLowerCase();
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-tight",
+        STATUS_STYLES[key] || STATUS_STYLES.pending,
+      )}
+    >
+      {statusLabel(status)}
+    </Badge>
+  );
+}
+
+export function JobAssign({ workOrderId, defects }: Props) {
+  const [selectedDefectId, setSelectedDefectId] = useState<string | null>(null);
+
+  const normalizedDefects = useMemo(() => defects || [], [defects]);
+
+  const assetIds = useMemo(() => {
+    return Array.from(
+      new Set(
+        normalizedDefects
+          .map((defect) => String(defect?.asset || "").trim())
+          .filter(Boolean),
+      ),
+    );
+  }, [normalizedDefects]);
 
   const { data: assetsById = {} } = useQuery<Record<string, AssetDetail>>({
-    queryKey: ["wo-defect-assets", workOrderId, assetIds.join(",")],
+    queryKey: ["job-task-assets", workOrderId, assetIds.join(",")],
     queryFn: async () => {
       const results = await Promise.all(
         assetIds.map(async (id) => {
           try {
-            const asset = await getAsset(id);
-            return [id, asset] as const;
+            return [id, await getAsset(id)] as const;
           } catch {
             return [id, null] as const;
           }
@@ -143,18 +170,42 @@ export function JobAssign({ workOrderId, defects, members }: Props) {
     retry: 1,
   });
 
+  const { data: planTasks = [] } = useQuery({
+    queryKey: ["wo-plan-tasks", workOrderId],
+    queryFn: async () => await generateWorkOrderPlanTasksAi(workOrderId),
+    enabled: !!workOrderId && normalizedDefects.length > 0,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
   const { data: existingTasks = [] } = useQuery({
     queryKey: ["work-order-tasks", workOrderId],
     queryFn: () => getTaskDetail(workOrderId),
     enabled: !!workOrderId,
+    retry: 1,
   });
 
-  // FIX 1: use defect_ids (not defects) to match API response
+  const { data: existingTaskStatus = [] } = useQuery({
+    queryKey: ["work-order-status", workOrderId],
+    queryFn: async () => {
+      const res = await getCommentDetails(workOrderId);
+      return res || [];
+    },
+    enabled: !!workOrderId,
+    retry: 1,
+  });
+
+  const taskByDefectId = useMemo(() => {
+    const map: Record<string, WorkOrderAiPlanTask> = {};
+    for (const task of planTasks) map[String(task.defect_id)] = task;
+    return map;
+  }, [planTasks]);
+
   const taskMapByDefectId = useMemo(() => {
     const map: Record<string, any> = {};
     const tasks = Array.isArray(existingTasks)
       ? existingTasks
-      : existingTasks?.results || [];
+      : (existingTasks as any)?.results || [];
 
     tasks.forEach((task: any) => {
       const ids = task.defect_ids ?? task.defects ?? [];
@@ -165,518 +216,343 @@ export function JobAssign({ workOrderId, defects, members }: Props) {
     return map;
   }, [existingTasks]);
 
-  const isDefectAssigned = (defect: any) =>
-    Boolean(taskMapByDefectId[String(defect.id)]);
-
-  const { data: existingTasksStatus = [] } = useQuery({
-    queryKey: ["work-order-status", workOrderId],
-    queryFn: async () => {
-      const res = await getCommentDetails(workOrderId);
-      return res || [];
-    },
-    enabled: !!workOrderId,
-  });
-
-  // FIX 2: use numeric id comparison (higher id = latest) instead of date string parsing
-  const latestTaskStatusMap = useMemo(() => {
+  const latestStatusByDefectId = useMemo(() => {
     const map: Record<string, any> = {};
-    existingTasksStatus?.forEach((item: any) => {
+    (existingTaskStatus as any[])?.forEach((item: any) => {
       item.defect_ids?.forEach((defectId: string) => {
-        const existing = map[defectId];
-        if (!existing || item.id > existing.id) {
-          map[defectId] = item;
+        const existing = map[String(defectId)];
+        if (!existing || Number(item.id) > Number(existing.id)) {
+          map[String(defectId)] = item;
         }
       });
     });
     return map;
-  }, [existingTasksStatus]);
+  }, [existingTaskStatus]);
 
-  const handleAssign = async () => {
-    try {
-      setIsSaving(true);
-
-      const groupedAssignments: Record<string, string[]> = {};
-      Object.entries(assignedMembers).forEach(([defectId, memberId]) => {
-        if (!memberId) return;
-        if (!groupedAssignments[memberId]) groupedAssignments[memberId] = [];
-        groupedAssignments[memberId].push(defectId);
-      });
-
-      const assignmentEntries = Object.entries(groupedAssignments);
-      if (!assignmentEntries.length) {
-        toast.error("Please assign at least one task");
-        return;
+  const groupedByFloor = useMemo(() => {
+    const floorMap = new Map<
+      string,
+      {
+        floor: string;
+        assetGroups: Array<{
+          assetId: string;
+          asset?: AssetDetail;
+          defects: WorkOrderDefect[];
+        }>;
       }
+    >();
+    const assetMap = new Map<
+      string,
+      { asset?: AssetDetail; defects: WorkOrderDefect[] }
+    >();
 
-      for (const [memberId, defectIds] of assignmentEntries) {
-        await createTask(workOrderId, {
-          assigned_to: memberId,
-          defect_ids: defectIds,
-        });
-      }
+    normalizedDefects.forEach((defect) => {
+      const assetId = String(defect?.asset || "unknown").trim() || "unknown";
+      const current = assetMap.get(assetId) || {
+        asset: assetsById[assetId],
+        defects: [],
+      };
+      current.defects.push(defect);
+      assetMap.set(assetId, current);
+    });
 
-      toast.success("Tasks assigned successfully");
-      window.location.reload();
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to assign tasks");
-    } finally {
-      setIsSaving(false);
-    }
-  };
+    Array.from(assetMap.entries()).forEach(([assetId, group]) => {
+      const label = floorName(group.asset);
+      const floorGroup = floorMap.get(label) || {
+        floor: label,
+        assetGroups: [],
+      };
+      floorGroup.assetGroups.push({ assetId, ...group });
+      floorMap.set(label, floorGroup);
+    });
 
-  // FIX 3: use defectKey consistently everywhere
-  const handleStatusUpdate = async (defect: any) => {
-    const defectKey = String(defect.id);
+    return Array.from(floorMap.values());
+  }, [assetsById, normalizedDefects]);
 
-    try {
-      const assignedTask = taskMapByDefectId[defectKey];
-      const taskId = assignedTask?.id;
+  const selectedDefect = useMemo(() => {
+    return (
+      normalizedDefects.find(
+        (defect) => String(defect.id) === selectedDefectId,
+      ) || null
+    );
+  }, [normalizedDefects, selectedDefectId]);
 
-      if (!taskId) {
-        toast.error("Task id missing");
-        return;
-      }
+  const selectedAssetId = String(selectedDefect?.asset || "").trim();
+  const selectedAsset = selectedAssetId
+    ? assetsById[selectedAssetId]
+    : undefined;
+  const selectedFloor = floorName(selectedAsset);
+  const selectedImageUrl = selectedDefect
+    ? selectedDefect.before_photo_url ||
+      `/api/work-orders/${workOrderId}/defects/${selectedDefect.id}/before-photo/`
+    : "";
 
-      setUpdatingTaskId(defectKey);
-
-      // FIX 4: defectKey used consistently — taskStatus and taskComments both keyed by defectKey
-      const latestStatus = latestTaskStatusMap[defectKey];
-      const newStatus =
-        taskStatus[defectKey] ?? latestStatus?.status ?? "pending";
-      const newComment = taskComments[defectKey] || "";
-
-      await updateTaskStatus(workOrderId, {
-        task_id: taskId,
-        status: newStatus,
-        comment: newComment,
-      });
-
-      // FIX 5: invalidate query so UI updates without full page reload
-      await queryClient.invalidateQueries({
-        queryKey: ["work-order-status", workOrderId],
-      });
-
-      // Clear local state for this defect after successful update
-      setTaskStatus((prev) => {
-        const next = { ...prev };
-        delete next[defectKey];
-        return next;
-      });
-      setTaskComments((prev) => {
-        const next = { ...prev };
-        delete next[defectKey];
-        return next;
-      });
-
-      toast.success("Task updated");
-      window.location.reload();
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to update task");
-    } finally {
-      setUpdatingTaskId(null);
-    }
-  };
-
-  if (!defects.length)
-    return <div className="p-6 text-sm text-gray-500">No defects found.</div>;
+  if (!normalizedDefects.length) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        No defects found for this work order.
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      {assetIds.map((assetId) => {
-        const asset = assetsById[assetId];
-        const defectsForAsset = defectsByAssetId[assetId] || [];
-        const isExpanded = expandedAssetId === assetId;
+    <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="space-y-3">
+        <div className="flex items-center justify-between px-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
+          <span className="inline-flex items-center gap-2">
+            {selectedDefect ? (
+              <MapPin className="h-3.5 w-3.5" />
+            ) : (
+              <ClipboardList className="h-3.5 w-3.5" />
+            )}
+            {selectedDefect
+              ? `Defects on ${selectedFloor}`
+              : "Defective Assets Index"}
+          </span>
+          <span className="text-rose-600">
+            {normalizedDefects.length} defects
+          </span>
+        </div>
 
-        const imageDefectId = defectsForAsset[0]?.id
-          ? String(defectsForAsset[0].id)
-          : "";
-        const stableDefectImageUrl = imageDefectId
-          ? `/api/work-orders/${workOrderId}/defects/${imageDefectId}/before-photo/`
-          : null;
-        const fallbackAssetDefectImageUrl =
-          (asset as any)?.defect_image_url || null;
-        const imageUrl = stableDefectImageUrl || fallbackAssetDefectImageUrl;
+        {selectedDefect ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full justify-center rounded-md border-slate-200 bg-white text-[11px] font-black"
+              onClick={() => setSelectedDefectId(null)}
+            >
+              <ArrowLeft className="mr-2 h-3.5 w-3.5" />
+              Back to Floor Assets Index
+            </Button>
 
-        const hasUnassignedDefects = defectsForAsset.some(
-          (defect) => !taskMapByDefectId[String(defect.id)],
-        );
-
-        return (
-          <Card
-            key={assetId}
-            className="border border-gray-900 rounded-xl overflow-hidden bg-white"
-          >
-            <CardContent className="p-0">
-              <div className="p-4 flex items-center gap-6">
-                <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center">
-                  <Camera className="h-5 w-5 text-red-500" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="text-[15px] font-bold text-gray-900 tracking-tight">
-                    {asset?.asset_reference || assetId}
-                  </div>
-                  <div className="text-[13px] text-gray-500 font-medium truncate">
-                    {asset?.name || "Asset"}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-10 text-center">
-                  <div className="hidden sm:block">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">
-                      Status
-                    </span>
-                    <span className="text-[10px] font-black tracking-tight text-black bg-gray-100 px-2 py-0.5 rounded border border-gray-200 uppercase">
-                      Defective
-                    </span>
-                  </div>
-
-                  <div className="hidden sm:block min-w-[60px]">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">
-                      Defects
-                    </span>
-                    <span className="text-xl font-black text-black leading-none">
-                      {defectsForAsset.length}
-                    </span>
-                  </div>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      setExpandedAssetId(isExpanded ? null : assetId)
-                    }
-                    className={[
-                      "h-9 w-9 rounded-full transition-all duration-300",
-                      isExpanded
-                        ? "bg-gray-900 text-white hover:bg-gray-900"
-                        : "bg-gray-50 text-gray-400 hover:bg-gray-100",
-                    ].join(" ")}
-                    aria-label={isExpanded ? "Collapse asset" : "Expand asset"}
-                  >
-                    <ChevronDown
-                      className={[
-                        "h-5 w-5 transition-transform",
-                        isExpanded ? "rotate-180" : "",
-                      ].join(" ")}
-                    />
-                  </Button>
+            <div className="space-y-3">
+              {normalizedDefects
+                .filter(
+                  (defect) =>
+                    floorName(assetsById[String(defect.asset || "")]) ===
+                    selectedFloor,
+                )
+                .map((defect) => {
+                  const active =
+                    String(defect.id) === String(selectedDefect.id);
+                  const latestStatus =
+                    latestStatusByDefectId[String(defect.id)];
+                  return (
+                    <button
+                      key={defect.id}
+                      type="button"
+                      onClick={() => setSelectedDefectId(String(defect.id))}
+                      className={cn(
+                        "w-full rounded-lg border bg-white p-3 text-left shadow-sm transition",
+                        active
+                          ? "border-blue-300 ring-1 ring-blue-200"
+                          : "border-slate-200 hover:border-blue-200",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-800">
+                          {defectCode(defect)}
+                        </span>
+                        {severityBadge(defect.severity)}
+                      </div>
+                      <div className="mt-4 flex justify-end">
+                        {statusBadge(latestStatus?.status || defect.status)}
+                      </div>
+                    </button>
+                  );
+                })}
+            </div>
+          </>
+        ) : (
+          groupedByFloor.map((floorGroup) => (
+            <div key={floorGroup.floor} className="space-y-3">
+              <div className="rounded-md bg-slate-950 px-3 py-3 text-white">
+                <div className="flex items-center gap-2 text-[11px] font-black uppercase">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span>{floorGroup.floor}</span>
+                  <span className="text-[9px] normal-case text-white/70">
+                    {floorGroup.assetGroups.length} Active Asset
+                  </span>
                 </div>
               </div>
 
-              {isExpanded && (
-                <div className="lg:col-span-10 p-4 space-y-6">
-                  {(() => {
-                    const unassignedDefects = defectsForAsset.filter(
-                      (d) => !taskMapByDefectId[String(d.id)],
-                    );
-
-                    const assignedDefects = defectsForAsset.filter(
-                      (d) => taskMapByDefectId[String(d.id)],
-                    );
-
-                    return (
-                      <div className="space-y-6">
-                        {/* ===================================================== */}
-                        {/* UNASSIGNED TASKS */}
-                        {/* ===================================================== */}
-                        {unassignedDefects.length > 0 && (
-                          <div className="rounded-2xl border overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => setShowUnassigned((p) => !p)}
-                              className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
-                            >
-                              <div>
-                                <h3 className="text-sm font-bold text-gray-900">
-                                  Unassigned Tasks
-                                </h3>
-
-                                <p className="text-xs text-gray-500 mt-1">
-                                  {unassignedDefects.length} remaining
-                                </p>
-                              </div>
-
-                              <ChevronDown
-                                className={cn(
-                                  "h-4 w-4 transition-transform",
-                                  showUnassigned && "rotate-180",
-                                )}
-                              />
-                            </button>
-
-                            {showUnassigned && (
-                              <div className="p-5 space-y-5 bg-white">
-                                {/* TOP ACTION BAR */}
-                                <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-                                  <div className="w-full md:max-w-[260px]">
-                                    <Select
-                                      value={selectedMember}
-                                      onValueChange={setSelectedMember}
-                                    >
-                                      <SelectTrigger className="h-10">
-                                        <SelectValue placeholder="Assign member" />
-                                      </SelectTrigger>
-
-                                      <SelectContent>
-                                        {members.map((member) => (
-                                          <SelectItem
-                                            key={member.id}
-                                            value={String(member.id)}
-                                          >
-                                            {member.user_name}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-
-                                  <Button
-                                    type="button"
-                                    disabled={
-                                      !selectedMember ||
-                                      selectedDefects.length === 0 ||
-                                      isSaving
-                                    }
-                                    onClick={async () => {
-                                      try {
-                                        setIsSaving(true);
-
-                                        await createTask(workOrderId, {
-                                          assigned_to: selectedMember,
-                                          defect_ids: selectedDefects,
-                                        });
-
-                                        toast.success("Tasks assigned");
-
-                                        setSelectedDefects([]);
-                                        setSelectedMember("");
-
-                                        await queryClient.invalidateQueries({
-                                          queryKey: [
-                                            "work-order-tasks",
-                                            workOrderId,
-                                          ],
-                                        });
-                                      } catch (error: any) {
-                                        toast.error(
-                                          error?.message || "Failed to assign",
-                                        );
-                                      } finally {
-                                        setIsSaving(false);
-                                      }
-                                    }}
-                                  >
-                                    Assign Selected
-                                  </Button>
-                                </div>
-
-                                {/* TABLE HEADER */}
-                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                  <div className="col-span-1"></div>
-                                  <div className="col-span-2">Defect ID</div>
-                                  <div className="col-span-3">
-                                    Defect Detail
-                                  </div>
-                                  <div className="col-span-4">Task</div>
-                                </div>
-
-                                {/* TASK LIST */}
-                                <div className="space-y-3">
-                                  {unassignedDefects.map((defect, idx) => {
-                                    const defectKey = String(defect.id);
-
-                                    const defectId = String(
-                                      (defect as any)?.source_defect_id ||
-                                        (defect as any)?.defect_id ||
-                                        "",
-                                    ).trim();
-
-                                    return (
-                                      <div
-                                        key={defect.id}
-                                        className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border p-4 hover:bg-gray-50 transition"
-                                      >
-                                        {/* CHECKBOX */}
-                                        <div className="lg:col-span-1 flex items-center">
-                                          <input
-                                            type="checkbox"
-                                            checked={selectedDefects.includes(
-                                              defectKey,
-                                            )}
-                                            onChange={(e) => {
-                                              if (e.target.checked) {
-                                                setSelectedDefects((prev) => [
-                                                  ...prev,
-                                                  defectKey,
-                                                ]);
-                                              } else {
-                                                setSelectedDefects((prev) =>
-                                                  prev.filter(
-                                                    (id) => id !== defectKey,
-                                                  ),
-                                                );
-                                              }
-                                            }}
-                                            className="h-4 w-4 mt-1"
-                                          />
-                                        </div>
-
-                                        {/* DEFECT ID */}
-                                        <div className="lg:col-span-2">
-                                          <p className="text-xs font-mono text-gray-700">
-                                            {defectId || "—"}
-                                          </p>
-                                        </div>
-
-                                        {/* DETAIL */}
-                                        <div className="lg:col-span-3 flex items-start gap-3">
-                                          <Badge
-                                            variant="outline"
-                                            className={cn(
-                                              "text-[10px] uppercase",
-                                              SEVERITY_STYLES[defect.severity],
-                                            )}
-                                          >
-                                            {defect.severity}
-                                          </Badge>
-                                          <p className="text-sm text-gray-700">
-                                            {defectLabel(defect, idx)}
-                                          </p>
-                                        </div>
-
-                                        {/* TASK */}
-                                        <div className="lg:col-span-4">
-                                          <p className="text-sm font-semibold text-gray-900">
-                                            {taskForDefect(
-                                              defect,
-                                              taskByDefectId,
-                                            )}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        {/* ===================================================== */}
-                        {/* ASSIGNED TASKS */}
-                        {/* ===================================================== */}
-                        {assignedDefects.length > 0 && (
-                          <div className="rounded-2xl border overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => setShowAssigned((p) => !p)}
-                              className="w-full flex items-center justify-between bg-gray-50 px-5 py-4 border-b"
-                            >
-                              <div>
-                                <h3 className="text-sm font-bold text-gray-900">
-                                  Assigned Tasks
-                                </h3>
-
-                                <p className="text-xs text-gray-500 mt-1">
-                                  {assignedDefects.length} assigned
-                                </p>
-                              </div>
-
-                              <ChevronDown
-                                className={cn(
-                                  "h-4 w-4 transition-transform",
-                                  showAssigned && "rotate-180",
-                                )}
-                              />
-                            </button>
-
-                            {showAssigned && (
-                              <div className="p-5 space-y-3 bg-white">
-                                {/* HEADER */}
-                                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                  <div className="col-span-2">Defect ID</div>
-                                  <div className="col-span-3">
-                                    Defect Detail
-                                  </div>
-                                  <div className="col-span-4">Task</div>
-                                  <div className="col-span-2">Assigned To</div>
-                                </div>
-
-                                {assignedDefects.map((defect, idx) => {
-                                  const defectKey = String(defect.id);
-
-                                  const assignedTask =
-                                    taskMapByDefectId[defectKey];
-
-                                  const defectId = String(
-                                    (defect as any)?.source_defect_id ||
-                                      (defect as any)?.defect_id ||
-                                      "",
-                                  ).trim();
-
-                                  return (
-                                    <div
-                                      key={defect.id}
-                                      className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-xl border bg-gray-50 p-4"
-                                    >
-                                      {/* DEFECT ID */}
-                                      <div className="lg:col-span-2">
-                                        <p className="text-xs font-mono text-gray-700">
-                                          {defectId || "—"}
-                                        </p>
-                                      </div>
-
-                                      {/* DETAIL */}
-                                      <div className="lg:col-span-3 flex items-start gap-3">
-                                        <Badge
-                                          variant="outline"
-                                          className={cn(
-                                            "text-[10px] uppercase",
-                                            SEVERITY_STYLES[defect.severity],
-                                          )}
-                                        >
-                                          {defect.severity}
-                                        </Badge>
-                                        <p className="text-sm text-gray-700">
-                                          {defectLabel(defect, idx)}
-                                        </p>
-                                      </div>
-
-                                      {/* TASK */}
-                                      <div className="lg:col-span-4">
-                                        <p className="text-sm font-semibold text-gray-900">
-                                          {taskForDefect(
-                                            defect,
-                                            taskByDefectId,
-                                          )}
-                                        </p>
-                                      </div>
-
-                                      {/* ASSIGNED MEMBER */}
-                                      <div className="lg:col-span-2">
-                                        <Badge className="bg-blue-100 text-blue-700 border-0">
-                                          {
-                                            assignedTask?.assigned_to_member_name
-                                          }
-                                        </Badge>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        )}
+              {floorGroup.assetGroups.map(
+                ({ assetId, asset, defects: assetDefects }) => (
+                  <button
+                    key={assetId}
+                    type="button"
+                    onClick={() =>
+                      setSelectedDefectId(String(assetDefects[0]?.id || ""))
+                    }
+                    className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-blue-200"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="inline-flex rounded bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-900">
+                          {assetReference(assetId, asset)}
+                        </div>
+                        <div className="mt-3 truncate text-xs font-black text-slate-950">
+                          {asset?.name || "Unknown asset"}
+                        </div>
                       </div>
-                    );
-                  })()}
-                </div>
+                      <Badge className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-black text-rose-700 hover:bg-rose-50">
+                        {assetDefects.length} Defect
+                        {assetDefects.length === 1 ? "" : "s"}
+                      </Badge>
+                    </div>
+                  </button>
+                ),
               )}
+            </div>
+          ))
+        )}
+      </aside>
+
+      <section>
+        {selectedDefect ? (
+          <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
+            <CardContent className="p-0">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-white px-4 py-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto px-0 text-[11px] font-black text-slate-950 hover:bg-transparent"
+                  onClick={() => setSelectedDefectId(null)}
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Defects Directory ({selectedFloor})
+                </Button>
+                <div className="rounded bg-slate-100 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-slate-500">
+                  Defect Details Console
+                </div>
+              </div>
+
+              <div className="grid gap-4 p-4 md:grid-cols-[130px_minmax(0,1fr)]">
+                <div className="h-36 overflow-hidden rounded-lg bg-slate-100">
+                  {selectedImageUrl ? (
+                    <img
+                      src={selectedImageUrl}
+                      alt={defectDescription(selectedDefect)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full place-items-center text-slate-400">
+                      <ImageIcon className="h-7 w-7" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <h3 className="text-sm font-black text-slate-950">
+                        Defect
+                      </h3>
+                      {severityBadge(selectedDefect.severity)}
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                      {defectDescription(selectedDefect)}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-3 text-xs font-semibold text-slate-500">
+                      <span>
+                        Associated Asset:{" "}
+                        <strong className="text-slate-950">
+                          {assetReference(selectedAssetId, selectedAsset)}
+                        </strong>
+                      </span>
+                      <span>
+                        Defect ID:{" "}
+                        <strong className="text-slate-950">
+                          {defectCode(selectedDefect)}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-black text-slate-950">
+                      Task
+                    </h3>
+                    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                      {taskText(
+                        selectedDefect,
+                        taskByDefectId,
+                        taskMapByDefectId,
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
-        );
-      })}
+        ) : (
+          <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
+            <CardContent className="p-0">
+              <div className="border-b border-slate-100 px-4 py-4">
+                <h2 className="inline-flex items-center gap-2 text-sm font-black text-slate-950">
+                  <MapPin className="h-4 w-4" />
+                  Logged Defects Index ({groupedByFloor[0]?.floor || "Floor"})
+                </h2>
+                <p className="mt-1 text-[11px] font-semibold text-slate-400">
+                  Operational list view of building defect issues. Click any row
+                  to configure dispatch and task status.
+                </p>
+              </div>
+
+              <div className="overflow-x-auto">
+                <div className="min-w-[800px]">
+                  <div className="grid grid-cols-12 border-b border-slate-200 bg-slate-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    <div className="col-span-2">Defect</div>
+                    <div className="col-span-2">Severity</div>
+                    <div className="col-span-2">Asset ID</div>
+                    <div className="col-span-4">Defect Description</div>
+                    <div className="col-span-2">Status</div>
+                  </div>
+
+                  {normalizedDefects.map((defect) => {
+                    const assetId = String(defect.asset || "").trim();
+                    const asset = assetId ? assetsById[assetId] : undefined;
+                    const latestStatus =
+                      latestStatusByDefectId[String(defect.id)];
+                    return (
+                      <button
+                        key={defect.id}
+                        type="button"
+                        onClick={() => setSelectedDefectId(String(defect.id))}
+                        className="grid w-full grid-cols-12 items-center border-b border-slate-100 px-4 py-4 text-left text-xs transition last:border-b-0 hover:bg-slate-50"
+                      >
+                        <div className="col-span-2">
+                          <span className="rounded bg-slate-100 px-2 py-1 font-black text-slate-950">
+                            {defectCode(defect)}
+                          </span>
+                        </div>
+                        <div className="col-span-2">
+                          {severityBadge(defect.severity)}
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <div className="truncate font-black text-slate-950">
+                            {assetReference(assetId, asset)}
+                          </div>
+                          <div className="text-[10px] font-semibold text-slate-500">
+                            Asset
+                          </div>
+                        </div>
+                        <div className="col-span-4 truncate font-semibold text-slate-500">
+                          {defectDescription(defect)}
+                        </div>
+                        <div className="col-span-2">
+                          {statusBadge(latestStatus?.status || defect.status)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </section>
     </div>
   );
 }
