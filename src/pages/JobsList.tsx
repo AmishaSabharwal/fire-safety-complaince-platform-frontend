@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Search, Briefcase } from "lucide-react";
+import { Briefcase, Search } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -102,16 +102,18 @@ export default function JobsList() {
                       key={wo.id}
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() =>
-                        navigate(`/work-orders/jobs/${wo.id}/details`)
+                        navigate(
+                          `/work-orders/jobs/${encodeURIComponent(String(wo.id))}/details`,
+                        )
                       }
                     >
                       <TableCell className="font-medium">
                         {wo.work_order_number || `WO-${wo.id}`}
                       </TableCell>
-                      <TableCell>{wo.customer_name || "—"}</TableCell>
-                      <TableCell>{wo.building_name || "—"}</TableCell>
+                      <TableCell>{wo.customer_name || "N/A"}</TableCell>
+                      <TableCell>{wo.building_name || "N/A"}</TableCell>
                       <TableCell className="max-w-[300px] truncate">
-                        {wo.description || "—"}
+                        {wo.description || "N/A"}
                       </TableCell>
                       <TableCell>
                         {String(wo.status || "").replace(/_/g, " ")}

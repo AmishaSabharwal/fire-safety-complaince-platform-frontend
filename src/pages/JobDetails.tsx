@@ -1,64 +1,99 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  ExternalLink,
-  Globe,
-  Hash,
-  Mail,
-  MapPin,
-  Phone,
-  Users,
-} from "lucide-react";
+import { FileText, FolderOpen, MapPin, PackageSearch } from "lucide-react";
+
+import { JobAssign } from "@/components/jobs/jobAssign";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { getBuilding } from "@/services/buildings";
+import { getAsset, type AssetDetail } from "@/services/assets";
+import {
+  getBuilding,
+  listBuildingSitePackDocuments,
+} from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
+import { listFloors } from "@/services/floors";
 import { listTeamMembers } from "@/services/teams";
 import { getWorkOrder, listWorkOrderDefects } from "@/services/workOrders";
-import { JobAssign } from "@/components/jobs/jobAssign";
 
-function safeDateLabel(value: any) {
-  if (!value) return "N/A";
-  try {
-    return format(new Date(value), "dd MMM yyyy");
-  } catch {
-    return String(value);
-  }
+type JobTab = "overview" | "assets" | "tasks" | "documents";
+
+function asNumber(value: any, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
 }
 
-function safeDateTimeLabel(value: any) {
-  if (!value) return null;
-  try {
-    return format(new Date(value), "dd MMM yyyy, hh:mm a");
-  } catch {
-    return String(value);
-  }
+function percent(done: number, total: number) {
+  if (!total) return 0;
+  return Math.round((done / total) * 100);
+}
+
+function statusLabel(value: any) {
+  return String(value || "pending").replace(/_/g, " ");
+}
+
+function isComplete(value: any) {
+  const status = statusLabel(value).toLowerCase();
+  return (
+    status === "completed" || status === "complete" || status === "resolved"
+  );
+}
+
+function fileName(doc: any) {
+  return doc?.file_name || doc?.name || doc?.label || "Site pack document";
+}
+
+function floorLabel(asset?: AssetDetail, floorId?: string | null) {
+  return asset?.floor_name || asset?.floor || floorId || "Unassigned";
 }
 
 function initials(value: any) {
-  const s = String(value || "").trim();
-  if (!s) return "NA";
-  const parts = s.split(/\s+/).filter(Boolean);
-  const a = parts[0]?.[0] || "N";
-  const b = parts.length > 1 ? parts[parts.length - 1]?.[0] : parts[0]?.[1];
-  return `${a}${b || ""}`.toUpperCase();
+  const parts = String(value || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "JD";
+  return `${parts[0]?.[0] || ""}${parts.length > 1 ? parts[parts.length - 1]?.[0] || "" : parts[0]?.[1] || ""}`.toUpperCase();
+}
+
+function ProgressLine({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "h-1.5 overflow-hidden rounded-full bg-slate-100",
+        className,
+      )}
+    >
+      <div
+        className="h-full rounded-full bg-blue-600"
+        style={{ width: `${Math.max(0, Math.min(value, 100))}%` }}
+      />
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="text-center">
+      <div className="text-[10px] font-semibold text-slate-500">{label}</div>
+      <div className="mt-1 text-sm font-bold text-slate-950">{value}</div>
+    </div>
+  );
 }
 
 export default function JobDetails() {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
-  const [activeTab, setActiveTab] = useState<"job" | "assign_task">("job");
+  const [activeTab, setActiveTab] = useState<JobTab>("overview");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -85,6 +120,20 @@ export default function JobDetails() {
     retry: 1,
   });
 
+  const { data: floors = [] } = useQuery({
+    queryKey: ["work-order-details", workOrderId, "floors", buildingId],
+    queryFn: async () => listFloors({ building: buildingId }),
+    enabled: !!buildingId,
+    retry: 1,
+  });
+
+  const { data: sitePacks = [] } = useQuery({
+    queryKey: ["work-order-details", workOrderId, "site-packs", buildingId],
+    queryFn: async () => listBuildingSitePackDocuments(buildingId),
+    enabled: !!buildingId,
+    retry: 1,
+  });
+
   const { data: teamMembers = [] } = useQuery({
     queryKey: ["work-order-details", workOrderId, "team-members", teamId],
     queryFn: async () => {
@@ -105,467 +154,522 @@ export default function JobDetails() {
     retry: 1,
   });
 
-  const shouldLockTeamChange = useMemo(() => {
-    const hasTasks = (defects as any[])?.length > 0;
-    const hasTeamAssigned = Boolean(teamId);
-    return hasTasks && hasTeamAssigned;
-  }, [defects, teamId, wo]);
+  const assetIds = useMemo(() => {
+    return Array.from(
+      new Set(
+        (defects as any[])
+          .map((defect) => String(defect?.asset || "").trim())
+          .filter(Boolean),
+      ),
+    );
+  }, [defects]);
 
-  const workflowSteps = useMemo(() => {
-    const createdAt = safeDateTimeLabel((wo as any)?.created_at);
-    const assignedAt = safeDateTimeLabel((wo as any)?.updated_at);
-    const assignedTo = safeDateTimeLabel((wo as any)?.updated_at);
-    const completedAt = safeDateTimeLabel((wo as any)?.completed_at);
+  const { data: assetsById = {} } = useQuery<Record<string, AssetDetail>>({
+    queryKey: [
+      "work-order-details",
+      workOrderId,
+      "defect-assets",
+      assetIds.join(","),
+    ],
+    queryFn: async () => {
+      const results = await Promise.all(
+        assetIds.map(async (assetId) => {
+          try {
+            return [assetId, await getAsset(assetId)] as const;
+          } catch {
+            return [assetId, null] as const;
+          }
+        }),
+      );
 
-    return [
+      return results.reduce<Record<string, AssetDetail>>(
+        (acc, [assetId, asset]) => {
+          if (asset) acc[assetId] = asset;
+          return acc;
+        },
+        {},
+      );
+    },
+    enabled: assetIds.length > 0,
+    retry: 1,
+  });
+
+  const defectiveAssets = useMemo(() => {
+    const map = new Map<string, { asset?: AssetDetail; defects: any[] }>();
+    (defects as any[]).forEach((defect) => {
+      const assetId = String(defect?.asset || "").trim() || "unknown";
+      const current = map.get(assetId) || {
+        asset: assetsById[assetId],
+        defects: [],
+      };
+      current.defects.push(defect);
+      map.set(assetId, current);
+    });
+    return Array.from(map.entries()).map(([assetId, value]) => ({
+      assetId,
+      ...value,
+    }));
+  }, [assetsById, defects]);
+
+  const floorSummary = useMemo(() => {
+    const floorMap = new Map<
+      string,
       {
-        key: "created",
-        title: "Work Order Created",
-        subtitle: createdAt || "N/A",
-        done: true,
-      },
-      {
-        key: "assigned",
-        title: "Team Assigned",
-        subtitle: assignedAt || "N/A",
-        done: Boolean((wo as any)?.team || (wo as any)?.assigned_to),
-      },
-      {
-        key: "assigned",
-        title: "Tasks Assigned",
-        subtitle: assignedTo || "N/A",
-        done: true,
-      },
-      {
-        key: "completed",
-        title: "Work Completed",
-        subtitle: completedAt || "Pending",
-        done: Boolean((wo as any)?.completed_at),
-      },
-    ];
-  }, [wo]);
+        floor: string;
+        assetCount: number;
+        assetIds: Set<string>;
+        completedDefects: number;
+        totalDefects: number;
+      }
+    >();
+
+    floors.forEach((floor: any) => {
+      const label =
+        floor.floor_name || floor.name || `Floor ${floor.floor_number}`;
+      floorMap.set(label, {
+        floor: label,
+        assetCount: asNumber(floor.asset_count),
+        assetIds: new Set(),
+        completedDefects: 0,
+        totalDefects: 0,
+      });
+    });
+
+    defectiveAssets.forEach(({ asset, assetId, defects: assetDefects }) => {
+      const label = floorLabel(asset);
+      const current = floorMap.get(label) || {
+        floor: label,
+        assetCount: 0,
+        assetIds: new Set<string>(),
+        completedDefects: 0,
+        totalDefects: 0,
+      };
+
+      const resolvedAssetId = String(asset?.id || assetId || "").trim();
+      if (resolvedAssetId) current.assetIds.add(resolvedAssetId);
+      current.assetCount = Math.max(current.assetCount, current.assetIds.size);
+      current.completedDefects += assetDefects.filter((defect) =>
+        isComplete(defect?.status),
+      ).length;
+      current.totalDefects += assetDefects.length;
+      floorMap.set(label, current);
+    });
+
+    return Array.from(floorMap.values()).map(
+      ({ assetIds: _assetIds, ...floor }) => floor,
+    );
+  }, [defectiveAssets, floors]);
+
+  const totalFloors =
+    floors.length || asNumber((building as any)?.total_floors);
+  const totalAssets =
+    asNumber((building as any)?.asset_count) ||
+    defectiveAssets.length ||
+    assetIds.length;
+  const completedTasks = (defects as any[]).filter((defect) =>
+    isComplete(defect?.status),
+  ).length;
+  const totalTasks = (defects as any[]).length;
+  const completedAssets = defectiveAssets.filter(({ defects: assetDefects }) =>
+    assetDefects.every((defect) => isComplete(defect?.status)),
+  ).length;
+  const overallProgress = percent(
+    completedTasks || completedAssets,
+    totalTasks || totalAssets,
+  );
+  const address = [
+    (building as any)?.address,
+    (building as any)?.city,
+    (building as any)?.postcode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const logoUrl = String(
+    (customer as any)?.company_logo ||
+      (customer as any)?.logo_url ||
+      (wo as any)?.customer_logo ||
+      "",
+  ).trim();
+  const logoName =
+    (customer as any)?.name ||
+    (wo as any)?.customer_name ||
+    (building as any)?.name;
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-gray-50 p-6 font-sans">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate(-1)}
-              aria-label="Back"
-              className="mt-0.5"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div className="min-w-0">
-              <h1 className="text-[22px] font-bold text-gray-900 leading-tight">
-                Job Details
-              </h1>
-              <p className="text-sm text-gray-500">
-                Detailed view of the current work order status and requirements.
-              </p>
-            </div>
-          </div>
+      <div className="min-h-screen bg-slate-50 p-6 font-sans">
+        <div className="mb-4">
+          <h1 className="text-2xl font-bold leading-tight text-slate-950">
+            Job Details
+          </h1>
+          <p className="text-sm font-medium text-slate-500">
+            Detailed view of the current work order status and requirements.
+          </p>
         </div>
 
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as any)}
-          className="w-full"
-        >
-          <TabsList className="border-b border-gray-200 bg-transparent p-0 mb-6 h-auto w-full justify-start rounded-none">
-            <TabsTrigger
-              value="job"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
-            >
-              Job Details
-            </TabsTrigger>
-            <TabsTrigger
-              value="assign_task"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-gray-900 data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-black text-gray-500"
-            >
-              Assign Task
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="job" className="mt-0">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-4 space-y-6">
-                <Card className="border border-gray-200 shadow-sm">
-                  <CardContent className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
-                          Customer Information
-                        </div>
-                        <div className="mt-2 text-base font-black text-gray-900 truncate">
-                          {(customer as any)?.name ||
-                            (wo as any)?.customer_name ||
-                            "Customer"}
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                          <span className="inline-flex items-center gap-1">
-                            <Hash className="h-3.5 w-3.5" />
-                            Ref: {(customer as any)?.account_reference || "N/A"}
-                          </span>
-                          {(customer as any)?.service_tier && (
-                            <span className="inline-flex items-center gap-1">
-                              <ExternalLink className="h-3.5 w-3.5" />
-                              {String((customer as any)?.service_tier)}
-                            </span>
-                          )}
-                          {(customer as any)?.industry_sector && (
-                            <span className="inline-flex items-center gap-1">
-                              <Globe className="h-3.5 w-3.5" />
-                              {String((customer as any)?.industry_sector)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {(customer as any)?.contract_status && (
-                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200">
-                            {String((customer as any)?.contract_status).replace(
-                              /_/g,
-                              " ",
-                            )}
-                          </Badge>
-                        )}
-                        {(customer as any)?.service_tier && (
-                          <Badge
-                            variant="secondary"
-                            className="uppercase text-[10px] font-black tracking-widest"
-                          >
-                            {String((customer as any)?.service_tier).replace(
-                              /_/g,
-                              " ",
-                            )}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    <Separator className="my-4" />
-
-                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                      Primary Contact
-                    </div>
-                    <div className="mt-2 space-y-1 text-sm">
-                      <div className="font-bold text-gray-900">
-                        {(customer as any)?.primary_contact_name || "N/A"}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-3.5 w-3.5" />
-                          <span className="truncate">
-                            {(customer as any)?.primary_contact_email || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-3.5 w-3.5" />
-                          <span className="truncate">
-                            {(customer as any)?.primary_contact_phone || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        <div className="flex items-start gap-2">
-                          <MapPin className="h-3.5 w-3.5 mt-0.5" />
-                          <span className="line-clamp-2">
-                            {[
-                              (customer as any)?.address,
-                              (customer as any)?.city,
-                              (customer as any)?.postcode,
-                            ]
-                              .filter(Boolean)
-                              .join(", ") || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border border-gray-200 shadow-sm">
-                  <CardContent className="p-5">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
-                      Building Information
-                    </div>
-                    <div className="mt-3 flex items-start gap-3">
-                      <div className="h-10 w-10 rounded-xl border border-gray-200 bg-white grid place-items-center text-gray-700">
-                        <Building2 className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-black text-gray-900 truncate">
-                          {(building as any)?.name ||
-                            (wo as any)?.building_name ||
-                            "Building"}
-                        </div>
-                        <div className="mt-1 text-xs text-gray-500 line-clamp-2">
-                          {[
-                            (building as any)?.address,
-                            (building as any)?.city,
-                            (building as any)?.postcode,
-                          ]
-                            .filter(Boolean)
-                            .join(", ") || "N/A"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <Separator className="my-4" />
-
-                    <div className="grid grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                          Reference
-                        </div>
-                        <div className="mt-1 font-black text-gray-900">
-                          {(building as any)?.reference_code || "N/A"}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                          Floors
-                        </div>
-                        <div className="mt-1 font-black text-gray-900">
-                          {Number(
-                            (building as any)?.total_floors ??
-                              (building as any)?.floor_count ??
-                              0,
-                          ) || "N/A"}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border border-gray-200 shadow-sm">
-                  <CardContent className="p-5">
-                    <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
-                      Work Order Summary
-                    </div>
-
-                    <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                            WO Number
-                          </div>
-                          <div className="mt-1 text-base font-black text-gray-900">
-                            {woLoading
-                              ? "Loadingâ€¦"
-                              : (wo as any)?.work_order_number ||
-                                `WO-${workOrderId}`}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                            Date
-                          </div>
-                          <div className="mt-1 text-sm font-black text-gray-900">
-                            {safeDateLabel((wo as any)?.created_at)}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                            Status
-                          </div>
-                          <div className="mt-1">
-                            <Badge
-                              variant="secondary"
-                              className="uppercase text-[10px] font-black tracking-widest"
-                            >
-                              {String((wo as any)?.status || "created").replace(
-                                /_/g,
-                                " ",
-                              )}
-                            </Badge>
-                          </div>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                            Priority
-                          </div>
-                          <div className="mt-1">
-                            <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 uppercase text-[10px] font-black tracking-widest border border-amber-200">
-                              {String(
-                                (wo as any)?.priority || "medium",
-                              ).replace(/_/g, " ")}
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+        <Card className="border-slate-200 bg-white shadow-sm">
+          <CardContent className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-100 bg-white">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={`${logoName || "Company"} logo`}
+                    className="h-full w-full object-contain p-2"
+                  />
+                ) : (
+                  <span className="text-sm font-black text-sky-700">
+                    {initials(logoName || "Job Details")}
+                  </span>
+                )}
               </div>
-
-              <div className="lg:col-span-8 space-y-6">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
-                  <Card className="border border-gray-200 shadow-sm overflow-hidden h-full">
-                    <CardContent className="p-0 h-full">
-                      <div className="bg-white text-gray-900 p-6 rounded-xl h-full flex flex-col">
-                        <div className="text-[11px] font-black tracking-widest uppercase text-gray-400">
-                          Workflow Progress
-                        </div>
-
-                        <div className="mt-5 space-y-5 flex-1">
-                          {workflowSteps.map((step, idx) => (
-                            <div
-                              key={step.key}
-                              className="flex items-start gap-4"
-                            >
-                              <div className="relative">
-                                <div
-                                  className={cn(
-                                    "h-3.5 w-3.5 rounded-full mt-1",
-                                    step.done
-                                      ? "bg-emerald-500"
-                                      : "bg-gray-300",
-                                  )}
-                                />
-                                {idx !== workflowSteps.length - 1 && (
-                                  <div className="absolute left-[6px] top-5 h-[34px] w-px bg-gray-200" />
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <div
-                                  className={cn(
-                                    "text-sm font-black",
-                                    step.done
-                                      ? "text-gray-900"
-                                      : "text-gray-500",
-                                  )}
-                                >
-                                  {step.title}
-                                </div>
-                                <div
-                                  className={cn(
-                                    "text-xs mt-0.5",
-                                    step.done
-                                      ? "text-gray-600"
-                                      : "text-gray-400",
-                                  )}
-                                >
-                                  {step.subtitle}
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="mt-6">
-                          {/* intentionally removed: View Full History */}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="border border-gray-200 shadow-sm h-full">
-                    <CardContent className="p-5 h-full flex flex-col">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="text-[11px] font-black tracking-tight uppercase text-gray-400">
-                          Assigned Team
-                        </div>
-                        {workOrderId && !shouldLockTeamChange && (
-                          <Button
-                            variant="link"
-                            className="p-0 h-auto text-xs font-black text-blue-600"
-                            onClick={() =>
-                              navigate(
-                                `/work-orders/${workOrderId}/assign-team`,
-                              )
-                            }
-                          >
-                            Change
-                          </Button>
-                        )}
-                        {workOrderId && shouldLockTeamChange && (
-                          <ArrowRight
-                            className="h-4 w-4 text-gray-400"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex items-start gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-white border border-gray-200 grid place-items-center text-gray-900 shrink-0">
-                          <Users className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 flex-1 text-left">
-                          <div className="text-sm font-black text-gray-900 inline-flex items-center gap-2">
-                            <span className="min-w-0 truncate">
-                              {(wo as any)?.team_name || "Unassigned"}
-                            </span>
-                            {teamMembers.length ? (
-                              <span className="text-gray-500 font-bold shrink-0">
-                                ({teamMembers.length} members)
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="mt-1 text-[10px] font-black tracking-widest uppercase text-blue-600">
-                            {teamId ? "Active Team" : "No team assigned"}
-                          </div>
-                        </div>
-                      </div>
-
-                      {teamMembers.length > 0 && (
-                        <div className="mt-5 space-y-3">
-                          {(teamMembers as any[]).slice(0, 6).map((m: any) => (
-                            <div
-                              key={m.id}
-                              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between gap-3"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div className="h-10 w-10 rounded-full border border-gray-200 bg-white grid place-items-center text-xs font-black text-gray-700 shrink-0">
-                                  {initials(m.user_name || m.user_email)}
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="text-sm font-black text-gray-900 truncate">
-                                    {m.user_name || m.user_email || "Member"}
-                                  </div>
-                                  <div className="text-[10px] text-gray-500 uppercase tracking-widest font-black">
-                                    {String(m.role || "member").replace(
-                                      /_/g,
-                                      " ",
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                              <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 uppercase text-[10px] font-black tracking-widest border border-emerald-200 shrink-0">
-                                Available
-                              </Badge>
-                            </div>
-                          ))}
-                          {teamMembers.length > 6 && (
-                            <div className="text-xs text-gray-500">
-                              Showing 6 of {teamMembers.length} members.
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+              <div className="min-w-0">
+                <h1 className="truncate text-xl font-bold text-slate-950">
+                  {(building as any)?.name ||
+                    (wo as any)?.building_name ||
+                    (woLoading ? "Loading..." : "Job Details")}
+                </h1>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500">
+                  <span>
+                    {(building as any)?.reference_code ||
+                      (wo as any)?.work_order_number ||
+                      `WO-${workOrderId}`}
+                  </span>
+                  <span>
+                    {(customer as any)?.name || (wo as any)?.customer_name}
+                  </span>
+                  {address && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {address}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
+
+            <div className="grid grid-cols-2 items-center gap-5 sm:grid-cols-4 lg:min-w-[420px]">
+              <Metric label="Total Floors" value={totalFloors || "N/A"} />
+              <Metric label="Total Assets" value={totalAssets || "N/A"} />
+              <Metric label="Completed" value={completedTasks || 0} />
+              <div className="flex justify-center">
+                <div className="grid h-14 w-14 place-items-center rounded-full border-[6px] border-blue-600 bg-white text-xs font-bold text-slate-950">
+                  {overallProgress}%
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as JobTab)}
+          className="mt-5"
+        >
+          <TabsList className="h-auto w-full justify-start rounded-none border-b border-slate-200 bg-transparent p-0">
+            {[
+              ["overview", "Overview"],
+              ["assets", "Asset"],
+              ["tasks", "Tasks"],
+              ["documents", "Documents"],
+            ].map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="rounded-none border-b-2 border-transparent bg-transparent px-4 pb-3 pt-2 text-xs font-bold text-slate-500 shadow-none data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none"
+              >
+                {label}
+                {value === "assets" && defectiveAssets.length > 0 && (
+                  <span className="ml-1 h-1.5 w-1.5 rounded-full bg-rose-500" />
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="overview" className="mt-5">
+            <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)_340px]">
+              <Card className="border-slate-200 bg-white shadow-sm">
+                <CardContent className="p-5">
+                  <h2 className="text-sm font-bold text-slate-950">
+                    Building Information
+                  </h2>
+                  <div className="mt-5 space-y-4 text-xs">
+                    <div>
+                      <div className="font-semibold text-slate-500">
+                        Address
+                      </div>
+                      <div className="mt-1 font-semibold text-slate-900">
+                        {address || "N/A"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-500">
+                        Building Type
+                      </div>
+                      <div className="mt-1 font-semibold text-slate-900">
+                        {(building as any)?.building_type || "N/A"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-500">
+                        Construction Year
+                      </div>
+                      <div className="mt-1 font-semibold text-slate-900">
+                        {(building as any)?.year_built || "N/A"}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 bg-white shadow-sm">
+                <CardContent className="p-5">
+                  <h2 className="text-sm font-bold text-slate-950">
+                    Floor Summary
+                  </h2>
+                  <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                    <div className="grid grid-cols-12 bg-slate-50 px-4 py-3 text-[11px] font-bold text-slate-500">
+                      <div className="col-span-5">Floor</div>
+                      <div className="col-span-2 text-center">Assets</div>
+                      <div className="col-span-5">Progress</div>
+                    </div>
+                    {floorSummary.length === 0 ? (
+                      <div className="p-5 text-sm text-slate-500">
+                        No floor information found.
+                      </div>
+                    ) : (
+                      floorSummary.map((floor) => {
+                        const value = percent(
+                          floor.completedDefects,
+                          floor.totalDefects,
+                        );
+                        return (
+                          <div
+                            key={floor.floor}
+                            className="grid grid-cols-12 items-center border-t border-slate-100 px-4 py-4 text-xs"
+                          >
+                            <div className="col-span-5 font-bold text-slate-950">
+                              {floor.floor}
+                            </div>
+                            <div className="col-span-2 text-center font-bold text-slate-950">
+                              {floor.assetCount}
+                            </div>
+                            <div className="col-span-5 flex items-center gap-3">
+                              <ProgressLine value={value} className="flex-1" />
+                              <span className="w-9 text-right font-bold text-slate-950">
+                                {value}%
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 bg-white shadow-sm">
+                <CardContent className="p-5">
+                  <h2 className="text-sm font-bold text-slate-950">
+                    Building Progress
+                  </h2>
+                  <div className="mt-5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-500">
+                      Overall Progress
+                    </span>
+                    <span className="font-bold text-slate-950">
+                      {overallProgress}%
+                    </span>
+                  </div>
+                  <ProgressLine value={overallProgress} className="mt-3" />
+                  <div className="mt-6 space-y-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-slate-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Assets Completed
+                      </span>
+                      <span className="font-bold text-slate-950">
+                        {completedAssets} (
+                        {percent(completedAssets, totalAssets)}%)
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-slate-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        Assets Pending
+                      </span>
+                      <span className="font-bold text-slate-950">
+                        {Math.max(totalAssets - completedAssets, 0)} (
+                        {percent(
+                          Math.max(totalAssets - completedAssets, 0),
+                          totalAssets,
+                        )}
+                        %)
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-slate-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+                        Tasks Completed
+                      </span>
+                      <span className="font-bold text-slate-950">
+                        {completedTasks} ({percent(completedTasks, totalTasks)}
+                        %)
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-slate-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                        Tasks Pending
+                      </span>
+                      <span className="font-bold text-slate-950">
+                        {Math.max(totalTasks - completedTasks, 0)} (
+                        {percent(
+                          Math.max(totalTasks - completedTasks, 0),
+                          totalTasks,
+                        )}
+                        %)
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
-          <TabsContent value="assign_task" className="mt-0">
+          <TabsContent value="assets" className="mt-5">
+            <Card className="border-slate-200 bg-white shadow-sm">
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                    <PackageSearch className="h-4 w-4 text-blue-600" />
+                    Assets With Defects
+                  </h2>
+                  <Badge variant="secondary" className="font-bold">
+                    {defectiveAssets.length} Assets
+                  </Badge>
+                </div>
+
+                {defectiveAssets.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
+                    No defective assets found for this work order.
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <div className="grid grid-cols-12 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                      <div className="col-span-3">Asset</div>
+                      <div className="col-span-2">Floor</div>
+                      <div className="col-span-2">Type</div>
+                      <div className="col-span-2">Defects</div>
+                      <div className="col-span-3">Status</div>
+                    </div>
+                    {defectiveAssets.map(
+                      ({ assetId, asset, defects: assetDefects }) => {
+                        const complete = assetDefects.every((defect) =>
+                          isComplete(defect?.status),
+                        );
+                        return (
+                          <div
+                            key={assetId}
+                            className="grid grid-cols-12 items-center border-t border-slate-100 px-4 py-4 text-xs"
+                          >
+                            <div className="col-span-3 min-w-0">
+                              <div className="truncate font-bold text-slate-950">
+                                {asset?.asset_reference || assetId}
+                              </div>
+                              <div className="truncate font-medium text-slate-500">
+                                {asset?.name || "Asset"}
+                              </div>
+                            </div>
+                            <div className="col-span-2 font-semibold text-slate-700">
+                              {floorLabel(asset)}
+                            </div>
+                            <div className="col-span-2 capitalize text-slate-600">
+                              {String(asset?.asset_type || "N/A").replace(
+                                /_/g,
+                                " ",
+                              )}
+                            </div>
+                            <div className="col-span-2">
+                              <Badge className="bg-rose-50 text-rose-700 hover:bg-rose-50">
+                                {assetDefects.length}
+                              </Badge>
+                            </div>
+                            <div className="col-span-3">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "font-bold",
+                                  complete
+                                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                    : "border-amber-200 bg-amber-50 text-amber-700",
+                                )}
+                              >
+                                {complete ? "Completed" : "Pending"}
+                              </Badge>
+                            </div>
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="tasks" className="mt-5">
             <JobAssign
               workOrderId={workOrderId}
               defects={defects as any}
               members={teamMembers}
             />
+          </TabsContent>
+
+          <TabsContent value="documents" className="mt-5">
+            <Card className="border-slate-200 bg-white shadow-sm">
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                    <FolderOpen className="h-4 w-4 text-blue-600" />
+                    Site Pack Documents
+                  </h2>
+                  <Badge variant="secondary" className="font-bold">
+                    {sitePacks.length} Files
+                  </Badge>
+                </div>
+
+                {sitePacks.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
+                    No site pack documents found for this work order building.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {sitePacks.map((doc: any) => (
+                      <a
+                        key={doc.id}
+                        href={doc.file_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 transition hover:border-blue-300 hover:bg-blue-50/40"
+                      >
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold text-slate-950">
+                            {fileName(doc)}
+                          </div>
+                          <div className="mt-1 truncate text-xs font-medium text-slate-500">
+                            {doc.label || doc.key || "Site pack"}
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>
