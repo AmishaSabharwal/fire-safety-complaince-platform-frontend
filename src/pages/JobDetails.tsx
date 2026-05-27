@@ -282,7 +282,9 @@ export default function JobDetails() {
   );
   const teamLead =
     (teamMembers as any[]).find((member) =>
-      String(member?.role || "").toLowerCase().includes("lead"),
+      String(member?.role || "")
+        .toLowerCase()
+        .includes("lead"),
     ) || (teamMembers as any[])[0];
 
   return (
@@ -495,9 +497,7 @@ export default function JobDetails() {
               icon={<ClipboardList className="h-5 w-5" />}
               title="View Tasks"
               description="View and manage tasks for this job."
-              onClick={() =>
-                navigate(`/work-orders/jobs/${workOrderId}/tasks`)
-              }
+              onClick={() => navigate(`/work-orders/jobs/${workOrderId}/tasks`)}
             />
             <QuickActionCard
               icon={<FolderOpen className="h-5 w-5" />}
