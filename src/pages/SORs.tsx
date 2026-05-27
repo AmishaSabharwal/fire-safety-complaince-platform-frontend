@@ -73,7 +73,7 @@ type SorApiItem = {
   sor_code: string;
   short_description?: string;
   category: string;
-  long_description?: string;
+  description?: string;
   price: string;
   unit: string;
   is_active?: boolean;
@@ -363,7 +363,7 @@ export default function SORs() {
     try {
       await api.post("/api/sor/", {
         short_description: description.trim(),
-        long_description: longDescription.trim(),
+        description: longDescription.trim(),
         sor_code: sorCode.trim(),
         category,
         price: price.trim(),
@@ -886,7 +886,7 @@ export default function SORs() {
                             <TableCell>
                               <div className="max-w-[180px] truncate">
                                 {row.short_description ||
-                                  row.long_description ||
+                                  row.description ||
                                   "—"}
                               </div>
                             </TableCell>
