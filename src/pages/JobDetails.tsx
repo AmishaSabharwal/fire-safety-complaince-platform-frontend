@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -6,27 +6,34 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  ExternalLink,
   FileText,
   FolderOpen,
   Mail,
   MapPin,
-  PackageSearch,
   Phone,
   ShieldCheck,
   User,
   Users,
 } from "lucide-react";
 
+import { JobAssign } from "@/components/jobs/jobAssign";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { getBuilding } from "@/services/buildings";
+import {
+  getBuilding,
+  listBuildingSitePackDocuments,
+} from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listFloors } from "@/services/floors";
 import { listTeamMembers } from "@/services/teams";
-import { getWorkOrder } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderDefects } from "@/services/workOrders";
+
+type JobTab = "details" | "tasks" | "documents";
 
 function asNumber(value: any, fallback = 0) {
   const n = Number(value);
@@ -65,6 +72,10 @@ function detailValue(...values: any[]) {
   return "N/A";
 }
 
+function fileName(doc: any) {
+  return doc?.file_name || doc?.name || doc?.label || "Site pack document";
+}
+
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="text-center">
@@ -89,15 +100,15 @@ function SectionCard({
 }) {
   return (
     <Card className={cn("border-slate-200 bg-white shadow-sm", className)}>
-      <CardContent className="p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
+      <CardContent className="relative p-5">
+        {action && <div className="absolute right-4 top-4">{action}</div>}
+        <div className="mb-5 flex items-center gap-3 pr-10">
           <h2 className="flex items-center gap-3 text-sm font-bold text-slate-950">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-slate-950">
               {icon}
             </span>
             {title}
           </h2>
-          {action}
         </div>
         {children}
       </CardContent>
@@ -127,39 +138,6 @@ function InfoRow({
   );
 }
 
-function QuickActionCard({
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex min-h-[76px] items-center gap-4 rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2"
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-950">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-slate-950">{title}</span>
-        <span className="mt-1 block text-xs font-medium text-slate-500">
-          {description}
-        </span>
-      </span>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-100 text-slate-950 transition group-hover:border-slate-300 group-hover:bg-white">
-        <ArrowRight className="h-4 w-4" />
-      </span>
-    </button>
-  );
-}
-
 function TeamMemberRow({ member }: { member: any }) {
   const name = detailValue(member?.user_name, member?.name, member?.user_email);
   return (
@@ -186,6 +164,7 @@ export default function JobDetails() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
+  const [activeTab, setActiveTab] = useState<JobTab>("details");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -215,6 +194,23 @@ export default function JobDetails() {
   const { data: floors = [] } = useQuery({
     queryKey: ["work-order-details", workOrderId, "floors", buildingId],
     queryFn: async () => listFloors({ building: buildingId }),
+    enabled: !!buildingId,
+    retry: 1,
+  });
+
+  const { data: defects = [] } = useQuery({
+    queryKey: ["work-order-details", workOrderId, "defects"],
+    queryFn: async () => {
+      const res = await listWorkOrderDefects(workOrderId);
+      return Array.isArray(res) ? res : [];
+    },
+    enabled: !!workOrderId,
+    retry: 1,
+  });
+
+  const { data: sitePacks = [] } = useQuery({
+    queryKey: ["work-order-details", workOrderId, "site-packs", buildingId],
+    queryFn: async () => listBuildingSitePackDocuments(buildingId),
     enabled: !!buildingId,
     retry: 1,
   });
@@ -291,224 +287,277 @@ export default function JobDetails() {
     <AppLayout>
       <div className="min-h-screen bg-slate-50 p-6 font-sans">
         <div className="mb-5">
-          <div>
-            <h1 className="text-2xl font-bold leading-tight text-slate-950">
-              Job Details
-            </h1>
-            <p className="text-sm font-medium text-slate-500">
-              Detailed overview of the job assigned to you.
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold leading-tight text-slate-950">
+            Job
+          </h1>
+          <p className="text-sm font-medium text-slate-500">
+            Detailed overview of the job assigned to you.
+          </p>
         </div>
 
-        <Card className="border-slate-200 bg-white shadow-sm">
-          <CardContent className="grid gap-5 p-5 lg:grid-cols-[280px_repeat(4,minmax(0,1fr))] lg:items-center">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-slate-950 text-white shadow-sm">
-                <ClipboardList className="h-7 w-7" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-slate-950">
-                  {woLoading ? "Loading..." : jobNumber}
-                </h2>
-                <Badge className="mt-1 border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-50">
-                  {statusLabel((wo as any)?.status || "in progress")}
-                </Badge>
-                <p className="mt-2 text-xs font-medium text-slate-500">
-                  Created on {createdDate}
-                  {createdTime ? `, ${createdTime}` : ""}
-                </p>
-              </div>
-            </div>
-            <Metric label="Priority" value={priority} />
-            <Metric label="Due Date" value={dueDate} />
-            <Metric label="Job Type" value={jobType} />
-            <Metric label="Assigned To" value={assignedTeam} />
-          </CardContent>
-        </Card>
-
-        <div className="mt-5 grid gap-4 xl:grid-cols-3">
-          <SectionCard
-            icon={<User className="h-4 w-4" />}
-            title="Customer Details"
-            action={
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-slate-300 text-slate-950 hover:bg-slate-50"
-                onClick={() =>
-                  customerId && navigate(`/customers/${customerId}`)
-                }
-                disabled={!customerId}
-              >
-                View Customer
-                <ArrowRight className="ml-2 h-3.5 w-3.5" />
-              </Button>
-            }
-          >
-            <div className="space-y-4">
-              <InfoRow
-                icon={<User className="h-4 w-4" />}
-                label="Customer Name"
-                value={customerName}
-              />
-              <InfoRow
-                icon={<Phone className="h-4 w-4" />}
-                label="Phone"
-                value={customerPhone}
-              />
-              <InfoRow
-                icon={<Mail className="h-4 w-4" />}
-                label="Email"
-                value={customerEmail}
-              />
-              <InfoRow
-                icon={<MapPin className="h-4 w-4" />}
-                label="Address"
-                value={customerAddress}
-              />
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            icon={<Building2 className="h-4 w-4" />}
-            title="Building Details"
-            action={
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-slate-300 text-slate-950 hover:bg-slate-50"
-                onClick={() =>
-                  buildingId && navigate(`/buildings/${buildingId}`)
-                }
-                disabled={!buildingId}
-              >
-                View Building
-                <ArrowRight className="ml-2 h-3.5 w-3.5" />
-              </Button>
-            }
-          >
-            <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_160px]">
-              <div className="space-y-4">
-                <InfoRow
-                  icon={<Building2 className="h-4 w-4" />}
-                  label="Building Name"
-                  value={buildingName}
-                />
-                <InfoRow
-                  icon={<FileText className="h-4 w-4" />}
-                  label="Building Code"
-                  value={buildingCode}
-                />
-                <InfoRow
-                  icon={<ShieldCheck className="h-4 w-4" />}
-                  label="Building Type"
-                  value={detailValue((building as any)?.building_type)}
-                />
-                <InfoRow
-                  icon={<CalendarDays className="h-4 w-4" />}
-                  label="Construction Year"
-                  value={detailValue((building as any)?.year_built)}
-                />
-                <InfoRow
-                  icon={<MapPin className="h-4 w-4" />}
-                  label="Address"
-                  value={address || "N/A"}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-                <Metric label="Total Floors" value={totalFloors || "N/A"} />
-                <Metric label="Total Assets" value={totalAssets || "N/A"} />
-              </div>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            icon={<Users className="h-4 w-4" />}
-            title="Team Details"
-            action={
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-slate-300 text-slate-950 hover:bg-slate-50"
-                onClick={() => navigate("/teams")}
-              >
-                View Team
-                <ArrowRight className="ml-2 h-3.5 w-3.5" />
-              </Button>
-            }
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <InfoRow
-                  icon={<Users className="h-4 w-4" />}
-                  label="Team Name"
-                  value={assignedTeam}
-                />
-                <Badge variant="secondary" className="shrink-0">
-                  {teamMembers.length} Members
-                </Badge>
-              </div>
-              {teamLead && (
-                <div>
-                  <div className="mb-2 text-[10px] font-semibold text-slate-500">
-                    Team Lead
-                  </div>
-                  <TeamMemberRow member={teamLead} />
-                </div>
-              )}
-              <div>
-                <div className="mb-2 text-[10px] font-semibold text-slate-500">
-                  Members
-                </div>
-                <div className="space-y-3">
-                  {(teamMembers as any[])
-                    .filter((member) => member?.id !== teamLead?.id)
-                    .slice(0, 4)
-                    .map((member) => (
-                      <TeamMemberRow key={member.id} member={member} />
-                    ))}
-                  {teamMembers.length === 0 && (
-                    <p className="text-xs font-medium text-slate-500">
-                      No team members assigned.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </SectionCard>
-        </div>
-
-        <SectionCard
-          icon={<ShieldCheck className="h-4 w-4" />}
-          title="Quick Actions"
-          className="mt-5"
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as JobTab)}
+          className="mt-4"
         >
-          <div className="grid gap-3 lg:grid-cols-3">
-            <QuickActionCard
-              icon={<PackageSearch className="h-5 w-5" />}
-              title="View Assets"
-              description="Check and verify assets assigned to this job."
-              onClick={() =>
-                navigate(`/work-orders/jobs/${workOrderId}/assets`)
-              }
+          <TabsList className="h-auto w-full justify-start rounded-none border-b border-slate-200 bg-transparent p-0">
+            {[
+              ["details", "Job Detail"],
+              ["tasks", "Task"],
+              ["documents", "Documents"],
+            ].map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="rounded-none border-b-2 border-transparent bg-transparent px-4 pb-3 pt-2 text-xs font-bold text-slate-500 shadow-none data-[state=active]:border-slate-950 data-[state=active]:bg-transparent data-[state=active]:text-slate-950 data-[state=active]:shadow-none"
+              >
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="details" className="mt-5">
+            <div className="space-y-4">
+              <Card className="border-slate-200 bg-white shadow-sm">
+                <CardContent className="grid gap-5 p-5 lg:grid-cols-[280px_repeat(4,minmax(0,1fr))] lg:items-center">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-slate-950 text-white shadow-sm">
+                      <ClipboardList className="h-7 w-7" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-bold text-slate-950">
+                        {woLoading ? "Loading..." : jobNumber}
+                      </h2>
+                      <Badge className="mt-1 border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-50">
+                        {statusLabel((wo as any)?.status || "in progress")}
+                      </Badge>
+                      <p className="mt-2 text-xs font-medium text-slate-500">
+                        Created on {createdDate}
+                        {createdTime ? `, ${createdTime}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <Metric label="Priority" value={priority} />
+                  <Metric label="Due Date" value={dueDate} />
+                  <Metric label="Job Type" value={jobType} />
+                  <Metric label="Assigned To" value={assignedTeam} />
+                </CardContent>
+              </Card>
+
+              <div className="grid gap-4 xl:grid-cols-3">
+                <SectionCard
+                  icon={<User className="h-4 w-4" />}
+                  title="Customer Details"
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-slate-950 hover:bg-slate-50"
+                      onClick={() =>
+                        customerId && navigate(`/customers/${customerId}`)
+                      }
+                      disabled={!customerId}
+                      aria-label="View customer"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  }
+                >
+                  <div className="space-y-4">
+                    <InfoRow
+                      icon={<User className="h-4 w-4" />}
+                      label="Customer Name"
+                      value={customerName}
+                    />
+                    <InfoRow
+                      icon={<Phone className="h-4 w-4" />}
+                      label="Phone"
+                      value={customerPhone}
+                    />
+                    <InfoRow
+                      icon={<Mail className="h-4 w-4" />}
+                      label="Email"
+                      value={customerEmail}
+                    />
+                    <InfoRow
+                      icon={<MapPin className="h-4 w-4" />}
+                      label="Address"
+                      value={customerAddress}
+                    />
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  icon={<Building2 className="h-4 w-4" />}
+                  title="Building Details"
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-slate-950 hover:bg-slate-50"
+                      onClick={() =>
+                        buildingId && navigate(`/buildings/${buildingId}`)
+                      }
+                      disabled={!buildingId}
+                      aria-label="View building"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  }
+                >
+                  <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_160px]">
+                    <div className="space-y-4">
+                      <InfoRow
+                        icon={<Building2 className="h-4 w-4" />}
+                        label="Building Name"
+                        value={buildingName}
+                      />
+                      <InfoRow
+                        icon={<FileText className="h-4 w-4" />}
+                        label="Building Code"
+                        value={buildingCode}
+                      />
+                      <InfoRow
+                        icon={<ShieldCheck className="h-4 w-4" />}
+                        label="Building Type"
+                        value={detailValue((building as any)?.building_type)}
+                      />
+                      <InfoRow
+                        icon={<CalendarDays className="h-4 w-4" />}
+                        label="Construction Year"
+                        value={detailValue((building as any)?.year_built)}
+                      />
+                      <InfoRow
+                        icon={<MapPin className="h-4 w-4" />}
+                        label="Address"
+                        value={address || "N/A"}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+                      <Metric
+                        label="Total Floors"
+                        value={totalFloors || "N/A"}
+                      />
+                      <Metric
+                        label="Total Assets"
+                        value={totalAssets || "N/A"}
+                      />
+                    </div>
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  icon={<Users className="h-4 w-4" />}
+                  title="Team Details"
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-slate-950 hover:bg-slate-50"
+                      onClick={() => navigate("/teams")}
+                      aria-label="View team"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  }
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <InfoRow
+                        icon={<Users className="h-4 w-4" />}
+                        label="Team Name"
+                        value={assignedTeam}
+                      />
+                      <Badge variant="secondary" className="shrink-0">
+                        {teamMembers.length} Members
+                      </Badge>
+                    </div>
+                    {teamLead && (
+                      <div>
+                        <div className="mb-2 text-[10px] font-semibold text-slate-500">
+                          Team Lead
+                        </div>
+                        <TeamMemberRow member={teamLead} />
+                      </div>
+                    )}
+                    <div>
+                      <div className="mb-2 text-[10px] font-semibold text-slate-500">
+                        Members
+                      </div>
+                      <div className="space-y-3">
+                        {(teamMembers as any[])
+                          .filter((member) => member?.id !== teamLead?.id)
+                          .slice(0, 4)
+                          .map((member) => (
+                            <TeamMemberRow key={member.id} member={member} />
+                          ))}
+                        {teamMembers.length === 0 && (
+                          <p className="text-xs font-medium text-slate-500">
+                            No team members assigned.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </SectionCard>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="tasks" className="mt-5">
+            <JobAssign
+              workOrderId={workOrderId}
+              defects={defects as any}
+              members={teamMembers}
             />
-            <QuickActionCard
-              icon={<ClipboardList className="h-5 w-5" />}
-              title="View Tasks"
-              description="View and manage tasks for this job."
-              onClick={() => navigate(`/work-orders/jobs/${workOrderId}/tasks`)}
-            />
-            <QuickActionCard
-              icon={<FolderOpen className="h-5 w-5" />}
-              title="View Documents"
-              description="Open site pack and job documents."
-              onClick={() =>
-                navigate(`/work-orders/jobs/${workOrderId}/documents`)
-              }
-            />
-          </div>
-        </SectionCard>
+          </TabsContent>
+
+          <TabsContent value="documents" className="mt-5">
+            <Card className="border-slate-200 bg-white shadow-sm">
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                    <FolderOpen className="h-4 w-4 text-slate-950" />
+                    Site Pack Documents
+                  </h2>
+                  <Badge variant="secondary" className="font-bold">
+                    {sitePacks.length} Files
+                  </Badge>
+                </div>
+
+                {sitePacks.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
+                    No site pack documents found for this work order building.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {sitePacks.map((doc: any) => (
+                      <a
+                        key={doc.id}
+                        href={doc.file_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-950 hover:bg-slate-50"
+                      >
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold text-slate-950">
+                            {fileName(doc)}
+                          </div>
+                          <div className="mt-1 truncate text-xs font-medium text-slate-500">
+                            {doc.label || doc.key || "Site pack"}
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );

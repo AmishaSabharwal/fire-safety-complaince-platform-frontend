@@ -167,6 +167,22 @@ export async function listWorkOrderDefects(
   return extractResults(res);
 }
 
+export async function listWorkOrderAssets(
+  woId: string,
+  params?: { page?: number; search?: string },
+): Promise<{
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: any[];
+}> {
+  const res = await api.get(`/api/work-orders/${woId}/assets/`, {
+    page: params?.page,
+    search: params?.search,
+  });
+  return res?.data || res;
+}
+
 export async function addWorkOrderDefect(
   woId: string,
   data: Partial<WorkOrderDefect>,

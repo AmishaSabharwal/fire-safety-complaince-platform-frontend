@@ -293,7 +293,7 @@ export default function PlanWorkOrder() {
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-5 w-5 text-gray-900" />
                 <h1 className="text-[22px] font-bold text-gray-900 leading-tight">
-                  Plan Work Order
+                  Create Job
                 </h1>
               </div>
               <p className="text-sm text-gray-500">
@@ -347,7 +347,7 @@ export default function PlanWorkOrder() {
         {!workOrderId ? (
           <div className="bg-white border border-gray-200 rounded-lg p-8 text-sm text-gray-600 shadow-sm">
             Missing work order context. Open this page from a Work Order and
-            click “Plan Work Order”.
+            click “Create Job”.
           </div>
         ) : null}
 
