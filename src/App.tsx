@@ -52,6 +52,9 @@ import AssignTeam from "./pages/AssignTeam";
 import WorkOrderDetails from "./pages/WorkOrderDetails";
 import JobsList from "./pages/JobsList";
 import JobDetails from "./pages/JobDetails";
+import JobAssets from "./pages/JobAssets";
+import JobTasks from "./pages/JobTasks";
+import JobDocuments from "./pages/JobDocuments";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -264,6 +267,30 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <JobDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/work-orders/jobs/:id/assets"
+              element={
+                <ProtectedRoute>
+                  <JobAssets />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/work-orders/jobs/:id/tasks"
+              element={
+                <ProtectedRoute>
+                  <JobTasks />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/work-orders/jobs/:id/documents"
+              element={
+                <ProtectedRoute>
+                  <JobDocuments />
                 </ProtectedRoute>
               }
             />

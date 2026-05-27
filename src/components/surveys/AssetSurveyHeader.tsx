@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ImagePreviewDialog } from "@/components/common/ImagePreviewDialog";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 import type { AssetDetail } from "@/services/assets";
 import { Building2 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 
 type ChecklistStats = {
   checked: number;
@@ -171,23 +171,12 @@ export function AssetSurveyHeader({
           </div>
         </div>
       </div>
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-4xl p-8">
-          <DialogHeader>
-            <DialogTitle>{asset.asset_reference} Preview</DialogTitle>
-          </DialogHeader>
-
-          {assetImageUrl && (
-            <div className="flex items-center justify-center">
-              <img
-                src={assetImageUrl}
-                alt="Preview"
-                className="h-[500px] w-[500px] rounded-md object-cover border"
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ImagePreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        imageUrl={assetImageUrl}
+        title={`${asset.asset_reference} Preview`}
+      />
     </div>
   );
 }

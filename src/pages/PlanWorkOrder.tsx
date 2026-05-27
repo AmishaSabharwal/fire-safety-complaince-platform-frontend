@@ -3,12 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ImagePreviewDialog } from "@/components/common/ImagePreviewDialog";
 import { Input } from "@/components/ui/input";
 import {
   getWorkOrder,
@@ -1517,32 +1512,15 @@ export default function PlanWorkOrder() {
           </section>
         </div>
       </div>
-      <Dialog
+      <ImagePreviewDialog
         open={!!previewImage}
         onOpenChange={(open) => {
           if (!open) setPreviewImage(null);
         }}
-      >
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-0 overflow-hidden">
-          <DialogHeader className="px-5 pt-5">
-            <DialogTitle className="truncate">
-              {previewImage?.title || "Image preview"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="px-5 pb-5">
-            {previewImage?.url ? (
-              <div className="rounded-xl border border-gray-200 bg-black/5 overflow-hidden">
-                <img
-                  src={previewImage.url}
-                  alt={previewImage.title}
-                  className="w-full max-h-[75vh] object-contain bg-black/5"
-                  draggable={false}
-                />
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+        imageUrl={previewImage?.url}
+        title={previewImage?.title || "Image preview"}
+        imageClassName="object-contain"
+      />
     </AppLayout>
   );
 }
