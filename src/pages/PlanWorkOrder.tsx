@@ -1088,23 +1088,47 @@ export default function PlanWorkOrder() {
                                                                   defectKey,
                                                                 );
                                                                 try {
-                                                                  const optimized = await optimizeWorkOrderPlanTaskAi(
-                                                                    workOrderId,
-                                                                    {
-                                                                      defect_id: defectKey,
-                                                                      manual_task: String(draft || "").trim(),
-                                                                    },
-                                                                  );
-                                                                  const rawTask = optimized?.task;
+                                                                  const optimized =
+                                                                    await optimizeWorkOrderPlanTaskAi(
+                                                                      workOrderId,
+                                                                      {
+                                                                        defect_id:
+                                                                          defectKey,
+                                                                        manual_task:
+                                                                          String(
+                                                                            draft ||
+                                                                              "",
+                                                                          ).trim(),
+                                                                      },
+                                                                    );
+                                                                  const rawTask =
+                                                                    optimized?.task;
                                                                   // Unwrap nested { task: "..." } shape
-                                                                  const taskText = typeof rawTask === "object" && rawTask !== null
-                                                                    ? (rawTask as { task?: string }).task
-                                                                    : rawTask;
-                                                                  if (taskText) {
-                                                                    setOptimizedTaskByDefectId((prev) => ({
-                                                                      ...prev,
-                                                                      [defectKey]: String(taskText),
-                                                                    }));
+                                                                  const taskText =
+                                                                    typeof rawTask ===
+                                                                      "object" &&
+                                                                    rawTask !==
+                                                                      null
+                                                                      ? (
+                                                                          rawTask as {
+                                                                            task?: string;
+                                                                          }
+                                                                        ).task
+                                                                      : rawTask;
+                                                                  if (
+                                                                    taskText
+                                                                  ) {
+                                                                    setOptimizedTaskByDefectId(
+                                                                      (
+                                                                        prev,
+                                                                      ) => ({
+                                                                        ...prev,
+                                                                        [defectKey]:
+                                                                          String(
+                                                                            taskText,
+                                                                          ),
+                                                                      }),
+                                                                    );
                                                                   }
                                                                 } finally {
                                                                   setGeneratingTaskForDefectId(

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bold,
@@ -18,7 +18,6 @@ import {
   CardContent,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Command,
@@ -73,7 +72,7 @@ type SorApiItem = {
   sor_code: string;
   short_description?: string;
   category: string;
-  long_description?: string;
+  description?: string;
   price: string;
   unit: string;
   is_active?: boolean;
@@ -133,6 +132,10 @@ export default function SORs() {
 
   // Bulk upload
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [bulkUploadResult, setBulkUploadResult] = useState<{
+    createdCount: number;
+    failures: Array<{ row_number: number; message: string }>;
+  } | null>(null);
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<FilePreview | null>(null);
 
@@ -142,6 +145,7 @@ export default function SORs() {
 
   // List & loading
   const [sorList, setSorList] = useState<SorApiItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [listPage, setListPage] = useState(1);
   const listPageSize = 10;
   const [isListLoading, setIsListLoading] = useState(false);
@@ -162,6 +166,7 @@ export default function SORs() {
     {},
   );
   const [sorFilter, setSorFilter] = useState("");
+  const [debouncedSorFilter, setDebouncedSorFilter] = useState("");
 
   // ─── API helpers ────────────────────────────────────────────────────────────
   const extractPaginated = <T,>(
@@ -176,35 +181,45 @@ export default function SORs() {
     return { results, next };
   };
 
-  const refreshSorList = async () => {
+  const refreshSorList = useCallback(async () => {
     setIsListLoading(true);
     try {
-      const all: SorApiItem[] = [];
-      let nextUrl: string | null = "/api/sor/";
-      const seen = new Set<string>();
-      for (let page = 0; page < 500 && nextUrl; page += 1) {
-        if (seen.has(nextUrl)) break;
-        seen.add(nextUrl);
-        const res =
-          page === 0
-            ? await api.get(nextUrl, { page_size: 200 })
-            : await api.get(nextUrl);
-        const { results, next } = extractPaginated<SorApiItem>(res);
-        all.push(...results);
-        nextUrl = next;
-      }
-      setSorList(all);
+      const res: any = await api.get("/api/sor/", {
+        page: listPage,
+        page_size: listPageSize,
+        search: debouncedSorFilter,
+        _t: Date.now(),
+      });
+      const pageData = res?.data?.results ? res.data : res;
+      const count = pageData?.count ?? 0;
+      const results = Array.isArray(pageData?.results)
+        ? (pageData.results as SorApiItem[])
+        : extractResults<SorApiItem>(res);
+
+      setSorList(results);
+      setTotalCount(count);
     } catch {
       // ignore
     } finally {
       setIsListLoading(false);
     }
-  };
+  }, [listPage, listPageSize, debouncedSorFilter]);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSorFilter(sorFilter);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [sorFilter]);
+
+  // Reset page when search term changes
+  useEffect(() => {
+    setListPage(1);
+  }, [debouncedSorFilter]);
 
   useEffect(() => {
     void refreshSorList();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshSorList]);
 
   useEffect(() => {
     if (isManageView && !sorCode && !isSorCodeLoading) {
@@ -363,7 +378,7 @@ export default function SORs() {
     try {
       await api.post("/api/sor/", {
         short_description: description.trim(),
-        long_description: longDescription.trim(),
+        description: longDescription.trim(),
         sor_code: sorCode.trim(),
         category,
         price: price.trim(),
@@ -559,7 +574,7 @@ export default function SORs() {
 
   const onBulkSave = async () => {
     if (isBulkSaving) return;
-    if (!bulkFile || !filePreview) {
+    if (!bulkFile) {
       toast({
         title: "Choose a file",
         description: "Upload a .csv, .xlsx or .xls file.",
@@ -568,107 +583,12 @@ export default function SORs() {
       return;
     }
 
-    const headerIndex = new Map<string, number>();
-    filePreview.headers.forEach((h, idx) =>
-      headerIndex.set(normalizeHeaderKey(h), idx),
-    );
-    const getIndex = (aliases: string[]) => {
-      for (const a of aliases) {
-        const idx = headerIndex.get(normalizeHeaderKey(a));
-        if (typeof idx === "number") return idx;
-      }
-      return -1;
-    };
-
-    const idxDescription = getIndex([
-      "short_description",
-      "short description",
-      "description",
-      "desc",
-    ]);
-    const idxSorCode = getIndex(["sor_code", "sor code", "sorcode", "code"]);
-    const idxCategory = getIndex(["category"]);
-    const idxPrice = getIndex(["price", "rate"]);
-    const idxUnit = getIndex(["unit", "units", "uom"]);
-
-    const missing: string[] = [];
-    if (idxDescription < 0) missing.push("short_description");
-    if (idxCategory < 0) missing.push("category");
-    if (idxPrice < 0) missing.push("price");
-    if (idxUnit < 0) missing.push("unit");
-    if (missing.length > 0) {
-      toast({
-        title: "Invalid template",
-        description: `Missing column(s): ${missing.join(", ")}`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const records: Array<{
-      rowNumber: number;
-      payload: {
-        short_description: string;
-        category: string;
-        price: string;
-        unit: string;
-      };
-    }> = [];
-    const prepErrors: string[] = [];
-
-    filePreview.rows.forEach((r, index) => {
-      const rowNumber = index + 2;
-      const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
-      const desc = get(idxDescription);
-      const categoryRaw = get(idxCategory);
-      const priceRaw = get(idxPrice);
-      const unitRaw = get(idxUnit);
-      const sorCodeRaw = idxSorCode >= 0 ? get(idxSorCode) : "";
-      // Allow legacy templates with sor_code column, but ignore it (backend auto-generates)
-      if ([desc, categoryRaw, priceRaw, unitRaw, sorCodeRaw].every((v) => !v))
-        return;
-      if (!desc)
-        prepErrors.push(`Row ${rowNumber}: short_description is required.`);
-      if (!categoryRaw)
-        prepErrors.push(`Row ${rowNumber}: category is required.`);
-      if (!priceRaw) prepErrors.push(`Row ${rowNumber}: price is required.`);
-      if (!unitRaw) prepErrors.push(`Row ${rowNumber}: unit is required.`);
-      const priceClean = priceRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, "");
-      if (!Number.isFinite(Number(priceClean)) || Number(priceClean) <= 0)
-        prepErrors.push(`Row ${rowNumber}: invalid price (${priceRaw}).`);
-      records.push({
-        rowNumber,
-        payload: {
-          short_description: desc,
-          category: resolveCategoryValue(categoryRaw),
-          price: priceClean,
-          unit: resolveUnitValue(unitRaw),
-        },
-      });
-    });
-
-    if (prepErrors.slice(0, 10).length > 0) {
-      toast({
-        title: "Fix file errors",
-        description: prepErrors.slice(0, 10).join(" "),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (records.length === 0) {
-      toast({
-        title: "No data",
-        description: "No valid rows found in the uploaded file.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsBulkSaving(true);
     try {
-      const res: any = await api.post("/api/sor/bulk/", {
-        items: records.map((r) => ({ row_number: r.rowNumber, ...r.payload })),
-      });
+      const formData = new FormData();
+      formData.append("file", bulkFile);
+
+      const res: any = await api.post("/api/sor/bulk/", formData);
 
       const payload: any = extractData(res);
       const createdCount = Number(
@@ -680,27 +600,26 @@ export default function SORs() {
       await refreshSorList();
       setListPage(1);
 
+      setBulkUploadResult({ createdCount, failures });
+
       if (failures.length === 0) {
         toast({
           title: "Uploaded",
           description: `${createdCount} SOR(s) created.`,
         });
-        setBulkDialogOpen(false);
-        setBulkFile(null);
-        setFilePreview(null);
-        return;
+      } else {
+        const first = failures[0];
+        toast({
+          title: "Upload finished with errors",
+          description: `${createdCount} created, ${failures.length} failed. First error: Row ${first.row_number}: ${first.message}`,
+          variant: "destructive",
+        });
       }
-
-      const first = failures[0];
+      // We don't close the modal yet; the user will review the summary and click DONE.
+    } catch {
       toast({
-        title: "Upload finished with errors",
-        description: `${createdCount} created, ${failures.length} failed. First error: Row ${first.row_number}: ${first.message}`,
-        variant: "destructive",
-      });
-    } catch (err: any) {
-      toast({
-        title: "Bulk upload failed",
-        description: err?.message || "Could not upload SORs.",
+        title: "Error",
+        description: "Failed to upload SORs.",
         variant: "destructive",
       });
     } finally {
@@ -721,40 +640,8 @@ export default function SORs() {
     return (value: string) => map.get(value) ?? (value || "—");
   }, [categoryOptions]);
 
-  const sortedSorList = useMemo(() => {
-    const copy = [...sorList];
-    copy.sort((a, b) => {
-      const aTime = a.created_at ? Date.parse(a.created_at) : Number.NaN;
-      const bTime = b.created_at ? Date.parse(b.created_at) : Number.NaN;
-      const aHas = Number.isFinite(aTime);
-      const bHas = Number.isFinite(bTime);
-      if (aHas && bHas && aTime !== bTime) return bTime - aTime;
-      if (aHas && !bHas) return -1;
-      if (!aHas && bHas) return 1;
-      return (b.sor_code ?? "")
-        .toUpperCase()
-        .localeCompare((a.sor_code ?? "").toUpperCase());
-    });
-    return copy;
-  }, [sorList]);
-
-  const filteredSorList = useMemo(() => {
-    const q = sorFilter.trim().toLowerCase();
-    if (!q) return sortedSorList;
-    return sortedSorList.filter((item) =>
-      (item.sor_code ?? "").toLowerCase().includes(q),
-    );
-  }, [sortedSorList, sorFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredSorList.length / listPageSize),
-  );
+  const totalPages = Math.max(1, Math.ceil(totalCount / listPageSize));
   const safePage = Math.min(Math.max(listPage, 1), totalPages);
-  const pagedItems = useMemo(() => {
-    const start = (safePage - 1) * listPageSize;
-    return filteredSorList.slice(start, start + listPageSize);
-  }, [safePage, filteredSorList]);
 
   const pageItems = useMemo(() => {
     if (totalPages <= 7)
@@ -846,7 +733,7 @@ export default function SORs() {
                   <div className="flex justify-center py-12">
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
                   </div>
-                ) : pagedItems.length === 0 ? (
+                ) : sorList.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground border rounded-xl bg-card">
                     {sorFilter.trim()
                       ? "No SORs match your search."
@@ -875,7 +762,7 @@ export default function SORs() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {pagedItems.map((row) => (
+                        {sorList.map((row) => (
                           <TableRow
                             key={String(row.id)}
                             className="cursor-pointer hover:bg-muted/50 transition-colors"
@@ -886,7 +773,7 @@ export default function SORs() {
                             <TableCell>
                               <div className="max-w-[180px] truncate">
                                 {row.short_description ||
-                                  row.long_description ||
+                                  row.description ||
                                   "—"}
                               </div>
                             </TableCell>
@@ -1307,90 +1194,161 @@ export default function SORs() {
       </div>
 
       {/* ── Bulk Upload Dialog ── */}
-      <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+      <Dialog
+        open={bulkDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBulkUploadResult(null);
+          }
+          setBulkDialogOpen(open);
+        }}
+      >
         <DialogContent className="p-0 w-[95vw] max-w-5xl h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader className="px-4 md:px-6 pt-5 md:pt-6">
             <DialogTitle>Bulk Import SOR</DialogTitle>
           </DialogHeader>
           <div className="px-4 md:px-6 pb-6 pt-2 flex-1 min-h-0 overflow-auto">
-            <div className="flex justify-end">
-              <Button
-                className="bg-black text-white hover:bg-black/90 text-xs sm:text-sm"
-                onClick={downloadSampleCsv}
-              >
-                DOWNLOAD SAMPLE.CSV
-              </Button>
-            </div>
-            <div className="mt-4">
-              <Input
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                onChange={(e) =>
-                  void handleBulkFileSelected(e.target.files?.[0] ?? null)
-                }
-              />
-            </div>
-            {filePreview && (
-              <div className="mt-5 min-w-0">
-                <div className="text-sm text-muted-foreground">
-                  Preview: {filePreview.fileName}
-                  {filePreview.sheetName && (
-                    <span> • {filePreview.sheetName}</span>
-                  )}
+            {bulkUploadResult ? (
+              <div className="space-y-6 mt-4">
+                <div className="p-4 bg-green-50 text-green-700 border border-green-200 rounded-md font-medium">
+                  ✅ {bulkUploadResult.createdCount} SOR(s) Successfully
+                  Created.
                 </div>
-                <div className="mt-2 w-full rounded-md border max-h-[45vh] overflow-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        {filePreview.headers.map((h, idx) => (
-                          <TableHead
-                            key={`${h}-${idx}`}
-                            className="whitespace-nowrap"
-                          >
-                            {h || `Column ${idx + 1}`}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filePreview.rows.slice(0, 50).map((r, rIdx) => (
-                        <TableRow key={rIdx}>
-                          {filePreview.headers.map((_, cIdx) => (
-                            <TableCell key={cIdx} className="whitespace-nowrap">
-                              {r[cIdx] ?? ""}
-                            </TableCell>
+                {bulkUploadResult.failures.length > 0 && (
+                  <div className="border border-red-200 rounded-md overflow-hidden">
+                    <div className="bg-red-50 text-red-700 px-4 py-3 font-semibold border-b border-red-200">
+                      ❌ {bulkUploadResult.failures.length} Failed Rows
+                    </div>
+                    <div className="max-h-[50vh] overflow-y-auto">
+                      <Table>
+                        <TableHeader className="bg-muted/50 sticky top-0 z-10">
+                          <TableRow>
+                            <TableHead className="w-24">Row #</TableHead>
+                            <TableHead>Error Message</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {bulkUploadResult.failures.map((f, i) => (
+                            <TableRow key={i}>
+                              <TableCell className="font-medium">
+                                {f.row_number}
+                              </TableCell>
+                              <TableCell className="text-red-600">
+                                {f.message}
+                              </TableCell>
+                            </TableRow>
                           ))}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  Showing first {Math.min(50, filePreview.rows.length)} of{" "}
-                  {filePreview.rows.length} rows.
-                </div>
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                )}
               </div>
+            ) : (
+              <>
+                <div className="flex justify-end">
+                  <Button
+                    className="bg-black text-white hover:bg-black/90 text-xs sm:text-sm"
+                    onClick={downloadSampleCsv}
+                  >
+                    DOWNLOAD SAMPLE.CSV
+                  </Button>
+                </div>
+                <div className="mt-4">
+                  <Input
+                    type="file"
+                    accept=".csv,.xlsx,.xls"
+                    onChange={(e) =>
+                      void handleBulkFileSelected(e.target.files?.[0] ?? null)
+                    }
+                  />
+                </div>
+                {filePreview && (
+                  <div className="mt-5 min-w-0">
+                    <div className="text-sm text-muted-foreground">
+                      Preview: {filePreview.fileName}
+                      {filePreview.sheetName && (
+                        <span> • {filePreview.sheetName}</span>
+                      )}
+                    </div>
+                    <div className="mt-2 w-full rounded-md border max-h-[45vh] overflow-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            {filePreview.headers.map((h, idx) => (
+                              <TableHead
+                                key={`${h}-${idx}`}
+                                className="whitespace-nowrap"
+                              >
+                                {h || `Column ${idx + 1}`}
+                              </TableHead>
+                            ))}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {filePreview.rows.slice(0, 50).map((r, rIdx) => (
+                            <TableRow key={rIdx}>
+                              {filePreview.headers.map((_, cIdx) => (
+                                <TableCell
+                                  key={cIdx}
+                                  className="whitespace-nowrap"
+                                >
+                                  {r[cIdx] ?? ""}
+                                </TableCell>
+                              ))}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <div className="mt-2 text-xs text-muted-foreground">
+                      Showing first {Math.min(50, filePreview.rows.length)} of{" "}
+                      {filePreview.rows.length} rows.
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
-          <DialogFooter className="border-t px-4 md:px-6 py-4 flex-row gap-2 sm:gap-0">
-            <Button
-              variant="secondary"
-              disabled={isBulkSaving}
-              onClick={() => {
-                setBulkDialogOpen(false);
-                setBulkFile(null);
-                setFilePreview(null);
-              }}
-            >
-              CLOSE
-            </Button>
-            <Button
-              className="bg-black text-white hover:bg-black/90"
-              disabled={isBulkSaving}
-              onClick={() => void onBulkSave()}
-            >
-              {isBulkSaving ? "SAVING..." : "SAVE"}
-            </Button>
+          <DialogFooter className="border-t px-4 md:px-6 py-4 flex-row justify-end gap-2 sm:gap-0">
+            {bulkUploadResult ? (
+              <Button
+                className="bg-black text-white hover:bg-black/90 px-8"
+                onClick={() => {
+                  setBulkDialogOpen(false);
+                  setBulkUploadResult(null);
+                  setBulkFile(null);
+                  setFilePreview(null);
+                  if (bulkUploadResult.createdCount > 0) {
+                    setIsManageView(false);
+                  }
+                }}
+              >
+                DONE
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={isBulkSaving}
+                  onClick={() => {
+                    setBulkDialogOpen(false);
+                    setBulkFile(null);
+                    setFilePreview(null);
+                  }}
+                  className="mr-2"
+                >
+                  CLOSE
+                </Button>
+                <Button
+                  className="bg-black text-white hover:bg-black/90"
+                  disabled={isBulkSaving || !bulkFile}
+                  onClick={() => void onBulkSave()}
+                >
+                  {isBulkSaving ? "SAVING..." : "SAVE"}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
