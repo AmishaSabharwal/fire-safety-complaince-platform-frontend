@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bold,
@@ -18,7 +18,6 @@ import {
   CardContent,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Command,
@@ -142,6 +141,7 @@ export default function SORs() {
 
   // List & loading
   const [sorList, setSorList] = useState<SorApiItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [listPage, setListPage] = useState(1);
   const listPageSize = 10;
   const [isListLoading, setIsListLoading] = useState(false);
@@ -162,6 +162,7 @@ export default function SORs() {
     {},
   );
   const [sorFilter, setSorFilter] = useState("");
+  const [debouncedSorFilter, setDebouncedSorFilter] = useState("");
 
   // ─── API helpers ────────────────────────────────────────────────────────────
   const extractPaginated = <T,>(
@@ -176,35 +177,45 @@ export default function SORs() {
     return { results, next };
   };
 
-  const refreshSorList = async () => {
+  const refreshSorList = useCallback(async () => {
     setIsListLoading(true);
     try {
-      const all: SorApiItem[] = [];
-      let nextUrl: string | null = "/api/sor/";
-      const seen = new Set<string>();
-      for (let page = 0; page < 500 && nextUrl; page += 1) {
-        if (seen.has(nextUrl)) break;
-        seen.add(nextUrl);
-        const res =
-          page === 0
-            ? await api.get(nextUrl, { page_size: 200 })
-            : await api.get(nextUrl);
-        const { results, next } = extractPaginated<SorApiItem>(res);
-        all.push(...results);
-        nextUrl = next;
-      }
-      setSorList(all);
+      const res: any = await api.get("/api/sor/", {
+        page: listPage,
+        page_size: listPageSize,
+        search: debouncedSorFilter,
+        _t: Date.now(),
+      });
+      const pageData = res?.data?.results ? res.data : res;
+      const count = pageData?.count ?? 0;
+      const results = Array.isArray(pageData?.results)
+        ? (pageData.results as SorApiItem[])
+        : extractResults<SorApiItem>(res);
+
+      setSorList(results);
+      setTotalCount(count);
     } catch {
       // ignore
     } finally {
       setIsListLoading(false);
     }
-  };
+  }, [listPage, listPageSize, debouncedSorFilter]);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSorFilter(sorFilter);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [sorFilter]);
+
+  // Reset page when search term changes
+  useEffect(() => {
+    setListPage(1);
+  }, [debouncedSorFilter]);
 
   useEffect(() => {
     void refreshSorList();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshSorList]);
 
   useEffect(() => {
     if (isManageView && !sorCode && !isSorCodeLoading) {
@@ -463,8 +474,8 @@ export default function SORs() {
     const headers =
       headerRow.length > 0
         ? Array.from({ length: maxCols }).map(
-            (_, idx) => headerRow[idx] || `Column ${idx + 1}`,
-          )
+          (_, idx) => headerRow[idx] || `Column ${idx + 1}`,
+        )
         : Array.from({ length: maxCols }).map((_, idx) => `Column ${idx + 1}`);
     const rows = dataRows.map((r) =>
       Array.from({ length: maxCols }).map((_, idx) => r[idx] ?? ""),
@@ -559,7 +570,7 @@ export default function SORs() {
 
   const onBulkSave = async () => {
     if (isBulkSaving) return;
-    if (!bulkFile || !filePreview) {
+    if (!bulkFile) {
       toast({
         title: "Choose a file",
         description: "Upload a .csv, .xlsx or .xls file.",
@@ -568,107 +579,12 @@ export default function SORs() {
       return;
     }
 
-    const headerIndex = new Map<string, number>();
-    filePreview.headers.forEach((h, idx) =>
-      headerIndex.set(normalizeHeaderKey(h), idx),
-    );
-    const getIndex = (aliases: string[]) => {
-      for (const a of aliases) {
-        const idx = headerIndex.get(normalizeHeaderKey(a));
-        if (typeof idx === "number") return idx;
-      }
-      return -1;
-    };
-
-    const idxDescription = getIndex([
-      "short_description",
-      "short description",
-      "description",
-      "desc",
-    ]);
-    const idxSorCode = getIndex(["sor_code", "sor code", "sorcode", "code"]);
-    const idxCategory = getIndex(["category"]);
-    const idxPrice = getIndex(["price", "rate"]);
-    const idxUnit = getIndex(["unit", "units", "uom"]);
-
-    const missing: string[] = [];
-    if (idxDescription < 0) missing.push("short_description");
-    if (idxCategory < 0) missing.push("category");
-    if (idxPrice < 0) missing.push("price");
-    if (idxUnit < 0) missing.push("unit");
-    if (missing.length > 0) {
-      toast({
-        title: "Invalid template",
-        description: `Missing column(s): ${missing.join(", ")}`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const records: Array<{
-      rowNumber: number;
-      payload: {
-        short_description: string;
-        category: string;
-        price: string;
-        unit: string;
-      };
-    }> = [];
-    const prepErrors: string[] = [];
-
-    filePreview.rows.forEach((r, index) => {
-      const rowNumber = index + 2;
-      const get = (idx: number) => `${r?.[idx] ?? ""}`.trim();
-      const desc = get(idxDescription);
-      const categoryRaw = get(idxCategory);
-      const priceRaw = get(idxPrice);
-      const unitRaw = get(idxUnit);
-      const sorCodeRaw = idxSorCode >= 0 ? get(idxSorCode) : "";
-      // Allow legacy templates with sor_code column, but ignore it (backend auto-generates)
-      if ([desc, categoryRaw, priceRaw, unitRaw, sorCodeRaw].every((v) => !v))
-        return;
-      if (!desc)
-        prepErrors.push(`Row ${rowNumber}: short_description is required.`);
-      if (!categoryRaw)
-        prepErrors.push(`Row ${rowNumber}: category is required.`);
-      if (!priceRaw) prepErrors.push(`Row ${rowNumber}: price is required.`);
-      if (!unitRaw) prepErrors.push(`Row ${rowNumber}: unit is required.`);
-      const priceClean = priceRaw.replace(/[^0-9.,-]/g, "").replace(/,/g, "");
-      if (!Number.isFinite(Number(priceClean)) || Number(priceClean) <= 0)
-        prepErrors.push(`Row ${rowNumber}: invalid price (${priceRaw}).`);
-      records.push({
-        rowNumber,
-        payload: {
-          short_description: desc,
-          category: resolveCategoryValue(categoryRaw),
-          price: priceClean,
-          unit: resolveUnitValue(unitRaw),
-        },
-      });
-    });
-
-    if (prepErrors.slice(0, 10).length > 0) {
-      toast({
-        title: "Fix file errors",
-        description: prepErrors.slice(0, 10).join(" "),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (records.length === 0) {
-      toast({
-        title: "No data",
-        description: "No valid rows found in the uploaded file.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsBulkSaving(true);
     try {
-      const res: any = await api.post("/api/sor/bulk/", {
-        items: records.map((r) => ({ row_number: r.rowNumber, ...r.payload })),
-      });
+      const formData = new FormData();
+      formData.append("file", bulkFile);
+
+      const res: any = await api.post("/api/sor/bulk/", formData);
 
       const payload: any = extractData(res);
       const createdCount = Number(
@@ -688,6 +604,7 @@ export default function SORs() {
         setBulkDialogOpen(false);
         setBulkFile(null);
         setFilePreview(null);
+        setIsManageView(false);
         return;
       }
 
@@ -697,6 +614,12 @@ export default function SORs() {
         description: `${createdCount} created, ${failures.length} failed. First error: Row ${first.row_number}: ${first.message}`,
         variant: "destructive",
       });
+      if (createdCount > 0) {
+        setIsManageView(false);
+        setBulkDialogOpen(false);
+        setBulkFile(null);
+        setFilePreview(null);
+      }
     } catch (err: any) {
       toast({
         title: "Bulk upload failed",
@@ -721,40 +644,8 @@ export default function SORs() {
     return (value: string) => map.get(value) ?? (value || "—");
   }, [categoryOptions]);
 
-  const sortedSorList = useMemo(() => {
-    const copy = [...sorList];
-    copy.sort((a, b) => {
-      const aTime = a.created_at ? Date.parse(a.created_at) : Number.NaN;
-      const bTime = b.created_at ? Date.parse(b.created_at) : Number.NaN;
-      const aHas = Number.isFinite(aTime);
-      const bHas = Number.isFinite(bTime);
-      if (aHas && bHas && aTime !== bTime) return bTime - aTime;
-      if (aHas && !bHas) return -1;
-      if (!aHas && bHas) return 1;
-      return (b.sor_code ?? "")
-        .toUpperCase()
-        .localeCompare((a.sor_code ?? "").toUpperCase());
-    });
-    return copy;
-  }, [sorList]);
-
-  const filteredSorList = useMemo(() => {
-    const q = sorFilter.trim().toLowerCase();
-    if (!q) return sortedSorList;
-    return sortedSorList.filter((item) =>
-      (item.sor_code ?? "").toLowerCase().includes(q),
-    );
-  }, [sortedSorList, sorFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredSorList.length / listPageSize),
-  );
+  const totalPages = Math.max(1, Math.ceil(totalCount / listPageSize));
   const safePage = Math.min(Math.max(listPage, 1), totalPages);
-  const pagedItems = useMemo(() => {
-    const start = (safePage - 1) * listPageSize;
-    return filteredSorList.slice(start, start + listPageSize);
-  }, [safePage, filteredSorList]);
 
   const pageItems = useMemo(() => {
     if (totalPages <= 7)
@@ -846,7 +737,7 @@ export default function SORs() {
                   <div className="flex justify-center py-12">
                     <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
                   </div>
-                ) : pagedItems.length === 0 ? (
+                ) : sorList.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground border rounded-xl bg-card">
                     {sorFilter.trim()
                       ? "No SORs match your search."
@@ -875,7 +766,7 @@ export default function SORs() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {pagedItems.map((row) => (
+                        {sorList.map((row) => (
                           <TableRow
                             key={String(row.id)}
                             className="cursor-pointer hover:bg-muted/50 transition-colors"
