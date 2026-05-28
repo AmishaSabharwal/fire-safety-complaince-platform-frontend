@@ -39,6 +39,7 @@ export default function JobsList() {
       .filter((wo: any) => {
         if (!q) return true;
         return (
+          normalizeText(wo.job_number).includes(q) ||
           normalizeText(wo.work_order_number).includes(q) ||
           normalizeText(wo.building_name).includes(q) ||
           normalizeText(wo.customer_name).includes(q) ||
@@ -108,7 +109,7 @@ export default function JobsList() {
                       }
                     >
                       <TableCell className="font-medium">
-                        {wo.work_order_number || `WO-${wo.id}`}
+                        {wo.job_number || wo.work_order_number || `JOB-${wo.id}`}
                       </TableCell>
                       <TableCell>{wo.customer_name || "N/A"}</TableCell>
                       <TableCell>{wo.building_name || "N/A"}</TableCell>

@@ -442,9 +442,12 @@ export default function WorkOrderOverview() {
   useEffect(() => {
     if (!id) return;
     if (!showPlanArrow) return;
-    navigate(`/work-orders/${encodeURIComponent(String(id))}/details`, {
-      replace: true,
-    });
+    navigate(
+      `/work-orders/jobs/${encodeURIComponent(String(id))}/details`,
+      {
+        replace: true,
+      },
+    );
   }, [id, navigate, showPlanArrow]);
 
   return (
@@ -465,7 +468,7 @@ export default function WorkOrderOverview() {
               onClick={() => {
                 const workOrderId = encodeURIComponent(String(id || ""));
                 if (showPlanArrow)
-                  navigate(`/work-orders/${workOrderId}/details`);
+                  navigate(`/work-orders/jobs/${workOrderId}/details`);
                 else
                   navigate(
                     `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,

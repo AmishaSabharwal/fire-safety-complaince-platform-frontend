@@ -618,6 +618,12 @@ export default function PlanWorkOrder() {
                 }
                 onClick={() => {
                   if (!workOrderId) return;
+                  if (showAssignArrow) {
+                    navigate(
+                      `/work-orders/jobs/${encodeURIComponent(workOrderId)}/details`,
+                    );
+                    return;
+                  }
                   navigate(`/work-orders/${workOrderId}/assign-team`);
                 }}
               >

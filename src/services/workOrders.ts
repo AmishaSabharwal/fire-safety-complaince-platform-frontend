@@ -3,6 +3,7 @@ import { api, extractResults, type BlobResponse } from "@/lib/api";
 export interface WorkOrder {
   id: string;
   work_order_number: string;
+  job_number?: string | null;
   status: string;
   priority: string | null;
   customer: string;

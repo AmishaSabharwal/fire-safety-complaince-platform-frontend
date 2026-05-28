@@ -49,7 +49,6 @@ import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import PlanWorkOrder from "./pages/PlanWorkOrder";
 import AssignTeam from "./pages/AssignTeam";
-import WorkOrderDetails from "./pages/WorkOrderDetails";
 import JobsList from "./pages/JobsList";
 import JobDetails from "./pages/JobDetails";
 import JobAssets from "./pages/JobAssets";
@@ -314,7 +313,7 @@ const App = () => (
               path="/work-orders/:id/details"
               element={
                 <ProtectedRoute>
-                  <WorkOrderDetails />
+                  <JobDetails />
                 </ProtectedRoute>
               }
             />

@@ -169,6 +169,8 @@ export default function AssignTeam() {
       await queryClient.invalidateQueries({
         queryKey: ["work-order-detail", workOrderId],
       });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders-list"] });
+      await queryClient.invalidateQueries({ queryKey: ["jobs-list"] });
       setSaved(true);
       toast.success("Assignment saved");
 
@@ -504,7 +506,10 @@ export default function AssignTeam() {
                   type="button"
                   className="gap-2 bg-gray-900 hover:bg-gray-800"
                   onClick={() => {
-                    if (saved) navigate(`/work-orders/${workOrderId}/details`);
+                    if (saved)
+                      navigate(
+                        `/work-orders/jobs/${encodeURIComponent(workOrderId)}/details`,
+                      );
                     else assignMutation.mutate();
                   }}
                   disabled={assignMutation.isPending}

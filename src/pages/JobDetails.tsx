@@ -8,7 +8,6 @@ import {
   ClipboardList,
   ExternalLink,
   FileText,
-  FolderOpen,
   Mail,
   MapPin,
   Phone,
@@ -19,21 +18,19 @@ import {
 
 import { JobAssign } from "@/components/jobs/jobAssign";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import {
-  getBuilding,
-  listBuildingSitePackDocuments,
-} from "@/services/buildings";
+import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listFloors } from "@/services/floors";
 import { listTeamMembers } from "@/services/teams";
 import { getWorkOrder, listWorkOrderDefects } from "@/services/workOrders";
 
-type JobTab = "details" | "tasks" | "documents";
+type JobTab = "details" | "tasks";
 
 function asNumber(value: any, fallback = 0) {
   const n = Number(value);
@@ -70,10 +67,6 @@ function detailValue(...values: any[]) {
     if (text) return text;
   }
   return "N/A";
-}
-
-function fileName(doc: any) {
-  return doc?.file_name || doc?.name || doc?.label || "Site pack document";
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
@@ -208,13 +201,6 @@ export default function JobDetails() {
     retry: 1,
   });
 
-  const { data: sitePacks = [] } = useQuery({
-    queryKey: ["work-order-details", workOrderId, "site-packs", buildingId],
-    queryFn: async () => listBuildingSitePackDocuments(buildingId),
-    enabled: !!buildingId,
-    retry: 1,
-  });
-
   const { data: teamMembers = [] } = useQuery({
     queryKey: ["work-order-details", workOrderId, "team-members", teamId],
     queryFn: async () => {
@@ -236,8 +222,8 @@ export default function JobDetails() {
     .filter(Boolean)
     .join(", ");
   const jobNumber =
-    (wo as any)?.work_order_number ||
     (wo as any)?.job_number ||
+    (wo as any)?.work_order_number ||
     `JOB-${workOrderId}`;
   const createdDate = formatDate((wo as any)?.created_at);
   const createdTime = (wo as any)?.created_at
@@ -304,7 +290,6 @@ export default function JobDetails() {
             {[
               ["details", "Job Detail"],
               ["tasks", "Task"],
-              ["documents", "Documents"],
             ].map(([value, label]) => (
               <TabsTrigger
                 key={value}
@@ -502,6 +487,20 @@ export default function JobDetails() {
                   </div>
                 </SectionCard>
               </div>
+
+              <Card className="border-slate-200 bg-white shadow-sm">
+                <CardContent className="p-5">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h2 className="text-sm font-bold text-slate-950">
+                      Documents
+                    </h2>
+                  </div>
+                  <WorkOrderSitePacksTab
+                    workOrderId={workOrderId}
+                    buildingId={buildingId}
+                  />
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
 
@@ -513,51 +512,6 @@ export default function JobDetails() {
             />
           </TabsContent>
 
-          <TabsContent value="documents" className="mt-4">
-            <Card className="border-slate-200 bg-white shadow-sm">
-              <CardContent className="p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
-                    <FolderOpen className="h-4 w-4 text-slate-950" />
-                    Site Pack Documents
-                  </h2>
-                  <Badge variant="secondary" className="font-bold">
-                    {sitePacks.length} Files
-                  </Badge>
-                </div>
-
-                {sitePacks.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-                    No site pack documents found for this work order building.
-                  </div>
-                ) : (
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {sitePacks.map((doc: any) => (
-                      <a
-                        key={doc.id}
-                        href={doc.file_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-950 hover:bg-slate-50"
-                      >
-                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
-                          <FileText className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-bold text-slate-950">
-                            {fileName(doc)}
-                          </div>
-                          <div className="mt-1 truncate text-xs font-medium text-slate-500">
-                            {doc.label || doc.key || "Site pack"}
-                          </div>
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </div>
     </AppLayout>
