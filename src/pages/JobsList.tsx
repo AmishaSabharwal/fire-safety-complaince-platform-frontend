@@ -109,7 +109,9 @@ export default function JobsList() {
                       }
                     >
                       <TableCell className="font-medium">
-                        {wo.job_number || wo.work_order_number || `JOB-${wo.id}`}
+                        {wo.job_number ||
+                          wo.work_order_number ||
+                          `JOB-${wo.id}`}
                       </TableCell>
                       <TableCell>{wo.customer_name || "N/A"}</TableCell>
                       <TableCell>{wo.building_name || "N/A"}</TableCell>

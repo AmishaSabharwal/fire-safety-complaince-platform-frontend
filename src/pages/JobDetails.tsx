@@ -511,7 +511,6 @@ export default function JobDetails() {
               members={teamMembers}
             />
           </TabsContent>
-
         </Tabs>
       </div>
     </AppLayout>
