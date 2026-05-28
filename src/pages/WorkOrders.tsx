@@ -413,22 +413,20 @@ export default function WorkOrderOverview() {
     };
   }, [wo, building]);
 
-  const workOrderSummaryDisplay = useMemo(() => {
-    const createdAt = (wo as any)?.created_at
-      ? new Date((wo as any).created_at)
+  const surveySummaryDisplay = useMemo(() => {
+    const surveyDate = (wo as any)?.survey_date
+      ? new Date((wo as any).survey_date)
       : null;
     return {
       ...workOrderSummary,
-      woNumber: (wo as any)?.work_order_number || workOrderSummary.woNumber,
-      date: createdAt
-        ? format(createdAt, "dd MMM yyyy")
+      surveyId: (wo as any)?.survey_id || "—",
+      date: surveyDate
+        ? format(surveyDate, "dd MMM yyyy")
         : workOrderSummary.date,
-      status: (wo as any)?.status
-        ? titleCase((wo as any).status)
+      status: (wo as any)?.survey_status
+        ? titleCase((wo as any).survey_status)
         : workOrderSummary.status,
-      priority: (wo as any)?.priority
-        ? titleCase((wo as any).priority)
-        : workOrderSummary.priority,
+      surveyor: (wo as any)?.surveyor_name || "—",
     };
   }, [wo]);
 
@@ -592,11 +590,11 @@ export default function WorkOrderOverview() {
             </CardContent>
           </Card>
 
-          {/* 3. Work Order Summary */}
+          {/* 3. Survey Summary */}
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-5">
               <p className="text-xs text-gray-400 font-semibold uppercase tracking-widest mb-3">
-                Work Order Summary
+                Survey Summary
               </p>
               <div className="flex items-start gap-3 mb-4">
                 <div className="h-12 w-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
@@ -604,15 +602,15 @@ export default function WorkOrderOverview() {
                 </div>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-1 w-full">
                   <div>
-                    <p className="text-xs text-gray-400">WO Number</p>
+                    <p className="text-xs text-gray-400">Survey ID</p>
                     <p className="text-sm font-bold text-gray-900">
-                      {workOrderSummaryDisplay.woNumber}
+                      {surveySummaryDisplay.surveyId}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400">Date</p>
+                    <p className="text-xs text-gray-400">Survey Date</p>
                     <p className="text-sm font-bold text-gray-900">
-                      {workOrderSummaryDisplay.date}
+                      {surveySummaryDisplay.date}
                     </p>
                   </div>
                 </div>
@@ -621,14 +619,14 @@ export default function WorkOrderOverview() {
                 <div>
                   <p className="text-xs text-gray-400">Status</p>
                   <div className="mt-1">
-                    <StatusBadge status={workOrderSummaryDisplay.status} />
+                    <StatusBadge status={surveySummaryDisplay.status} />
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400">Priority</p>
-                  <div className="mt-1">
-                    <StatusBadge status={workOrderSummaryDisplay.priority} />
-                  </div>
+                  <p className="text-xs text-gray-400">Surveyor</p>
+                  <p className="mt-1 text-sm font-semibold text-gray-800">
+                    {surveySummaryDisplay.surveyor}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -686,19 +684,36 @@ export default function WorkOrderOverview() {
                             : "border-l-4 border-l-transparent"
                         }`}
                       >
-                        <AssetIcon type={asset.icon} status={asset.status} />
+                        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md bg-gray-100">
+                          {assetImageUrl(asset.asset) ? (
+                            <img
+                              src={assetImageUrl(asset.asset)}
+                              alt={asset.reference || "Asset thumbnail"}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <AssetIcon
+                                type={asset.icon}
+                                status={asset.status}
+                              />
+                            </div>
+                          )}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-800">
                             {asset.reference}
                           </p>
-                          {normalizeText(asset.name) !==
-                            normalizeText(asset.reference) && (
-                            <p className="text-xs text-gray-500">
-                              {asset.name}
-                            </p>
-                          )}
+                          <p className="text-xs text-gray-500">
+                            {titleCase(asset.asset?.asset_type) || "Asset"}
+                          </p>
                         </div>
-                        <StatusBadge status={asset.status} />
+                        <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+                          {asset.defects?.length || 0}{" "}
+                          {(asset.defects?.length || 0) === 1
+                            ? "Defect"
+                            : "Defects"}
+                        </span>
                         <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
                       </button>
                     ))
@@ -858,7 +873,7 @@ export default function WorkOrderOverview() {
                               return (
                                 <div
                                   key={String(d?.id)}
-                                  className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 p-3.5"
+                                  className="grid grid-cols-[minmax(0,0.74fr)_minmax(360px,0.56fr)] gap-4 p-3.5"
                                 >
                                   <div className="flex gap-4">
                                     <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-red-50 text-xs font-bold text-red-600">
@@ -878,63 +893,35 @@ export default function WorkOrderOverview() {
                                       )}
                                     </div>
                                     <div className="min-w-0 flex-1 py-1">
-                                      <h4 className="text-base font-bold text-gray-900">
-                                        {displayDefectId(d)}
-                                      </h4>
+                                      <div className="flex items-center gap-2">
+                                        <h4 className="text-base font-bold text-gray-900">
+                                          {displayDefectId(d)}
+                                        </h4>
+                                        <StatusBadge
+                                          status={titleCase(d.severity)}
+                                        />
+                                      </div>
                                       <p className="mt-1.5 text-xs font-medium text-gray-600">
                                         {d.description || "—"}
                                       </p>
-                                      <div className="mt-5 grid grid-cols-3 gap-3">
-                                        <div>
-                                          <StatusBadge
-                                            status={titleCase(d.severity)}
-                                          />
-                                          <p className="mt-1 text-[11px] font-semibold text-gray-500">
-                                            Severity
-                                          </p>
-                                        </div>
-                                        <div className="border-l border-gray-200 pl-3">
-                                          <div className="flex items-center gap-2 text-xs font-semibold text-gray-900">
-                                            <Calendar className="h-3.5 w-3.5 text-gray-500" />
-                                            <span>
-                                              {d.created_at
-                                                ? format(
-                                                    new Date(d.created_at),
-                                                    "dd MMM yyyy hh:mm a",
-                                                  )
-                                                : "—"}
-                                            </span>
-                                          </div>
-                                          <p className="mt-1 text-[11px] font-semibold text-gray-500">
-                                            Identified On
-                                          </p>
-                                        </div>
-                                        <div className="border-l border-gray-200 pl-3">
-                                          <StatusBadge
-                                            status={titleCase(d.status)}
-                                          />
-                                          <p className="mt-1 text-[11px] font-semibold text-gray-500">
-                                            Status
-                                          </p>
-                                        </div>
-                                      </div>
                                     </div>
                                   </div>
-                                  <div className="border-l border-gray-200 pl-5">
+                                  <div className="border-l border-gray-200 pl-4">
                                     <p className="text-[11px] font-semibold text-gray-500">
                                       Rectification Description
                                     </p>
-                                    <div className="mt-1.5 space-y-3">
+                                    <ul className="mt-1.5 list-disc space-y-2 pl-4">
                                       {rectifications.map(
                                         (rectification: any) => (
-                                          <div key={rectification.code}>
-                                            <p className="text-xs font-semibold leading-5 text-gray-700">
-                                              {rectification.action || "—"}
-                                            </p>
-                                          </div>
+                                          <li
+                                            key={rectification.code}
+                                            className="text-xs font-semibold leading-5 text-gray-700"
+                                          >
+                                            {rectification.action || "—"}
+                                          </li>
                                         ),
                                       )}
-                                    </div>
+                                    </ul>
                                   </div>
                                 </div>
                               );

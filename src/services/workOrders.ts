@@ -10,6 +10,10 @@ export interface WorkOrder {
   building: string;
   building_name?: string;
   quotation: string | null;
+  survey_id?: string | null;
+  survey_date?: string | null;
+  survey_status?: string | null;
+  surveyor_name?: string | null;
   assigned_to: string | null;
   assigned_to_name?: string;
   team: string | null;

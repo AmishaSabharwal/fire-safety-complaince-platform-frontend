@@ -266,7 +266,7 @@ export default function JobDetails() {
     (customer as any)?.contact_email,
     (customer as any)?.primary_contact_email,
   );
-  const customerAddress = detailValue((customer as any)?.address);
+  const customerAddress = String((customer as any)?.address || "").trim();
   const buildingName = detailValue(
     (building as any)?.name,
     (wo as any)?.building_name,
@@ -284,9 +284,9 @@ export default function JobDetails() {
     ) || (teamMembers as any[])[0];
 
   return (
-    <AppLayout>
-      <div className="min-h-screen bg-slate-50 p-6 font-sans">
-        <div className="mb-5">
+    <AppLayout styles={{ padding: 0 }}>
+      <div className="min-h-full bg-slate-50 px-6 py-4 font-sans">
+        <div className="mb-4">
           <h1 className="text-2xl font-bold leading-tight text-slate-950">
             Job
           </h1>
@@ -298,7 +298,7 @@ export default function JobDetails() {
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as JobTab)}
-          className="mt-4"
+          className="mt-3"
         >
           <TabsList className="h-auto w-full justify-start rounded-none border-b border-slate-200 bg-transparent p-0">
             {[
@@ -316,7 +316,7 @@ export default function JobDetails() {
             ))}
           </TabsList>
 
-          <TabsContent value="details" className="mt-5">
+          <TabsContent value="details" className="mt-4">
             <div className="space-y-4">
               <Card className="border-slate-200 bg-white shadow-sm">
                 <CardContent className="grid gap-5 p-5 lg:grid-cols-[280px_repeat(4,minmax(0,1fr))] lg:items-center">
@@ -328,9 +328,6 @@ export default function JobDetails() {
                       <h2 className="truncate text-lg font-bold text-slate-950">
                         {woLoading ? "Loading..." : jobNumber}
                       </h2>
-                      <Badge className="mt-1 border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-50">
-                        {statusLabel((wo as any)?.status || "in progress")}
-                      </Badge>
                       <p className="mt-2 text-xs font-medium text-slate-500">
                         Created on {createdDate}
                         {createdTime ? `, ${createdTime}` : ""}
@@ -379,11 +376,13 @@ export default function JobDetails() {
                       label="Email"
                       value={customerEmail}
                     />
-                    <InfoRow
-                      icon={<MapPin className="h-4 w-4" />}
-                      label="Address"
-                      value={customerAddress}
-                    />
+                    {customerAddress && (
+                      <InfoRow
+                        icon={<MapPin className="h-4 w-4" />}
+                        label="Address"
+                        value={customerAddress}
+                      />
+                    )}
                   </div>
                 </SectionCard>
 
@@ -422,11 +421,13 @@ export default function JobDetails() {
                         label="Building Type"
                         value={detailValue((building as any)?.building_type)}
                       />
-                      <InfoRow
-                        icon={<CalendarDays className="h-4 w-4" />}
-                        label="Construction Year"
-                        value={detailValue((building as any)?.year_built)}
-                      />
+                      {(building as any)?.year_built && (
+                        <InfoRow
+                          icon={<CalendarDays className="h-4 w-4" />}
+                          label="Construction Year"
+                          value={(building as any).year_built}
+                        />
+                      )}
                       <InfoRow
                         icon={<MapPin className="h-4 w-4" />}
                         label="Address"
@@ -504,7 +505,7 @@ export default function JobDetails() {
             </div>
           </TabsContent>
 
-          <TabsContent value="tasks" className="mt-5">
+          <TabsContent value="tasks" className="mt-4">
             <JobAssign
               workOrderId={workOrderId}
               defects={defects as any}
@@ -512,7 +513,7 @@ export default function JobDetails() {
             />
           </TabsContent>
 
-          <TabsContent value="documents" className="mt-5">
+          <TabsContent value="documents" className="mt-4">
             <Card className="border-slate-200 bg-white shadow-sm">
               <CardContent className="p-5">
                 <div className="mb-4 flex items-center justify-between gap-3">
