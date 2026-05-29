@@ -58,6 +58,10 @@ function statusLabel(status: any) {
   return String(status || "");
 }
 
+function isJobWorkOrder(wo: any) {
+  return Number(wo?.defect_count || 0) > 0 && Boolean(wo?.team);
+}
+
 export default function WorkOrdersList() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
@@ -88,6 +92,8 @@ export default function WorkOrdersList() {
   const filtered = useMemo(() => {
     const q = normalizeText(searchQuery);
     return (workOrders || []).filter((wo: any) => {
+      if (isJobWorkOrder(wo)) return false;
+
       const matchesSearch =
         !q ||
         normalizeText(wo.work_order_number).includes(q) ||
@@ -114,10 +120,10 @@ export default function WorkOrdersList() {
   const statusCounts = stats?.status_counts || {};
 
   const openWorkOrder = (wo: any) => {
-    const hasGeneratedTasks = Number(wo?.defect_count || 0) > 0;
-    const hasAssignedTeam = Boolean(wo?.team);
-    if (hasGeneratedTasks && hasAssignedTeam) {
-      navigate(`/work-orders/${wo.id}/details`);
+    if (isJobWorkOrder(wo)) {
+      navigate(
+        `/work-orders/jobs/${encodeURIComponent(String(wo.id))}/details`,
+      );
       return;
     }
     navigate(`/work-orders/${wo.id}`);

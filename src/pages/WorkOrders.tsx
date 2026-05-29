@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Calendar,
   User,
@@ -15,6 +14,7 @@ import {
   Search,
   LayoutList,
   LayoutGrid,
+  ChevronLeft,
   ChevronRight,
   Camera,
   Zap,
@@ -29,10 +29,9 @@ import {
   Phone,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { getAsset } from "@/services/assets";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
-import { getWorkOrder } from "@/services/workOrders";
+import { getWorkOrder, listWorkOrderAssets } from "@/services/workOrders";
 
 function titleCase(value: any) {
   const s = String(value || "")
@@ -147,12 +146,34 @@ const StatusBadge = ({ status }: { status: string }) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+const assetImageUrl = (asset: any) => {
+  return asset?.image_url || asset?.image_file || "";
+};
+
+const defectImageUrl = (defect: any, workOrderId?: string) => {
+  return (
+    defect?.before_photo_url ||
+    defect?.image_url ||
+    defect?.image ||
+    (workOrderId && defect?.id
+      ? `/api/work-orders/${workOrderId}/defects/${defect.id}/before-photo/`
+      : "")
+  );
+};
+
+const displayDefectId = (defect: any) => {
+  return String(
+    defect?.source_defect_id || defect?.defect_id || defect?.id || "—",
+  );
+};
+
 export default function WorkOrderOverview() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [activeAsset, setActiveAsset] = useState<string | null>(null);
   const [listView, setListView] = useState(true);
   const [assetSearch, setAssetSearch] = useState("");
+  const [assetPage, setAssetPage] = useState(1);
 
   const { data: wo } = useQuery({
     queryKey: ["work-order-summary", id],
@@ -165,51 +186,41 @@ export default function WorkOrderOverview() {
   const defects = (wo as any)?.defects || [];
   const declarations = (wo as any)?.declarations || [];
 
-  const assetIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const defect of defects) {
-      const assetId = defect?.asset;
-      if (assetId) ids.add(String(assetId));
-    }
-    return Array.from(ids).sort();
-  }, [defects]);
-
-  const { data: woAssets = [], isLoading: isAssetsLoading } = useQuery({
-    queryKey: ["work-order-assets", assetIds.join("|")],
+  const { data: pagedAssets, isLoading: isAssetsLoading } = useQuery({
+    queryKey: ["work-order-assets", id, assetPage, assetSearch],
     queryFn: async () => {
-      return await Promise.all(assetIds.map((assetId) => getAsset(assetId)));
+      return await listWorkOrderAssets(id!, {
+        page: assetPage,
+        search: assetSearch,
+      });
     },
-    enabled: assetIds.length > 0,
+    enabled: !!id,
   });
 
   const assetSummaries = useMemo(() => {
-    return (woAssets || []).map((asset: any) => {
-      const assetDefects = defects.filter(
-        (d: any) => String(d?.asset) === String(asset?.id),
-      );
+    return (pagedAssets?.results || []).map((row: any) => {
+      const asset = row.asset || {};
+      const assetDefects = row.defects || [];
       return {
-        id: String(asset?.id),
-        reference:
-          asset?.asset_reference || asset?.label || `ASSET-${asset?.id ?? ""}`,
-        name: asset?.name || asset?.asset_reference || "Asset",
+        id: String(row.id || asset?.id),
+        reference: row.reference || asset?.asset_reference || "Asset",
+        name: row.name || asset?.name || asset?.asset_reference || "Asset",
         icon: assetIconType(asset?.asset_type),
         status: assetStatusFromDefects(assetDefects),
         asset,
         defects: assetDefects,
       };
     });
-  }, [woAssets, defects]);
+  }, [pagedAssets?.results]);
 
   const filteredAssets = useMemo(() => {
-    const q = normalizeText(assetSearch);
-    if (!q) return assetSummaries;
-    return assetSummaries.filter((a: any) => {
-      return (
-        normalizeText(a.reference).includes(q) ||
-        normalizeText(a.name).includes(q)
-      );
-    });
-  }, [assetSummaries, assetSearch]);
+    return assetSummaries;
+  }, [assetSummaries]);
+
+  const totalAssetPages = Math.max(
+    1,
+    Math.ceil(Number(pagedAssets?.count || 0) / 5),
+  );
 
   useEffect(() => {
     if (!assetSummaries.length) {
@@ -293,6 +304,64 @@ export default function WorkOrderOverview() {
     });
   }, [selected, selectedDefects, declarations]);
 
+  const rectificationByDefectId = useMemo(() => {
+    const map = new Map<string, any[]>();
+    let rectificationIndex = 1;
+
+    selectedDefects.forEach((defect: any) => {
+      const defectId = String(defect?.id || "");
+      const matchingDecls = (declarations || []).filter(
+        (d: any) => String(d?.defect) === defectId,
+      );
+      const latest = matchingDecls.sort((a: any, b: any) => {
+        const at = a?.signed_at ? new Date(a.signed_at).getTime() : 0;
+        const bt = b?.signed_at ? new Date(b.signed_at).getTime() : 0;
+        return bt - at;
+      })[0];
+      const rects = Array.isArray(defect?.rectification)
+        ? defect.rectification
+        : [];
+      const actions = rects
+        .map((rect: any) => String(rect || "").trim())
+        .filter(Boolean);
+      const when = latest?.signed_at
+        ? new Date(latest.signed_at)
+        : defect?.created_at
+          ? new Date(defect.created_at)
+          : null;
+      const status = latest
+        ? "Completed"
+        : titleCase(defect?.status) === "Completed"
+          ? "Completed"
+          : "In Progress";
+
+      const safeActions = actions.length
+        ? actions
+        : [
+            defect?.component ||
+              defect?.description ||
+              "Rectification required",
+          ];
+
+      map.set(
+        defectId,
+        safeActions.map((action: string) => {
+          const row = {
+            code: `RCF-${String(rectificationIndex).padStart(3, "0")}`,
+            action,
+            status,
+            date: when ? format(when, "dd MMM yyyy hh:mm a") : "—",
+            by: latest?.signed_name || "—",
+          };
+          rectificationIndex += 1;
+          return row;
+        }),
+      );
+    });
+
+    return map;
+  }, [selectedDefects, declarations]);
+
   const { data: customer } = useQuery({
     queryKey: ["work-order-summary-customer", wo?.customer],
     queryFn: async () => {
@@ -344,22 +413,20 @@ export default function WorkOrderOverview() {
     };
   }, [wo, building]);
 
-  const workOrderSummaryDisplay = useMemo(() => {
-    const createdAt = (wo as any)?.created_at
-      ? new Date((wo as any).created_at)
+  const surveySummaryDisplay = useMemo(() => {
+    const surveyDate = (wo as any)?.survey_date
+      ? new Date((wo as any).survey_date)
       : null;
     return {
       ...workOrderSummary,
-      woNumber: (wo as any)?.work_order_number || workOrderSummary.woNumber,
-      date: createdAt
-        ? format(createdAt, "dd MMM yyyy")
+      surveyId: (wo as any)?.survey_id || "—",
+      date: surveyDate
+        ? format(surveyDate, "dd MMM yyyy")
         : workOrderSummary.date,
-      status: (wo as any)?.status
-        ? titleCase((wo as any).status)
+      status: (wo as any)?.survey_status
+        ? titleCase((wo as any).survey_status)
         : workOrderSummary.status,
-      priority: (wo as any)?.priority
-        ? titleCase((wo as any).priority)
-        : workOrderSummary.priority,
+      surveyor: (wo as any)?.surveyor_name || "—",
     };
   }, [wo]);
 
@@ -375,7 +442,7 @@ export default function WorkOrderOverview() {
   useEffect(() => {
     if (!id) return;
     if (!showPlanArrow) return;
-    navigate(`/work-orders/${encodeURIComponent(String(id))}/details`, {
+    navigate(`/work-orders/jobs/${encodeURIComponent(String(id))}/details`, {
       replace: true,
     });
   }, [id, navigate, showPlanArrow]);
@@ -398,7 +465,7 @@ export default function WorkOrderOverview() {
               onClick={() => {
                 const workOrderId = encodeURIComponent(String(id || ""));
                 if (showPlanArrow)
-                  navigate(`/work-orders/${workOrderId}/details`);
+                  navigate(`/work-orders/jobs/${workOrderId}/details`);
                 else
                   navigate(
                     `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,
@@ -417,7 +484,7 @@ export default function WorkOrderOverview() {
               ) : (
                 <>
                   <Calendar className="h-4 w-4" />
-                  Plan Work Order
+                  Create Job
                 </>
               )}
             </Button>
@@ -523,11 +590,11 @@ export default function WorkOrderOverview() {
             </CardContent>
           </Card>
 
-          {/* 3. Work Order Summary */}
+          {/* 3. Survey Summary */}
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-5">
               <p className="text-xs text-gray-400 font-semibold uppercase tracking-widest mb-3">
-                Work Order Summary
+                Survey Summary
               </p>
               <div className="flex items-start gap-3 mb-4">
                 <div className="h-12 w-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
@@ -535,15 +602,15 @@ export default function WorkOrderOverview() {
                 </div>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-1 w-full">
                   <div>
-                    <p className="text-xs text-gray-400">WO Number</p>
+                    <p className="text-xs text-gray-400">Survey ID</p>
                     <p className="text-sm font-bold text-gray-900">
-                      {workOrderSummaryDisplay.woNumber}
+                      {surveySummaryDisplay.surveyId}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400">Date</p>
+                    <p className="text-xs text-gray-400">Survey Date</p>
                     <p className="text-sm font-bold text-gray-900">
-                      {workOrderSummaryDisplay.date}
+                      {surveySummaryDisplay.date}
                     </p>
                   </div>
                 </div>
@@ -552,14 +619,14 @@ export default function WorkOrderOverview() {
                 <div>
                   <p className="text-xs text-gray-400">Status</p>
                   <div className="mt-1">
-                    <StatusBadge status={workOrderSummaryDisplay.status} />
+                    <StatusBadge status={surveySummaryDisplay.status} />
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400">Priority</p>
-                  <div className="mt-1">
-                    <StatusBadge status={workOrderSummaryDisplay.priority} />
-                  </div>
+                  <p className="text-xs text-gray-400">Surveyor</p>
+                  <p className="mt-1 text-sm font-semibold text-gray-800">
+                    {surveySummaryDisplay.surveyor}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -582,7 +649,10 @@ export default function WorkOrderOverview() {
                   className="pl-8 h-9 text-sm w-52"
                   placeholder="Search assets..."
                   value={assetSearch}
-                  onChange={(e) => setAssetSearch(e.target.value)}
+                  onChange={(e) => {
+                    setAssetSearch(e.target.value);
+                    setAssetPage(1);
+                  }}
                 />
               </div>
             </div>
@@ -590,9 +660,9 @@ export default function WorkOrderOverview() {
 
           <div className="grid grid-cols-[340px_1fr] gap-4">
             {/* ── Asset List Panel ── */}
-            <Card className="border border-gray-200 shadow-sm">
-              <CardContent className="p-0">
-                <div className="divide-y divide-gray-100 overflow-y-auto max-h-[420px]">
+            <Card className="h-[356px] self-start border border-gray-200 shadow-sm">
+              <CardContent className="flex h-full flex-col p-0">
+                <div className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto">
                   {isAssetsLoading ? (
                     <div className="p-4 text-sm text-gray-500">
                       Loading assets…
@@ -614,18 +684,70 @@ export default function WorkOrderOverview() {
                             : "border-l-4 border-l-transparent"
                         }`}
                       >
-                        <AssetIcon type={asset.icon} status={asset.status} />
+                        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md bg-gray-100">
+                          {assetImageUrl(asset.asset) ? (
+                            <img
+                              src={assetImageUrl(asset.asset)}
+                              alt={asset.reference || "Asset thumbnail"}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <AssetIcon
+                                type={asset.icon}
+                                status={asset.status}
+                              />
+                            </div>
+                          )}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-gray-800">
                             {asset.reference}
                           </p>
-                          <p className="text-xs text-gray-500">{asset.name}</p>
+                          <p className="text-xs text-gray-500">
+                            {titleCase(asset.asset?.asset_type) || "Asset"}
+                          </p>
                         </div>
-                        <StatusBadge status={asset.status} />
+                        <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+                          {asset.defects?.length || 0}{" "}
+                          {(asset.defects?.length || 0) === 1
+                            ? "Defect"
+                            : "Defects"}
+                        </span>
                         <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
                       </button>
                     ))
                   )}
+                </div>
+                <div className="mt-auto flex items-center justify-between px-3 py-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 border-0 shadow-none hover:bg-white hover:shadow-md"
+                    aria-label="Previous assets"
+                    disabled={assetPage <= 1 || isAssetsLoading}
+                    onClick={() =>
+                      setAssetPage((current) => Math.max(1, current - 1))
+                    }
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 border-0 shadow-none hover:bg-white hover:shadow-md"
+                    aria-label="Next assets"
+                    disabled={assetPage >= totalAssetPages || isAssetsLoading}
+                    onClick={() =>
+                      setAssetPage((current) =>
+                        Math.min(totalAssetPages, current + 1),
+                      )
+                    }
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -644,228 +766,170 @@ export default function WorkOrderOverview() {
                 ) : (
                   <>
                     {/* Asset Header */}
-                    <div className="flex items-start justify-between mb-5">
-                      <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
-                          <Camera className="h-6 w-6 text-red-600" />
+                    <div className="mb-5 flex items-center justify-between gap-5">
+                      <div className="flex min-w-0 items-center gap-4">
+                        <div className="h-24 w-32 flex-shrink-0 overflow-hidden rounded-md bg-gray-100">
+                          {assetImageUrl(selected?.asset) ? (
+                            <img
+                              src={assetImageUrl(selected?.asset)}
+                              alt={selected?.reference || "Asset image"}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-gray-400">
+                              <Camera className="h-6 w-6" />
+                            </div>
+                          )}
                         </div>
-                        <div>
-                          <h3 className="text-xl font-bold text-gray-900">
-                            {selected?.reference || "—"}
-                          </h3>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-sm text-gray-500">
-                              {selected?.name || "—"}
-                            </span>
+                        <div className="min-w-0">
+                          <div className="mb-5 flex items-center gap-3">
+                            <h3 className="text-xl font-bold text-gray-900">
+                              {selected?.reference || "—"}
+                            </h3>
                             <StatusBadge
                               status={selected?.status || "Operational"}
                             />
                           </div>
+                          <div className="grid grid-cols-3 gap-6">
+                            <div className="flex items-center gap-3">
+                              <Layers className="h-5 w-5 text-gray-700" />
+                              <div>
+                                <p className="text-xs font-semibold text-gray-500">
+                                  Floor
+                                </p>
+                                <p className="text-xs font-semibold text-gray-900">
+                                  {selected?.asset?.floor_name ||
+                                    selected?.asset?.building_name ||
+                                    "—"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <Calendar className="h-5 w-5 text-gray-700" />
+                              <div>
+                                <p className="text-xs font-semibold text-gray-500">
+                                  Installation Date
+                                </p>
+                                <p className="text-xs font-semibold text-gray-900">
+                                  {selected?.asset?.installation_date
+                                    ? format(
+                                        new Date(
+                                          selected.asset.installation_date,
+                                        ),
+                                        "dd MMM yyyy",
+                                      )
+                                    : "—"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <Building2 className="h-5 w-5 text-gray-700" />
+                              <div>
+                                <p className="text-xs font-semibold text-gray-500">
+                                  Asset Type
+                                </p>
+                                <p className="text-xs font-semibold text-gray-900">
+                                  {titleCase(selected?.asset?.asset_type) ||
+                                    "—"}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-x-10">
-                        <div>
-                          <p className="text-xs text-gray-400">Location</p>
-                          <p className="text-sm font-medium text-gray-800 mt-0.5">
-                            {selected?.asset?.floor_name ||
-                              selected?.asset?.building_name ||
-                              "—"}
-                          </p>
+                      <div className="flex flex-shrink-0 items-center gap-4">
+                        <div className="flex h-16 w-24 flex-col items-center justify-center rounded-md bg-red-50 text-red-600">
+                          <span className="text-xl font-bold">
+                            {selectedDefects.length}
+                          </span>
+                          <span className="text-xs font-semibold">Defects</span>
                         </div>
-                        <div>
-                          <p className="text-xs text-gray-400">
-                            Installation Date
-                          </p>
-                          <p className="text-sm font-medium text-gray-800 mt-0.5">
-                            {selected?.asset?.installation_date
-                              ? format(
-                                  new Date(selected.asset.installation_date),
-                                  "dd MMM yyyy",
-                                )
-                              : "—"}
-                          </p>
+                        <div className="flex h-16 w-24 flex-col items-center justify-center rounded-md bg-blue-50 text-blue-600">
+                          <span className="text-xl font-bold">
+                            {selectedRectifications.length}
+                          </span>
+                          <span className="text-xs font-semibold">
+                            Rectifications
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Tabs */}
-                    <Tabs defaultValue="defects">
-                      <TabsList className="border-b border-gray-200 bg-transparent p-0 mb-5 h-auto w-full justify-start rounded-none">
-                        <TabsTrigger
-                          value="defects"
-                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-medium text-gray-500"
-                        >
-                          Defects ({selectedDefects.length})
-                        </TabsTrigger>
-                        <TabsTrigger
-                          value="rectifications"
-                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none data-[state=active]:bg-transparent bg-transparent px-4 pb-2.5 text-sm font-medium text-gray-500"
-                        >
-                          Rectifications ({selectedRectifications.length})
-                        </TabsTrigger>
-                      </TabsList>
+                    <div className="border-t border-gray-200 pt-5">
+                      <div className="overflow-hidden rounded-lg border border-gray-200">
+                        {selectedDefects.length === 0 ? (
+                          <div className="px-4 py-8 text-center text-sm text-gray-500">
+                            No defects for this asset.
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-gray-200">
+                            {selectedDefects.map((d: any, index: number) => {
+                              const rectifications =
+                                rectificationByDefectId.get(
+                                  String(d?.id || ""),
+                                ) || [];
+                              const imageUrl = defectImageUrl(d, id);
 
-                      {/* ── Defects Tab ── */}
-                      <TabsContent value="defects" className="mt-0">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="text-sm font-semibold text-gray-800">
-                            Identified Defects
-                          </h4>
-                          <span className="text-xs font-medium bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full border border-red-200">
-                            {
-                              selectedDefects.filter(
-                                (d: any) =>
-                                  titleCase(d?.severity) === "Critical",
-                              ).length
-                            }{" "}
-                            Critical
-                          </span>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 overflow-hidden">
-                          <div className="overflow-y-auto max-h-[280px]">
-                            <table className="w-full text-sm">
-                              <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
-                                <tr>
-                                  {[
-                                    "Defect ID",
-                                    "Description",
-                                    "Severity",
-                                    "Identified On",
-                                    "Status",
-                                  ].map((h) => (
-                                    <th
-                                      key={h}
-                                      className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 whitespace-nowrap"
-                                    >
-                                      {h}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-100">
-                                {selectedDefects.length === 0 ? (
-                                  <tr>
-                                    <td
-                                      colSpan={5}
-                                      className="px-4 py-8 text-center text-sm text-gray-500"
-                                    >
-                                      No defects for this asset.
-                                    </td>
-                                  </tr>
-                                ) : (
-                                  selectedDefects.map((d: any) => (
-                                    <tr
-                                      key={String(d?.id)}
-                                      className="hover:bg-gray-50 transition-colors"
-                                    >
-                                      <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[180px]">
-                                        {String(
-                                          d?.source_defect_id ||
-                                            d?.defect_id ||
-                                            d?.id ||
-                                            "—",
-                                        )}
-                                      </td>
-                                      <td className="px-4 py-3.5 text-gray-500 max-w-[220px]">
-                                        {d.description}
-                                      </td>
-                                      <td className="px-4 py-3.5">
+                              return (
+                                <div
+                                  key={String(d?.id)}
+                                  className="grid grid-cols-[minmax(0,0.74fr)_minmax(360px,0.56fr)] gap-4 p-3.5"
+                                >
+                                  <div className="flex gap-4">
+                                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-red-50 text-xs font-bold text-red-600">
+                                      {String(index + 1).padStart(2, "0")}
+                                    </span>
+                                    <div className="h-32 w-36 flex-shrink-0 overflow-hidden rounded-md bg-gray-100">
+                                      {imageUrl ? (
+                                        <img
+                                          src={imageUrl}
+                                          alt={`${displayDefectId(d)} defect`}
+                                          className="h-full w-full object-cover"
+                                        />
+                                      ) : (
+                                        <div className="flex h-full w-full items-center justify-center text-gray-400">
+                                          <Camera className="h-5 w-5" />
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="min-w-0 flex-1 py-1">
+                                      <div className="flex items-center gap-2">
+                                        <h4 className="text-base font-bold text-gray-900">
+                                          {displayDefectId(d)}
+                                        </h4>
                                         <StatusBadge
                                           status={titleCase(d.severity)}
                                         />
-                                      </td>
-                                      <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">
-                                        {d.created_at
-                                          ? format(
-                                              new Date(d.created_at),
-                                              "dd MMM yyyy\nhh:mm a",
-                                            )
-                                          : "—"}
-                                      </td>
-                                      <td className="px-4 py-3.5">
-                                        <StatusBadge
-                                          status={titleCase(d.status)}
-                                        />
-                                      </td>
-                                    </tr>
-                                  ))
-                                )}
-                              </tbody>
-                            </table>
+                                      </div>
+                                      <p className="mt-1.5 text-xs font-medium text-gray-600">
+                                        {d.description || "—"}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="border-l border-gray-200 pl-4">
+                                    <p className="text-[11px] font-semibold text-gray-500">
+                                      Rectification Description
+                                    </p>
+                                    <ul className="mt-1.5 list-disc space-y-2 pl-4">
+                                      {rectifications.map(
+                                        (rectification: any) => (
+                                          <li
+                                            key={rectification.code}
+                                            className="text-xs font-semibold leading-5 text-gray-700"
+                                          >
+                                            {rectification.action || "—"}
+                                          </li>
+                                        ),
+                                      )}
+                                    </ul>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        </div>
-                      </TabsContent>
-
-                      {/* ── Rectifications Tab ── */}
-                      <TabsContent value="rectifications" className="mt-0">
-                        <div className="mb-3">
-                          <h4 className="text-sm font-semibold text-gray-800">
-                            Rectifications
-                          </h4>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 overflow-hidden">
-                          <div className="overflow-y-auto max-h-[280px]">
-                            <table className="w-full text-sm">
-                              <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
-                                <tr>
-                                  {[
-                                    "Rectification",
-                                    "Performed By",
-                                    "Date",
-                                    "Status",
-                                    "Notes",
-                                  ].map((h) => (
-                                    <th
-                                      key={h}
-                                      className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 whitespace-nowrap"
-                                    >
-                                      {h}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-100">
-                                {selectedRectifications.length === 0 ? (
-                                  <tr>
-                                    <td
-                                      colSpan={5}
-                                      className="px-4 py-8 text-center text-sm text-gray-500"
-                                    >
-                                      No rectifications yet.
-                                    </td>
-                                  </tr>
-                                ) : (
-                                  selectedRectifications.map(
-                                    (r: any, i: number) => (
-                                      <tr
-                                        key={`${r.action}-${i}`}
-                                        className="hover:bg-gray-50 transition-colors"
-                                      >
-                                        <td className="px-4 py-3.5 font-medium text-gray-800 max-w-[200px]">
-                                          {r.action}
-                                        </td>
-                                        <td className="px-4 py-3.5 text-gray-500">
-                                          {r.performedBy}
-                                        </td>
-                                        <td className="px-4 py-3.5 text-gray-500 text-xs whitespace-pre-line">
-                                          {r.date}
-                                        </td>
-                                        <td className="px-4 py-3.5">
-                                          <StatusBadge status={r.status} />
-                                        </td>
-                                        <td className="px-4 py-3.5 text-gray-500">
-                                          {r.notes}
-                                        </td>
-                                      </tr>
-                                    ),
-                                  )
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      </TabsContent>
-                    </Tabs>
+                        )}
+                      </div>
+                    </div>
                   </>
                 )}
               </CardContent>

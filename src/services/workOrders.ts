@@ -3,6 +3,7 @@ import { api, extractResults, type BlobResponse } from "@/lib/api";
 export interface WorkOrder {
   id: string;
   work_order_number: string;
+  job_number?: string | null;
   status: string;
   priority: string | null;
   customer: string;
@@ -10,6 +11,10 @@ export interface WorkOrder {
   building: string;
   building_name?: string;
   quotation: string | null;
+  survey_id?: string | null;
+  survey_date?: string | null;
+  survey_status?: string | null;
+  surveyor_name?: string | null;
   assigned_to: string | null;
   assigned_to_name?: string;
   team: string | null;
@@ -165,6 +170,22 @@ export async function listWorkOrderDefects(
     { data: WorkOrderDefect[] } | { results: WorkOrderDefect[] }
   >(`/api/work-orders/${woId}/defects/`);
   return extractResults(res);
+}
+
+export async function listWorkOrderAssets(
+  woId: string,
+  params?: { page?: number; search?: string },
+): Promise<{
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: any[];
+}> {
+  const res = await api.get(`/api/work-orders/${woId}/assets/`, {
+    page: params?.page,
+    search: params?.search,
+  });
+  return res?.data || res;
 }
 
 export async function addWorkOrderDefect(

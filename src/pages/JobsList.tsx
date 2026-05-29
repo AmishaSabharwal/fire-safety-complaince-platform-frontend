@@ -34,11 +34,14 @@ export default function JobsList() {
     const q = normalizeText(searchQuery);
     return (workOrders || [])
       .filter(
-        (wo: any) => Number(wo?.defect_count || 0) > 0 && Boolean(wo?.team),
+        (wo: any) =>
+          Number(wo?.defect_count || 0) > 0 &&
+          Boolean(wo?.team || wo?.assigned_to || wo?.job_number),
       )
       .filter((wo: any) => {
         if (!q) return true;
         return (
+          normalizeText(wo.job_number).includes(q) ||
           normalizeText(wo.work_order_number).includes(q) ||
           normalizeText(wo.building_name).includes(q) ||
           normalizeText(wo.customer_name).includes(q) ||
@@ -54,7 +57,7 @@ export default function JobsList() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Jobs</h1>
             <p className="text-muted-foreground">
-              Work orders with tasks and teams created
+              Work orders assigned to teams or individuals
             </p>
           </div>
         </div>
@@ -108,7 +111,9 @@ export default function JobsList() {
                       }
                     >
                       <TableCell className="font-medium">
-                        {wo.work_order_number || `WO-${wo.id}`}
+                        {wo.job_number ||
+                          wo.work_order_number ||
+                          `JOB-${wo.id}`}
                       </TableCell>
                       <TableCell>{wo.customer_name || "N/A"}</TableCell>
                       <TableCell>{wo.building_name || "N/A"}</TableCell>

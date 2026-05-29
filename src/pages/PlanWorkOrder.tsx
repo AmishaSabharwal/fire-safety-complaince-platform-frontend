@@ -3,12 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ImagePreviewDialog } from "@/components/common/ImagePreviewDialog";
 import { Input } from "@/components/ui/input";
 import {
   getWorkOrder,
@@ -298,7 +293,7 @@ export default function PlanWorkOrder() {
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-5 w-5 text-gray-900" />
                 <h1 className="text-[22px] font-bold text-gray-900 leading-tight">
-                  Plan Work Order
+                  Create Job
                 </h1>
               </div>
               <p className="text-sm text-gray-500">
@@ -352,7 +347,7 @@ export default function PlanWorkOrder() {
         {!workOrderId ? (
           <div className="bg-white border border-gray-200 rounded-lg p-8 text-sm text-gray-600 shadow-sm">
             Missing work order context. Open this page from a Work Order and
-            click “Plan Work Order”.
+            click “Create Job”.
           </div>
         ) : null}
 
@@ -623,6 +618,12 @@ export default function PlanWorkOrder() {
                 }
                 onClick={() => {
                   if (!workOrderId) return;
+                  if (showAssignArrow) {
+                    navigate(
+                      `/work-orders/jobs/${encodeURIComponent(workOrderId)}/details`,
+                    );
+                    return;
+                  }
                   navigate(`/work-orders/${workOrderId}/assign-team`);
                 }}
               >
@@ -1541,32 +1542,15 @@ export default function PlanWorkOrder() {
           </section>
         </div>
       </div>
-      <Dialog
+      <ImagePreviewDialog
         open={!!previewImage}
         onOpenChange={(open) => {
           if (!open) setPreviewImage(null);
         }}
-      >
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-0 overflow-hidden">
-          <DialogHeader className="px-5 pt-5">
-            <DialogTitle className="truncate">
-              {previewImage?.title || "Image preview"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="px-5 pb-5">
-            {previewImage?.url ? (
-              <div className="rounded-xl border border-gray-200 bg-black/5 overflow-hidden">
-                <img
-                  src={previewImage.url}
-                  alt={previewImage.title}
-                  className="w-full max-h-[75vh] object-contain bg-black/5"
-                  draggable={false}
-                />
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+        imageUrl={previewImage?.url}
+        title={previewImage?.title || "Image preview"}
+        imageClassName="object-contain"
+      />
     </AppLayout>
   );
 }

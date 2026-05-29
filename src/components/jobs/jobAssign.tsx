@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  ClipboardList,
+  ChevronDown,
   Image as ImageIcon,
   MapPin,
 } from "lucide-react";
@@ -10,6 +10,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ImagePreviewDialog } from "@/components/common/ImagePreviewDialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { getAsset, type AssetDetail } from "@/services/assets";
 import {
@@ -17,7 +25,6 @@ import {
   type WorkOrderAiPlanTask,
   type WorkOrderDefect,
 } from "@/services/workOrders";
-import { getCommentDetails, getTaskDetail } from "@/services/tasks";
 
 type Members = {
   id: string;
@@ -34,6 +41,7 @@ type Props = {
   workOrderId: string;
   defects: WorkOrderDefect[];
   members: Members[];
+  focusedAssetId?: string | null;
 };
 
 const SEVERITY_STYLES: Record<string, string> = {
@@ -42,27 +50,14 @@ const SEVERITY_STYLES: Record<string, string> = {
   minor: "border-sky-200 bg-sky-50 text-sky-700",
 };
 
-const STATUS_STYLES: Record<string, string> = {
-  completed: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  complete: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  in_progress: "border-blue-200 bg-blue-50 text-blue-700",
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-};
-
 function defectCode(defect: WorkOrderDefect) {
-  return (
-    String(
-      (defect as any)?.source_defect_id ||
-        (defect as any)?.defect_id ||
-        defect?.id ||
-        "",
-    ).trim() || "DEFECT"
-  ).toUpperCase();
-}
-
-function statusLabel(value: any) {
-  return String(value || "pending").replace(/_/g, " ");
+  const sourceCode = String(
+    (defect as any)?.source_defect_id ||
+      (defect as any)?.defect_id ||
+      defect?.id ||
+      "",
+  ).trim();
+  return sourceCode.toUpperCase();
 }
 
 function severityLabel(value: any) {
@@ -71,6 +66,27 @@ function severityLabel(value: any) {
 
 function defectDescription(defect?: WorkOrderDefect | null) {
   return String(defect?.description || "Defect detail unavailable").trim();
+}
+
+function defectRectification(defect?: WorkOrderDefect | null) {
+  const value =
+    (defect as any)?.rectification ||
+    (defect as any)?.rectifications ||
+    (defect as any)?.remediation_action ||
+    (defect as any)?.remedial_action ||
+    (defect as any)?.recommended_action ||
+    (defect as any)?.action_required;
+
+  if (Array.isArray(value)) {
+    return (
+      value
+        .map((item) => String(item || "").trim())
+        .filter(Boolean)
+        .join("\n") || "No rectification details available."
+    );
+  }
+
+  return String(value || "").trim() || "No rectification details available.";
 }
 
 function taskText(
@@ -103,6 +119,17 @@ function assetReference(assetId: string, asset?: AssetDetail) {
   return asset?.asset_reference || asset?.name || assetId || "Unknown asset";
 }
 
+function assetImageUrl(asset?: AssetDetail) {
+  return asset?.image_url || asset?.image_file || "";
+}
+
+function defectImageUrl(workOrderId: string, defect: WorkOrderDefect) {
+  return (
+    defect.before_photo_url ||
+    `/api/work-orders/${workOrderId}/defects/${defect.id}/before-photo/`
+  );
+}
+
 function severityBadge(severity: any) {
   const key = String(severity || "minor").toLowerCase();
   return (
@@ -118,23 +145,19 @@ function severityBadge(severity: any) {
   );
 }
 
-function statusBadge(status: any) {
-  const key = String(status || "pending").toLowerCase();
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-tight",
-        STATUS_STYLES[key] || STATUS_STYLES.pending,
-      )}
-    >
-      {statusLabel(status)}
-    </Badge>
-  );
-}
-
-export function JobAssign({ workOrderId, defects }: Props) {
+export function JobAssign({ workOrderId, defects, focusedAssetId }: Props) {
+  const [selectedAssetGroupId, setSelectedAssetGroupId] = useState<
+    string | null
+  >(null);
   const [selectedDefectId, setSelectedDefectId] = useState<string | null>(null);
+  const [selectedFloorName, setSelectedFloorName] = useState<string | null>(
+    null,
+  );
+  const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
 
   const normalizedDefects = useMemo(() => defects || [], [defects]);
 
@@ -170,28 +193,27 @@ export function JobAssign({ workOrderId, defects }: Props) {
     retry: 1,
   });
 
+  useEffect(() => {
+    if (!focusedAssetId) return;
+
+    const matchingDefect = normalizedDefects.find(
+      (defect) => String(defect?.asset || "").trim() === focusedAssetId,
+    );
+
+    if (matchingDefect) {
+      setSelectedAssetGroupId(String(matchingDefect.asset || "").trim());
+      setSelectedDefectId(null);
+      setSelectedFloorName(
+        floorName(assetsById[String(matchingDefect.asset || "")]),
+      );
+    }
+  }, [assetsById, normalizedDefects, focusedAssetId]);
+
   const { data: planTasks = [] } = useQuery({
     queryKey: ["wo-plan-tasks", workOrderId],
     queryFn: async () => await generateWorkOrderPlanTasksAi(workOrderId),
     enabled: !!workOrderId && normalizedDefects.length > 0,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
-
-  const { data: existingTasks = [] } = useQuery({
-    queryKey: ["work-order-tasks", workOrderId],
-    queryFn: () => getTaskDetail(workOrderId),
-    enabled: !!workOrderId,
-    retry: 1,
-  });
-
-  const { data: existingTaskStatus = [] } = useQuery({
-    queryKey: ["work-order-status", workOrderId],
-    queryFn: async () => {
-      const res = await getCommentDetails(workOrderId);
-      return res || [];
-    },
-    enabled: !!workOrderId,
     retry: 1,
   });
 
@@ -201,33 +223,7 @@ export function JobAssign({ workOrderId, defects }: Props) {
     return map;
   }, [planTasks]);
 
-  const taskMapByDefectId = useMemo(() => {
-    const map: Record<string, any> = {};
-    const tasks = Array.isArray(existingTasks)
-      ? existingTasks
-      : (existingTasks as any)?.results || [];
-
-    tasks.forEach((task: any) => {
-      const ids = task.defect_ids ?? task.defects ?? [];
-      ids.forEach((defectId: string) => {
-        map[String(defectId)] = task;
-      });
-    });
-    return map;
-  }, [existingTasks]);
-
-  const latestStatusByDefectId = useMemo(() => {
-    const map: Record<string, any> = {};
-    (existingTaskStatus as any[])?.forEach((item: any) => {
-      item.defect_ids?.forEach((defectId: string) => {
-        const existing = map[String(defectId)];
-        if (!existing || Number(item.id) > Number(existing.id)) {
-          map[String(defectId)] = item;
-        }
-      });
-    });
-    return map;
-  }, [existingTaskStatus]);
+  const taskMapByDefectId = useMemo<Record<string, any>>(() => ({}), []);
 
   const groupedByFloor = useMemo(() => {
     const floorMap = new Map<
@@ -281,7 +277,38 @@ export function JobAssign({ workOrderId, defects }: Props) {
   const selectedAsset = selectedAssetId
     ? assetsById[selectedAssetId]
     : undefined;
-  const selectedFloor = floorName(selectedAsset);
+  const assetFilterOptions = useMemo(() => {
+    return groupedByFloor.flatMap((floorGroup) =>
+      floorGroup.assetGroups.map((assetGroup) => ({
+        ...assetGroup,
+        floor: floorGroup.floor,
+        label: assetReference(assetGroup.assetId, assetGroup.asset),
+      })),
+    );
+  }, [groupedByFloor]);
+
+  const filteredAssetGroups = useMemo(() => {
+    return assetFilterOptions.filter((assetGroup) => {
+      if (selectedFloorName && assetGroup.floor !== selectedFloorName) {
+        return false;
+      }
+      if (
+        selectedAssetFilter !== "all" &&
+        assetGroup.assetId !== selectedAssetFilter
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [assetFilterOptions, selectedAssetFilter, selectedFloorName]);
+
+  const selectedAssetGroup =
+    assetFilterOptions.find(
+      (assetGroup) => assetGroup.assetId === selectedAssetGroupId,
+    ) || null;
+  const selectedAssetGroupLabel = selectedAssetGroup
+    ? assetReference(selectedAssetGroup.assetId, selectedAssetGroup.asset)
+    : "";
   const selectedImageUrl = selectedDefect
     ? selectedDefect.before_photo_url ||
       `/api/work-orders/${workOrderId}/defects/${selectedDefect.id}/before-photo/`
@@ -296,120 +323,8 @@ export function JobAssign({ workOrderId, defects }: Props) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside className="space-y-3">
-        <div className="flex items-center justify-between px-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
-          <span className="inline-flex items-center gap-2">
-            {selectedDefect ? (
-              <MapPin className="h-3.5 w-3.5" />
-            ) : (
-              <ClipboardList className="h-3.5 w-3.5" />
-            )}
-            {selectedDefect
-              ? `Defects on ${selectedFloor}`
-              : "Defective Assets Index"}
-          </span>
-          <span className="text-rose-600">
-            {normalizedDefects.length} defects
-          </span>
-        </div>
-
-        {selectedDefect ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 w-full justify-center rounded-md border-slate-200 bg-white text-[11px] font-black"
-              onClick={() => setSelectedDefectId(null)}
-            >
-              <ArrowLeft className="mr-2 h-3.5 w-3.5" />
-              Back to Floor Assets Index
-            </Button>
-
-            <div className="space-y-3">
-              {normalizedDefects
-                .filter(
-                  (defect) =>
-                    floorName(assetsById[String(defect.asset || "")]) ===
-                    selectedFloor,
-                )
-                .map((defect) => {
-                  const active =
-                    String(defect.id) === String(selectedDefect.id);
-                  const latestStatus =
-                    latestStatusByDefectId[String(defect.id)];
-                  return (
-                    <button
-                      key={defect.id}
-                      type="button"
-                      onClick={() => setSelectedDefectId(String(defect.id))}
-                      className={cn(
-                        "w-full rounded-lg border bg-white p-3 text-left shadow-sm transition",
-                        active
-                          ? "border-blue-300 ring-1 ring-blue-200"
-                          : "border-slate-200 hover:border-blue-200",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-800">
-                          {defectCode(defect)}
-                        </span>
-                        {severityBadge(defect.severity)}
-                      </div>
-                      <div className="mt-4 flex justify-end">
-                        {statusBadge(latestStatus?.status || defect.status)}
-                      </div>
-                    </button>
-                  );
-                })}
-            </div>
-          </>
-        ) : (
-          groupedByFloor.map((floorGroup) => (
-            <div key={floorGroup.floor} className="space-y-3">
-              <div className="rounded-md bg-slate-950 px-3 py-3 text-white">
-                <div className="flex items-center gap-2 text-[11px] font-black uppercase">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>{floorGroup.floor}</span>
-                  <span className="text-[9px] normal-case text-white/70">
-                    {floorGroup.assetGroups.length} Active Asset
-                  </span>
-                </div>
-              </div>
-
-              {floorGroup.assetGroups.map(
-                ({ assetId, asset, defects: assetDefects }) => (
-                  <button
-                    key={assetId}
-                    type="button"
-                    onClick={() =>
-                      setSelectedDefectId(String(assetDefects[0]?.id || ""))
-                    }
-                    className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-blue-200"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="inline-flex rounded bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-900">
-                          {assetReference(assetId, asset)}
-                        </div>
-                        <div className="mt-3 truncate text-xs font-black text-slate-950">
-                          {asset?.name || "Unknown asset"}
-                        </div>
-                      </div>
-                      <Badge className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-black text-rose-700 hover:bg-rose-50">
-                        {assetDefects.length} Defect
-                        {assetDefects.length === 1 ? "" : "s"}
-                      </Badge>
-                    </div>
-                  </button>
-                ),
-              )}
-            </div>
-          ))
-        )}
-      </aside>
-
-      <section>
+    <>
+      <div>
         {selectedDefect ? (
           <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
             <CardContent className="p-0">
@@ -421,7 +336,7 @@ export function JobAssign({ workOrderId, defects }: Props) {
                   onClick={() => setSelectedDefectId(null)}
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back to Defects Directory ({selectedFloor})
+                  Back to {selectedAssetGroupLabel || "Defects Directory"}
                 </Button>
                 <div className="rounded bg-slate-100 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-slate-500">
                   Defect Details Console
@@ -431,11 +346,22 @@ export function JobAssign({ workOrderId, defects }: Props) {
               <div className="grid gap-4 p-4 md:grid-cols-[130px_minmax(0,1fr)]">
                 <div className="h-36 overflow-hidden rounded-lg bg-slate-100">
                   {selectedImageUrl ? (
-                    <img
-                      src={selectedImageUrl}
-                      alt={defectDescription(selectedDefect)}
-                      className="h-full w-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: selectedImageUrl,
+                          title: defectDescription(selectedDefect),
+                        })
+                      }
+                      className="h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                    >
+                      <img
+                        src={selectedImageUrl}
+                        alt={defectDescription(selectedDefect)}
+                        className="h-full w-full object-cover transition hover:scale-105"
+                      />
+                    </button>
                   ) : (
                     <div className="grid h-full place-items-center text-slate-400">
                       <ImageIcon className="h-7 w-7" />
@@ -472,6 +398,15 @@ export function JobAssign({ workOrderId, defects }: Props) {
 
                   <div>
                     <h3 className="mb-2 text-sm font-black text-slate-950">
+                      Rectification
+                    </h3>
+                    <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                      {defectRectification(selectedDefect)}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-black text-slate-950">
                       Task
                     </h3>
                     <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
@@ -490,69 +425,291 @@ export function JobAssign({ workOrderId, defects }: Props) {
           <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
             <CardContent className="p-0">
               <div className="border-b border-slate-100 px-4 py-4">
-                <h2 className="inline-flex items-center gap-2 text-sm font-black text-slate-950">
-                  <MapPin className="h-4 w-4" />
-                  Logged Defects Index ({groupedByFloor[0]?.floor || "Floor"})
-                </h2>
-                <p className="mt-1 text-[11px] font-semibold text-slate-400">
-                  Operational list view of building defect issues. Click any row
-                  to configure dispatch and task status.
-                </p>
-              </div>
-
-              <div className="overflow-x-auto">
-                <div className="min-w-[800px]">
-                  <div className="grid grid-cols-12 border-b border-slate-200 bg-slate-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    <div className="col-span-2">Defect</div>
-                    <div className="col-span-2">Severity</div>
-                    <div className="col-span-2">Asset ID</div>
-                    <div className="col-span-4">Defect Description</div>
-                    <div className="col-span-2">Status</div>
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                  <div>
+                    <h2 className="inline-flex items-center gap-2 text-sm font-black text-slate-950">
+                      <MapPin className="h-4 w-4" />
+                      Assets With Defects
+                    </h2>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-400">
+                      Filter assets and expand a row to view all defects and
+                      tasks.
+                    </p>
                   </div>
 
-                  {normalizedDefects.map((defect) => {
-                    const assetId = String(defect.asset || "").trim();
-                    const asset = assetId ? assetsById[assetId] : undefined;
-                    const latestStatus =
-                      latestStatusByDefectId[String(defect.id)];
-                    return (
-                      <button
-                        key={defect.id}
-                        type="button"
-                        onClick={() => setSelectedDefectId(String(defect.id))}
-                        className="grid w-full grid-cols-12 items-center border-b border-slate-100 px-4 py-4 text-left text-xs transition last:border-b-0 hover:bg-slate-50"
+                  <div className="grid gap-3 md:grid-cols-2 xl:w-[500px]">
+                    <div>
+                      <label className="mb-1 block text-[10px] font-black uppercase tracking-wide text-slate-400">
+                        Floor
+                      </label>
+                      <Select
+                        value={selectedFloorName || "all"}
+                        onValueChange={(value) => {
+                          setSelectedFloorName(value === "all" ? null : value);
+                          setSelectedAssetFilter("all");
+                          setSelectedAssetGroupId(null);
+                          setSelectedDefectId(null);
+                        }}
                       >
-                        <div className="col-span-2">
-                          <span className="rounded bg-slate-100 px-2 py-1 font-black text-slate-950">
-                            {defectCode(defect)}
-                          </span>
-                        </div>
-                        <div className="col-span-2">
-                          {severityBadge(defect.severity)}
-                        </div>
-                        <div className="col-span-2 min-w-0">
-                          <div className="truncate font-black text-slate-950">
-                            {assetReference(assetId, asset)}
-                          </div>
-                          <div className="text-[10px] font-semibold text-slate-500">
-                            Asset
-                          </div>
-                        </div>
-                        <div className="col-span-4 truncate font-semibold text-slate-500">
-                          {defectDescription(defect)}
-                        </div>
-                        <div className="col-span-2">
-                          {statusBadge(latestStatus?.status || defect.status)}
-                        </div>
-                      </button>
-                    );
-                  })}
+                        <SelectTrigger className="h-9 border-slate-300 text-xs font-bold">
+                          <SelectValue placeholder="All floors" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All floors</SelectItem>
+                          {groupedByFloor.map((floorGroup) => (
+                            <SelectItem
+                              key={floorGroup.floor}
+                              value={floorGroup.floor}
+                            >
+                              {floorGroup.floor}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[10px] font-black uppercase tracking-wide text-slate-400">
+                        Asset
+                      </label>
+                      <Select
+                        value={selectedAssetFilter}
+                        onValueChange={(value) => {
+                          setSelectedAssetFilter(value);
+                          setSelectedAssetGroupId(
+                            value === "all" ? null : value,
+                          );
+                          setSelectedDefectId(null);
+                        }}
+                      >
+                        <SelectTrigger className="h-9 border-slate-300 text-xs font-bold">
+                          <SelectValue placeholder="All assets" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All assets</SelectItem>
+                          {assetFilterOptions
+                            .filter(
+                              (assetGroup) =>
+                                !selectedFloorName ||
+                                assetGroup.floor === selectedFloorName,
+                            )
+                            .map((assetGroup) => (
+                              <SelectItem
+                                key={assetGroup.assetId}
+                                value={assetGroup.assetId}
+                              >
+                                {assetGroup.label}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
+              </div>
+
+              <div className="p-4">
+                {!!filteredAssetGroups.length && (
+                  <div className="w-full overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+                    {filteredAssetGroups.map(
+                      ({ assetId, asset, defects: assetDefects, floor }) => {
+                        const selectedAsset =
+                          selectedAssetGroupId === assetId ||
+                          (selectedAssetId && selectedAssetId === assetId);
+                        const imageUrl = assetImageUrl(asset);
+                        const expanded = selectedAssetGroupId === assetId;
+
+                        return (
+                          <div
+                            key={assetId}
+                            className="border-b border-slate-200 last:border-b-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAssetGroupId(
+                                  expanded ? null : assetId,
+                                );
+                                setSelectedDefectId(null);
+                              }}
+                              aria-expanded={expanded}
+                              className={cn(
+                                "flex min-h-[72px] w-full items-center justify-between gap-4 px-4 py-3 text-left transition",
+                                selectedAsset
+                                  ? "bg-slate-50 ring-1 ring-inset ring-slate-950"
+                                  : "bg-white hover:bg-slate-50",
+                              )}
+                            >
+                              <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[72px_180px_minmax(0,1fr)_180px] md:items-center">
+                                <div className="h-14 w-14 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                                  {imageUrl ? (
+                                    <img
+                                      src={imageUrl}
+                                      alt={assetReference(assetId, asset)}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="grid h-full w-full place-items-center text-slate-400">
+                                      <ImageIcon className="h-5 w-5" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-black uppercase tracking-wide text-slate-400">
+                                    Asset
+                                  </div>
+                                  <div className="mt-1 inline-flex rounded bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-900">
+                                    {assetReference(assetId, asset)}
+                                  </div>
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-black uppercase tracking-wide text-slate-400">
+                                    Name
+                                  </div>
+                                  <div className="mt-1 truncate text-xs font-black text-slate-950">
+                                    {asset?.name || "Unknown asset"}
+                                  </div>
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-black uppercase tracking-wide text-slate-400">
+                                    Type / Floor
+                                  </div>
+                                  <div className="mt-1 truncate text-xs font-semibold capitalize text-slate-600">
+                                    {String(
+                                      asset?.asset_type || "Asset",
+                                    ).replace(/_/g, " ")}
+                                  </div>
+                                  <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                                    {floor}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-3">
+                                <Badge className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-black text-rose-700 hover:bg-rose-50">
+                                  {assetDefects.length} Defect
+                                  {assetDefects.length === 1 ? "" : "s"}
+                                </Badge>
+                                <span className="grid h-8 w-8 place-items-center rounded-full border border-slate-300 bg-white text-slate-950">
+                                  <ChevronDown
+                                    className={cn(
+                                      "h-4 w-4 transition-transform",
+                                      expanded && "rotate-180",
+                                    )}
+                                  />
+                                </span>
+                              </div>
+                            </button>
+
+                            {expanded && (
+                              <div className="space-y-4 border-t border-slate-200 bg-slate-50 p-4">
+                                {assetDefects.map((defect) => {
+                                  const imageUrl = defectImageUrl(
+                                    workOrderId,
+                                    defect,
+                                  );
+
+                                  return (
+                                    <div
+                                      key={defect.id}
+                                      className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-[130px_minmax(0,1fr)]"
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setPreviewImage({
+                                            url: imageUrl,
+                                            title: defectDescription(defect),
+                                          })
+                                        }
+                                        className="h-32 overflow-hidden rounded-lg bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                                      >
+                                        {imageUrl ? (
+                                          <img
+                                            src={imageUrl}
+                                            alt={defectDescription(defect)}
+                                            className="h-full w-full object-cover transition hover:scale-105"
+                                          />
+                                        ) : (
+                                          <div className="grid h-full place-items-center text-slate-400">
+                                            <ImageIcon className="h-7 w-7" />
+                                          </div>
+                                        )}
+                                      </button>
+
+                                      <div className="space-y-4">
+                                        <div>
+                                          <div className="mb-2 flex items-center justify-between gap-3">
+                                            <h3 className="text-sm font-black text-slate-950">
+                                              Defect
+                                            </h3>
+                                            {severityBadge(defect.severity)}
+                                          </div>
+                                          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                                            {defectDescription(defect)}
+                                          </div>
+                                          <div className="mt-2 text-xs font-semibold text-slate-500">
+                                            Defect ID:{" "}
+                                            <strong className="text-slate-950">
+                                              {defectCode(defect)}
+                                            </strong>
+                                          </div>
+                                        </div>
+
+                                        <div>
+                                          <h3 className="mb-2 text-sm font-black text-slate-950">
+                                            Rectification
+                                          </h3>
+                                          <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                                            {defectRectification(defect)}
+                                          </div>
+                                        </div>
+
+                                        <div>
+                                          <h3 className="mb-2 text-sm font-black text-slate-950">
+                                            Task
+                                          </h3>
+                                          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+                                            {taskText(
+                                              defect,
+                                              taskByDefectId,
+                                              taskMapByDefectId,
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+
+                {!filteredAssetGroups.length && (
+                  <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
+                    No matching defective assets found.
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
         )}
-      </section>
-    </div>
+      </div>
+
+      <ImagePreviewDialog
+        open={!!previewImage}
+        onOpenChange={(open) => {
+          if (!open) setPreviewImage(null);
+        }}
+        imageUrl={previewImage?.url}
+        title={previewImage?.title || "Defect photo"}
+        imageClassName="object-contain"
+      />
+    </>
   );
 }
