@@ -171,7 +171,6 @@ export default function WorkOrderOverview() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [activeAsset, setActiveAsset] = useState<string | null>(null);
-  const [listView, setListView] = useState(true);
   const [assetSearch, setAssetSearch] = useState("");
   const [assetPage, setAssetPage] = useState(1);
 

@@ -38,6 +38,9 @@ export const AppSidebar = () => {
     isSurveyor,
     isComplianceOfficer,
     isOperations,
+    isSiteTeam,
+    isFinance,
+    isCustomer,
     roles,
   } = useAuth();
   const [workOrdersOpen, setWorkOrdersOpen] = useState(false);
@@ -53,34 +56,34 @@ export const AppSidebar = () => {
       title: "Customers",
       url: "/customers",
       icon: Users,
-      show: isAdmin || isManagement,
+      show: isAdmin || isManagement || isComplianceOfficer || isCustomer,
     },
     {
       title: "Asset Registry",
       url: "/assets",
       icon: Package,
-      show: roles.length > 0,
+      show: isAdmin || isManagement || isSurveyor || isSiteTeam || isCustomer,
     },
     {
       title: "Materials & Components",
       url: "/parts",
       icon: BookOpen,
-      show: roles.length > 0,
+      show: isAdmin || isManagement || isSurveyor || isOperations || isFinance || isSiteTeam,
     },
     {
       title: "SORs",
       url: "/sors",
       icon: ListOrdered,
-      show: roles.length > 0,
+      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isFinance,
     },
-  ];
+  ];  
 
   const surveyItems = [
     {
       title: "Projects",
       url: "/fra",
       icon: FileText,
-      show: isSurveyor || isComplianceOfficer || isAdmin || isManagement,
+      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isSiteTeam,
     },
     {
       title: "Surveys",
@@ -92,19 +95,25 @@ export const AppSidebar = () => {
       title: "Quotations",
       url: "/quotations",
       icon: Receipt,
-      show: isAdmin || isManagement,
+      show: isAdmin || isManagement || isOperations ||isFinance || isComplianceOfficer || isCustomer,
     },
     {
       title: "Work Orders",
       url: "/work-orders",
       icon: Wrench,
-      show: isOperations || isAdmin || isManagement,
+      show: isAdmin || isManagement || isOperations || isSiteTeam || isCustomer,
+    },
+    {
+      title: "Jobs",
+      url: "/work-orders/jobs",
+      icon: Wrench,
+      show: isAdmin || isManagement || isComplianceOfficer || isOperations || isSiteTeam || isCustomer,
     },
     {
       title: "Timesheets",
       url: "/timesheets",
       icon: Clock,
-      show: roles.length > 0,
+      show: isAdmin || isManagement || isOperations || isSiteTeam,
     },
   ];
 
@@ -113,19 +122,19 @@ export const AppSidebar = () => {
       title: "Reports",
       url: "/reports",
       icon: FileText,
-      show: isAdmin || isManagement || isComplianceOfficer,
+      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isCustomer,
     },
     {
       title: "Compliance",
       url: "/compliance",
       icon: Shield,
-      show: isAdmin || isManagement || isComplianceOfficer,
+      show: isAdmin || isManagement || isOperations || isComplianceOfficer,
     },
     {
       title: "Analytics",
       url: "/analytics",
       icon: BarChart3,
-      show: isAdmin || isManagement,
+      show: isAdmin || isManagement || isOperations || isComplianceOfficer,
     },
     {
       title: "Audit Trail",
@@ -140,13 +149,13 @@ export const AppSidebar = () => {
       title: "Teams",
       url: "/teams",
       icon: Users,
-      show: isAdmin || isManagement,
+      show: isAdmin || isManagement || isOperations || isSiteTeam,
     },
     {
       title: "Users",
       url: "/users",
       icon: UserCog,
-      show: isAdmin,
+      show: isAdmin || isManagement,
     },
     {
       title: "Settings",
@@ -158,17 +167,17 @@ export const AppSidebar = () => {
 
   const renderMenuItems = (items: typeof mainNavItems) =>
     items
-      .filter((item) => item.show)
+      .filter((item) => item?.show)
       .map((item) => (
-        <SidebarMenuItem key={item.title}>
+        <SidebarMenuItem key={item?.title}>
           <SidebarMenuButton asChild>
             <NavLink
-              to={item.url}
+              to={item?.url}
               className="flex items-center gap-3"
               activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
             >
               <item.icon className="h-4 w-4" />
-              <span>{item.title}</span>
+              <span>{item?.title}</span>
             </NavLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -176,19 +185,19 @@ export const AppSidebar = () => {
 
   const renderSurveyWorkItems = () => {
     return surveyItems
-      .filter((item) => item.show)
+      .filter((item) => item?.show)
       .map((item) => {
-        if (item.title !== "Work Orders") {
+        if (item?.title !== "Work Orders") {
           return (
-            <SidebarMenuItem key={item.title}>
+            <SidebarMenuItem key={item?.title}>
               <SidebarMenuButton asChild>
                 <NavLink
-                  to={item.url}
+                  to={item?.url}
                   className="flex items-center gap-3"
                   activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
                 >
                   <item.icon className="h-4 w-4" />
-                  <span>{item.title}</span>
+                  <span>{item?.title}</span>
                 </NavLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -196,7 +205,7 @@ export const AppSidebar = () => {
         }
 
         return (
-          <SidebarMenuItem key={item.title}>
+          <SidebarMenuItem key={item?.title}>
             <SidebarMenuButton
               type="button"
               onClick={() => setWorkOrdersOpen((v) => !v)}
@@ -204,7 +213,7 @@ export const AppSidebar = () => {
             >
               <span className="flex items-center gap-3">
                 <item.icon className="h-4 w-4" />
-                <span>{item.title}</span>
+                <span>{item?.title}</span>
               </span>
               <ChevronDown
                 className={
@@ -269,7 +278,7 @@ export const AppSidebar = () => {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {surveyItems.some((item) => item.show) && (
+        {surveyItems.some((item) => item?.show) && (
           <SidebarGroup>
             <SidebarGroupLabel>Surveys & Work</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -278,7 +287,7 @@ export const AppSidebar = () => {
           </SidebarGroup>
         )}
 
-        {reportItems.some((item) => item.show) && (
+        {reportItems.some((item) => item?.show) && (
           <SidebarGroup>
             <SidebarGroupLabel>Reports & Analytics</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -287,7 +296,7 @@ export const AppSidebar = () => {
           </SidebarGroup>
         )}
 
-        {settingsItems.some((item) => item.show) && (
+        {settingsItems.some((item) => item?.show) && (
           <SidebarGroup>
             <SidebarGroupLabel>System</SidebarGroupLabel>
             <SidebarGroupContent>

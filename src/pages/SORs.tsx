@@ -62,6 +62,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { api, extractData, extractResults } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
@@ -90,6 +91,7 @@ type FilePreview = {
 export default function SORs() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { canCreate, isAdmin, isManagement } = useAuth();
 
   const categoryOptions = useMemo(
     () => [
@@ -167,19 +169,6 @@ export default function SORs() {
   );
   const [sorFilter, setSorFilter] = useState("");
   const [debouncedSorFilter, setDebouncedSorFilter] = useState("");
-
-  // ─── API helpers ────────────────────────────────────────────────────────────
-  const extractPaginated = <T,>(
-    res: any,
-  ): { results: T[]; next: string | null } => {
-    const page =
-      res?.data?.results && Array.isArray(res.data.results) ? res.data : res;
-    const results = Array.isArray(page?.results)
-      ? (page.results as T[])
-      : extractResults<T>(res);
-    const next = typeof page?.next === "string" ? page.next : null;
-    return { results, next };
-  };
 
   const refreshSorList = useCallback(async () => {
     setIsListLoading(true);
@@ -525,52 +514,6 @@ export default function SORs() {
     }
   };
 
-  const normalizeHeaderKey = (v: string) =>
-    v
-      .trim()
-      .toLowerCase()
-      .replace(/[\s-]+/g, "_")
-      .replace(/[^a-z0-9_]/g, "");
-  const normalizeMatchKey = (v: string) =>
-    v
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-
-  const resolveCategoryValue = (raw: string) => {
-    const cleaned = raw.trim();
-    if (!cleaned) return "";
-    const direct = categoryOptions.find((o) => o.value === cleaned);
-    if (direct) return direct.value;
-    const key = normalizeMatchKey(cleaned);
-    const byValue = categoryOptions.find(
-      (o) => normalizeMatchKey(o.value) === key,
-    );
-    if (byValue) return byValue.value;
-    const byLabel = categoryOptions.find(
-      (o) => normalizeMatchKey(o.label) === key,
-    );
-    if (byLabel) return byLabel.value;
-    const singularKey = key.endsWith("s") ? key.slice(0, -1) : key;
-    const bySingular = categoryOptions.find(
-      (o) => normalizeMatchKey(o.value) === singularKey,
-    );
-    if (bySingular) return bySingular.value;
-    return cleaned;
-  };
-
-  const resolveUnitValue = (raw: string) => {
-    const cleaned = raw.trim();
-    if (!cleaned) return "";
-    const direct = unitOptions.find((o) => o.value === cleaned);
-    if (direct) return direct.value;
-    const key = normalizeMatchKey(cleaned);
-    const byValue = unitOptions.find((o) => normalizeMatchKey(o.value) === key);
-    if (byValue) return byValue.value;
-    const byLabel = unitOptions.find((o) => normalizeMatchKey(o.label) === key);
-    if (byLabel) return byLabel.value;
-    return cleaned;
-  };
 
   const onBulkSave = async () => {
     if (isBulkSaving) return;
@@ -667,22 +610,8 @@ export default function SORs() {
             {isManageView ? "Manage SOR" : "SOR List"}
           </h1>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                if (isManageView) {
-                  setIsManageView(false);
-                  return;
-                }
-                navigate(-1);
-              }}
-            >
-              {isManageView ? `BACK TO SOR` : `BACK`}
-            </Button>
-
             {/* SOR List view → "MANAGE SOR" button */}
-            {!isManageView && (
+            {!isManageView && canCreate("sors") && (
               <Button
                 size="sm"
                 className="bg-black text-white hover:bg-black/90"

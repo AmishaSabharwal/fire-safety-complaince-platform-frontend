@@ -31,6 +31,7 @@ import {
   useSort,
 } from "@/components/ui/sortable-table-head";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 type Quotation = QuotationService & {
   total?: number;
@@ -46,6 +47,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function Quotations() {
+  const { canCreate, canEdit, canDelete, canView } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [customerFilter, setCustomerFilter] = useState<string>("all");

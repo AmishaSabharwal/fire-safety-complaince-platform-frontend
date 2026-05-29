@@ -29,14 +29,7 @@ import {
 import { createUser } from "@/services/users";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
-
-type AppRole =
-  | "admin"
-  | "management"
-  | "surveyor"
-  | "compliance_officer"
-  | "operations"
-  | "site_team";
+import { AppRole } from "@/hooks/useAuth";
 
 const nameNoSpaceNoNumberNoSpecial = /^[A-Za-z]+$/;
 
@@ -63,6 +56,8 @@ const userSchema = z.object({
     "compliance_officer",
     "operations",
     "site_team",
+    "finance",
+    "customer"
   ]),
 });
 
@@ -215,6 +210,8 @@ export const AddUserDialog = ({
                           "compliance_officer",
                           "operations",
                           "site_team",
+                          "finance",
+                          "customer"
                         ] as AppRole[]
                       ).map((role) => (
                         <SelectItem key={role} value={role}>

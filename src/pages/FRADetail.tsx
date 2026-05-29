@@ -8,14 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -49,7 +41,6 @@ import {
   FileBadge,
   Banknote,
   Wrench,
-  Building2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FRABuildingDetailsTab } from "@/components/fra/FRABuildingDetailsTab";
@@ -57,6 +48,7 @@ import { ProjectSummaryReport } from "@/components/fra/reports/ProjectSummaryRep
 import { FRASurveyReportTab } from "@/components/fra/reports/FRASurveyReportTab";
 import { FRAQuotationTab } from "@/components/fra/reports/FRAQuotationTab";
 import { FRAWorkOrderTab } from "@/components/fra/reports/FRAWorkOrderTab";
+import { useAuth } from "@/hooks/useAuth";
 
 const FRADetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -64,6 +56,8 @@ const FRADetail = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
+  const { isAdmin, isManagement, isOperations, isSiteTeam } = useAuth();
+  const canStartOrManageJob = isAdmin || isManagement || isOperations || isSiteTeam;
 
   const { data: fra, isLoading } = useQuery({
     queryKey: ["fra", id],
@@ -424,62 +418,64 @@ const FRADetail = () => {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {buildingSurveyId && (
-              <Button
-                className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
-                onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
-              >
-                Start Survey
-              </Button>
-            )}
-            {!fra.surveyor && (
-              <Button
-                variant="outline"
-                onClick={() => navigate(`/fra/${id}/edit?step=4`)}
-              >
-                <User className="mr-2 h-4 w-4" />
-                Assign Surveyor
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/fra/${id}/edit`)}
-            >
-              <Edit className="mr-2 h-4 w-4" />
-              Edit
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+          {canStartOrManageJob && (
+            <div className="flex items-center gap-2">
+              {buildingSurveyId && (
+                <Button
+                  className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
+                  onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
+                >
+                  Start Survey
+                </Button>
+              )}
+              {!fra.surveyor && (
                 <Button
                   variant="outline"
-                  size="icon"
-                  className="text-destructive hover:text-destructive"
+                  onClick={() => navigate(`/fra/${id}/edit?step=4`)}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <User className="mr-2 h-4 w-4" />
+                  Assign Surveyor
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Assessment</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will permanently delete this FRA and all surveyor
-                    assignments. This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              )}
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/fra/${id}/edit`)}
+              >
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
                   >
-                    {deleting ? "Deleting..." : "Delete"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Assessment</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete this FRA and all surveyor
+                      assignments. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {deleting ? "Deleting..." : "Delete"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">

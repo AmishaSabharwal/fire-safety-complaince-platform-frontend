@@ -56,9 +56,10 @@ export function matchSitePackRow(label: string, fileName: string) {
 interface Props {
   workOrderId: string;
   buildingId: string;
+  canStartOrManageJob: boolean;
 }
 
-export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
+export function WorkOrderSitePacksTab({ workOrderId, buildingId, canStartOrManageJob }: Props) {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeRow, setActiveRow] = useState<SitePackRow | null>(null);
@@ -297,7 +298,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
         <div className="grid grid-cols-12 gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-200 text-[10px] font-black text-gray-400 uppercase tracking-widest">
           <div className="col-span-6">Name</div>
           <div className="col-span-4">Document</div>
+          {canStartOrManageJob && (
           <div className="col-span-2 text-right">Actions</div>
+          )}
         </div>
 
         {isLoading ? (
@@ -330,6 +333,7 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
                       <span className="text-sm text-gray-400">—</span>
                     )}
                   </div>
+                  {canStartOrManageJob && (
                   <div className="col-span-2 flex justify-end">
                     <Button
                       type="button"
@@ -341,6 +345,7 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
                       {doc ? "REPLACE" : "ADD"}
                     </Button>
                   </div>
+                  )}
                 </div>
               );
             })}

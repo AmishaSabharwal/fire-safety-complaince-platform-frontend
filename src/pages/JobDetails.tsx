@@ -40,6 +40,7 @@ import {
   listWorkOrderDocuments,
   updateWorkOrder,
 } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 type JobTab = "details" | "tasks";
 
@@ -170,6 +171,8 @@ export default function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const [activeTab, setActiveTab] = useState<JobTab>("details");
+  const { isAdmin, isManagement, isOperations, isSiteTeam } = useAuth();
+  const canStartOrManageJob = isAdmin || isManagement || isOperations || isSiteTeam;
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -339,6 +342,7 @@ export default function JobDetails() {
         </div>
 
         <div className="mb-3 flex justify-end">
+          {canStartOrManageJob && (
           <Button
             type="button"
             className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
@@ -361,6 +365,7 @@ export default function JobDetails() {
                 ? "Starting..."
                 : "Start Job"}
           </Button>
+          )}
         </div>
 
         <Tabs
@@ -517,7 +522,7 @@ export default function JobDetails() {
                 <SectionCard
                   icon={<Users className="h-4 w-4" />}
                   title="Assignment Details"
-                  action={
+                  action={canStartOrManageJob && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -527,7 +532,7 @@ export default function JobDetails() {
                     >
                       <ExternalLink className="h-4 w-4" />
                     </Button>
-                  }
+                  )}
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
@@ -584,6 +589,7 @@ export default function JobDetails() {
                   <WorkOrderSitePacksTab
                     workOrderId={workOrderId}
                     buildingId={buildingId}
+                    canStartOrManageJob={canStartOrManageJob}
                   />
                 </CardContent>
               </Card>

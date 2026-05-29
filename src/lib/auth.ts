@@ -1,3 +1,4 @@
+import { AppRole } from "@/hooks/useAuth";
 import { api, setTokens, clearTokens, getTokens } from "./api";
 
 export interface AuthUser {
@@ -17,6 +18,8 @@ export interface AuthProfile {
   avatar_url: string | null;
   phone?: string | null;
   job_title?: string | null;
+  roles: AppRole[]; 
+  permissions: Record<string, ModulePermission>;
 }
 
 export interface SignInResponse {
