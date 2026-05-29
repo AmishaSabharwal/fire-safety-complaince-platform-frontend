@@ -23,9 +23,9 @@ import {
   listBuildingSitePackDocuments,
 } from "@/services/buildings";
 
-type SitePackRow = { key: string; label: string };
+export type SitePackRow = { key: string; label: string };
 
-const SITE_PACK_ROWS: SitePackRow[] = [
+export const SITE_PACK_ROWS: SitePackRow[] = [
   { key: "programme_of_works", label: "Programme of Works" },
   { key: "notification_letters", label: "Notification letters" },
   { key: "appointments_confirmed", label: "Appointments confirmed" },
@@ -37,15 +37,19 @@ const SITE_PACK_ROWS: SitePackRow[] = [
   { key: "code_of_conduct", label: "Code of Conduct" },
 ];
 
-function norm(value: any) {
+export const REQUIRED_START_JOB_SITE_PACK_ROWS = SITE_PACK_ROWS.filter(
+  (row) => row.key !== "welfare_request",
+);
+
+export function normSitePackValue(value: any) {
   return String(value || "")
     .trim()
     .toLowerCase();
 }
 
-function matchRow(label: string, fileName: string) {
-  const a = norm(label);
-  const b = norm(fileName);
+export function matchSitePackRow(label: string, fileName: string) {
+  const a = normSitePackValue(label);
+  const b = normSitePackValue(fileName);
   return b === a || b.startsWith(`${a} -`) || b.includes(a);
 }
 
@@ -76,7 +80,7 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
     const map: Record<string, any | null> = {};
     for (const row of SITE_PACK_ROWS) {
       const matches = (documents as any[]).filter((d) =>
-        matchRow(row.label, d?.file_name || d?.name || ""),
+        matchSitePackRow(row.label, d?.file_name || d?.name || ""),
       );
       matches.sort((a, b) =>
         String(b?.created_at || "").localeCompare(String(a?.created_at || "")),

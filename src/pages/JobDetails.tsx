@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   ArrowRight,
   Building2,
@@ -11,6 +12,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  PlayCircle,
   ShieldCheck,
   User,
   Users,
@@ -18,7 +20,11 @@ import {
 
 import { JobAssign } from "@/components/jobs/jobAssign";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { WorkOrderSitePacksTab } from "@/components/work-orders/WorkOrderSitePacksTab";
+import {
+  matchSitePackRow,
+  REQUIRED_START_JOB_SITE_PACK_ROWS,
+  WorkOrderSitePacksTab,
+} from "@/components/work-orders/WorkOrderSitePacksTab";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,7 +34,12 @@ import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { listFloors } from "@/services/floors";
 import { listTeamMembers } from "@/services/teams";
-import { getWorkOrder, listWorkOrderDefects } from "@/services/workOrders";
+import {
+  getWorkOrder,
+  listWorkOrderDefects,
+  listWorkOrderDocuments,
+  updateWorkOrder,
+} from "@/services/workOrders";
 
 type JobTab = "details" | "tasks";
 
@@ -155,6 +166,7 @@ function TeamMemberRow({ member }: { member: any }) {
 
 export default function JobDetails() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const [activeTab, setActiveTab] = useState<JobTab>("details");
@@ -211,6 +223,14 @@ export default function JobDetails() {
     retry: 1,
   });
 
+  const { data: sitePackDocuments = [], isLoading: documentsLoading } =
+    useQuery({
+      queryKey: ["wo-site-packs", workOrderId],
+      queryFn: async () => listWorkOrderDocuments(workOrderId),
+      enabled: !!workOrderId,
+      retry: 1,
+    });
+
   const totalFloors =
     floors.length || asNumber((building as any)?.total_floors);
   const totalAssets = asNumber((building as any)?.asset_count);
@@ -237,7 +257,12 @@ export default function JobDetails() {
   const jobType = statusLabel(
     (wo as any)?.job_type || (wo as any)?.type || "inspection",
   );
-  const assignedTeam = detailValue((wo as any)?.team_name, (wo as any)?.team);
+  const assignedTo = detailValue(
+    (wo as any)?.team_name,
+    (wo as any)?.assigned_to_name,
+    (wo as any)?.team,
+    (wo as any)?.assigned_to,
+  );
   const customerName = detailValue(
     (customer as any)?.name,
     (wo as any)?.customer_name,
@@ -268,6 +293,38 @@ export default function JobDetails() {
         .toLowerCase()
         .includes("lead"),
     ) || (teamMembers as any[])[0];
+  const missingStartJobDocuments = REQUIRED_START_JOB_SITE_PACK_ROWS.filter(
+    (row) =>
+      !(sitePackDocuments as any[]).some(
+        (doc) =>
+          doc?.file_url &&
+          matchSitePackRow(row.label, doc?.file_name || doc?.name || ""),
+      ),
+  );
+  const workOrderStatus = String((wo as any)?.status || "");
+  const isJobInProgress = workOrderStatus === "in_progress";
+  const canStartJob =
+    !documentsLoading &&
+    missingStartJobDocuments.length === 0 &&
+    workOrderStatus === "created";
+
+  const startJobMutation = useMutation({
+    mutationFn: async () => {
+      if (!workOrderId) throw new Error("Missing job id");
+      return await updateWorkOrder(workOrderId, { status: "in_progress" });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["work-order-details", workOrderId],
+      });
+      await queryClient.invalidateQueries({ queryKey: ["jobs-list"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-orders-list"] });
+      toast.success("Job started");
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "Failed to start job");
+    },
+  });
 
   return (
     <AppLayout styles={{ padding: 0 }}>
@@ -279,6 +336,31 @@ export default function JobDetails() {
           <p className="text-sm font-medium text-slate-500">
             Detailed overview of the job assigned to you.
           </p>
+        </div>
+
+        <div className="mb-3 flex justify-end">
+          <Button
+            type="button"
+            className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={
+              !canStartJob || startJobMutation.isPending || isJobInProgress
+            }
+            title={
+              isJobInProgress
+                ? "Job is already in progress"
+                : missingStartJobDocuments.length > 0
+                  ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
+                  : undefined
+            }
+            onClick={() => startJobMutation.mutate()}
+          >
+            <PlayCircle className="h-4 w-4" />
+            {isJobInProgress
+              ? "Job Started"
+              : startJobMutation.isPending
+                ? "Starting..."
+                : "Start Job"}
+          </Button>
         </div>
 
         <Tabs
@@ -322,7 +404,7 @@ export default function JobDetails() {
                   <Metric label="Priority" value={priority} />
                   <Metric label="Due Date" value={dueDate} />
                   <Metric label="Job Type" value={jobType} />
-                  <Metric label="Assigned To" value={assignedTeam} />
+                  <Metric label="Assigned To" value={assignedTo} />
                 </CardContent>
               </Card>
 
@@ -434,7 +516,7 @@ export default function JobDetails() {
 
                 <SectionCard
                   icon={<Users className="h-4 w-4" />}
-                  title="Team Details"
+                  title="Assignment Details"
                   action={
                     <Button
                       variant="ghost"
@@ -451,14 +533,16 @@ export default function JobDetails() {
                     <div className="flex items-center justify-between gap-3">
                       <InfoRow
                         icon={<Users className="h-4 w-4" />}
-                        label="Team Name"
-                        value={assignedTeam}
+                        label={teamId ? "Team Name" : "Assigned Individual"}
+                        value={assignedTo}
                       />
-                      <Badge variant="secondary" className="shrink-0">
-                        {teamMembers.length} Members
-                      </Badge>
+                      {teamId && (
+                        <Badge variant="secondary" className="shrink-0">
+                          {teamMembers.length} Members
+                        </Badge>
+                      )}
                     </div>
-                    {teamLead && (
+                    {teamId && teamLead && (
                       <div>
                         <div className="mb-2 text-[10px] font-semibold text-slate-500">
                           Team Lead
@@ -466,24 +550,26 @@ export default function JobDetails() {
                         <TeamMemberRow member={teamLead} />
                       </div>
                     )}
-                    <div>
-                      <div className="mb-2 text-[10px] font-semibold text-slate-500">
-                        Members
+                    {teamId && (
+                      <div>
+                        <div className="mb-2 text-[10px] font-semibold text-slate-500">
+                          Members
+                        </div>
+                        <div className="space-y-3">
+                          {(teamMembers as any[])
+                            .filter((member) => member?.id !== teamLead?.id)
+                            .slice(0, 4)
+                            .map((member) => (
+                              <TeamMemberRow key={member.id} member={member} />
+                            ))}
+                          {teamMembers.length === 0 && (
+                            <p className="text-xs font-medium text-slate-500">
+                              No team members assigned.
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <div className="space-y-3">
-                        {(teamMembers as any[])
-                          .filter((member) => member?.id !== teamLead?.id)
-                          .slice(0, 4)
-                          .map((member) => (
-                            <TeamMemberRow key={member.id} member={member} />
-                          ))}
-                        {teamMembers.length === 0 && (
-                          <p className="text-xs font-medium text-slate-500">
-                            No team members assigned.
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </SectionCard>
               </div>

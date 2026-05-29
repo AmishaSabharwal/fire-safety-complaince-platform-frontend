@@ -34,7 +34,9 @@ export default function JobsList() {
     const q = normalizeText(searchQuery);
     return (workOrders || [])
       .filter(
-        (wo: any) => Number(wo?.defect_count || 0) > 0 && Boolean(wo?.team),
+        (wo: any) =>
+          Number(wo?.defect_count || 0) > 0 &&
+          Boolean(wo?.team || wo?.assigned_to || wo?.job_number),
       )
       .filter((wo: any) => {
         if (!q) return true;
@@ -55,7 +57,7 @@ export default function JobsList() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Jobs</h1>
             <p className="text-muted-foreground">
-              Work orders with tasks and teams created
+              Work orders assigned to teams or individuals
             </p>
           </div>
         </div>
