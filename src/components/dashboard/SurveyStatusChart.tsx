@@ -1,19 +1,5 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Tooltip,
-  Cell,
-} from "recharts";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
 interface SurveyStatusChartProps {
   data: {
@@ -25,8 +11,8 @@ interface SurveyStatusChartProps {
 }
 
 const COLORS = {
-  draft: "hsl(220, 9%, 46%)",
-  in_progress: "hsl(217, 91%, 60%)",
+  draft: "hsl(0, 74%, 52%)",
+  in_progress: "hsl(217, 94%, 44%)",
   submitted: "hsl(45, 93%, 47%)",
   completed: "hsl(142, 76%, 36%)",
 };
@@ -74,27 +60,20 @@ export function SurveyStatusChart({ data }: SurveyStatusChartProps) {
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={250}>
-          <BarChart
-            data={chartData}
-            layout="vertical"
-            margin={{ left: 20, right: 20 }}
-          >
-            <XAxis type="number" allowDecimals={false} />
-            <YAxis type="category" dataKey="name" width={80} />
-            <Tooltip
-              formatter={(value: number) => [value, "Surveys"]}
-              contentStyle={{
-                backgroundColor: "hsl(var(--background))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-              }}
-            />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+          <PieChart>
+            <Pie
+              data={chartData}
+              dataKey="value"
+              nameKey="name"
+              innerRadius={50}
+              outerRadius={80}
+            >
               {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
+                <Cell key={index} fill={entry.color} />
               ))}
-            </Bar>
-          </BarChart>
+            </Pie>
+            <Tooltip />
+          </PieChart>
         </ResponsiveContainer>
       </CardContent>
     </Card>

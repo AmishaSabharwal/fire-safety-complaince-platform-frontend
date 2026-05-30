@@ -4,25 +4,11 @@ export interface DashboardStats {
   totalCustomers: number;
   totalBuildings: number;
   totalAssets: number;
-  complianceBreakdown: {
-    compliant: number;
-    non_compliant: number;
-    requires_inspection: number;
-    not_inspected: number;
-    work_in_progress: number;
-  };
-  surveyStats: {
-    draft: number;
-    in_progress: number;
-    completed: number;
-    submitted: number;
-  };
-  defectsBySeverity: {
-    critical: number;
-    major: number;
-    minor: number;
-  };
+  complianceRate: number;
+  activeSurveys: number;
   openWorkOrders: number;
+  overdueWorkOrders: number;
+  nonCompliantAssets: number;
   totalWorkOrders: number;
 }
 
@@ -40,28 +26,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     totalCustomers: d.total_customers ?? d.totalCustomers ?? 0,
     totalBuildings: d.total_buildings ?? d.totalBuildings ?? 0,
     totalAssets: d.total_assets ?? d.totalAssets ?? 0,
-    complianceBreakdown: d.compliance_breakdown ??
-      d.complianceBreakdown ?? {
-        compliant: 0,
-        non_compliant: 0,
-        requires_inspection: 0,
-        not_inspected: 0,
-        work_in_progress: 0,
-      },
-    surveyStats: d.survey_stats ??
-      d.surveyStats ?? {
-        draft: 0,
-        in_progress: 0,
-        completed: 0,
-        submitted: 0,
-      },
-    defectsBySeverity: d.defects_by_severity ??
-      d.defectsBySeverity ?? {
-        critical: 0,
-        major: 0,
-        minor: 0,
-      },
+    complianceRate: d.compliance_rate ?? 0,
+    activeSurveys: d.active_surveys ?? 0,
     openWorkOrders: d.open_work_orders ?? d.openWorkOrders ?? 0,
+    overdueWorkOrders: d.overdue_work_orders ?? 0,
+    nonCompliantAssets: d.non_compliant_assets ?? 0,
     totalWorkOrders: d.total_work_orders ?? d.totalWorkOrders ?? 0,
   };
 }

@@ -8,25 +8,11 @@ export interface DashboardStats {
   totalCustomers: number;
   totalBuildings: number;
   totalAssets: number;
-  complianceBreakdown: {
-    compliant: number;
-    non_compliant: number;
-    requires_inspection: number;
-    not_inspected: number;
-    work_in_progress: number;
-  };
-  surveyStats: {
-    draft: number;
-    in_progress: number;
-    completed: number;
-    submitted: number;
-  };
-  defectsBySeverity: {
-    critical: number;
-    major: number;
-    minor: number;
-  };
+  complianceRate: number;
+  activeSurveys: number;
   openWorkOrders: number;
+  overdueWorkOrders: number;
+  nonCompliantAssets: number;
   totalWorkOrders: number;
 }
 
