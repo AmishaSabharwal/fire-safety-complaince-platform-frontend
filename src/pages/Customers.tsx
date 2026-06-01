@@ -18,11 +18,14 @@ import { listCustomers } from "@/services/customers";
 import { listBuildings } from "@/services/buildings";
 import { CustomerListStats } from "@/components/customers/CustomerListStats";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 const Customers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
 
   const {
     data: customers,
@@ -95,6 +98,7 @@ const Customers = () => {
               Manage your customer accounts
             </p>
           </div>
+          {canAddCustomer && (
           <Button
             onClick={() => navigate("/customers/new")}
             className="w-full sm:w-auto"
@@ -102,6 +106,7 @@ const Customers = () => {
             <Plus className="mr-2 h-4 w-4" />
             Add Customer
           </Button>
+          )}
         </div>
 
         <CustomerListStats

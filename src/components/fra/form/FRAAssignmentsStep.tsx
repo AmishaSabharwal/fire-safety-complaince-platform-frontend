@@ -73,8 +73,8 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const assetsScope = form?.watch("assets_scope") || [];
 
   const { data: users, isLoading: usersLoading } = useQuery({
-    queryKey: ["users"],
-    queryFn: () => listUsers(),
+    queryKey: ["users", "surveyor"],
+    queryFn: () => listUsers({ role: "surveyor" })
   });
 
   // Calendar State

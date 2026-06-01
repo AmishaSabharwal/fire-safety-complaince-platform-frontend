@@ -18,6 +18,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AssetSidePanelProps {
   asset: any | null;
@@ -58,7 +59,9 @@ export const AssetSidePanel = ({
   buildingName,
 }: AssetSidePanelProps) => {
   const navigate = useNavigate();
-
+const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
+  
   if (!asset) return null;
 
   const Icon = getAssetTypeIcon(asset?.asset_type);
@@ -222,6 +225,7 @@ export const AssetSidePanel = ({
               <ExternalLink className="mr-2 h-4 w-4" />
               View Full Details
             </Button>
+            {canAddCustomer && (
             <Button
               variant="outline"
               className="w-full"
@@ -230,6 +234,7 @@ export const AssetSidePanel = ({
               <ClipboardList className="mr-2 h-4 w-4" />
               Start Survey
             </Button>
+            )}
           </div>
         </div>
       </SheetContent>

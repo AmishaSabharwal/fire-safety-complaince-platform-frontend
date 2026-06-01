@@ -32,6 +32,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { getWorkOrder, listWorkOrderAssets } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 function titleCase(value: any) {
   const s = String(value || "")
@@ -173,7 +174,9 @@ export default function WorkOrderOverview() {
   const [activeAsset, setActiveAsset] = useState<string | null>(null);
   const [assetSearch, setAssetSearch] = useState("");
   const [assetPage, setAssetPage] = useState(1);
-
+  const { canCreate } = useAuth();
+  const canCreateWorkOrder = canCreate("work_orders");
+  
   const { data: wo } = useQuery({
     queryKey: ["work-order-summary", id],
     queryFn: async () => {
@@ -459,6 +462,7 @@ export default function WorkOrderOverview() {
               Review customer, building, asset and defect rectification details.
             </p>
           </div>
+          {canCreateWorkOrder && (
           <div className="flex gap-3">
             <Button
               onClick={() => {
@@ -496,6 +500,7 @@ export default function WorkOrderOverview() {
             Generate Report
           </Button> */}
           </div>
+          )}
         </div>
 
         {/* ── Top Info Cards ── */}

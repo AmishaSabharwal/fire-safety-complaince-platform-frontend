@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Building2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 interface BuildingsListProps {
   customerId: string;
@@ -21,6 +22,8 @@ export const BuildingsList = ({
   buildings,
 }: BuildingsListProps) => {
   const navigate = useNavigate();
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
 
   return (
     <>
@@ -28,15 +31,17 @@ export const BuildingsList = ({
         <CardContent className="pt-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-semibold">Buildings</h3>
-            <Button
-              size="sm"
-              onClick={() =>
-                navigate(`/buildings/new?customerId=${customerId}`)
-              }
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Building
-            </Button>
+            {canAddCustomer && (
+              <Button
+                size="sm"
+                onClick={() =>
+                  navigate(`/buildings/new?customerId=${customerId}`)
+                }
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Building
+              </Button>
+            )}
           </div>
 
           {buildings.length === 0 ? (

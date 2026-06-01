@@ -83,8 +83,8 @@ type PartComponentCountRow = {
 
 const PartsLibrary = () => {
   const navigate = useNavigate();
-  const { isAdmin, isManagement } = useAuth();
-  const canManage = isAdmin || isManagement;
+  const { isAdmin, isOperations } = useAuth();
+  const canManage = isAdmin || isOperations;
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");

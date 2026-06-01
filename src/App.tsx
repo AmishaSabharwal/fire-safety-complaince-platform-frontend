@@ -88,7 +88,7 @@ const App = () => (
             <Route
               path="/customers"
               element={
-                <ProtectedRoute roles={["admin", "management", "customer"]}>
+                <ProtectedRoute>
                   <Customers />
                 </ProtectedRoute>
               }
@@ -224,7 +224,7 @@ const App = () => (
             <Route
               path="/quotations"
               element={
-                <ProtectedRoute roles={["admin", "management", "surveyor", "finance", "customer"]}>
+                <ProtectedRoute>
                   <Quotations />
                 </ProtectedRoute>
               }
@@ -232,7 +232,7 @@ const App = () => (
             <Route
               path="/quotations/:id"
               element={
-                <ProtectedRoute roles={["admin", "management", "surveyor", "finance", "customer"]}>
+                <ProtectedRoute>
                   <QuotationDetail />
                 </ProtectedRoute>
               }
@@ -240,7 +240,7 @@ const App = () => (
             <Route
               path="/quotations/generate/:buildingSurveyId"
               element={
-                <ProtectedRoute roles={["admin", "management", "surveyor", "finance"]}>
+                <ProtectedRoute>
                   <GenerateQuotation />
                 </ProtectedRoute>
               }
@@ -360,7 +360,7 @@ const App = () => (
             <Route
               path="/analytics"
               element={
-                <ProtectedRoute roles={["admin", "management", "operations", "finance"]}>
+                <ProtectedRoute>
                   <AnalyticsDashboard />
                 </ProtectedRoute>
               }
@@ -368,7 +368,7 @@ const App = () => (
             <Route
               path="/audit-trail"
               element={
-                <ProtectedRoute roles={["admin", "management", "finance"]}>
+                <ProtectedRoute>
                   <AuditTrail />
                 </ProtectedRoute>
               }
@@ -376,7 +376,7 @@ const App = () => (
             <Route
               path="/parts"
               element={
-                <ProtectedRoute roles={["admin", "management", "operations", "surveyor", "finance", "site_team"]}>
+                <ProtectedRoute>
                   <PartsLibrary />
                 </ProtectedRoute>
               }
@@ -384,7 +384,7 @@ const App = () => (
             <Route
               path="/parts/:id"
               element={
-                <ProtectedRoute roles={["admin", "management", "operations", "surveyor", "finance", "site_team"]}>
+                <ProtectedRoute>
                   <PartDetail />
                 </ProtectedRoute>
               }
@@ -392,7 +392,7 @@ const App = () => (
             <Route
               path="/sors"
               element={
-                <ProtectedRoute roles={["admin", "management", "operations", "surveyor", "finance", "compliance_officer"]}>
+                <ProtectedRoute>
                   <SORs />
                 </ProtectedRoute>
               }
@@ -432,7 +432,7 @@ const App = () => (
             <Route
               path="/settings"
               element={
-                <ProtectedRoute roles={["admin"]}>
+                <ProtectedRoute>
                   <Settings />
                 </ProtectedRoute>
               }
@@ -448,7 +448,7 @@ const App = () => (
             <Route
               path="/users"
               element={
-                <ProtectedRoute roles={["admin"]}>
+                <ProtectedRoute>
                   <Users />
                 </ProtectedRoute>
               }

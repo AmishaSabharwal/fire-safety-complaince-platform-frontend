@@ -89,9 +89,9 @@ type FilePreview = {
 };
 
 export default function SORs() {
-  const navigate = useNavigate();
   const { toast } = useToast();
-  const { canCreate, isAdmin, isManagement } = useAuth();
+  const { canCreate } = useAuth();
+  const canCreateSor = canCreate("sors");
 
   const categoryOptions = useMemo(
     () => [
@@ -611,7 +611,7 @@ export default function SORs() {
           </h1>
           <div className="flex items-center gap-2 flex-wrap">
             {/* SOR List view → "MANAGE SOR" button */}
-            {!isManageView && canCreate("sors") && (
+            {!isManageView && canCreateSor && (
               <Button
                 size="sm"
                 className="bg-black text-white hover:bg-black/90"

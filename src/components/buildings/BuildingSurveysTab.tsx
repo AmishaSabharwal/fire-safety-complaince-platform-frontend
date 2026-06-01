@@ -14,6 +14,7 @@ import {
 import { ClipboardCheck, Plus } from "lucide-react";
 import { listBuildingSurveys } from "@/services/surveys";
 import { format, isValid } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 function safeFormat(
   value: string | null | undefined,
@@ -45,6 +46,8 @@ const statusVariant = (s: string) => {
 
 export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
   const navigate = useNavigate();
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
 
   const { data: surveys, isLoading } = useQuery({
     queryKey: ["building-surveys-tab", buildingId],
@@ -59,10 +62,12 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
       <CardContent className="pt-6">
         <div className="flex justify-between items-center mb-4">
           <h3 className="font-semibold">Surveys</h3>
-          <Button size="sm" onClick={() => navigate("/building-survey")}>
-            <Plus className="mr-2 h-4 w-4" />
-            Start New Survey
-          </Button>
+          {canAddCustomer && (
+            <Button size="sm" onClick={() => navigate("/building-survey")}>
+              <Plus className="mr-2 h-4 w-4" />
+              Start New Survey
+            </Button>
+          )}
         </div>
 
         {!surveys || surveys.length === 0 ? (
@@ -103,16 +108,16 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
                       </Button>
                       {(s.status === "completed" ||
                         s.status === "submitted") && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            navigate(`/building-survey/${s.id}/report`)
-                          }
-                        >
-                          Report
-                        </Button>
-                      )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              navigate(`/building-survey/${s.id}/report`)
+                            }
+                          >
+                            Report
+                          </Button>
+                        )}
                     </div>
                   </TableCell>
                 </TableRow>

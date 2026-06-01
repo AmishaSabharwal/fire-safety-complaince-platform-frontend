@@ -7,7 +7,7 @@ import {
 } from "@/services/surveys";
 import { listFloors } from "@/services/floors";
 import { getBuilding } from "@/services/buildings";
-import { listAssets, Asset } from "@/services/assets";
+import { listAssets } from "@/services/assets";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -31,14 +31,11 @@ import {
   Clock,
   Layers,
   Send,
-  Receipt,
   Package,
   GripVertical,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
 import { SubmitSurveyDialog } from "@/components/modals/SubmitSurveyDialog";
-import SignatureCanvas from "react-signature-canvas";
 
 type FloorWithAssets = {
   id: string;
@@ -48,8 +45,6 @@ type FloorWithAssets = {
   [key: string]: any;
   assets: (any & { surveys: any[] })[];
 };
-
-type Survey = any;
 
 export default function BuildingSurveySession() {
   const { id } = useParams<{ id: string }>();
@@ -61,7 +56,6 @@ export default function BuildingSurveySession() {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [showMyAssetsOnly, setShowMyAssetsOnly] = useState(true);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
-  const sigCanvas = useRef<SignatureCanvas | null>(null);
   const [showSplitView, setShowSplitView] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const [splitRatio, setSplitRatio] = useState(0.5);
@@ -70,6 +64,8 @@ export default function BuildingSurveySession() {
     containerLeft: number;
     containerWidth: number;
   } | null>(null);
+  const { canCreate } = useAuth();
+  const canCreateSurveys = canCreate("surveys");
 
   const beginSplitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!splitContainerRef.current) return;
@@ -109,7 +105,7 @@ export default function BuildingSurveySession() {
       try {
         const buildingData = await getBuilding(data.building);
         address = buildingData.address || "";
-      } catch (e) {}
+      } catch (e) { }
 
       return {
         ...data,
@@ -537,22 +533,24 @@ export default function BuildingSurveySession() {
               </div>
             )}
           </div>
-          <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
-            <Button
-              className="w-full sm:w-auto"
-              onClick={() => setShowSubmitDialog(true)}
-              disabled={
-                !allAssetsCompleted ||
-                submitMutation.isPending ||
-                buildingSurvey?.status === "submitted"
-              }
-            >
-              <Send className="h-4 w-4 mr-2" />
-              {buildingSurvey?.status === "submitted"
-                ? "Submitted"
-                : "Submit Survey"}
-            </Button>
-          </div>
+          {canCreateSurveys && (
+            <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+              <Button
+                className="w-full sm:w-auto"
+                onClick={() => setShowSubmitDialog(true)}
+                disabled={
+                  !allAssetsCompleted ||
+                  submitMutation.isPending ||
+                  buildingSurvey?.status === "submitted"
+                }
+              >
+                <Send className="h-4 w-4 mr-2" />
+                {buildingSurvey?.status === "submitted"
+                  ? "Submitted"
+                  : "Submit Survey"}
+              </Button>
+            </div>
+          )}
         </div>
 
         <Card>

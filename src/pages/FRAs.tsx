@@ -24,8 +24,8 @@ const FRAs = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const navigate = useNavigate();
-  const { isAdmin, isManagement, isOperations, isSiteTeam } = useAuth();
-  const canStartOrManageJob = isAdmin || isManagement || isOperations || isSiteTeam;
+  const { canCreate } = useAuth();
+  const canAddProject = canCreate("projects");
 
   const { data: fras, isLoading } = useQuery<FRA[]>({
     queryKey: ["fras"],
@@ -80,7 +80,7 @@ const FRAs = () => {
               Manage and track building projects & assessments
             </p>
           </div>
-          {canStartOrManageJob && (
+          {canAddProject && (
             <Button
               onClick={() => navigate("/fra/new")}
               className="w-full sm:w-auto"

@@ -12,9 +12,9 @@ import { format, startOfMonth, endOfMonth } from "date-fns";
 export default function Reports() {
   const now = new Date();
   const [dateFrom, setDateFrom] = useState(
-    format(startOfMonth(now), "yyyy-MM-dd"),
+    format(startOfMonth(now), "yyyy-MMM-dd"),
   );
-  const [dateTo, setDateTo] = useState(format(endOfMonth(now), "yyyy-MM-dd"));
+  const [dateTo, setDateTo] = useState(format(endOfMonth(now), "yyyy-MMM-dd"));
 
   return (
     <AppLayout>

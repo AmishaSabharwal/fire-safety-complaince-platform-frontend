@@ -10,12 +10,14 @@ import { getTokens, clearTokens } from "@/lib/api";
 import { getProfile, signOut as authSignOut } from "@/lib/auth";
 import type { AuthProfile } from "@/lib/auth";
 
+type PermissionType = "all" | "own" | "none";
+
 interface ModulePermission {
   can_create: boolean;
-  can_list: "all" | "own" | "none";
-  can_change: "all" | "own" | "none";
-  can_view: "all" | "own" | "none";
-  can_delete: "all" | "own" | "none";
+  can_list: PermissionType;
+  can_change: PermissionType;
+  can_view: PermissionType;
+  can_delete: PermissionType;
   allow_hard_delete: boolean;
 }
 
@@ -23,6 +25,7 @@ export type AppRole =
   | "admin"
   | "management"
   | "surveyor"
+  | "projects"
   | "compliance_officer"
   | "operations"
   | "site_team"
@@ -53,9 +56,10 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   permissions: Record<string, ModulePermission>;
   canCreate: (module: string) => boolean;
-  canView: (module: string) => boolean;
-  canEdit: (module: string) => boolean;
-  canDelete: (module: string) => boolean;
+  canView: (module: string) => PermissionType;
+  canEdit: (module: string) => PermissionType;
+  canDelete: (module: string) => PermissionType;
+  canList: (module: string) => PermissionType;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -121,12 +125,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (profileData) {
         setProfile(profileData);
       }
-       if (profileData.roles && Array.isArray(profileData.roles)) {
-          setRoles(profileData.roles as AppRole[]);
-        }
-        if (profileData.permissions) {
-          setPermissions(profileData.permissions);
-        }
+      if (profileData.roles && Array.isArray(profileData.roles)) {
+        setRoles(profileData.roles as AppRole[]);
+      }
+      if (profileData.permissions) {
+        setPermissions(profileData.permissions);
+      }
     } catch {
       // Profile fetch failed — that's OK, we have token data
     }
@@ -176,14 +180,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const canCreate = (module: string) =>
     permissions[module]?.can_create ?? false;
 
-  const canView = (module: string) =>
-    (permissions[module]?.can_view ?? "none") !== "none";
+  const canView = (module: string): PermissionType =>
+    permissions[module]?.can_view ?? "none";
 
-  const canEdit = (module: string) =>
-    (permissions[module]?.can_change ?? "none") !== "none";
+  const canEdit = (module: string): PermissionType =>
+    permissions[module]?.can_change ?? "none";
 
-  const canDelete = (module: string) =>
-    (permissions[module]?.can_delete ?? "none") !== "none";
+  const canDelete = (module: string): PermissionType =>
+    permissions[module]?.can_delete ?? "none";
 
   const canList = (module: string): "all" | "own" | "none" =>
     permissions[module]?.can_list ?? "none";
@@ -210,6 +214,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     canView,
     canEdit,
     canDelete,
+    canList,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

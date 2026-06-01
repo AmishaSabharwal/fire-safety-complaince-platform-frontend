@@ -56,8 +56,7 @@ const FRADetail = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
-  const { isAdmin, isManagement, isOperations, isSiteTeam } = useAuth();
-  const canStartOrManageJob = isAdmin || isManagement || isOperations || isSiteTeam;
+  const { canCreate, canEdit } = useAuth();
 
   const { data: fra, isLoading } = useQuery({
     queryKey: ["fra", id],
@@ -418,9 +417,8 @@ const FRADetail = () => {
               </div>
             </div>
           </div>
-          {canStartOrManageJob && (
             <div className="flex items-center gap-2">
-              {buildingSurveyId && (
+              {(buildingSurveyId || canCreate("surveys")) && (
                 <Button
                   className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                   onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
@@ -437,6 +435,7 @@ const FRADetail = () => {
                   Assign Surveyor
                 </Button>
               )}
+              {canEdit("projects") && (
               <Button
                 variant="outline"
                 onClick={() => navigate(`/fra/${id}/edit`)}
@@ -444,6 +443,8 @@ const FRADetail = () => {
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </Button>
+              )}
+              {canEdit("projects") && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
@@ -474,8 +475,8 @@ const FRADetail = () => {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
+              )}
             </div>
-          )}
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">

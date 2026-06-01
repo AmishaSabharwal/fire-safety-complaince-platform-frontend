@@ -60,12 +60,13 @@ const statusVariant: Record<
 };
 
 const Timesheets = () => {
-  const { user, isAdmin, isManagement } = useAuth();
+  const { user, isAdmin, isManagement, isSiteTeam } = useAuth();
   const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const canManage = isAdmin || isSiteTeam;
 
   const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), {
     weekStartsOn: 1,
@@ -149,18 +150,20 @@ const Timesheets = () => {
               Log and track your working hours
             </p>
           </div>
-          <div className="flex gap-2">
-            {draftEntries.length > 0 && (
-              <Button variant="outline" onClick={handleSubmitWeek}>
-                <Send className="h-4 w-4 mr-2" />
-                Submit Week ({draftEntries.length})
+          {canManage && (
+            <div className="flex gap-2">
+              {draftEntries.length > 0 && (
+                <Button variant="outline" onClick={handleSubmitWeek}>
+                  <Send className="h-4 w-4 mr-2" />
+                  Submit Week ({draftEntries.length})
+                </Button>
+              )}
+              <Button onClick={() => openAddForDate(new Date())}>
+                <Plus className="h-4 w-4 mr-2" />
+                Log Time
               </Button>
-            )}
-            <Button onClick={() => openAddForDate(new Date())}>
-              <Plus className="h-4 w-4 mr-2" />
-              Log Time
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="my-time">

@@ -13,6 +13,7 @@ import { FloorDialog } from "./FloorDialog";
 import { useNavigate } from "react-router-dom";
 import { listAssets } from "@/services/assets";
 import type { Floor } from "@/services/floors";
+import { useAuth } from "@/hooks/useAuth";
 
 interface FloorsListProps {
   buildingId: string;
@@ -23,6 +24,8 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
 
   // Fetch asset counts per floor
   const { data: assetCounts } = useQuery({
@@ -117,10 +120,12 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
         <CardContent className="pt-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-semibold">Floors</h3>
-            <Button size="sm" onClick={() => setDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Floor
-            </Button>
+            {canAddCustomer && (
+              <Button size="sm" onClick={() => setDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Floor
+              </Button>
+            )}
           </div>
 
           {floors?.length === 0 ? (

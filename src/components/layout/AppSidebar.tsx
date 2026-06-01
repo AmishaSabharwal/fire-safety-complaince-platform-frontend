@@ -89,7 +89,7 @@ export const AppSidebar = () => {
       title: "Surveys",
       url: "/surveys",
       icon: ClipboardCheck,
-      show: isSurveyor || isComplianceOfficer || isAdmin || isManagement,
+      show: isSurveyor || isComplianceOfficer || isFinance || isAdmin || isManagement,
     },
     {
       title: "Quotations",
@@ -100,12 +100,6 @@ export const AppSidebar = () => {
     {
       title: "Work Orders",
       url: "/work-orders",
-      icon: Wrench,
-      show: isAdmin || isManagement || isOperations || isSiteTeam || isCustomer,
-    },
-    {
-      title: "Jobs",
-      url: "/work-orders/jobs",
       icon: Wrench,
       show: isAdmin || isManagement || isComplianceOfficer || isOperations || isSiteTeam || isCustomer,
     },

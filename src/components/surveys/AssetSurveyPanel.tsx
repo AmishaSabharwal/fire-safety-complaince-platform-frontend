@@ -26,6 +26,7 @@ import {
   type GapMeasurements,
 } from "@/lib/complianceRules";
 import { AssetSurveyHeader } from "./AssetSurveyHeader";
+import { useAuth } from "@/hooks/useAuth";
 
 const doorConditionFields = [
   {
@@ -115,6 +116,9 @@ export function AssetSurveyPanel({
   onClose,
   onDraftSaved,
 }: AssetSurveyPanelProps) {
+  const { canCreate } = useAuth();
+  const canCreateSurvey = canCreate("survey");
+
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [checklistData, setChecklistData] = useState<
@@ -591,7 +595,7 @@ export function AssetSurveyPanel({
                 onChange={(itemId, value) =>
                   handleChecklistChange(checklist?.code, itemId, value)
                 }
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
                 editableRectification={editableRectification}
                 setEditableRectification={setEditableRectification}
                 editableSOR={editableSOR}
@@ -615,7 +619,7 @@ export function AssetSurveyPanel({
                   onChange={(itemId, value) =>
                     handleChecklistChange(checklist?.code, itemId, value)
                   }
-                  disabled={isSurveyLocked}
+                  disabled={canCreateSurvey}
                   editableRectification={editableRectification}
                   setEditableRectification={setEditableRectification}
                   editableSOR={editableSOR}
@@ -638,28 +642,28 @@ export function AssetSurveyPanel({
                 fields={doorConditionFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
               />
               <SurveyFormSection
                 title="Hinges"
                 fields={hingesFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
               />
               <SurveyFormSection
                 title="Hardware"
                 fields={hardwareFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
               />
               <SurveyFormSection
                 title="Gap Measurements"
                 fields={gapFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
               />
 
               {/* Gap compliance warnings */}
@@ -739,7 +743,7 @@ export function AssetSurveyPanel({
                 fields={notesFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={isSurveyLocked}
+                disabled={canCreateSurvey}
               />
             </>
           ) : (
@@ -748,7 +752,7 @@ export function AssetSurveyPanel({
               fields={genericConditionFields}
               formData={formData}
               onChange={handleFieldChange}
-              disabled={isSurveyLocked}
+              disabled={canCreateSurvey}
             />
           )}
         </TabsContent>
@@ -773,35 +777,36 @@ export function AssetSurveyPanel({
           )}
         </TabsContent> */}
       </Tabs>
-
-      <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={() => saveMutation?.mutate(false)}
-          disabled={isSurveyLocked || saveMutation?.isPending}
-        >
-          {saveMutation?.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Draft
-        </Button>
-        <Button
-          className="flex-1"
-          onClick={() => saveMutation?.mutate(true)}
-          disabled={disableComplete}
-        >
-          {saveMutation?.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 mr-2" />
-          )}
-          Complete
-        </Button>
-      </div>
-      {checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
+      {canCreateSurvey && (
+        <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => saveMutation?.mutate(false)}
+            disabled={isSurveyLocked || saveMutation?.isPending}
+          >
+            {saveMutation?.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Save Draft
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => saveMutation?.mutate(true)}
+            disabled={disableComplete}
+          >
+            {saveMutation?.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+            )}
+            Complete
+          </Button>
+        </div>
+      )}
+      {canCreateSurvey && checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
         <p className="text-xs text-muted-foreground">
           Mark all checklist items (tick, cross, or minus) to enable completing
           ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).

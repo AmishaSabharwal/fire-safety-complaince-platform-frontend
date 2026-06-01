@@ -171,8 +171,8 @@ export default function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const [activeTab, setActiveTab] = useState<JobTab>("details");
-  const { isAdmin, isManagement, isOperations, isSiteTeam } = useAuth();
-  const canStartOrManageJob = isAdmin || isManagement || isOperations || isSiteTeam;
+  const { canCreate } = useAuth();
+  const canCreateProject = canCreate("projects");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -251,9 +251,9 @@ export default function JobDetails() {
   const createdDate = formatDate((wo as any)?.created_at);
   const createdTime = (wo as any)?.created_at
     ? new Date((wo as any).created_at).toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+      hour: "2-digit",
+      minute: "2-digit",
+    })
     : "";
   const priority = statusLabel((wo as any)?.priority || "medium");
   const dueDate = formatDate((wo as any)?.due_date);
@@ -342,29 +342,29 @@ export default function JobDetails() {
         </div>
 
         <div className="mb-3 flex justify-end">
-          {canStartOrManageJob && (
-          <Button
-            type="button"
-            className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={
-              !canStartJob || startJobMutation.isPending || isJobInProgress
-            }
-            title={
-              isJobInProgress
-                ? "Job is already in progress"
-                : missingStartJobDocuments.length > 0
-                  ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
-                  : undefined
-            }
-            onClick={() => startJobMutation.mutate()}
-          >
-            <PlayCircle className="h-4 w-4" />
-            {isJobInProgress
-              ? "Job Started"
-              : startJobMutation.isPending
-                ? "Starting..."
-                : "Start Job"}
-          </Button>
+          {canCreateProject && (
+            <Button
+              type="button"
+              className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                !canStartJob || startJobMutation.isPending || isJobInProgress
+              }
+              title={
+                isJobInProgress
+                  ? "Job is already in progress"
+                  : missingStartJobDocuments.length > 0
+                    ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
+                    : undefined
+              }
+              onClick={() => startJobMutation.mutate()}
+            >
+              <PlayCircle className="h-4 w-4" />
+              {isJobInProgress
+                ? "Job Started"
+                : startJobMutation.isPending
+                  ? "Starting..."
+                  : "Start Job"}
+            </Button>
           )}
         </div>
 
@@ -522,7 +522,7 @@ export default function JobDetails() {
                 <SectionCard
                   icon={<Users className="h-4 w-4" />}
                   title="Assignment Details"
-                  action={canStartOrManageJob && (
+                  action={canCreateProject && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -589,7 +589,7 @@ export default function JobDetails() {
                   <WorkOrderSitePacksTab
                     workOrderId={workOrderId}
                     buildingId={buildingId}
-                    canStartOrManageJob={canStartOrManageJob}
+                    canStartOrManageJob={canCreateProject}
                   />
                 </CardContent>
               </Card>

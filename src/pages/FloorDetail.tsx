@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 const FloorDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -45,7 +46,8 @@ const FloorDetail = () => {
     y: number;
   } | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-
+const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
   const { data: floor, isLoading } = useQuery({
     queryKey: ["floor", id],
     queryFn: () => getFloor(id!),
@@ -186,6 +188,7 @@ const FloorDetail = () => {
               {building?.name} • {customer?.name}
             </p>
           </div>
+          {canAddCustomer && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <input
               type="file"
@@ -218,6 +221,7 @@ const FloorDetail = () => {
               </Button>
             )}
           </div>
+          )}
         </div>
 
         {placingAsset && (

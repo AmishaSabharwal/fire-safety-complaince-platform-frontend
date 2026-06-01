@@ -41,6 +41,7 @@ import { CustomerQuotationsTab } from "@/components/customers/CustomerQuotations
 import { CustomerActivityTab } from "@/components/customers/CustomerActivityTab";
 import { useToast } from "@/hooks/use-toast";
 import { format, differenceInDays, parseISO } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 const CustomerDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,6 +49,8 @@ const CustomerDetail = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customer");
 
   const { data: customer, isLoading } = useQuery({
     queryKey: ["customer", id],
@@ -156,45 +159,47 @@ const CustomerDetail = () => {
             </Button>
 
             {/* Mobile actions */}
-            <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(`/customers/${id}/edit`)}
-              >
-                <Edit className="mr-2 h-4 w-4" /> Edit
-              </Button>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Customer</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will permanently delete {customer?.name} and all
-                      associated data. This action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleDelete}
-                      disabled={deleting}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            {canAddCustomer && (
+              <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/customers/${id}/edit`)}
+                >
+                  <Edit className="mr-2 h-4 w-4" /> Edit
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
                     >
-                      {deleting ? "Deleting..." : "Delete"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete {customer?.name} and all
+                        associated data. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDelete}
+                        disabled={deleting}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        {deleting ? "Deleting..." : "Delete"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            )}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -251,44 +256,46 @@ const CustomerDetail = () => {
           </div>
 
           {/* Desktop/tablet actions */}
-          <div className="hidden items-center gap-2 sm:flex">
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/customers/${id}/edit`)}
-            >
-              <Edit className="mr-2 h-4 w-4" /> Edit
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Customer</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will permanently delete {customer?.name} and all
-                    associated data. This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          {canAddCustomer && (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/customers/${id}/edit`)}
+              >
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
                   >
-                    {deleting ? "Deleting..." : "Delete"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete {customer?.name} and all
+                      associated data. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {deleting ? "Deleting..." : "Delete"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
         </div>
 
         {/* Stats Cards */}
