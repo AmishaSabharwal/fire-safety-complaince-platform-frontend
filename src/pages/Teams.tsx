@@ -31,10 +31,18 @@ export default function Teams() {
               <Users className="h-6 w-6" />
               Teams
             </h1>
-            <p className="text-muted-foreground">Manage site teams for work order allocation</p>
+            <p className="text-muted-foreground">
+              Manage site teams for work order allocation
+            </p>
           </div>
-          <Button onClick={() => { setEditingTeam(null); setDialogOpen(true); }}>
-            <Plus className="h-4 w-4 mr-2" />New Team
+          <Button
+            onClick={() => {
+              setEditingTeam(null);
+              setDialogOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Team
           </Button>
         </div>
 
@@ -56,7 +64,9 @@ export default function Teams() {
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base">{team.name}</CardTitle>
-                    <Badge variant="secondary">{team.member_count || 0} members</Badge>
+                    <Badge variant="secondary">
+                      {team.member_count || 0} members
+                    </Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -67,11 +77,11 @@ export default function Teams() {
                     <Button
                       variant="outline"
                       size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingTeam(team);
-                          setDialogOpen(true);
-                        }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingTeam(team);
+                        setDialogOpen(true);
+                      }}
                     >
                       Edit
                     </Button>

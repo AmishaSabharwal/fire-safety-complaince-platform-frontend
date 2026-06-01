@@ -1,7 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAsset, getAssetSurveyHistory } from "@/services/assets";
-import { getSurvey, submitSurvey, updateSurveyDraft, saveAiSurveyResults, fetchAiSurveyResults } from "@/services/surveys";
+import {
+  getSurvey,
+  submitSurvey,
+  updateSurveyDraft,
+  saveAiSurveyResults,
+  fetchAiSurveyResults,
+} from "@/services/surveys";
 import { listChecklists, listCustomChecklistItems } from "@/services/settings";
 import { listOrganisationCompliance } from "@/services/compliance";
 import { Button } from "@/components/ui/button";
@@ -10,29 +16,67 @@ import { SurveyFormSection } from "./SurveyFormSection";
 import { ChecklistSection } from "./ChecklistSection";
 import { Save, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { getChecklistsForAssetType, type ChecklistItem } from "@/lib/inspectionChecklists";
+import {
+  getChecklistsForAssetType,
+  type ChecklistItem,
+} from "@/lib/inspectionChecklists";
 import { COMPLIANCE_PROFILES } from "@/lib/complianceProfiles";
-import { evaluateGapCompliance, type GapMeasurements } from "@/lib/complianceRules";
+import {
+  evaluateGapCompliance,
+  type GapMeasurements,
+} from "@/lib/complianceRules";
 import { AssetSurveyHeader } from "./AssetSurveyHeader";
 
 const doorConditionFields = [
-  { name: "door_leaf_condition", label: "Door Leaf", type: "condition" as const },
-  { name: "frame_assembly_condition", label: "Frame Assembly", type: "condition" as const },
-  { name: "glass_panel_condition", label: "Glass Panel", type: "condition" as const },
-  { name: "smoke_seals_condition", label: "Smoke Seals", type: "condition" as const },
+  {
+    name: "door_leaf_condition",
+    label: "Door Leaf",
+    type: "condition" as const,
+  },
+  {
+    name: "frame_assembly_condition",
+    label: "Frame Assembly",
+    type: "condition" as const,
+  },
+  {
+    name: "glass_panel_condition",
+    label: "Glass Panel",
+    type: "condition" as const,
+  },
+  {
+    name: "smoke_seals_condition",
+    label: "Smoke Seals",
+    type: "condition" as const,
+  },
 ];
 
 const hingesFields = [
   { name: "hinges_type", label: "Hinges Type", type: "text" as const },
   { name: "hinges_count", label: "Hinges Count", type: "number" as const },
-  { name: "hinges_condition", label: "Hinges Condition", type: "condition" as const },
+  {
+    name: "hinges_condition",
+    label: "Hinges Condition",
+    type: "condition" as const,
+  },
 ];
 
 const hardwareFields = [
   { name: "door_closer_type", label: "Closer Type", type: "text" as const },
-  { name: "door_closer_operation", label: "Closer Operation", type: "condition" as const },
-  { name: "locks_handles_condition", label: "Locks & Handles", type: "condition" as const },
-  { name: "ironmongery_condition", label: "Ironmongery", type: "condition" as const },
+  {
+    name: "door_closer_operation",
+    label: "Closer Operation",
+    type: "condition" as const,
+  },
+  {
+    name: "locks_handles_condition",
+    label: "Locks & Handles",
+    type: "condition" as const,
+  },
+  {
+    name: "ironmongery_condition",
+    label: "Ironmongery",
+    type: "condition" as const,
+  },
 ];
 
 const gapFields = [
@@ -43,7 +87,11 @@ const gapFields = [
 ];
 
 const genericConditionFields = [
-  { name: "overall_notes", label: "Condition Assessment", type: "textarea" as const },
+  {
+    name: "overall_notes",
+    label: "Condition Assessment",
+    type: "textarea" as const,
+  },
 ];
 
 const notesFields = [
@@ -69,13 +117,21 @@ export function AssetSurveyPanel({
 }: AssetSurveyPanelProps) {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, any>>({});
-  const [checklistData, setChecklistData] = useState<Record<string, Record<string, string>>>({});
-  const [surveyId, setSurveyId] = useState<string | null>(existingSurveyId || null);
+  const [checklistData, setChecklistData] = useState<
+    Record<string, Record<string, string>>
+  >({});
+  const [surveyId, setSurveyId] = useState<string | null>(
+    existingSurveyId || null,
+  );
   const [activeTab, setActiveTab] = useState("inspection");
-  const [editableRectification, setEditableRectification] = useState<Record<string, string>>({});
+  const [editableRectification, setEditableRectification] = useState<
+    Record<string, string>
+  >({});
   const [editableSOR, setEditableSOR] = useState<Record<string, string>>({});
   const [aiResultsData, setAiResultsData] = useState<Record<string, any>>({});
-  const [aiResultsByItem, setAiResultsByItem] = useState<Record<string, any>>({});
+  const [aiResultsByItem, setAiResultsByItem] = useState<Record<string, any>>(
+    {},
+  );
 
   const { data: asset } = useQuery({
     queryKey: ["asset", assetId],
@@ -92,7 +148,7 @@ export function AssetSurveyPanel({
 
         const history = await getAssetSurveyHistory(assetId);
         const linkedSurvey = history?.find(
-          (s: any) => String(s?.building_survey) === String(buildingSurveyId)
+          (s: any) => String(s?.building_survey) === String(buildingSurveyId),
         );
         if (linkedSurvey?.id) {
           return await getSurvey(linkedSurvey?.id);
@@ -152,12 +208,19 @@ export function AssetSurveyPanel({
     return standardDefs
       .filter((def) => {
         // Respect per-checklist enable/disable from settings
-        const record = enabledChecklists?.find((c: any) => c.checklist_code === def.code);
+        const record = enabledChecklists?.find(
+          (c: any) => c.checklist_code === def.code,
+        );
         return record ? record.enabled : true;
       })
       .map((def) => {
         const extras: ChecklistItem[] = (customItems || [])
-          .filter((ci: any) => ci?.checklist_code === def?.code || ci?.checklist_code === "custom" || !ci?.checklist_code)
+          .filter(
+            (ci: any) =>
+              ci?.checklist_code === def?.code ||
+              ci?.checklist_code === "custom" ||
+              !ci?.checklist_code,
+          )
           .map((ci: any) => ({
             id: `custom_${ci?.id}`,
             label: ci?.item_label || ci?.label,
@@ -191,7 +254,13 @@ export function AssetSurveyPanel({
   }, [activeChecklists]);
 
   const handleAiResult = (itemId: string, result: any, label?: string) => {
-    setAiResultsData((prev) => ({ ...prev, [itemId]: { ...(result || {}), label: label || (result as any)?.label || itemId } }));
+    setAiResultsData((prev) => ({
+      ...prev,
+      [itemId]: {
+        ...(result || {}),
+        label: label || (result as any)?.label || itemId,
+      },
+    }));
   };
 
   const buildAiPayload = () => {
@@ -215,16 +284,22 @@ export function AssetSurveyPanel({
         .filter((s: string) => s.startsWith("manual:"))
         .map((value: string) => {
           try {
-            return JSON.parse(decodeURIComponent(value.slice("manual:".length)));
+            return JSON.parse(
+              decodeURIComponent(value.slice("manual:".length)),
+            );
           } catch {
             return null;
           }
         })
         .filter(Boolean);
 
-      const selectedSorObjectIds = selectedSorIds.filter((s: string) => !s.startsWith("manual:"));
+      const selectedSorObjectIds = selectedSorIds.filter(
+        (s: string) => !s.startsWith("manual:"),
+      );
       const sor = Array.isArray(result?.SOR)
-        ? result.SOR.filter((s: any) => selectedSorObjectIds.includes(s?.id ?? ""))
+        ? result.SOR.filter((s: any) =>
+            selectedSorObjectIds.includes(s?.id ?? ""),
+          )
         : [];
 
       const combinedSor = [...sor, ...manualSor];
@@ -235,13 +310,13 @@ export function AssetSurveyPanel({
       // Persist the stable S3 key when available; presigned URLs expire.
       const imageUrl = data?.image_key || data?.image_url;
 
-      items?.push({ 
-         id: data?.id,
-         checklist_item: data?.label || itemId, 
-         rectification, 
-         sor: combinedSor,
-         image_url: imageUrl,
-       });
+      items?.push({
+        id: data?.id,
+        checklist_item: data?.label || itemId,
+        rectification,
+        sor: combinedSor,
+        image_url: imageUrl,
+      });
     });
 
     return { items };
@@ -268,17 +343,28 @@ export function AssetSurveyPanel({
         gap_left_mm: gapData?.gap_left_mm || "",
         gap_right_mm: gapData?.gap_right_mm || "",
         gap_bottom_mm: gapData?.gap_bottom_mm || "",
-        overall_notes: existingSurvey?.overall_notes || existingSurvey?.notes || "",
+        overall_notes:
+          existingSurvey?.overall_notes || existingSurvey?.notes || "",
       });
       // Load existing checklist data
-      if (existingSurvey?.checklist_data && typeof existingSurvey?.checklist_data === "object") {
-        setChecklistData(existingSurvey?.checklist_data as Record<string, Record<string, string>>);
+      if (
+        existingSurvey?.checklist_data &&
+        typeof existingSurvey?.checklist_data === "object"
+      ) {
+        setChecklistData(
+          existingSurvey?.checklist_data as Record<
+            string,
+            Record<string, string>
+          >,
+        );
       }
     }
   }, [existingSurvey]);
 
   const isFireDoor = asset?.asset_type === "fire_door";
-  const isSurveyLocked = !!existingSurvey && ["submitted", "under_review", "approved"].includes(existingSurvey.status);
+  const isSurveyLocked =
+    !!existingSurvey &&
+    ["submitted", "under_review", "approved"].includes(existingSurvey.status);
 
   const saveMutation = useMutation({
     mutationFn: async (complete: boolean) => {
@@ -289,20 +375,32 @@ export function AssetSurveyPanel({
 
       if (isFireDoor) {
         payload.door_leaf_condition = formData?.door_leaf_condition || null;
-        payload.frame_assembly_condition = formData?.frame_assembly_condition || null;
+        payload.frame_assembly_condition =
+          formData?.frame_assembly_condition || null;
         payload.glass_panel_condition = formData?.glass_panel_condition || null;
         payload.smoke_seals_condition = formData?.smoke_seals_condition || null;
         payload.hinges_type = formData?.hinges_type || null;
-        payload.hinges_count = formData?.hinges_count ? parseInt(formData?.hinges_count, 10) : null;
+        payload.hinges_count = formData?.hinges_count
+          ? parseInt(formData?.hinges_count, 10)
+          : null;
         payload.hinges_condition = formData?.hinges_condition || null;
         payload.door_closer_type = formData?.door_closer_type || null;
         payload.door_closer_operation = formData?.door_closer_operation || null;
-        payload.locks_handles_condition = formData?.locks_handles_condition || null;
+        payload.locks_handles_condition =
+          formData?.locks_handles_condition || null;
         payload.ironmongery_condition = formData?.ironmongery_condition || null;
-        payload.gap_head_mm = formData?.gap_head_mm ? parseFloat(formData?.gap_head_mm) : null;
-        payload.gap_left_mm = formData?.gap_left_mm ? parseFloat(formData?.gap_left_mm) : null;
-        payload.gap_right_mm = formData?.gap_right_mm ? parseFloat(formData?.gap_right_mm) : null;
-        payload.gap_bottom_mm = formData?.gap_bottom_mm ? parseFloat(formData?.gap_bottom_mm) : null;
+        payload.gap_head_mm = formData?.gap_head_mm
+          ? parseFloat(formData?.gap_head_mm)
+          : null;
+        payload.gap_left_mm = formData?.gap_left_mm
+          ? parseFloat(formData?.gap_left_mm)
+          : null;
+        payload.gap_right_mm = formData?.gap_right_mm
+          ? parseFloat(formData?.gap_right_mm)
+          : null;
+        payload.gap_bottom_mm = formData?.gap_bottom_mm
+          ? parseFloat(formData?.gap_bottom_mm)
+          : null;
       }
 
       if (surveyId) {
@@ -322,15 +420,21 @@ export function AssetSurveyPanel({
       }
 
       throw new Error(
-        "Survey record was not found for this asset. Please refresh the page and reopen the asset survey."
+        "Survey record was not found for this asset. Please refresh the page and reopen the asset survey.",
       );
     },
 
     onSuccess: (newSurveyId, complete) => {
       setSurveyId(newSurveyId);
-      queryClient.invalidateQueries({ queryKey: ["asset-survey", assetId, buildingSurveyId] });
-      queryClient.invalidateQueries({ queryKey: ["building-survey", buildingSurveyId] });
-      queryClient.invalidateQueries({ queryKey: ["ai-survey-results", newSurveyId] });
+      queryClient.invalidateQueries({
+        queryKey: ["asset-survey", assetId, buildingSurveyId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["building-survey", buildingSurveyId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["ai-survey-results", newSurveyId],
+      });
 
       if (complete) {
         toast.success("Asset survey completed");
@@ -342,7 +446,9 @@ export function AssetSurveyPanel({
       }
     },
     onError: (error: any) => {
-      toast.error("Failed to save: " + error?.data?.checklist_data || error?.message);
+      toast.error(
+        "Failed to save: " + error?.data?.checklist_data || error?.message,
+      );
     },
   });
 
@@ -350,7 +456,11 @@ export function AssetSurveyPanel({
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleChecklistChange = (checklistCode: string, itemId: string, value: string) => {
+  const handleChecklistChange = (
+    checklistCode: string,
+    itemId: string,
+    value: string,
+  ) => {
     setChecklistData((prev) => ({
       ...prev,
       [checklistCode]: {
@@ -374,10 +484,9 @@ export function AssetSurveyPanel({
     aiSurveyResults.forEach((item) => {
       // Prefer stable item id keys, but support legacy rows where checklist_item was stored as the label.
       const rawKey = String(item.checklist_item || "").trim();
-      const resolvedKey =
-        checklistKeyLookup.validIds.has(rawKey)
-          ? rawKey
-          : (checklistKeyLookup.byLabel.get(rawKey) || rawKey);
+      const resolvedKey = checklistKeyLookup.validIds.has(rawKey)
+        ? rawKey
+        : checklistKeyLookup.byLabel.get(rawKey) || rawKey;
 
       mapped[resolvedKey] = {
         analysis_result: {
@@ -400,7 +509,7 @@ export function AssetSurveyPanel({
 
     const answeredCount = checklists.reduce((sum, c: any) => {
       const code = String(c?.code ?? "");
-      const section = (code && checklistData?.[code]) ? checklistData[code] : {};
+      const section = code && checklistData?.[code] ? checklistData[code] : {};
       const items = [...(c?.items || []), ...(c?.customItems || [])] as any[];
       const answeredInSection = items.filter((it) => {
         const id = String(it?.id ?? "");
@@ -412,7 +521,7 @@ export function AssetSurveyPanel({
 
     const failCount = checklists.reduce((sum, c: any) => {
       const code = String(c?.code ?? "");
-      const section = (code && checklistData?.[code]) ? checklistData[code] : {};
+      const section = code && checklistData?.[code] ? checklistData[code] : {};
       const items = [...(c?.items || []), ...(c?.customItems || [])] as any[];
       const failInSection = items.filter((it) => {
         const id = String(it?.id ?? "");
@@ -427,7 +536,10 @@ export function AssetSurveyPanel({
     return { totalItems, hasChecklists, answeredCount, failCount, allAnswered };
   }, [activeChecklists, checklistData]);
 
-  const disableComplete = isSurveyLocked || saveMutation?.isPending || (checklistSelection.hasChecklists && !checklistSelection.allAnswered);
+  const disableComplete =
+    isSurveyLocked ||
+    saveMutation?.isPending ||
+    (checklistSelection.hasChecklists && !checklistSelection.allAnswered);
 
   if (loadingSurvey) {
     return (
@@ -437,12 +549,14 @@ export function AssetSurveyPanel({
     );
   }
 
-  const assetInfoContext = asset ? {
-    code: asset.asset_reference || "N/A",
-    type: asset.asset_type || "Unknown",
-    label: asset.name || "",
-    status: asset.compliance_status || "Unknown"
-  } : undefined;
+  const assetInfoContext = asset
+    ? {
+        code: asset.asset_reference || "N/A",
+        type: asset.asset_type || "Unknown",
+        label: asset.name || "",
+        status: asset.compliance_status || "Unknown",
+      }
+    : undefined;
 
   return (
     <div className="space-y-4">
@@ -458,9 +572,7 @@ export function AssetSurveyPanel({
         />
       )}
 
-
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-
         <TabsContent value="inspection" className="space-y-4 mt-4">
           {/* Standard & custom checklists */}
           {activeChecklists?.map((checklist) => (
@@ -470,8 +582,15 @@ export function AssetSurveyPanel({
                 title={checklist?.name}
                 description={checklist?.description}
                 items={checklist?.items}
-                values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
-                onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                values={
+                  (checklistData[checklist?.code] || {}) as Record<
+                    string,
+                    "pass" | "fail" | "na" | ""
+                  >
+                }
+                onChange={(itemId, value) =>
+                  handleChecklistChange(checklist?.code, itemId, value)
+                }
                 disabled={isSurveyLocked}
                 editableRectification={editableRectification}
                 setEditableRectification={setEditableRectification}
@@ -487,8 +606,15 @@ export function AssetSurveyPanel({
                   onSaveDraft={() => saveMutation.mutate(false)}
                   title={`${checklist?.name} — Custom Items`}
                   items={checklist?.customItems}
-                  values={(checklistData[checklist?.code] || {}) as Record<string, "pass" | "fail" | "na" | "">}
-                  onChange={(itemId, value) => handleChecklistChange(checklist?.code, itemId, value)}
+                  values={
+                    (checklistData[checklist?.code] || {}) as Record<
+                      string,
+                      "pass" | "fail" | "na" | ""
+                    >
+                  }
+                  onChange={(itemId, value) =>
+                    handleChecklistChange(checklist?.code, itemId, value)
+                  }
                   disabled={isSurveyLocked}
                   editableRectification={editableRectification}
                   setEditableRectification={setEditableRectification}
@@ -507,33 +633,80 @@ export function AssetSurveyPanel({
           {/* Legacy condition fields */}
           {isFireDoor ? (
             <>
-              <SurveyFormSection title="Door Condition" fields={doorConditionFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
-              <SurveyFormSection title="Hinges" fields={hingesFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
-              <SurveyFormSection title="Hardware" fields={hardwareFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
-              <SurveyFormSection title="Gap Measurements" fields={gapFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+              <SurveyFormSection
+                title="Door Condition"
+                fields={doorConditionFields}
+                formData={formData}
+                onChange={handleFieldChange}
+                disabled={isSurveyLocked}
+              />
+              <SurveyFormSection
+                title="Hinges"
+                fields={hingesFields}
+                formData={formData}
+                onChange={handleFieldChange}
+                disabled={isSurveyLocked}
+              />
+              <SurveyFormSection
+                title="Hardware"
+                fields={hardwareFields}
+                formData={formData}
+                onChange={handleFieldChange}
+                disabled={isSurveyLocked}
+              />
+              <SurveyFormSection
+                title="Gap Measurements"
+                fields={gapFields}
+                formData={formData}
+                onChange={handleFieldChange}
+                disabled={isSurveyLocked}
+              />
 
               {/* Gap compliance warnings */}
               {(() => {
                 const gaps: GapMeasurements = {
-                  gap_head_mm: formData?.gap_head_mm ? parseFloat(formData?.gap_head_mm) : null,
-                  gap_left_mm: formData?.gap_left_mm ? parseFloat(formData?.gap_left_mm) : null,
-                  gap_right_mm: formData?.gap_right_mm ? parseFloat(formData?.gap_right_mm) : null,
-                  gap_bottom_mm: formData?.gap_bottom_mm ? parseFloat(formData?.gap_bottom_mm) : null,
+                  gap_head_mm: formData?.gap_head_mm
+                    ? parseFloat(formData?.gap_head_mm)
+                    : null,
+                  gap_left_mm: formData?.gap_left_mm
+                    ? parseFloat(formData?.gap_left_mm)
+                    : null,
+                  gap_right_mm: formData?.gap_right_mm
+                    ? parseFloat(formData?.gap_right_mm)
+                    : null,
+                  gap_bottom_mm: formData?.gap_bottom_mm
+                    ? parseFloat(formData?.gap_bottom_mm)
+                    : null,
                 };
                 const hasGaps = Object.values(gaps).some((v) => v != null);
                 if (!hasGaps || !activeProfiles?.length) return null;
 
-                const warnings: { country: string; violations: { label: string; measured: number; limit: number }[] }[] = [];
+                const warnings: {
+                  country: string;
+                  violations: {
+                    label: string;
+                    measured: number;
+                    limit: number;
+                  }[];
+                }[] = [];
                 activeProfiles.forEach((oc: any) => {
-                  const profile = COMPLIANCE_PROFILES.find((p) => p.country_code === oc?.compliance_profiles?.country_code);
-                  if (!profile || !profile?.compliance_rules?.auto_flag_gaps) return;
+                  const profile = COMPLIANCE_PROFILES.find(
+                    (p) =>
+                      p.country_code === oc?.compliance_profiles?.country_code,
+                  );
+                  if (!profile || !profile?.compliance_rules?.auto_flag_gaps)
+                    return;
                   const tolerances = profile?.gap_tolerances?.fire_door;
                   if (!tolerances) return;
                   const result = evaluateGapCompliance(gaps, tolerances);
                   if (result?.violations?.length > 0) {
                     warnings?.push({
                       country: `${profile?.flag} ${profile?.country_name}`,
-                      violations: result?.violations.map((v) => ({ label: v?.label, measured: v?.measured, limit: v?.limit })),
+                      violations: result?.violations.map((v) => ({
+                        label: v?.label,
+                        measured: v?.measured,
+                        limit: v?.limit,
+                      })),
                     });
                   }
                 });
@@ -551,7 +724,8 @@ export function AssetSurveyPanel({
                         <p className="text-xs font-medium">{w?.country}</p>
                         {w?.violations.map((v, i) => (
                           <p key={i} className="text-xs text-destructive">
-                            {v?.label}: {v?.measured}mm exceeds {v?.limit}mm limit
+                            {v?.label}: {v?.measured}mm exceeds {v?.limit}mm
+                            limit
                           </p>
                         ))}
                       </div>
@@ -560,10 +734,22 @@ export function AssetSurveyPanel({
                 );
               })()}
 
-              <SurveyFormSection title="Notes" fields={notesFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+              <SurveyFormSection
+                title="Notes"
+                fields={notesFields}
+                formData={formData}
+                onChange={handleFieldChange}
+                disabled={isSurveyLocked}
+              />
             </>
           ) : (
-            <SurveyFormSection title="Condition Assessment" fields={genericConditionFields} formData={formData} onChange={handleFieldChange} disabled={isSurveyLocked} />
+            <SurveyFormSection
+              title="Condition Assessment"
+              fields={genericConditionFields}
+              formData={formData}
+              onChange={handleFieldChange}
+              disabled={isSurveyLocked}
+            />
           )}
         </TabsContent>
 
@@ -617,7 +803,8 @@ export function AssetSurveyPanel({
       </div>
       {checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
         <p className="text-xs text-muted-foreground">
-          Mark all checklist items (tick, cross, or minus) to enable completing ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).
+          Mark all checklist items (tick, cross, or minus) to enable completing
+          ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).
         </p>
       )}
     </div>

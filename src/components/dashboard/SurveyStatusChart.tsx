@@ -1,5 +1,19 @@
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  Tooltip,
+  Cell,
+} from "recharts";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 interface SurveyStatusChartProps {
   data: {
@@ -27,7 +41,11 @@ const LABELS = {
 export function SurveyStatusChart({ data }: SurveyStatusChartProps) {
   const chartData = [
     { name: LABELS.draft, value: data.draft, color: COLORS.draft },
-    { name: LABELS.in_progress, value: data.in_progress, color: COLORS.in_progress },
+    {
+      name: LABELS.in_progress,
+      value: data.in_progress,
+      color: COLORS.in_progress,
+    },
     { name: LABELS.submitted, value: data.submitted, color: COLORS.submitted },
     { name: LABELS.completed, value: data.completed, color: COLORS.completed },
   ];
@@ -52,13 +70,15 @@ export function SurveyStatusChart({ data }: SurveyStatusChartProps) {
     <Card>
       <CardHeader>
         <CardTitle>Survey Progress</CardTitle>
-        <CardDescription>
-          {total} total building surveys
-        </CardDescription>
+        <CardDescription>{total} total building surveys</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={250}>
-          <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 20 }}>
+          <BarChart
+            data={chartData}
+            layout="vertical"
+            margin={{ left: 20, right: 20 }}
+          >
             <XAxis type="number" allowDecimals={false} />
             <YAxis type="category" dataKey="name" width={80} />
             <Tooltip

@@ -1,5 +1,18 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Legend,
+  Tooltip,
+} from "recharts";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 interface ComplianceChartProps {
   data: {
@@ -37,7 +50,8 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
     }));
 
   const total = Object.values(data).reduce((sum, val) => sum + val, 0);
-  const compliantPercentage = total > 0 ? Math.round((data.compliant / total) * 100) : 0;
+  const compliantPercentage =
+    total > 0 ? Math.round((data.compliant / total) * 100) : 0;
 
   if (total === 0) {
     return (
@@ -58,7 +72,8 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
       <CardHeader>
         <CardTitle>Door Compliance Status</CardTitle>
         <CardDescription>
-          {compliantPercentage}% compliance rate ({data.compliant} of {total} doors)
+          {compliantPercentage}% compliance rate ({data.compliant} of {total}{" "}
+          doors)
         </CardDescription>
       </CardHeader>
       <CardContent>

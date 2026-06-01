@@ -2,12 +2,38 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAnalytics } from "@/services/reports";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, TrendingUp, ClipboardCheck, AlertTriangle, Wrench, BarChart3 } from "lucide-react";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, LineChart, Line, Area, AreaChart,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Loader2,
+  TrendingUp,
+  ClipboardCheck,
+  AlertTriangle,
+  Wrench,
+  BarChart3,
+} from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+  LineChart,
+  Line,
+  Area,
+  AreaChart,
 } from "recharts";
 
 const COLORS = [
@@ -46,7 +72,8 @@ export default function AnalyticsDashboard() {
     };
     return Object.entries(raw)
       .map(([name, value]) => ({
-        name: (name as string).charAt(0).toUpperCase() + (name as string).slice(1),
+        name:
+          (name as string).charAt(0).toUpperCase() + (name as string).slice(1),
         value: value as number,
         fill: fills[(name as string).toLowerCase()] || "hsl(var(--primary))",
       }))
@@ -84,7 +111,9 @@ export default function AnalyticsDashboard() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Analytics</h1>
-          <p className="text-muted-foreground">Survey productivity, defect trends, and operational metrics</p>
+          <p className="text-muted-foreground">
+            Survey productivity, defect trends, and operational metrics
+          </p>
         </div>
 
         {isLoading ? (
@@ -108,7 +137,8 @@ export default function AnalyticsDashboard() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription className="flex items-center gap-1.5">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Total Defects Found
+                    <AlertTriangle className="h-3.5 w-3.5" /> Total Defects
+                    Found
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -123,7 +153,9 @@ export default function AnalyticsDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{woStats.total}</div>
-                  <p className="text-xs text-muted-foreground mt-1">{woStats.completed} completed</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {woStats.completed} completed
+                  </p>
                 </CardContent>
               </Card>
               <Card>
@@ -133,9 +165,12 @@ export default function AnalyticsDashboard() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">£{woStats.avgCost.toLocaleString()}</div>
+                  <div className="text-3xl font-bold">
+                    £{woStats.avgCost.toLocaleString()}
+                  </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    £{woStats.totalActual.toLocaleString()} actual / £{woStats.totalEstimated.toLocaleString()} estimated
+                    £{woStats.totalActual.toLocaleString()} actual / £
+                    {woStats.totalEstimated.toLocaleString()} estimated
                   </p>
                 </CardContent>
               </Card>
@@ -145,32 +180,59 @@ export default function AnalyticsDashboard() {
             <div className="grid gap-6 lg:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Survey Productivity</CardTitle>
-                  <CardDescription>Surveys completed per month (last 12 months)</CardDescription>
+                  <CardTitle className="text-base">
+                    Survey Productivity
+                  </CardTitle>
+                  <CardDescription>
+                    Surveys completed per month (last 12 months)
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {surveysByMonth.length > 0 ? (
                     <ResponsiveContainer width="100%" height={260}>
                       <BarChart data={surveysByMonth}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis dataKey="month" className="text-xs" tick={{ fontSize: 11 }} />
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
+                        />
+                        <XAxis
+                          dataKey="month"
+                          className="text-xs"
+                          tick={{ fontSize: 11 }}
+                        />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                         <Tooltip
-                          contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))" }}
+                          contentStyle={{
+                            borderRadius: 8,
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--popover))",
+                            color: "hsl(var(--popover-foreground))",
+                          }}
                         />
-                        <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Surveys" />
+                        <Bar
+                          dataKey="count"
+                          fill="hsl(var(--primary))"
+                          radius={[4, 4, 0, 0]}
+                          name="Surveys"
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No survey data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No survey data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Survey Status Distribution</CardTitle>
-                  <CardDescription>Current status of all surveys</CardDescription>
+                  <CardTitle className="text-base">
+                    Survey Status Distribution
+                  </CardTitle>
+                  <CardDescription>
+                    Current status of all surveys
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {surveyStatusData.length > 0 ? (
@@ -196,7 +258,9 @@ export default function AnalyticsDashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No survey data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No survey data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -207,26 +271,59 @@ export default function AnalyticsDashboard() {
               <Card className="lg:col-span-2">
                 <CardHeader>
                   <CardTitle className="text-base">Defect Trends</CardTitle>
-                  <CardDescription>Defects found per month by severity (last 12 months)</CardDescription>
+                  <CardDescription>
+                    Defects found per month by severity (last 12 months)
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {defectTrends.length > 0 ? (
                     <ResponsiveContainer width="100%" height={280}>
                       <AreaChart data={defectTrends}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
+                        />
                         <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                         <Tooltip
-                          contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))" }}
+                          contentStyle={{
+                            borderRadius: 8,
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--popover))",
+                            color: "hsl(var(--popover-foreground))",
+                          }}
                         />
-                        <Area type="monotone" dataKey="critical" stackId="1" fill="hsl(var(--destructive))" stroke="hsl(var(--destructive))" name="Critical" />
-                        <Area type="monotone" dataKey="major" stackId="1" fill="hsl(var(--chart-3, 45 93% 47%))" stroke="hsl(var(--chart-3, 45 93% 47%))" name="Major" />
-                        <Area type="monotone" dataKey="minor" stackId="1" fill="hsl(var(--chart-4, 200 95% 47%))" stroke="hsl(var(--chart-4, 200 95% 47%))" name="Minor" />
+                        <Area
+                          type="monotone"
+                          dataKey="critical"
+                          stackId="1"
+                          fill="hsl(var(--destructive))"
+                          stroke="hsl(var(--destructive))"
+                          name="Critical"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="major"
+                          stackId="1"
+                          fill="hsl(var(--chart-3, 45 93% 47%))"
+                          stroke="hsl(var(--chart-3, 45 93% 47%))"
+                          name="Major"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="minor"
+                          stackId="1"
+                          fill="hsl(var(--chart-4, 200 95% 47%))"
+                          stroke="hsl(var(--chart-4, 200 95% 47%))"
+                          name="Minor"
+                        />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                       </AreaChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No defect data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No defect data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -234,7 +331,9 @@ export default function AnalyticsDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Defect Severity</CardTitle>
-                  <CardDescription>Distribution across all surveys</CardDescription>
+                  <CardDescription>
+                    Distribution across all surveys
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {defectSeverityData.length > 0 ? (
@@ -259,7 +358,9 @@ export default function AnalyticsDashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No defect data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No defect data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -269,48 +370,104 @@ export default function AnalyticsDashboard() {
             <div className="grid gap-6 lg:grid-cols-3">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Top Defect Components</CardTitle>
-                  <CardDescription>Most commonly flagged components</CardDescription>
+                  <CardTitle className="text-base">
+                    Top Defect Components
+                  </CardTitle>
+                  <CardDescription>
+                    Most commonly flagged components
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {topComponents.length > 0 ? (
                     <ResponsiveContainer width="100%" height={260}>
                       <BarChart data={topComponents} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))" }}
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
                         />
-                        <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="Defects" />
+                        <XAxis
+                          type="number"
+                          allowDecimals={false}
+                          tick={{ fontSize: 11 }}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="name"
+                          width={100}
+                          tick={{ fontSize: 11 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: 8,
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--popover))",
+                            color: "hsl(var(--popover-foreground))",
+                          }}
+                        />
+                        <Bar
+                          dataKey="count"
+                          fill="hsl(var(--primary))"
+                          radius={[0, 4, 4, 0]}
+                          name="Defects"
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No defect data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No defect data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Surveyor Performance</CardTitle>
-                  <CardDescription>Surveys completed per surveyor</CardDescription>
+                  <CardTitle className="text-base">
+                    Surveyor Performance
+                  </CardTitle>
+                  <CardDescription>
+                    Surveys completed per surveyor
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {surveyorPerformance.length > 0 ? (
                     <ResponsiveContainer width="100%" height={260}>
                       <BarChart data={surveyorPerformance} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))" }}
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
                         />
-                        <Bar dataKey="count" fill="hsl(var(--chart-4, 200 95% 47%))" radius={[0, 4, 4, 0]} name="Surveys" />
+                        <XAxis
+                          type="number"
+                          allowDecimals={false}
+                          tick={{ fontSize: 11 }}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="name"
+                          width={100}
+                          tick={{ fontSize: 11 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: 8,
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--popover))",
+                            color: "hsl(var(--popover-foreground))",
+                          }}
+                        />
+                        <Bar
+                          dataKey="count"
+                          fill="hsl(var(--chart-4, 200 95% 47%))"
+                          radius={[0, 4, 4, 0]}
+                          name="Surveys"
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No surveyor data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No surveyor data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -318,7 +475,9 @@ export default function AnalyticsDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Work Order Status</CardTitle>
-                  <CardDescription>Current work order distribution</CardDescription>
+                  <CardDescription>
+                    Current work order distribution
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {woStatusData.length > 0 ? (
@@ -343,7 +502,9 @@ export default function AnalyticsDashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-12">No work order data yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">
+                      No work order data yet.
+                    </p>
                   )}
                 </CardContent>
               </Card>

@@ -5,14 +5,27 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { listWorkOrderDocuments, addWorkOrderDocument, deleteWorkOrderDocument } from "@/services/workOrders";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  listWorkOrderDocuments,
+  addWorkOrderDocument,
+  deleteWorkOrderDocument,
+} from "@/services/workOrders";
 import { uploadFile } from "@/services/files";
-import { addBuildingSitePackDocument, listBuildingSitePackDocuments } from "@/services/buildings";
+import {
+  addBuildingSitePackDocument,
+  listBuildingSitePackDocuments,
+} from "@/services/buildings";
 
-type SitePackRow = { key: string; label: string };
+export type SitePackRow = { key: string; label: string };
 
-const SITE_PACK_ROWS: SitePackRow[] = [
+export const SITE_PACK_ROWS: SitePackRow[] = [
   { key: "programme_of_works", label: "Programme of Works" },
   { key: "notification_letters", label: "Notification letters" },
   { key: "appointments_confirmed", label: "Appointments confirmed" },
@@ -24,13 +37,19 @@ const SITE_PACK_ROWS: SitePackRow[] = [
   { key: "code_of_conduct", label: "Code of Conduct" },
 ];
 
-function norm(value: any) {
-  return String(value || "").trim().toLowerCase();
+export const REQUIRED_START_JOB_SITE_PACK_ROWS = SITE_PACK_ROWS.filter(
+  (row) => row.key !== "welfare_request",
+);
+
+export function normSitePackValue(value: any) {
+  return String(value || "")
+    .trim()
+    .toLowerCase();
 }
 
-function matchRow(label: string, fileName: string) {
-  const a = norm(label);
-  const b = norm(fileName);
+export function matchSitePackRow(label: string, fileName: string) {
+  const a = normSitePackValue(label);
+  const b = normSitePackValue(fileName);
   return b === a || b.startsWith(`${a} -`) || b.includes(a);
 }
 
@@ -43,8 +62,11 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeRow, setActiveRow] = useState<SitePackRow | null>(null);
-  const [dialogMode, setDialogMode] = useState<"existing" | "upload">("existing");
-  const [selectedBuildingDocId, setSelectedBuildingDocId] = useState<string>("");
+  const [dialogMode, setDialogMode] = useState<"existing" | "upload">(
+    "existing",
+  );
+  const [selectedBuildingDocId, setSelectedBuildingDocId] =
+    useState<string>("");
   const [pickedFile, setPickedFile] = useState<File | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
@@ -57,8 +79,12 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
   const docsByRowKey = useMemo(() => {
     const map: Record<string, any | null> = {};
     for (const row of SITE_PACK_ROWS) {
-      const matches = (documents as any[]).filter((d) => matchRow(row.label, d?.file_name || d?.name || ""));
-      matches.sort((a, b) => String(b?.created_at || "").localeCompare(String(a?.created_at || "")));
+      const matches = (documents as any[]).filter((d) =>
+        matchSitePackRow(row.label, d?.file_name || d?.name || ""),
+      );
+      matches.sort((a, b) =>
+        String(b?.created_at || "").localeCompare(String(a?.created_at || "")),
+      );
       map[row.key] = matches[0] || null;
     }
     return map;
@@ -84,7 +110,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
     queryKey: ["building-site-packs", buildingId, activeRow?.key],
     queryFn: async () => {
       if (!buildingId || !activeRow?.key) return [];
-      return await listBuildingSitePackDocuments(buildingId, { key: activeRow.key });
+      return await listBuildingSitePackDocuments(buildingId, {
+        key: activeRow.key,
+      });
     },
     enabled: dialogOpen && !!buildingId && !!activeRow?.key,
     retry: 1,
@@ -100,10 +128,14 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
       let displayName: string | null = null;
 
       if (dialogMode === "existing") {
-        const selected = (buildingDocs as any[]).find((d) => String(d.id) === String(selectedBuildingDocId));
+        const selected = (buildingDocs as any[]).find(
+          (d) => String(d.id) === String(selectedBuildingDocId),
+        );
         if (!selected) throw new Error("Select a site pack");
         fileUrl = String(selected.file_url || "");
-        displayName = String(selected.file_name || selected.label || "Site Pack");
+        displayName = String(
+          selected.file_name || selected.label || "Site Pack",
+        );
       } else {
         if (!pickedFile) throw new Error("Choose a file to upload");
         const uploaded = await uploadFile(pickedFile, "document");
@@ -150,9 +182,15 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
 
       toast.success(`${row.label} saved`);
       setDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["wo-site-packs", workOrderId] });
-      queryClient.invalidateQueries({ queryKey: ["wo-documents", workOrderId] });
-      queryClient.invalidateQueries({ queryKey: ["building-site-packs", buildingId, row.key] });
+      queryClient.invalidateQueries({
+        queryKey: ["wo-site-packs", workOrderId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["wo-documents", workOrderId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["building-site-packs", buildingId, row.key],
+      });
     } catch (err: any) {
       toast.error(err?.message || "Failed to add site pack");
     } finally {
@@ -171,7 +209,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
       >
         <DialogContent className="w-[95vw] max-w-md p-0 overflow-hidden rounded-xl">
           <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-            <div className="text-lg font-semibold text-gray-900">Add Site Pack</div>
+            <div className="text-lg font-semibold text-gray-900">
+              Add Site Pack
+            </div>
           </div>
 
           <div className="p-5 space-y-4">
@@ -194,8 +234,13 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
 
             {dialogMode === "existing" ? (
               <div className="space-y-2">
-                <Label className="text-xs text-gray-500">Select Site Pack</Label>
-                <Select value={selectedBuildingDocId} onValueChange={setSelectedBuildingDocId}>
+                <Label className="text-xs text-gray-500">
+                  Select Site Pack
+                </Label>
+                <Select
+                  value={selectedBuildingDocId}
+                  onValueChange={setSelectedBuildingDocId}
+                >
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Select Site Pack" />
                   </SelectTrigger>
@@ -227,17 +272,22 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
             )}
 
             <div className="pt-2 flex items-center justify-end gap-3">
-              <Button type="button" variant="secondary" className="px-8" onClick={() => setDialogOpen(false)}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="px-8"
+                onClick={() => setDialogOpen(false)}
+              >
                 CLOSE
               </Button>
               <Button
-                 type="button"
-                 className="px-8 bg-gray-900 hover:bg-gray-800 text-white"
-                 onClick={handleAdd}
-                 disabled={!activeRow || uploadingKey === activeRow?.key}
-               >
-                 ADD SITE PACK
-               </Button>
+                type="button"
+                className="px-8 bg-gray-900 hover:bg-gray-800 text-white"
+                onClick={handleAdd}
+                disabled={!activeRow || uploadingKey === activeRow?.key}
+              >
+                ADD SITE PACK
+              </Button>
             </div>
           </div>
         </DialogContent>
@@ -258,8 +308,13 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
               const doc = docsByRowKey[row.key];
               const busy = uploadingKey === row.key;
               return (
-                <div key={row.key} className="grid grid-cols-12 gap-2 px-4 py-3 items-center">
-                  <div className="col-span-6 text-sm font-medium text-gray-900">{row.label}</div>
+                <div
+                  key={row.key}
+                  className="grid grid-cols-12 gap-2 px-4 py-3 items-center"
+                >
+                  <div className="col-span-6 text-sm font-medium text-gray-900">
+                    {row.label}
+                  </div>
                   <div className="col-span-4 min-w-0">
                     {doc?.file_url ? (
                       <a

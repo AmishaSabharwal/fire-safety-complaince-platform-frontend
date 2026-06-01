@@ -16,7 +16,10 @@ interface BuildingsListProps {
   buildings: any[];
 }
 
-export const BuildingsList = ({ customerId, buildings }: BuildingsListProps) => {
+export const BuildingsList = ({
+  customerId,
+  buildings,
+}: BuildingsListProps) => {
   const navigate = useNavigate();
 
   return (
@@ -25,7 +28,12 @@ export const BuildingsList = ({ customerId, buildings }: BuildingsListProps) => 
         <CardContent className="pt-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-semibold">Buildings</h3>
-            <Button size="sm" onClick={() => navigate(`/buildings/new?customerId=${customerId}`)}>
+            <Button
+              size="sm"
+              onClick={() =>
+                navigate(`/buildings/new?customerId=${customerId}`)
+              }
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Building
             </Button>
@@ -35,7 +43,12 @@ export const BuildingsList = ({ customerId, buildings }: BuildingsListProps) => 
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-muted-foreground">No buildings yet</p>
-              <Button variant="link" onClick={() => navigate(`/buildings/new?customerId=${customerId}`)}>
+              <Button
+                variant="link"
+                onClick={() =>
+                  navigate(`/buildings/new?customerId=${customerId}`)
+                }
+              >
                 Add your first building
               </Button>
             </div>
@@ -56,7 +69,9 @@ export const BuildingsList = ({ customerId, buildings }: BuildingsListProps) => 
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => navigate(`/buildings/${building.id}`)}
                   >
-                    <TableCell className="font-medium">{building.name}</TableCell>
+                    <TableCell className="font-medium">
+                      {building.name}
+                    </TableCell>
                     <TableCell>{building.address}</TableCell>
                     <TableCell>{building.reference_code || "-"}</TableCell>
                     <TableCell>{building.total_floors}</TableCell>
@@ -67,7 +82,6 @@ export const BuildingsList = ({ customerId, buildings }: BuildingsListProps) => 
           )}
         </CardContent>
       </Card>
-
     </>
   );
 };

@@ -23,7 +23,10 @@ export function SortableTableHead({
   const isActive = sortColumn === column;
 
   return (
-    <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => onSort(column)}>
+    <TableHead
+      className={cn("cursor-pointer select-none", className)}
+      onClick={() => onSort(column)}
+    >
       <div className="flex items-center gap-1">
         {label}
         {isActive ? (
@@ -40,9 +43,14 @@ export function SortableTableHead({
   );
 }
 
-export function useSort(defaultColumn: string, defaultDirection: "asc" | "desc" = "desc") {
+export function useSort(
+  defaultColumn: string,
+  defaultDirection: "asc" | "desc" = "desc",
+) {
   const [sortColumn, setSortColumn] = useState(defaultColumn);
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(defaultDirection);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(
+    defaultDirection,
+  );
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {

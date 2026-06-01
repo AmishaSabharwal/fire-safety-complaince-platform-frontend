@@ -3,7 +3,14 @@ import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { forgotPassword } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,15 +18,15 @@ import { Shield, Loader2, ArrowLeft, Mail } from "lucide-react";
 
 const ForgotPassword = () => {
   const { user, loading: authLoading } = useAuth();
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const { toast } = useToast();
 
   // If already logged in, redirect to dashboard
   if (!authLoading && user) {
     return <Navigate to="/" replace />;
   }
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,15 +59,22 @@ const ForgotPassword = () => {
             </div>
             <CardTitle className="text-2xl">Check Your Email</CardTitle>
             <CardDescription>
-              If an account exists with <strong>{email}</strong>, we've sent a password reset link.
+              If an account exists with <strong>{email}</strong>, we've sent a
+              password reset link.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-sm text-muted-foreground space-y-2">
             <p>The link will expire in 24 hours.</p>
-            <p>Didn't receive the email? Check your spam folder or try again.</p>
+            <p>
+              Didn't receive the email? Check your spam folder or try again.
+            </p>
           </CardContent>
           <CardFooter className="flex flex-col gap-2">
-            <Button variant="outline" className="w-full" onClick={() => setSubmitted(false)}>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setSubmitted(false)}
+            >
               Try Another Email
             </Button>
             <Link to="/login" className="w-full">
@@ -84,13 +98,16 @@ const ForgotPassword = () => {
               <Shield className="h-8 w-8" />
               <div className="flex flex-col items-start">
                 <span className="font-semibold">Fire Door</span>
-                <span className="text-xs text-muted-foreground">Compliance Platform</span>
+                <span className="text-xs text-muted-foreground">
+                  Compliance Platform
+                </span>
               </div>
             </div>
           </div>
           <CardTitle className="text-2xl">Forgot Password</CardTitle>
           <CardDescription>
-            Enter your email address and we'll send you a link to reset your password
+            Enter your email address and we'll send you a link to reset your
+            password
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>

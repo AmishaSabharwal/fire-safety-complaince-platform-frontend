@@ -56,7 +56,7 @@ export const FloorDialog = ({
   const form = useForm<FloorFormValues>({
     resolver: zodResolver(floorSchema),
     defaultValues: {
-      name: floor?.name || "",
+      name: floor?.floor_name || "",
       floor_number: floor?.floor_number ?? 0,
       block: floor?.block || "",
       zone: floor?.zone || "",
@@ -182,7 +182,10 @@ export const FloorDialog = ({
                 <FormItem>
                   <FormLabel>Notes</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Any notes about this floor..." {...field} />
+                    <Textarea
+                      placeholder="Any notes about this floor..."
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

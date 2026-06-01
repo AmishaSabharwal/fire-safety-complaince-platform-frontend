@@ -1,6 +1,10 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { listTimesheets, deleteTimesheet, submitTimesheets } from "@/services/timesheets";
+import {
+  listTimesheets,
+  deleteTimesheet,
+  submitTimesheets,
+} from "@/services/timesheets";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { TimesheetEntryDialog } from "@/components/timesheets/TimesheetEntryDialog";
@@ -17,8 +21,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, ChevronLeft, ChevronRight, Send, Pencil, Trash2 } from "lucide-react";
-import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay } from "date-fns";
+import {
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Send,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import {
+  format,
+  startOfWeek,
+  endOfWeek,
+  addWeeks,
+  eachDayOfInterval,
+  isSameDay,
+} from "date-fns";
 import { toast } from "sonner";
 
 const activityLabels: Record<string, string> = {
@@ -31,7 +49,10 @@ const activityLabels: Record<string, string> = {
   other: "Other",
 };
 
-const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+const statusVariant: Record<
+  string,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
   draft: "outline",
   submitted: "secondary",
   approved: "default",
@@ -46,9 +67,14 @@ const Timesheets = () => {
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
 
-  const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), { weekStartsOn: 1 });
+  const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), {
+    weekStartsOn: 1,
+  });
   const currentWeekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
-  const weekDays = eachDayOfInterval({ start: currentWeekStart, end: currentWeekEnd });
+  const weekDays = eachDayOfInterval({
+    start: currentWeekStart,
+    end: currentWeekEnd,
+  });
 
   const { data: entries = [], isLoading } = useQuery({
     queryKey: ["timesheets", "my", format(currentWeekStart, "yyyy-MM-dd")],
@@ -119,7 +145,9 @@ const Timesheets = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Timesheets</h1>
-            <p className="text-muted-foreground">Log and track your working hours</p>
+            <p className="text-muted-foreground">
+              Log and track your working hours
+            </p>
           </div>
           <div className="flex gap-2">
             {draftEntries.length > 0 && (
@@ -146,17 +174,30 @@ const Timesheets = () => {
           <TabsContent value="my-time" className="space-y-4">
             {/* Week navigation */}
             <div className="flex items-center gap-3">
-              <Button variant="outline" size="icon" onClick={() => setWeekOffset((o) => o - 1)}>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setWeekOffset((o) => o - 1)}
+              >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="font-medium text-sm min-w-[200px] text-center">
-                {format(currentWeekStart, "dd MMM")} — {format(currentWeekEnd, "dd MMM yyyy")}
+                {format(currentWeekStart, "dd MMM")} —{" "}
+                {format(currentWeekEnd, "dd MMM yyyy")}
               </span>
-              <Button variant="outline" size="icon" onClick={() => setWeekOffset((o) => o + 1)}>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setWeekOffset((o) => o + 1)}
+              >
                 <ChevronRight className="h-4 w-4" />
               </Button>
               {weekOffset !== 0 && (
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset(0)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setWeekOffset(0)}
+                >
                   Today
                 </Button>
               )}
@@ -175,9 +216,13 @@ const Timesheets = () => {
                     onClick={() => openAddForDate(day)}
                   >
                     <CardContent className="p-3 text-center">
-                      <p className="text-xs text-muted-foreground">{format(day, "EEE")}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(day, "EEE")}
+                      </p>
                       <p className="text-sm font-medium">{format(day, "dd")}</p>
-                      <p className={`text-lg font-bold mt-1 ${total > 0 ? "text-primary" : "text-muted-foreground"}`}>
+                      <p
+                        className={`text-lg font-bold mt-1 ${total > 0 ? "text-primary" : "text-muted-foreground"}`}
+                      >
                         {total > 0 ? `${total}h` : "—"}
                       </p>
                     </CardContent>
@@ -200,7 +245,9 @@ const Timesheets = () => {
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <div className="text-center py-8 text-muted-foreground">Loading...</div>
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading...
+                  </div>
                 ) : entries.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     No entries this week. Click a day or "Log Time" to add.
@@ -220,24 +267,36 @@ const Timesheets = () => {
                     <TableBody>
                       {entries.map((entry: any) => (
                         <TableRow key={entry.id}>
-                          <TableCell>{format(new Date(entry.date), "EEE dd MMM")}</TableCell>
+                          <TableCell>
+                            {format(new Date(entry.date), "EEE dd MMM")}
+                          </TableCell>
                           <TableCell>
                             <Badge variant="outline">
-                              {activityLabels[entry.activity_type] || entry.activity_type}
+                              {activityLabels[entry.activity_type] ||
+                                entry.activity_type}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-medium">{entry.hours}h</TableCell>
+                          <TableCell className="font-medium">
+                            {entry.hours}h
+                          </TableCell>
                           <TableCell className="max-w-[250px] truncate">
                             {entry.description || "—"}
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">
-                              <Badge variant={statusVariant[entry.status] || "outline"}>
+                              <Badge
+                                variant={
+                                  statusVariant[entry.status] || "outline"
+                                }
+                              >
                                 {entry.status}
                               </Badge>
-                              {entry.status === "rejected" && entry.rejection_reason && (
-                                <span className="text-xs text-destructive">{entry.rejection_reason}</span>
-                              )}
+                              {entry.status === "rejected" &&
+                                entry.rejection_reason && (
+                                  <span className="text-xs text-destructive">
+                                    {entry.rejection_reason}
+                                  </span>
+                                )}
                             </div>
                           </TableCell>
                           <TableCell className="text-right">

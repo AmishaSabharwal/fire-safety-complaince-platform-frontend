@@ -4,13 +4,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { listBuildingSurveys } from "@/services/surveys";
 import { format, isValid } from "date-fns";
 
-function safeFormat(value: string | null | undefined, fmt: string, fallback = "—"): string {
+function safeFormat(
+  value: string | null | undefined,
+  fmt: string,
+  fallback = "—",
+): string {
   if (!value) return fallback;
   const d = new Date(value);
   return isValid(d) ? format(d, fmt) : fallback;
@@ -22,10 +31,15 @@ interface BuildingSurveysTabProps {
 
 const statusVariant = (s: string) => {
   switch (s) {
-    case "completed": case "submitted": return "default";
-    case "in_progress": return "secondary";
-    case "draft": return "outline";
-    default: return "secondary";
+    case "completed":
+    case "submitted":
+      return "default";
+    case "in_progress":
+      return "secondary";
+    case "draft":
+      return "outline";
+    default:
+      return "secondary";
   }
 };
 
@@ -37,7 +51,8 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
     queryFn: () => listBuildingSurveys({ building: buildingId }),
   });
 
-  if (isLoading) return <p className="text-muted-foreground py-4">Loading...</p>;
+  if (isLoading)
+    return <p className="text-muted-foreground py-4">Loading...</p>;
 
   return (
     <Card>
@@ -53,7 +68,9 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
         {!surveys || surveys.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <ClipboardCheck className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">No surveys yet for this building</p>
+            <p className="text-muted-foreground">
+              No surveys yet for this building
+            </p>
           </div>
         ) : (
           <Table>
@@ -67,17 +84,32 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
             <TableBody>
               {surveys.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell>{safeFormat(s.survey_date, "dd MMM yyyy")}</TableCell>
                   <TableCell>
-                    <Badge variant={statusVariant(s.status)}>{s.status.replace("_", " ")}</Badge>
+                    {safeFormat(s.survey_date, "dd MMM yyyy")}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={statusVariant(s.status)}>
+                      {s.status.replace("_", " ")}
+                    </Badge>
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => navigate(`/building-survey/${s.id}`)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate(`/building-survey/${s.id}`)}
+                      >
                         View
                       </Button>
-                      {(s.status === "completed" || s.status === "submitted") && (
-                        <Button size="sm" variant="outline" onClick={() => navigate(`/building-survey/${s.id}/report`)}>
+                      {(s.status === "completed" ||
+                        s.status === "submitted") && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            navigate(`/building-survey/${s.id}/report`)
+                          }
+                        >
                           Report
                         </Button>
                       )}

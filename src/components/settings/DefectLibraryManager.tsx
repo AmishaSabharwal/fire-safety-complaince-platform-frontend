@@ -36,7 +36,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Search, Pencil, Trash2, AlertTriangle, AlertCircle, Info } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  AlertTriangle,
+  AlertCircle,
+  Info,
+} from "lucide-react";
 import { toast } from "sonner";
 import { DefectDialog } from "./DefectDialog";
 
@@ -98,7 +106,13 @@ export function DefectLibraryManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, values }: { id: string; values: Partial<Defect> }) => {
+    mutationFn: async ({
+      id,
+      values,
+    }: {
+      id: string;
+      values: Partial<Defect>;
+    }) => {
       await updateDefectLibraryItem(id, values as any);
     },
     onSuccess: () => {
@@ -152,7 +166,8 @@ export function DefectLibraryManager() {
       defect.defect_name.toLowerCase().includes(search.toLowerCase()) ||
       defect.description?.toLowerCase().includes(search.toLowerCase());
     const matchesComponent =
-      componentFilter === "All Components" || defect.component === componentFilter;
+      componentFilter === "All Components" ||
+      defect.component === componentFilter;
     const matchesSeverity =
       severityFilter === "all" || defect.severity === severityFilter;
     return matchesSearch && matchesComponent && matchesSeverity;
@@ -222,7 +237,9 @@ export function DefectLibraryManager() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{stats.critical}</div>
+            <div className="text-2xl font-bold text-destructive">
+              {stats.critical}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -232,7 +249,9 @@ export function DefectLibraryManager() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-amber-600">{stats.major}</div>
+            <div className="text-2xl font-bold text-amber-600">
+              {stats.major}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -278,13 +297,20 @@ export function DefectLibraryManager() {
             <SelectContent>
               {SEVERITIES.map((sev) => (
                 <SelectItem key={sev} value={sev}>
-                  {sev === "all" ? "All Severities" : sev.charAt(0).toUpperCase() + sev.slice(1)}
+                  {sev === "all"
+                    ? "All Severities"
+                    : sev.charAt(0).toUpperCase() + sev.slice(1)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => { setEditingDefect(null); setDialogOpen(true); }}>
+        <Button
+          onClick={() => {
+            setEditingDefect(null);
+            setDialogOpen(true);
+          }}
+        >
           <Plus className="h-4 w-4 mr-2" />
           Add Defect
         </Button>
@@ -313,7 +339,10 @@ export function DefectLibraryManager() {
                 </TableRow>
               ) : filteredDefects?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     No defects found
                   </TableCell>
                 </TableRow>
@@ -334,8 +363,12 @@ export function DefectLibraryManager() {
                     <TableCell>{getSeverityBadge(defect.severity)}</TableCell>
                     <TableCell>
                       {formatCost(
-                        defect.estimated_cost_min ? Number(defect.estimated_cost_min) : null,
-                        defect.estimated_cost_max ? Number(defect.estimated_cost_max) : null
+                        defect.estimated_cost_min
+                          ? Number(defect.estimated_cost_min)
+                          : null,
+                        defect.estimated_cost_max
+                          ? Number(defect.estimated_cost_max)
+                          : null,
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -391,11 +424,13 @@ export function DefectLibraryManager() {
                     Warning: This defect is used in {usageCount} survey(s).
                   </span>
                   <br />
-                  Deleting it may affect historical survey data. Are you sure you want to proceed?
+                  Deleting it may affect historical survey data. Are you sure
+                  you want to proceed?
                 </>
               ) : (
                 <>
-                  Are you sure you want to delete "{defectToDelete?.defect_name}"? This action cannot be undone.
+                  Are you sure you want to delete "{defectToDelete?.defect_name}
+                  "? This action cannot be undone.
                 </>
               )}
             </AlertDialogDescription>
@@ -403,7 +438,9 @@ export function DefectLibraryManager() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => defectToDelete && deleteMutation.mutate(defectToDelete.id)}
+              onClick={() =>
+                defectToDelete && deleteMutation.mutate(defectToDelete.id)
+              }
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete

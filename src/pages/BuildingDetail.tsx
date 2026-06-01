@@ -6,12 +6,32 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getBuilding, deleteBuilding } from "@/services/buildings";
 import { listFloors } from "@/services/floors";
-import { ArrowLeft, Edit, Mail, Phone, MapPin, Loader2, Trash2, ClipboardCheck, FileText, Wrench, Layers, Box } from "lucide-react";
+import {
+  ArrowLeft,
+  Edit,
+  Mail,
+  Phone,
+  MapPin,
+  Loader2,
+  Trash2,
+  ClipboardCheck,
+  FileText,
+  Wrench,
+  Layers,
+  Box,
+} from "lucide-react";
 import { FloorsList } from "@/components/floors/FloorsList";
 import { BuildingComplianceCard } from "@/components/buildings/BuildingComplianceCard";
 import { BuildingSurveysTab } from "@/components/buildings/BuildingSurveysTab";
@@ -26,7 +46,11 @@ const BuildingDetail = () => {
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
-  const { data: building, isLoading, refetch } = useQuery({
+  const {
+    data: building,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["building", id],
     queryFn: () => getBuilding(id!),
     enabled: !!id,
@@ -45,9 +69,15 @@ const BuildingDetail = () => {
       await deleteBuilding(id);
       toast({ title: "Building deleted" });
       queryClient.invalidateQueries({ queryKey: ["customer-buildings"] });
-      navigate(building?.customer ? `/customers/${building?.customer}` : "/buildings");
+      navigate(
+        building?.customer ? `/customers/${building?.customer}` : "/buildings",
+      );
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
       setDeleting(false);
     }
@@ -83,35 +113,61 @@ const BuildingDetail = () => {
       <div className="space-y-6">
         {/* Breadcrumb */}
         <nav className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
-          <button onClick={() => navigate("/customers")} className="hover:underline">Customers</button>
+          <button
+            onClick={() => navigate("/customers")}
+            className="hover:underline"
+          >
+            Customers
+          </button>
           <span>/</span>
-          <button onClick={() => navigate(`/customers/${building?.customer}`)} className="hover:underline">
+          <button
+            onClick={() => navigate(`/customers/${building?.customer}`)}
+            className="hover:underline"
+          >
             {customerName || "Customer"}
           </button>
           <span>/</span>
-          <span className="text-foreground font-medium break-words">{building?.name}</span>
+          <span className="text-foreground font-medium break-words">
+            {building?.name}
+          </span>
         </nav>
 
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="flex items-center justify-between gap-2 sm:justify-start">
-            <Button variant="ghost" size="icon" onClick={() => navigate(`/customers/${building?.customer}`)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(`/customers/${building?.customer}`)}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
 
             {/* Mobile actions */}
             <div className="flex flex-wrap items-center justify-end gap-2 sm:hidden">
-              <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/twin`)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/buildings/${id}/twin`)}
+              >
                 <Box className="mr-2 h-4 w-4" />
                 Digital Twin
               </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate(`/buildings/${id}/edit`)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/buildings/${id}/edit`)}
+              >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </AlertDialogTrigger>
@@ -119,12 +175,18 @@ const BuildingDetail = () => {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete Building</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete {building?.name} and all associated floors, doors, and surveys. This action cannot be undone.
+                      This will permanently delete {building?.name} and all
+                      associated floors, doors, and surveys. This action cannot
+                      be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    <AlertDialogAction
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
                       {deleting ? "Deleting..." : "Delete"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -140,17 +202,27 @@ const BuildingDetail = () => {
 
           {/* Desktop/tablet actions */}
           <div className="hidden items-center gap-2 sm:flex">
-            <Button variant="outline" onClick={() => navigate(`/buildings/${id}/twin`)}>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/buildings/${id}/twin`)}
+            >
               <Box className="mr-2 h-4 w-4" />
               Digital Twin
             </Button>
-            <Button variant="outline" onClick={() => navigate(`/buildings/${id}/edit`)}>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/buildings/${id}/edit`)}
+            >
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </AlertDialogTrigger>
@@ -158,12 +230,18 @@ const BuildingDetail = () => {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Building</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete {building?.name} and all associated floors, doors, and surveys. This action cannot be undone.
+                    This will permanently delete {building?.name} and all
+                    associated floors, doors, and surveys. This action cannot be
+                    undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
                     {deleting ? "Deleting..." : "Delete"}
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -176,7 +254,9 @@ const BuildingDetail = () => {
         <div className="grid gap-6 md:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Building Info</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Building Info
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex items-start gap-2 text-muted-foreground">
@@ -204,16 +284,23 @@ const BuildingDetail = () => {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Responsible Person</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Responsible Person
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-center sm:text-left">
               {building?.responsible_person_name && (
-                <p className="font-medium">{building?.responsible_person_name}</p>
+                <p className="font-medium">
+                  {building?.responsible_person_name}
+                </p>
               )}
               {building?.responsible_person_email && (
                 <div className="flex items-center justify-center gap-2 text-muted-foreground min-w-0 sm:justify-start">
                   <Mail className="h-4 w-4" />
-                  <a href={`mailto:${building?.responsible_person_email}`} className="hover:underline break-all">
+                  <a
+                    href={`mailto:${building?.responsible_person_email}`}
+                    className="hover:underline break-all"
+                  >
                     {building?.responsible_person_email}
                   </a>
                 </div>
@@ -221,14 +308,18 @@ const BuildingDetail = () => {
               {building?.responsible_person_phone && (
                 <div className="flex items-center justify-center gap-2 text-muted-foreground sm:justify-start">
                   <Phone className="h-4 w-4" />
-                  <a href={`tel:${building?.responsible_person_phone}`} className="hover:underline">
+                  <a
+                    href={`tel:${building?.responsible_person_phone}`}
+                    className="hover:underline"
+                  >
                     {building?.responsible_person_phone}
                   </a>
                 </div>
               )}
-              {!building?.responsible_person_name && !building?.responsible_person_email && (
-                <p className="text-muted-foreground">No contact assigned</p>
-              )}
+              {!building?.responsible_person_name &&
+                !building?.responsible_person_email && (
+                  <p className="text-muted-foreground">No contact assigned</p>
+                )}
             </CardContent>
           </Card>
 
@@ -241,13 +332,17 @@ const BuildingDetail = () => {
             <CardContent className="pt-6 grid gap-4 md:grid-cols-2">
               {building?.access_instructions && (
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Access Instructions</p>
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
+                    Access Instructions
+                  </p>
                   <p className="text-sm">{building?.access_instructions}</p>
                 </div>
               )}
               {building?.notes && (
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Notes</p>
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
+                    Notes
+                  </p>
                   <p className="text-sm">{building?.notes}</p>
                 </div>
               )}
@@ -289,7 +384,6 @@ const BuildingDetail = () => {
           </TabsContent>
         </Tabs>
       </div>
-
     </AppLayout>
   );
 };

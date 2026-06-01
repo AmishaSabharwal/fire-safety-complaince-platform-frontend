@@ -1,7 +1,20 @@
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, ArrowRight } from "lucide-react";
@@ -15,7 +28,10 @@ interface RecentSurveysTableProps {
   showViewAll?: boolean;
 }
 
-const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+const STATUS_VARIANTS: Record<
+  string,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
   draft: "secondary",
   in_progress: "default",
   submitted: "outline",
@@ -85,7 +101,11 @@ export function RecentSurveysTable({
           <CardDescription>{description}</CardDescription>
         </div>
         {showViewAll && (
-          <Button variant="ghost" size="sm" onClick={() => navigate("/surveys")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/surveys")}
+          >
             View All <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         )}
@@ -104,11 +124,17 @@ export function RecentSurveysTable({
           <TableBody>
             {surveys.map((survey) => (
               <TableRow key={survey.id}>
-                <TableCell className="font-medium">{survey.building_name}</TableCell>
+                <TableCell className="font-medium">
+                  {survey.building_name}
+                </TableCell>
                 <TableCell>{survey.customer_name}</TableCell>
-                <TableCell>{format(new Date(survey.survey_date), "MMM d, yyyy")}</TableCell>
                 <TableCell>
-                  <Badge variant={STATUS_VARIANTS[survey.status] || "secondary"}>
+                  {format(new Date(survey.survey_date), "MMM d, yyyy")}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={STATUS_VARIANTS[survey.status] || "secondary"}
+                  >
                     {STATUS_LABELS[survey.status] || survey.status}
                   </Badge>
                 </TableCell>

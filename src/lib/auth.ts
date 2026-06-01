@@ -1,4 +1,4 @@
-import { api, setTokens, clearTokens, getTokens } from './api';
+import { api, setTokens, clearTokens, getTokens } from "./api";
 
 export interface AuthUser {
   id: string;
@@ -45,9 +45,16 @@ type ApiError = {
   data?: Record<string, string[]>;
 };
 
-export async function signIn(email: string, password: string): Promise<{ data: SignInResponse | null; error: ApiError | null }> {
+export async function signIn(
+  email: string,
+  password: string,
+): Promise<{ data: SignInResponse | null; error: ApiError | null }> {
   try {
-    const res = await api.post<{ status: string; message: string; data: SignInResponse }>('/api/auth/signin/', { email, password });
+    const res = await api.post<{
+      status: string;
+      message: string;
+      data: SignInResponse;
+    }>("/api/auth/signin/", { email, password });
     const data = res.data;
     if (data.tokens) {
       setTokens(data.tokens);
@@ -64,9 +71,13 @@ export async function signUp(
   fullName: string,
 ): Promise<{ data: SignUpResponse | null; error: Error | null }> {
   try {
-    const [firstName, ...rest] = fullName.trim().split(' ');
-    const lastName = rest.join(' ');
-    const res = await api.post<{ status: string; message: string; data: SignUpResponse }>('/api/auth/signup/', {
+    const [firstName, ...rest] = fullName.trim().split(" ");
+    const lastName = rest.join(" ");
+    const res = await api.post<{
+      status: string;
+      message: string;
+      data: SignUpResponse;
+    }>("/api/auth/signup/", {
       email,
       password,
       first_name: firstName,
@@ -111,8 +122,11 @@ export async function registerCompany(
   payload: RegisterCompanyPayload,
 ): Promise<{ data: RegisterCompanyResponse | null; error: ApiError | null }> {
   try {
-    const res = await api.post<{ status: string; message: string; data: RegisterCompanyResponse }>(
-      '/api/companies/register/', payload);
+    const res = await api.post<{
+      status: string;
+      message: string;
+      data: RegisterCompanyResponse;
+    }>("/api/companies/register/", payload);
     return { data: res.data, error: null };
   } catch (err: any) {
     return { data: null, error: err };
@@ -123,7 +137,9 @@ export async function signOut(): Promise<{ error: Error | null }> {
   try {
     const tokens = getTokens();
     if (tokens?.refresh) {
-      await api.post('/api/auth/signout/', { refresh: tokens.refresh }).catch(() => {});
+      await api
+        .post("/api/auth/signout/", { refresh: tokens.refresh })
+        .catch(() => {});
     }
     clearTokens();
     return { error: null };
@@ -133,27 +149,44 @@ export async function signOut(): Promise<{ error: Error | null }> {
   }
 }
 
-export async function getProfile(): Promise<{ data: AuthProfile | null; error: Error | null }> {
+export async function getProfile(): Promise<{
+  data: AuthProfile | null;
+  error: Error | null;
+}> {
   try {
-    const res = await api.get<{ status: string; message: string; data: AuthProfile }>('/api/auth/profile/');
+    const res = await api.get<{
+      status: string;
+      message: string;
+      data: AuthProfile;
+    }>("/api/auth/profile/");
     return { data: res.data, error: null };
   } catch (err: any) {
     return { data: null, error: err };
   }
 }
 
-export async function updateProfile(data: Partial<AuthProfile>): Promise<{ data: AuthProfile | null; error: Error | null }> {
+export async function updateProfile(
+  data: Partial<AuthProfile>,
+): Promise<{ data: AuthProfile | null; error: Error | null }> {
   try {
-    const res = await api.patch<{ status: string; message: string; data: AuthProfile }>('/api/auth/profile/', data);
+    const res = await api.patch<{
+      status: string;
+      message: string;
+      data: AuthProfile;
+    }>("/api/auth/profile/", data);
     return { data: res.data, error: null };
   } catch (err: any) {
     return { data: null, error: err };
   }
 }
 
-export async function changePassword(currentPassword: string, newPassword: string, confirmPassword?: string): Promise<{ error: Error | null }> {
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  confirmPassword?: string,
+): Promise<{ error: Error | null }> {
   try {
-    await api.post('/api/auth/change-password/', {
+    await api.post("/api/auth/change-password/", {
       current_password: currentPassword,
       new_password: newPassword,
       confirm_password: confirmPassword || newPassword,
@@ -164,18 +197,24 @@ export async function changePassword(currentPassword: string, newPassword: strin
   }
 }
 
-export async function forgotPassword(email: string): Promise<{ error: Error | null }> {
+export async function forgotPassword(
+  email: string,
+): Promise<{ error: Error | null }> {
   try {
-    await api.post('/api/auth/forgot-password/', { email });
+    await api.post("/api/auth/forgot-password/", { email });
     return { error: null };
   } catch (err: any) {
     return { error: err };
   }
 }
 
-export async function resetPassword(token: string, password: string, confirmPassword?: string): Promise<{ error: Error | null }> {
+export async function resetPassword(
+  token: string,
+  password: string,
+  confirmPassword?: string,
+): Promise<{ error: Error | null }> {
   try {
-    await api.post('/api/auth/reset-password/', {
+    await api.post("/api/auth/reset-password/", {
       token,
       new_password: password,
       confirm_password: confirmPassword || password,

@@ -12,7 +12,11 @@ interface CustomerFormStepperProps {
   onStepClick: (step: number) => void;
 }
 
-export const CustomerFormStepper = ({ steps, currentStep, onStepClick }: CustomerFormStepperProps) => {
+export const CustomerFormStepper = ({
+  steps,
+  currentStep,
+  onStepClick,
+}: CustomerFormStepperProps) => {
   return (
     <nav aria-label="Progress" className="mb-8 flex justify-center">
       <ol className="relative flex w-full max-w-md items-center px-4">
@@ -22,7 +26,10 @@ export const CustomerFormStepper = ({ steps, currentStep, onStepClick }: Custome
           const isLeftConnectorActive = index <= currentStep;
 
           return (
-            <li key={step.label} className="relative flex flex-1 flex-col items-center">
+            <li
+              key={step.label}
+              className="relative flex flex-1 flex-col items-center"
+            >
               {index !== 0 && (
                 <div
                   aria-hidden="true"
@@ -46,18 +53,25 @@ export const CustomerFormStepper = ({ steps, currentStep, onStepClick }: Custome
                 onClick={() => onStepClick(index)}
                 className={cn(
                   "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors",
-                  isCompleted && "border-primary bg-primary text-primary-foreground",
+                  isCompleted &&
+                    "border-primary bg-primary text-primary-foreground",
                   isCurrent && "border-primary bg-background text-primary",
-                  !isCompleted && !isCurrent && "border-muted-foreground/30 bg-background text-muted-foreground",
+                  !isCompleted &&
+                    !isCurrent &&
+                    "border-muted-foreground/30 bg-background text-muted-foreground",
                 )}
               >
                 {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
               </button>
               <div className="mt-2 hidden md:block">
-                <p className={cn(
-                  "text-xs font-medium",
-                  (isCompleted || isCurrent) ? "text-foreground" : "text-muted-foreground"
-                )}>
+                <p
+                  className={cn(
+                    "text-xs font-medium",
+                    isCompleted || isCurrent
+                      ? "text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
                   {step.label}
                 </p>
               </div>

@@ -6,15 +6,38 @@ import * as z from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { getBuilding, createBuilding, updateBuilding, getReferenceCode } from "@/services/buildings";
+import {
+  getBuilding,
+  createBuilding,
+  updateBuilding,
+  getReferenceCode,
+} from "@/services/buildings";
 import { listFloors, createFloor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, Loader2, Building2, User, Layers, FileText, Check } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
+  Building2,
+  User,
+  Layers,
+  FileText,
+  Check,
+} from "lucide-react";
 import { BuildingInfoStep } from "@/components/buildings/form/BuildingInfoStep";
 import { ResponsiblePersonStep } from "@/components/buildings/form/ResponsiblePersonStep";
-import { FloorsStep, type FloorEntry } from "@/components/buildings/form/FloorsStep";
+import {
+  FloorsStep,
+  type FloorEntry,
+} from "@/components/buildings/form/FloorsStep";
 import { BuildingNotesStep } from "@/components/buildings/form/BuildingNotesStep";
 
 const buildingSchema = z?.object({
@@ -28,15 +51,56 @@ const buildingSchema = z?.object({
   responsible_person_phone: z?.string()?.optional(),
   access_instructions: z?.string()?.optional(),
   notes: z?.string()?.optional(),
+  floors: z
+    .array(
+      z.object({
+        floor_name: z.string().optional(),
+        floor_number: z.coerce.number().optional(),
+        floor_block: z.string().optional(),
+        floor_plan_url: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 type BuildingFormValues = z.infer<typeof buildingSchema>;
 
 const STEPS = [
-  { label: "Building", description: "Building information", icon: Building2, fields: ["name", "address", "reference_code", "building_type", "total_floors"] },
-  { label: "Contact", description: "Responsible person", icon: User, fields: ["responsible_person_name", "responsible_person_email", "responsible_person_phone", "access_instructions"] },
-  { label: "Floors", description: "Configure floors", icon: Layers, fields: [] },
-  { label: "Notes", description: "Additional notes", icon: FileText, fields: ["notes", "customer"] },
+  {
+    label: "Building",
+    description: "Building information",
+    icon: Building2,
+    fields: [
+      "name",
+      "address",
+      "reference_code",
+      "building_type",
+      "total_floors",
+    ],
+  },
+  {
+    label: "Contact",
+    description: "Responsible person",
+    icon: User,
+    fields: [
+      "responsible_person_name",
+      "responsible_person_email",
+      "responsible_person_phone",
+      "access_instructions",
+    ],
+  },
+  {
+    label: "Floors",
+    description: "Configure floors",
+    icon: Layers,
+    fields: [],
+  },
+  {
+    label: "Notes",
+    description: "Additional notes",
+    icon: FileText,
+    fields: ["notes", "customer"],
+  },
 ];
 
 const BuildingForm = () => {
@@ -49,7 +113,9 @@ const BuildingForm = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [animating, setAnimating] = useState(false);
-  const [slideDirection, setSlideDirection] = useState<"left" | "right">("right");
+  const [slideDirection, setSlideDirection] = useState<"left" | "right">(
+    "right",
+  );
   const [floors, setFloors] = useState<FloorEntry[]>([]);
   const isEditing = !!id;
 
@@ -71,9 +137,23 @@ const BuildingForm = () => {
 
   const form = useForm<BuildingFormValues>({
     defaultValues: {
-      name: "", address: "", reference_code: "", building_type: "",
-      total_floors: 1, responsible_person_name: "", responsible_person_email: "",
-      responsible_person_phone: "", access_instructions: "", notes: "",
+      name: "",
+      address: "",
+      reference_code: "",
+      building_type: "",
+      total_floors: 1,
+      responsible_person_name: "",
+      responsible_person_email: "",
+      responsible_person_phone: "",
+      access_instructions: "",
+      notes: "",
+      floors: [
+        {
+          floor_name: "",
+          floor_number: null,
+          floor_block: "",
+        },
+      ],
     },
   });
 
@@ -81,7 +161,10 @@ const BuildingForm = () => {
     const fetchReferenceCode = async () => {
       try {
         const referenceCodeData = await getReferenceCode();
-        form?.setValue("reference_code", referenceCodeData?.reference_code || "");
+        form?.setValue(
+          "reference_code",
+          referenceCodeData?.reference_code || "",
+        );
       } catch (err) {
         console.error("Failed to fetch reference code:", err);
       }
@@ -108,14 +191,16 @@ const BuildingForm = () => {
 
   useEffect(() => {
     if (existingFloors && existingFloors?.length > 0) {
-      setFloors(existingFloors?.map(f => ({
-        id: f.id,
-        name: f?.name,
-        floor_number: f?.floor_number,
-        block: (f as any).block || "",
-        notes: f?.notes || "",
-        floor_plan_url: f?.floor_plan_url || undefined,
-      })));
+      setFloors(
+        existingFloors?.map((f) => ({
+          id: f.id,
+          floor_name: f?.floor_name,
+          floor_number: f?.floor_number,
+          floor_block: (f as any).floor_block || "",
+          notes: f?.notes || "",
+          floor_plan_url: f?.floor_plan_url || undefined,
+        })),
+      );
     }
   }, [existingFloors]);
 
@@ -124,7 +209,12 @@ const BuildingForm = () => {
     if (!isEditing && totalFloors > 0 && floors.length === 0) {
       const defaultFloors: FloorEntry[] = [];
       for (let i = 0; i < totalFloors; i++) {
-        defaultFloors.push({ name: i === 0 ? "Ground Floor" : `Floor ${i}`, floor_number: i, block: "", notes: "" });
+        defaultFloors.push({
+          floor_name: i === 0 ? "" : `Floor ${i}`,
+          floor_number: i,
+          floor_block: "",
+          notes: "",
+        });
       }
       setFloors(defaultFloors);
     }
@@ -181,9 +271,76 @@ const BuildingForm = () => {
       if (isEditing) {
         await updateMutation.mutateAsync(data);
         buildingId = id!;
+      } else if (currentStep === 2) {
+        const buildingId = form.getValues("building_id" as any);
+
+        if (floors.length === 0) {
+          toast({
+            title: "Floors required",
+            description: "Please add at least one floor before proceeding.",
+            variant: "destructive",
+          });
+          return false;
+        }
+
+        try {
+          await createFloor(
+            floors.map((f) => ({
+              building: buildingId,
+              floor_name: f.floor_name,
+              floor_number: f.floor_number,
+              floor_block: f.floor_block,
+              notes: f.notes ?? "",
+              floor_plan_url: f.floor_plan_url ?? "",
+            })),
+          );
+        } catch (floorError: any) {
+          const fieldErrors = floorError?.data;
+
+          if (fieldErrors && Array.isArray(fieldErrors)) {
+            fieldErrors.forEach((floorErrors: any, index: number) => {
+              if (!floorErrors) return;
+              Object.entries(floorErrors).forEach(([field, messages]) => {
+                // sets error directly on the form field — highlights it in UI
+                form.setError(`floors.${index}.${field}` as any, {
+                  type: "server",
+                  message: (messages as string[])[0],
+                });
+              });
+            });
+
+            // show a general toast too
+            toast({
+              title: "Please fix floor errors",
+              description:
+                "Some floors have validation errors. Please review them.",
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "Error",
+              description: floorError?.message ?? "Failed to save floors.",
+              variant: "destructive",
+            });
+          }
+          return false;
+        }
       } else {
-        const newBuilding = await createBuilding(data);
+        const newBuilding = await createBuilding({
+          name: data?.name,
+          address: data?.address,
+          customer: resolvedCustomerId,
+          reference_code: data?.reference_code || null,
+          building_type: data?.building_type || null,
+          total_floors: data?.total_floors,
+          responsible_person_name: data?.responsible_person_name || null,
+          responsible_person_email: data?.responsible_person_email || null,
+          responsible_person_phone: data?.responsible_person_phone || null,
+          access_instructions: data?.access_instructions || null,
+          notes: data?.notes || null,
+        });
         buildingId = newBuilding?.id;
+        form.setValue("building_id" as any, buildingId);
       }
 
       form?.clearErrors();
@@ -202,7 +359,9 @@ const BuildingForm = () => {
 
         const errorFields = Object.keys(fieldErrors);
         const currentStepFields = STEPS[currentStep].fields;
-        const hasErrorInCurrentStep = currentStepFields?.some((f) => errorFields?.includes(f));
+        const hasErrorInCurrentStep = currentStepFields?.some((f) =>
+          errorFields?.includes(f),
+        );
 
         if (hasErrorInCurrentStep) return;
         if (currentStep < STEPS.length - 1) setCurrentStep((prev) => prev + 1);
@@ -229,7 +388,9 @@ const BuildingForm = () => {
     }
   };
 
-  useEffect(() => { form?.clearErrors(); }, [currentStep]);
+  useEffect(() => {
+    form?.clearErrors();
+  }, [currentStep]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");
@@ -249,7 +410,11 @@ const BuildingForm = () => {
 
   const onSubmit = async (data: BuildingFormValues) => {
     if (!resolvedCustomerId) {
-      toast({ title: "Error", description: "Customer ID is missing", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Customer ID is missing",
+        variant: "destructive",
+      });
       return;
     }
     setLoading(true);
@@ -282,24 +447,36 @@ const BuildingForm = () => {
         for (const f of floors) {
           await createFloor({
             building: buildingId,
-            name: f?.name,
+            floor_name: f.floor_name,
             floor_number: f?.floor_number,
-            block: f?.block,
+            block: f.floor_block,
             notes: f?.notes,
             floor_plan_url: f?.floor_plan_url,
           });
         }
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["building", buildingId] });
-      await queryClient.invalidateQueries({ queryKey: ["building-floors", buildingId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["building", buildingId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["building-floors", buildingId],
+      });
       await queryClient.invalidateQueries({ queryKey: ["buildings"] });
       await queryClient.invalidateQueries({ queryKey: ["customer-buildings"] });
 
-      toast({ title: isEditing ? "Building updated successfully" : "Building created successfully" });
+      toast({
+        title: isEditing
+          ? "Building updated successfully"
+          : "Building created successfully",
+      });
       navigate(`/buildings/${buildingId}`);
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -321,7 +498,7 @@ const BuildingForm = () => {
   const step = STEPS[currentStep];
   const StepIcon = step?.icon;
   const isLastStep = currentStep === STEPS?.length - 1;
-  const progressPercent = Math.round(((currentStep) / (STEPS.length - 1)) * 100);
+  const progressPercent = Math.round((currentStep / (STEPS.length - 1)) * 100);
 
   return (
     <AppLayout>
@@ -345,7 +522,6 @@ const BuildingForm = () => {
 
       <div className="min-h-screen bg-[#f8f8f7] py-8 px-4">
         <div className="max-w-5xl mx-auto space-y-6">
-
           {/* ── Page Header ─────────────────────────────────────────────── */}
           <div className="flex items-center gap-3">
             <button
@@ -359,7 +535,9 @@ const BuildingForm = () => {
                 {isEditing ? "Edit Building" : "New Building"}
               </h1>
               <p className="text-xs text-zinc-400 mt-0.5">
-                {isEditing ? `Editing ${building?.name}` : "Create a new building"}
+                {isEditing
+                  ? `Editing ${building?.name}`
+                  : "Create a new building"}
               </p>
             </div>
           </div>
@@ -387,7 +565,10 @@ const BuildingForm = () => {
             {/* Step indicators */}
             <div className="relative flex items-start justify-between">
               {/* Connecting line behind steps */}
-              <div className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0" style={{ left: "2rem", right: "2rem" }} />
+              <div
+                className="absolute top-4 left-0 right-0 h-px bg-zinc-100 z-0"
+                style={{ left: "2rem", right: "2rem" }}
+              />
 
               {STEPS.map((s, index) => {
                 const isCompleted = completedSteps.has(index);
@@ -399,7 +580,9 @@ const BuildingForm = () => {
                   <button
                     key={index}
                     onClick={() => handleStepClick(index)}
-                    disabled={index > currentStep && !completedSteps.has(index - 1)}
+                    disabled={
+                      index > currentStep && !completedSteps.has(index - 1)
+                    }
                     className="relative z-10 flex flex-col items-center gap-2 group flex-1 disabled:cursor-not-allowed"
                   >
                     {/* Circle */}
@@ -407,11 +590,12 @@ const BuildingForm = () => {
                       className={`
                         flex items-center justify-center h-8 w-8 rounded-full border-2 text-sm font-semibold
                         transition-all duration-300 ease-out
-                        ${isCompleted || isPast
-                          ? "bg-zinc-900 border-zinc-900 text-white"
-                          : isActive
-                          ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
-                          : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
+                        ${
+                          isCompleted || isPast
+                            ? "bg-zinc-900 border-zinc-900 text-white"
+                            : isActive
+                              ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
+                              : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
                         }
                       `}
                     >
@@ -426,7 +610,11 @@ const BuildingForm = () => {
                     <div className="text-center">
                       <div
                         className={`text-xs font-semibold transition-colors duration-200 ${
-                          isActive ? "text-zinc-900" : isPast || isCompleted ? "text-zinc-600" : "text-zinc-400"
+                          isActive
+                            ? "text-zinc-900"
+                            : isPast || isCompleted
+                              ? "text-zinc-600"
+                              : "text-zinc-400"
                         }`}
                       >
                         {s.label}
@@ -451,8 +639,12 @@ const BuildingForm = () => {
                     <StepIcon className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-zinc-900">{step?.label}</div>
-                    <div className="text-xs text-zinc-400">{step?.description}</div>
+                    <div className="text-sm font-semibold text-zinc-900">
+                      {step?.label}
+                    </div>
+                    <div className="text-xs text-zinc-400">
+                      {step?.description}
+                    </div>
                   </div>
                 </div>
 
@@ -464,14 +656,22 @@ const BuildingForm = () => {
                       animating
                         ? "step-exit"
                         : slideDirection === "right"
-                        ? "step-enter-right"
-                        : "step-enter-left"
+                          ? "step-enter-right"
+                          : "step-enter-left"
                     }
                   >
                     <div className="px-6 py-6">
                       {currentStep === 0 && <BuildingInfoStep form={form} />}
-                      {currentStep === 1 && <ResponsiblePersonStep form={form} />}
-                      {currentStep === 2 && <FloorsStep floors={floors} onFloorsChange={setFloors} />}
+                      {currentStep === 1 && (
+                        <ResponsiblePersonStep form={form} />
+                      )}
+                      {currentStep === 2 && (
+                        <FloorsStep
+                          form={form}
+                          floors={floors}
+                          onFloorsChange={setFloors}
+                        />
+                      )}
                       {currentStep === 3 && <BuildingNotesStep form={form} />}
                     </div>
                   </div>
@@ -481,7 +681,9 @@ const BuildingForm = () => {
                 <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-100 bg-zinc-50/30">
                   <button
                     type="button"
-                    onClick={currentStep === 0 ? () => navigate(-1) : handleBack}
+                    onClick={
+                      currentStep === 0 ? () => navigate(-1) : handleBack
+                    }
                     className="flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800 border border-zinc-200 bg-white hover:bg-zinc-50 rounded-lg px-4 py-2 transition-all font-medium shadow-sm"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
@@ -497,8 +699,8 @@ const BuildingForm = () => {
                           i === currentStep
                             ? "w-4 h-1.5 bg-zinc-900"
                             : i < currentStep
-                            ? "w-1.5 h-1.5 bg-zinc-400"
-                            : "w-1.5 h-1.5 bg-zinc-200"
+                              ? "w-1.5 h-1.5 bg-zinc-400"
+                              : "w-1.5 h-1.5 bg-zinc-200"
                         }`}
                       />
                     ))}
@@ -510,7 +712,9 @@ const BuildingForm = () => {
                       disabled={loading}
                       className="flex items-center gap-1.5 text-sm font-medium bg-zinc-900 hover:bg-zinc-700 text-white rounded-lg px-5 py-2 transition-all shadow-sm disabled:opacity-60"
                     >
-                      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {loading && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
                       {isEditing ? "Update Building" : "Create Building"}
                       {!loading && <Check className="h-3.5 w-3.5" />}
                     </button>
@@ -528,7 +732,6 @@ const BuildingForm = () => {
               </div>
             </form>
           </Form>
-
         </div>
       </div>
     </AppLayout>

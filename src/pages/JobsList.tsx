@@ -1,12 +1,19 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Search, Briefcase } from "lucide-react";
+import { Briefcase, Search } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { listWorkOrders } from "@/services/workOrders";
 
 function normalizeText(value: any) {
@@ -19,16 +26,22 @@ export default function JobsList() {
 
   const { data: workOrders = [], isLoading } = useQuery({
     queryKey: ["jobs-list"],
-    queryFn: async () => await listWorkOrders({ ordering: "-created_at", page_size: 500 }),
+    queryFn: async () =>
+      await listWorkOrders({ ordering: "-created_at", page_size: 500 }),
   });
 
   const jobs = useMemo(() => {
     const q = normalizeText(searchQuery);
     return (workOrders || [])
-      .filter((wo: any) => Number(wo?.defect_count || 0) > 0 && Boolean(wo?.team))
+      .filter(
+        (wo: any) =>
+          Number(wo?.defect_count || 0) > 0 &&
+          Boolean(wo?.team || wo?.assigned_to || wo?.job_number),
+      )
       .filter((wo: any) => {
         if (!q) return true;
         return (
+          normalizeText(wo.job_number).includes(q) ||
           normalizeText(wo.work_order_number).includes(q) ||
           normalizeText(wo.building_name).includes(q) ||
           normalizeText(wo.customer_name).includes(q) ||
@@ -43,7 +56,9 @@ export default function JobsList() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Jobs</h1>
-            <p className="text-muted-foreground">Work orders with tasks and teams created</p>
+            <p className="text-muted-foreground">
+              Work orders assigned to teams or individuals
+            </p>
           </div>
         </div>
 
@@ -66,9 +81,13 @@ export default function JobsList() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-10 text-muted-foreground">Loading jobs...</div>
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                Loading jobs...
+              </div>
             ) : jobs.length === 0 ? (
-              <div className="flex items-center justify-center py-12 text-muted-foreground">No jobs found</div>
+              <div className="flex items-center justify-center py-12 text-muted-foreground">
+                No jobs found
+              </div>
             ) : (
               <Table>
                 <TableHeader>
@@ -85,13 +104,25 @@ export default function JobsList() {
                     <TableRow
                       key={wo.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/work-orders/${wo.id}/details`)}
+                      onClick={() =>
+                        navigate(
+                          `/work-orders/jobs/${encodeURIComponent(String(wo.id))}/details`,
+                        )
+                      }
                     >
-                      <TableCell className="font-medium">{wo.work_order_number || `WO-${wo.id}`}</TableCell>
-                      <TableCell>{wo.customer_name || "—"}</TableCell>
-                      <TableCell>{wo.building_name || "—"}</TableCell>
-                      <TableCell className="max-w-[300px] truncate">{wo.description || "—"}</TableCell>
-                      <TableCell>{String(wo.status || "").replace(/_/g, " ")}</TableCell>
+                      <TableCell className="font-medium">
+                        {wo.job_number ||
+                          wo.work_order_number ||
+                          `JOB-${wo.id}`}
+                      </TableCell>
+                      <TableCell>{wo.customer_name || "N/A"}</TableCell>
+                      <TableCell>{wo.building_name || "N/A"}</TableCell>
+                      <TableCell className="max-w-[300px] truncate">
+                        {wo.description || "N/A"}
+                      </TableCell>
+                      <TableCell>
+                        {String(wo.status || "").replace(/_/g, " ")}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -103,4 +134,3 @@ export default function JobsList() {
     </AppLayout>
   );
 }
-

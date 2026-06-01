@@ -9,7 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { ShieldCheck, Clock } from "lucide-react";
 import { format } from "date-fns";
@@ -23,7 +27,14 @@ type Props = {
   onDeclared: () => void;
 };
 
-export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderId, defectComponent, onDeclared }: Props) {
+export function OperativeDeclarationDialog({
+  open,
+  onClose,
+  defectId,
+  workOrderId,
+  defectComponent,
+  onDeclared,
+}: Props) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [signedName, setSignedName] = useState("");
@@ -33,25 +44,38 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
   const { data: existingDeclarations = [] } = useQuery({
     queryKey: ["operative-declarations", defectId],
     queryFn: async () => {
-      const res = await api.get<{ data: any[] }>(`/api/work-orders/${workOrderId}/defects/${defectId}/declarations/`);
+      const res = await api.get<{ data: any[] }>(
+        `/api/work-orders/${workOrderId}/defects/${defectId}/declarations/`,
+      );
       return res.data || [];
     },
     enabled: open,
   });
 
-  const alreadySigned = existingDeclarations.some((d: any) => d.user_id === user?.id);
+  const alreadySigned = existingDeclarations.some(
+    (d: any) => d.user_id === user?.id,
+  );
 
   const handleSign = async () => {
-    if (!signedName.trim()) { toast.error("Please type your full name"); return; }
-    if (!confirmed) { toast.error("Please confirm the declaration"); return; }
+    if (!signedName.trim()) {
+      toast.error("Please type your full name");
+      return;
+    }
+    if (!confirmed) {
+      toast.error("Please confirm the declaration");
+      return;
+    }
     setSaving(true);
     try {
       await declareDefect(workOrderId, defectId, {
         signed_name: signedName,
-        declaration_text: "I confirm this work has been completed to the required standard and all remediation actions have been carried out.",
+        declaration_text:
+          "I confirm this work has been completed to the required standard and all remediation actions have been carried out.",
       });
       toast.success("Declaration signed");
-      queryClient.invalidateQueries({ queryKey: ["operative-declarations", defectId] });
+      queryClient.invalidateQueries({
+        queryKey: ["operative-declarations", defectId],
+      });
       onDeclared();
     } catch (err: any) {
       toast.error(err.message);
@@ -61,7 +85,12 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -72,15 +101,22 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
 
         <div className="space-y-4">
           <div className="rounded-lg bg-muted/50 border p-3">
-            <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Defect</span>
+            <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+              Defect
+            </span>
             <p className="text-sm font-medium mt-0.5">{defectComponent}</p>
           </div>
 
           {existingDeclarations.length > 0 && (
             <div className="space-y-2">
-              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Previous Sign-offs</span>
+              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+                Previous Sign-offs
+              </span>
               {existingDeclarations.map((d: any) => (
-                <div key={d.id} className="flex items-center gap-2 text-xs bg-primary/5 rounded-md px-3 py-2">
+                <div
+                  key={d.id}
+                  className="flex items-center gap-2 text-xs bg-primary/5 rounded-md px-3 py-2"
+                >
                   <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span className="font-medium">{d.signed_name}</span>
                   <span className="text-muted-foreground ml-auto flex items-center gap-1">
@@ -100,7 +136,8 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
             <>
               <div className="rounded-lg border p-3 text-sm">
                 <p className="italic text-muted-foreground">
-                  "I confirm this work has been completed to the required standard and all remediation actions have been carried out."
+                  "I confirm this work has been completed to the required
+                  standard and all remediation actions have been carried out."
                 </p>
               </div>
 
@@ -121,8 +158,12 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
                   onCheckedChange={(v) => setConfirmed(v === true)}
                   className="mt-0.5"
                 />
-                <label htmlFor="confirm-declaration" className="text-xs text-muted-foreground cursor-pointer">
-                  I understand this is a legal declaration and the information provided is accurate to the best of my knowledge
+                <label
+                  htmlFor="confirm-declaration"
+                  className="text-xs text-muted-foreground cursor-pointer"
+                >
+                  I understand this is a legal declaration and the information
+                  provided is accurate to the best of my knowledge
                 </label>
               </div>
             </>
@@ -130,10 +171,17 @@ export function OperativeDeclarationDialog({ open, onClose, defectId, workOrderI
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Close
+          </Button>
           {!alreadySigned && (
-            <Button size="sm" onClick={handleSign} disabled={saving || !signedName.trim() || !confirmed}>
-              <ShieldCheck className="h-3.5 w-3.5 mr-1" />Sign Declaration
+            <Button
+              size="sm"
+              onClick={handleSign}
+              disabled={saving || !signedName.trim() || !confirmed}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 mr-1" />
+              Sign Declaration
             </Button>
           )}
         </DialogFooter>

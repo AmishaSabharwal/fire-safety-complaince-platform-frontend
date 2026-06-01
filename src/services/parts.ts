@@ -1,4 +1,4 @@
-import { api, extractResults } from '@/lib/api';
+import { api, extractResults } from "@/lib/api";
 
 export interface Part {
   id: string;
@@ -57,7 +57,10 @@ export interface PartVersion {
 }
 
 export async function listParts(params?: Record<string, any>): Promise<Part[]> {
-  const res = await api.get<{ count: number; results: Part[] }>('/api/parts/', params);
+  const res = await api.get<{ count: number; results: Part[] }>(
+    "/api/parts/",
+    params,
+  );
   return extractResults(res);
 }
 
@@ -67,11 +70,14 @@ export async function getPart(id: string): Promise<PartDetail> {
 }
 
 export async function createPart(data: Partial<Part>): Promise<Part> {
-  const res = await api.post<{ data: Part }>('/api/parts/create/', data);
+  const res = await api.post<{ data: Part }>("/api/parts/create/", data);
   return res.data;
 }
 
-export async function updatePart(id: string, data: Partial<Part>): Promise<Part> {
+export async function updatePart(
+  id: string,
+  data: Partial<Part>,
+): Promise<Part> {
   const res = await api.patch<{ data: Part }>(`/api/parts/${id}/update/`, data);
   return res.data;
 }
@@ -80,20 +86,31 @@ export async function deletePart(id: string): Promise<void> {
   await api.delete(`/api/parts/${id}/`);
 }
 
-export async function listPartComponents(partId: string): Promise<PartComponent[]> {
+export async function listPartComponents(
+  partId: string,
+): Promise<PartComponent[]> {
   const res = await api.get(`/api/parts/${partId}/components/`);
   return extractResults<PartComponent>(res);
 }
 
-export async function addPartComponent(partId: string, childPartId: string): Promise<PartComponent> {
-  const res = await api.post<{ data: PartComponent }>(`/api/parts/${partId}/components/`, {
-    parent_part: partId,
-    child_part: childPartId,
-  });
+export async function addPartComponent(
+  partId: string,
+  childPartId: string,
+): Promise<PartComponent> {
+  const res = await api.post<{ data: PartComponent }>(
+    `/api/parts/${partId}/components/`,
+    {
+      parent_part: partId,
+      child_part: childPartId,
+    },
+  );
   return res.data;
 }
 
-export async function removePartComponent(partId: string, componentId: string): Promise<void> {
+export async function removePartComponent(
+  partId: string,
+  componentId: string,
+): Promise<void> {
   await api.delete(`/api/parts/${partId}/components/${componentId}/`);
 }
 
@@ -102,8 +119,14 @@ export async function listPartVersions(partId: string): Promise<PartVersion[]> {
   return extractResults<PartVersion>(res);
 }
 
-export async function createPartVersion(partId: string, data: Partial<PartVersion>): Promise<PartVersion> {
-  const res = await api.post<{ data: PartVersion }>(`/api/parts/${partId}/versions/`, data);
+export async function createPartVersion(
+  partId: string,
+  data: Partial<PartVersion>,
+): Promise<PartVersion> {
+  const res = await api.post<{ data: PartVersion }>(
+    `/api/parts/${partId}/versions/`,
+    data,
+  );
   return res.data;
 }
 
@@ -112,16 +135,32 @@ export async function listPartImages(partId: string): Promise<PartImage[]> {
   return extractResults<PartImage>(res);
 }
 
-export async function addPartImage(partId: string, data: Partial<PartImage>): Promise<PartImage> {
-  const res = await api.post<{ data: PartImage }>(`/api/parts/${partId}/images/`, data);
+export async function addPartImage(
+  partId: string,
+  data: Partial<PartImage>,
+): Promise<PartImage> {
+  const res = await api.post<{ data: PartImage }>(
+    `/api/parts/${partId}/images/`,
+    data,
+  );
   return res.data;
 }
 
-export async function updatePartImage(partId: string, imageId: string, data: Partial<PartImage>): Promise<PartImage> {
-  const res = await api.patch<{ data: PartImage }>(`/api/parts/${partId}/images/${imageId}/`, data);
+export async function updatePartImage(
+  partId: string,
+  imageId: string,
+  data: Partial<PartImage>,
+): Promise<PartImage> {
+  const res = await api.patch<{ data: PartImage }>(
+    `/api/parts/${partId}/images/${imageId}/`,
+    data,
+  );
   return res.data;
 }
 
-export async function deletePartImage(partId: string, imageId: string): Promise<void> {
+export async function deletePartImage(
+  partId: string,
+  imageId: string,
+): Promise<void> {
   await api.delete(`/api/parts/${partId}/images/${imageId}/`);
 }

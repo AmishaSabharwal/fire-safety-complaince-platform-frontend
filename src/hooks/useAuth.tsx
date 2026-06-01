@@ -1,9 +1,22 @@
-import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  createContext,
+  useContext,
+  ReactNode,
+  useCallback,
+} from "react";
 import { getTokens, clearTokens } from "@/lib/api";
 import { getProfile, signOut as authSignOut } from "@/lib/auth";
 import type { AuthProfile } from "@/lib/auth";
 
-type AppRole = "admin" | "management" | "surveyor" | "compliance_officer" | "operations" | "site_team";
+type AppRole =
+  | "admin"
+  | "management"
+  | "surveyor"
+  | "compliance_officer"
+  | "operations"
+  | "site_team";
 
 interface AuthUser {
   id: string;
@@ -34,9 +47,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
  */
 function decodeTokenPayload(token: string): Record<string, any> | null {
   try {
-    const parts = token.split('.');
+    const parts = token.split(".");
     if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const payload = JSON.parse(
+      atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")),
+    );
     return payload;
   } catch {
     return null;
@@ -70,8 +85,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // Set user info from token claims immediately
     setUser({
-      id: String(payload.user_id || payload.sub || ''),
-      email: payload.email || '',
+      id: String(payload.user_id || payload.sub || ""),
+      email: payload.email || "",
     });
 
     // Set roles from token claims
@@ -114,7 +129,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Listen for storage events (token changes from other tabs)
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'fire_safety_tokens') {
+      if (e.key === "fire_safety_tokens") {
         if (!e.newValue) {
           setUser(null);
           setProfile(null);
@@ -125,8 +140,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, [fetchUserData]);
 
   const hasRole = (role: AppRole) => roles.includes(role);

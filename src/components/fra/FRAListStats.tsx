@@ -21,8 +21,18 @@ export const FRAListStats = ({
   const stats = [
     { label: "Total", value: total, icon: ClipboardList, filter: null },
     { label: "Assigned", value: assigned, icon: UserPlus, filter: "assigned" },
-    { label: "In Progress", value: inProgress, icon: Clock, filter: "in_progress" },
-    { label: "Completed", value: completed, icon: CheckCircle, filter: "completed" },
+    {
+      label: "In Progress",
+      value: inProgress,
+      icon: Clock,
+      filter: "in_progress",
+    },
+    {
+      label: "Completed",
+      value: completed,
+      icon: CheckCircle,
+      filter: "completed",
+    },
   ];
 
   return (
@@ -33,7 +43,9 @@ export const FRAListStats = ({
           className={`cursor-pointer transition-colors hover:bg-muted/50 ${
             activeFilter === stat.filter ? "ring-2 ring-primary" : ""
           }`}
-          onClick={() => onFilterClick(activeFilter === stat.filter ? null : stat.filter)}
+          onClick={() =>
+            onFilterClick(activeFilter === stat.filter ? null : stat.filter)
+          }
         >
           <CardContent className="flex items-center gap-3 p-4">
             <stat.icon className="h-6 w-6 text-muted-foreground shrink-0" />

@@ -15,7 +15,6 @@ import {
   Receipt,
   Clock,
   ListOrdered,
-
 } from "lucide-react";
 import {
   Sidebar,
@@ -33,8 +32,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
 
 export const AppSidebar = () => {
-  const { isAdmin, isManagement, isSurveyor, isComplianceOfficer, isOperations, roles } = useAuth();
-  const [workOrdersOpen, setWorkOrdersOpen] = useState(true);
+  const {
+    isAdmin,
+    isManagement,
+    isSurveyor,
+    isComplianceOfficer,
+    isOperations,
+    roles,
+  } = useAuth();
+  const [workOrdersOpen, setWorkOrdersOpen] = useState(false);
 
   const mainNavItems = [
     {
@@ -200,7 +206,13 @@ export const AppSidebar = () => {
                 <item.icon className="h-4 w-4" />
                 <span>{item.title}</span>
               </span>
-              <ChevronDown className={workOrdersOpen ? "h-4 w-4 transition-transform rotate-180" : "h-4 w-4 transition-transform"} />
+              <ChevronDown
+                className={
+                  workOrdersOpen
+                    ? "h-4 w-4 transition-transform rotate-180"
+                    : "h-4 w-4 transition-transform"
+                }
+              />
             </SidebarMenuButton>
 
             {workOrdersOpen && (
@@ -243,7 +255,9 @@ export const AppSidebar = () => {
           <Shield className="h-6 w-6" />
           <div className="flex flex-col">
             <span className="text-sm font-semibold">Fire Safety</span>
-            <span className="text-xs text-muted-foreground">Compliance Platform</span>
+            <span className="text-xs text-muted-foreground">
+              Compliance Platform
+            </span>
           </div>
         </div>
       </SidebarHeader>

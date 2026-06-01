@@ -21,7 +21,13 @@ import {
 } from "@/components/ui/table";
 import { listCustomers } from "@/services/customers";
 import { getWorkOrderStats, listWorkOrders } from "@/services/workOrders";
-import { Search, Wrench, LayoutGrid, LayoutList, CalendarDays } from "lucide-react";
+import {
+  Search,
+  Wrench,
+  LayoutGrid,
+  LayoutList,
+  CalendarDays,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 function normalizeText(value: any) {
@@ -29,7 +35,8 @@ function normalizeText(value: any) {
 }
 
 function priorityLabel(priority: any) {
-  if (priority === null || priority === undefined || priority === "") return "Low";
+  if (priority === null || priority === undefined || priority === "")
+    return "Low";
   if (typeof priority === "number") {
     if (priority === 3) return "High";
     if (priority === 2) return "Medium";
@@ -49,6 +56,10 @@ function statusLabel(status: any) {
   if (s === "completed") return "Completed";
   if (s === "verified") return "Verified";
   return String(status || "");
+}
+
+function isJobWorkOrder(wo: any) {
+  return Number(wo?.defect_count || 0) > 0 && Boolean(wo?.team);
 }
 
 export default function WorkOrdersList() {
@@ -81,6 +92,8 @@ export default function WorkOrdersList() {
   const filtered = useMemo(() => {
     const q = normalizeText(searchQuery);
     return (workOrders || []).filter((wo: any) => {
+      if (isJobWorkOrder(wo)) return false;
+
       const matchesSearch =
         !q ||
         normalizeText(wo.work_order_number).includes(q) ||
@@ -89,20 +102,28 @@ export default function WorkOrdersList() {
         normalizeText(wo.description).includes(q) ||
         normalizeText(wo.asset_reference).includes(q);
 
-      const matchesCustomer = customerId === "all" || String(wo.customer) === customerId || String(wo.customer_id) === customerId;
-      const matchesStatus = status === "all" || normalizeText(wo.status) === normalizeText(status);
-      const matchesPriority = priority === "all" || normalizeText(priorityLabel(wo.priority)) === normalizeText(priority);
-      return matchesSearch && matchesCustomer && matchesStatus && matchesPriority;
+      const matchesCustomer =
+        customerId === "all" ||
+        String(wo.customer) === customerId ||
+        String(wo.customer_id) === customerId;
+      const matchesStatus =
+        status === "all" || normalizeText(wo.status) === normalizeText(status);
+      const matchesPriority =
+        priority === "all" ||
+        normalizeText(priorityLabel(wo.priority)) === normalizeText(priority);
+      return (
+        matchesSearch && matchesCustomer && matchesStatus && matchesPriority
+      );
     });
   }, [workOrders, searchQuery, customerId, status, priority]);
 
   const statusCounts = stats?.status_counts || {};
 
   const openWorkOrder = (wo: any) => {
-    const hasGeneratedTasks = Number(wo?.defect_count || 0) > 0;
-    const hasAssignedTeam = Boolean(wo?.team);
-    if (hasGeneratedTasks && hasAssignedTeam) {
-      navigate(`/work-orders/${wo.id}/details`);
+    if (isJobWorkOrder(wo)) {
+      navigate(
+        `/work-orders/jobs/${encodeURIComponent(String(wo.id))}/details`,
+      );
       return;
     }
     navigate(`/work-orders/${wo.id}`);
@@ -114,7 +135,9 @@ export default function WorkOrdersList() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Work Orders</h1>
-            <p className="text-muted-foreground">Manage remediation work orders across all buildings</p>
+            <p className="text-muted-foreground">
+              Manage remediation work orders across all buildings
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -157,7 +180,9 @@ export default function WorkOrdersList() {
             <SelectContent>
               <SelectItem value="all">All Customers</SelectItem>
               {customers.map((c: any) => (
-                <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -191,31 +216,41 @@ export default function WorkOrdersList() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Card className="shadow-sm">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{statusCounts.created || 0}</div>
+              <div className="text-2xl font-bold">
+                {statusCounts.created || 0}
+              </div>
               <div className="text-sm text-muted-foreground">Created</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{statusCounts.in_progress || 0}</div>
+              <div className="text-2xl font-bold">
+                {statusCounts.in_progress || 0}
+              </div>
               <div className="text-sm text-muted-foreground">In Progress</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{statusCounts.completed || 0}</div>
+              <div className="text-2xl font-bold">
+                {statusCounts.completed || 0}
+              </div>
               <div className="text-sm text-muted-foreground">Completed</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{statusCounts.verified || 0}</div>
+              <div className="text-2xl font-bold">
+                {statusCounts.verified || 0}
+              </div>
               <div className="text-sm text-muted-foreground">Verified</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{stats?.overdue_count || 0}</div>
+              <div className="text-2xl font-bold">
+                {stats?.overdue_count || 0}
+              </div>
               <div className="text-sm text-muted-foreground">Overdue</div>
             </CardContent>
           </Card>
@@ -225,12 +260,16 @@ export default function WorkOrdersList() {
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <Wrench className="h-4 w-4 text-muted-foreground" />
-              <div className="font-medium">All Work Orders ({filtered.length})</div>
+              <div className="font-medium">
+                All Work Orders ({filtered.length})
+              </div>
             </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-10 text-muted-foreground">Loading work orders...</div>
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                Loading work orders...
+              </div>
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <Wrench className="h-12 w-12 text-muted-foreground mb-4 opacity-50" />
@@ -245,8 +284,12 @@ export default function WorkOrdersList() {
                     className="text-left rounded-lg border border-border hover:bg-muted/30 transition-colors p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold">{wo.work_order_number || `WO-${wo.id}`}</div>
-                      <div className="text-xs text-muted-foreground">{statusLabel(wo.status)}</div>
+                      <div className="font-semibold">
+                        {wo.work_order_number || `WO-${wo.id}`}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {statusLabel(wo.status)}
+                      </div>
                     </div>
                     <div className="mt-1 text-sm text-muted-foreground line-clamp-2">
                       {wo.description || "No description"}
@@ -277,10 +320,14 @@ export default function WorkOrdersList() {
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => openWorkOrder(wo)}
                     >
-                      <TableCell className="font-medium">{wo.work_order_number || `WO-${wo.id}`}</TableCell>
+                      <TableCell className="font-medium">
+                        {wo.work_order_number || `WO-${wo.id}`}
+                      </TableCell>
                       <TableCell>{wo.customer_name || "—"}</TableCell>
                       <TableCell>{wo.building_name || "—"}</TableCell>
-                      <TableCell className="max-w-[260px] truncate">{wo.description || "—"}</TableCell>
+                      <TableCell className="max-w-[260px] truncate">
+                        {wo.description || "—"}
+                      </TableCell>
                       <TableCell>{priorityLabel(wo.priority)}</TableCell>
                       <TableCell>{statusLabel(wo.status)}</TableCell>
                     </TableRow>

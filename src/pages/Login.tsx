@@ -3,11 +3,24 @@ import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { signIn } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Shield, Loader2 } from "lucide-react";
+
+type LoginErrors = {
+  detail?: string;
+  email?: string;
+  password?: string;
+};
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -15,7 +28,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { user, loading: authLoading, refreshAuth } = useAuth();
-  const [errors, setErrors] = useState<any>([]);
+  const [errors, setErrors] = useState<LoginErrors>({});
   // If already logged in, redirect to dashboard
   if (!authLoading && user) {
     return <Navigate to="/" replace />;
@@ -54,7 +67,9 @@ const Login = () => {
               <Shield className="h-8 w-8" />
               <div className="flex flex-col items-start">
                 <span className="font-semibold">Fire Door</span>
-                <span className="text-xs text-muted-foreground">Compliance Platform</span>
+                <span className="text-xs text-muted-foreground">
+                  Compliance Platform
+                </span>
               </div>
             </div>
           </div>
@@ -63,7 +78,9 @@ const Login = () => {
             Enter your credentials to access your account
           </CardDescription>
         </CardHeader>
-        {errors?.detail && (<p className="text-sm text-red-500 p-4">{errors?.detail}</p>)}
+        {errors?.detail && (
+          <p className="text-sm text-red-500 p-4">{errors?.detail}</p>
+        )}
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -75,12 +92,17 @@ const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              {errors?.email && (<p className="text-sm text-red-500">{errors?.email}</p>)}
+              {errors?.email && (
+                <p className="text-sm text-red-500">{errors?.email}</p>
+              )}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
-                <Link to="/forgot-password" className="text-xs text-primary hover:underline">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs text-primary hover:underline"
+                >
                   Forgot password?
                 </Link>
               </div>
@@ -90,7 +112,9 @@ const Login = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              {errors?.password && (<p className="text-sm text-red-500">{errors?.password}</p>)}
+              {errors?.password && (
+                <p className="text-sm text-red-500">{errors?.password}</p>
+              )}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

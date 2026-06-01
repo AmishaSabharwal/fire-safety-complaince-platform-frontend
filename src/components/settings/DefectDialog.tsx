@@ -42,27 +42,29 @@ const COMPONENTS = [
   "Smoke Seals",
 ] as const;
 
-const formSchema = z.object({
-  defect_name: z.string().min(1, "Defect name is required").max(200),
-  component: z.string().min(1, "Component is required"),
-  severity: z.enum(["critical", "major", "minor"]),
-  description: z.string().max(1000).optional().nullable(),
-  remediation_action: z.string().max(1000).optional().nullable(),
-  regulatory_reference: z.string().max(200).optional().nullable(),
-  estimated_cost_min: z.coerce.number().min(0).optional().nullable(),
-  estimated_cost_max: z.coerce.number().min(0).optional().nullable(),
-}).refine(
-  (data) => {
-    if (data.estimated_cost_min && data.estimated_cost_max) {
-      return data.estimated_cost_max >= data.estimated_cost_min;
-    }
-    return true;
-  },
-  {
-    message: "Max cost must be greater than or equal to min cost",
-    path: ["estimated_cost_max"],
-  }
-);
+const formSchema = z
+  .object({
+    defect_name: z.string().min(1, "Defect name is required").max(200),
+    component: z.string().min(1, "Component is required"),
+    severity: z.enum(["critical", "major", "minor"]),
+    description: z.string().max(1000).optional().nullable(),
+    remediation_action: z.string().max(1000).optional().nullable(),
+    regulatory_reference: z.string().max(200).optional().nullable(),
+    estimated_cost_min: z.coerce.number().min(0).optional().nullable(),
+    estimated_cost_max: z.coerce.number().min(0).optional().nullable(),
+  })
+  .refine(
+    (data) => {
+      if (data.estimated_cost_min && data.estimated_cost_max) {
+        return data.estimated_cost_max >= data.estimated_cost_min;
+      }
+      return true;
+    },
+    {
+      message: "Max cost must be greater than or equal to min cost",
+      path: ["estimated_cost_max"],
+    },
+  );
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -118,8 +120,12 @@ export function DefectDialog({
         description: defect.description || "",
         remediation_action: defect.remediation_action || "",
         regulatory_reference: defect.regulatory_reference || "",
-        estimated_cost_min: defect.estimated_cost_min ? Number(defect.estimated_cost_min) : null,
-        estimated_cost_max: defect.estimated_cost_max ? Number(defect.estimated_cost_max) : null,
+        estimated_cost_min: defect.estimated_cost_min
+          ? Number(defect.estimated_cost_min)
+          : null,
+        estimated_cost_max: defect.estimated_cost_max
+          ? Number(defect.estimated_cost_max)
+          : null,
       });
     } else {
       form.reset({
@@ -149,7 +155,10 @@ export function DefectDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-4"
+          >
             <FormField
               control={form.control}
               name="defect_name"
@@ -157,7 +166,10 @@ export function DefectDialog({
                 <FormItem>
                   <FormLabel>Defect Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Missing intumescent strips" {...field} />
+                    <Input
+                      placeholder="e.g., Missing intumescent strips"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -204,19 +216,28 @@ export function DefectDialog({
                       >
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="critical" id="critical" />
-                          <Label htmlFor="critical" className="text-destructive font-medium">
+                          <Label
+                            htmlFor="critical"
+                            className="text-destructive font-medium"
+                          >
                             Critical
                           </Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="major" id="major" />
-                          <Label htmlFor="major" className="text-amber-600 font-medium">
+                          <Label
+                            htmlFor="major"
+                            className="text-amber-600 font-medium"
+                          >
                             Major
                           </Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="minor" id="minor" />
-                          <Label htmlFor="minor" className="text-muted-foreground font-medium">
+                          <Label
+                            htmlFor="minor"
+                            className="text-muted-foreground font-medium"
+                          >
                             Minor
                           </Label>
                         </div>
@@ -345,7 +366,11 @@ export function DefectDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Saving..." : isEditing ? "Update Defect" : "Add Defect"}
+                {isLoading
+                  ? "Saving..."
+                  : isEditing
+                    ? "Update Defect"
+                    : "Add Defect"}
               </Button>
             </DialogFooter>
           </form>

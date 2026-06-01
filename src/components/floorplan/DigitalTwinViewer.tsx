@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 interface FloorData {
   id: string;
-  name: string;
+  floor_name: string;
   floor_number: number;
   floor_plan_url: string | null;
 }
@@ -48,7 +48,13 @@ const complianceLabel: Record<string, string> = {
   work_in_progress: "Work in Progress",
 };
 
-function AssetMarker({ asset, onAssetClick }: { asset: AssetData; onAssetClick?: (id: string) => void }) {
+function AssetMarker({
+  asset,
+  onAssetClick,
+}: {
+  asset: AssetData;
+  onAssetClick?: (id: string) => void;
+}) {
   const [hovered, setHovered] = useState(false);
   const color = complianceColor[asset.compliance_status] || "#94a3b8";
   const x = (asset.floor_plan_x! / 100) * PLANE_SIZE - PLANE_SIZE / 2;
@@ -73,7 +79,11 @@ function AssetMarker({ asset, onAssetClick }: { asset: AssetData; onAssetClick?:
         }}
       >
         <sphereGeometry args={[0.12, 16, 16]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.3}
+        />
       </mesh>
       {hovered && (
         <Html
@@ -84,12 +94,22 @@ function AssetMarker({ asset, onAssetClick }: { asset: AssetData; onAssetClick?:
         >
           <div className="bg-popover text-popover-foreground border rounded-lg shadow-lg px-3 py-2 min-w-[160px] text-xs whitespace-nowrap">
             <p className="font-semibold text-sm">{asset.asset_reference}</p>
-            <p className="text-muted-foreground capitalize">{asset.asset_type.replace(/_/g, " ")}</p>
+            <p className="text-muted-foreground capitalize">
+              {asset.asset_type.replace(/_/g, " ")}
+            </p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color }} />
-              <span>{complianceLabel[asset.compliance_status] || asset.compliance_status}</span>
+              <span
+                className="w-2 h-2 rounded-full inline-block"
+                style={{ backgroundColor: color }}
+              />
+              <span>
+                {complianceLabel[asset.compliance_status] ||
+                  asset.compliance_status}
+              </span>
             </div>
-            <p className="text-muted-foreground mt-1.5 text-[10px]">Click to view details →</p>
+            <p className="text-muted-foreground mt-1.5 text-[10px]">
+              Click to view details →
+            </p>
           </div>
         </Html>
       )}
@@ -130,7 +150,9 @@ function FloorPlane({
 
       {/* Floor border */}
       <lineSegments rotation={[-Math.PI / 2, 0, 0]}>
-        <edgesGeometry args={[new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE)]} />
+        <edgesGeometry
+          args={[new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE)]}
+        />
         <lineBasicMaterial color="#64748b" />
       </lineSegments>
 
@@ -142,14 +164,19 @@ function FloorPlane({
         color="#475569"
         anchorX="right"
       >
-        {floor.name}
+        {floor.floor_name}
       </Text>
 
       {/* Asset markers */}
       {assets.map((asset) => {
-        if (asset.floor_plan_x == null || asset.floor_plan_y == null) return null;
+        if (asset.floor_plan_x == null || asset.floor_plan_y == null)
+          return null;
         return (
-          <AssetMarker key={asset.id} asset={asset} onAssetClick={onAssetClick} />
+          <AssetMarker
+            key={asset.id}
+            asset={asset}
+            onAssetClick={onAssetClick}
+          />
         );
       })}
     </group>
@@ -171,10 +198,16 @@ function useFloorTexture(url: string | null) {
   return texture;
 }
 
-function Scene({ floors, assets, exploded, selectedFloorId, onAssetClick }: DigitalTwinViewerProps) {
+function Scene({
+  floors,
+  assets,
+  exploded,
+  selectedFloorId,
+  onAssetClick,
+}: DigitalTwinViewerProps) {
   const sortedFloors = useMemo(
     () => [...floors].sort((a, b) => a.floor_number - b.floor_number),
-    [floors]
+    [floors],
   );
 
   const spacing = exploded ? FLOOR_SPACING_EXPLODED : FLOOR_SPACING_NORMAL;

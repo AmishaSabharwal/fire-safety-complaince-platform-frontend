@@ -101,7 +101,10 @@ function ReportBlock({
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold truncate">{label}</p>
             {badge && (
-              <Badge variant={badgeVariant} className="text-[10px] capitalize px-1.5 py-0">
+              <Badge
+                variant={badgeVariant}
+                className="text-[10px] capitalize px-1.5 py-0"
+              >
                 {badge.replace(/_/g, " ")}
               </Badge>
             )}
@@ -114,7 +117,12 @@ function ReportBlock({
         {/* Actions */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {onView && (
-            <Button variant="outline" size="sm" onClick={onView} className="gap-1.5 text-xs h-8">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onView}
+              className="gap-1.5 text-xs h-8"
+            >
               <Eye className="h-3.5 w-3.5" />
               View
             </Button>
@@ -154,7 +162,8 @@ export function FRADocumentsTab({
   // ── survey: show if a building survey exists (any status)
   const hasSurvey = !!relatedSurvey;
   // survey report download: only if survey is submitted/completed
-  const surveyDownloadable = hasSurvey && ["submitted", "completed"].includes(relatedSurvey?.status);
+  const surveyDownloadable =
+    hasSurvey && ["submitted", "completed"].includes(relatedSurvey?.status);
 
   // ── helpers for download state
   const startDownload = (key: string) =>
@@ -173,7 +182,11 @@ export function FRADocumentsTab({
     try {
       await downloadFRAProjectSummaryPdf(fra.id, fra.job_number);
     } catch {
-      toast({ title: "Download Failed", description: "Could not generate Project Summary PDF.", variant: "destructive" });
+      toast({
+        title: "Download Failed",
+        description: "Could not generate Project Summary PDF.",
+        variant: "destructive",
+      });
     } finally {
       stopDownload(key);
     }
@@ -186,7 +199,11 @@ export function FRADocumentsTab({
     try {
       await downloadBuildingSurveyReportPdf(relatedSurvey.id);
     } catch {
-      toast({ title: "Download Failed", description: "Could not download survey report.", variant: "destructive" });
+      toast({
+        title: "Download Failed",
+        description: "Could not download survey report.",
+        variant: "destructive",
+      });
     } finally {
       stopDownload(key);
     }
@@ -199,7 +216,11 @@ export function FRADocumentsTab({
     try {
       await downloadQuotationPdf(quotation.id);
     } catch {
-      toast({ title: "Download Failed", description: "Could not download quotation PDF.", variant: "destructive" });
+      toast({
+        title: "Download Failed",
+        description: "Could not download quotation PDF.",
+        variant: "destructive",
+      });
     } finally {
       stopDownload(key);
     }
@@ -220,7 +241,11 @@ export function FRADocumentsTab({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      toast({ title: "Download Failed", description: "Could not download work order PDF.", variant: "destructive" });
+      toast({
+        title: "Download Failed",
+        description: "Could not download work order PDF.",
+        variant: "destructive",
+      });
     } finally {
       stopDownload(key);
     }
@@ -240,7 +265,8 @@ export function FRADocumentsTab({
           <div>
             <h2 className="text-base font-semibold">Generated Reports</h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Reports unlock automatically as the project progresses through each stage.
+              Reports unlock automatically as the project progresses through
+              each stage.
             </p>
           </div>
           <Badge variant="outline" className="text-xs">
@@ -324,7 +350,9 @@ export function FRADocumentsTab({
                   iconColor="text-yellow-600"
                   label={`Quotation ${q.quotation_number}`}
                   badge={q.status}
-                  badgeVariant={q.status === "accepted" ? "default" : "secondary"}
+                  badgeVariant={
+                    q.status === "accepted" ? "default" : "secondary"
+                  }
                   meta={`Generated ${formatDate(q.created_at)}`}
                   onDownload={() => handleDownloadQuotation(q)}
                   downloading={downloadingIds.has(`quote-${q.id}`)}
@@ -362,7 +390,9 @@ export function FRADocumentsTab({
                   iconColor="text-orange-600"
                   label={`Work Order ${wo.work_order_number}`}
                   badge={wo.status}
-                  badgeVariant={wo.status === "completed" ? "default" : "secondary"}
+                  badgeVariant={
+                    wo.status === "completed" ? "default" : "secondary"
+                  }
                   meta={`Scheduled ${formatDate(wo.start_date)} → ${formatDate(wo.due_date)}`}
                   onDownload={() => handleDownloadWorkOrder(wo)}
                   downloading={downloadingIds.has(`wo-${wo.id}`)}

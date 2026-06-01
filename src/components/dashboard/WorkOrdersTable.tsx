@@ -1,6 +1,19 @@
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, AlertTriangle } from "lucide-react";
@@ -13,7 +26,10 @@ interface WorkOrdersTableProps {
   description?: string;
 }
 
-const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+const STATUS_VARIANTS: Record<
+  string,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
   created: "secondary",
   in_progress: "default",
   completed: "outline",
@@ -80,7 +96,11 @@ export function WorkOrdersTable({
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => navigate("/work-orders")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/work-orders")}
+        >
           View All <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </CardHeader>
@@ -97,14 +117,20 @@ export function WorkOrdersTable({
           <TableBody>
             {workOrders.map((wo) => (
               <TableRow key={wo.id}>
-                <TableCell className="font-medium">{wo.asset_reference}</TableCell>
+                <TableCell className="font-medium">
+                  {wo.asset_reference}
+                </TableCell>
                 <TableCell>{wo.building_name}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
                     {wo.priority === 3 && (
                       <AlertTriangle className="h-4 w-4 text-destructive" />
                     )}
-                    <span className={wo.priority === 3 ? "text-destructive font-medium" : ""}>
+                    <span
+                      className={
+                        wo.priority === 3 ? "text-destructive font-medium" : ""
+                      }
+                    >
                       {PRIORITY_LABELS[wo.priority || 1] || "Low"}
                     </span>
                   </div>
