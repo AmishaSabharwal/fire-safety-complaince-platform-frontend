@@ -36,6 +36,7 @@ import Reports from "./pages/Reports";
 import ComplianceDashboard from "./pages/ComplianceDashboard";
 import AnalyticsDashboard from "./pages/AnalyticsDashboard";
 import Settings from "./pages/Settings";
+import Profile from "./pages/Profile";
 import PartsLibrary from "./pages/PartsLibrary";
 import PartDetail from "./pages/PartDetail";
 import Timesheets from "./pages/Timesheets";
@@ -426,6 +427,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <FRAForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
                 </ProtectedRoute>
               }
             />

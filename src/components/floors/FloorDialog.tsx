@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -19,14 +19,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { createFloor, updateFloor } from "@/services/floors";
+import {
+  createFloor,
+  getFloorFormMetadata,
+  updateFloor,
+} from "@/services/floors";
 import type { Floor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 const floorSchema = z?.object({
   name: z?.string()?.optional(),
-  floor_number: z?.coerce.number().optional(),
+  floor_number: z.preprocess(
+    (value) => (value === "" || value == null ? undefined : Number(value)),
+    z.number().optional(),
+  ),
   block: z?.string()?.optional(),
   zone: z?.string()?.optional(),
   notes: z?.string()?.optional(),
@@ -50,6 +57,7 @@ export const FloorDialog = ({
   floor,
 }: FloorDialogProps) => {
   const [loading, setLoading] = useState(false);
+  const [floorNumberPlaceholder, setFloorNumberPlaceholder] = useState("");
   const { toast } = useToast();
   const isEditing = !!floor;
 
@@ -57,20 +65,43 @@ export const FloorDialog = ({
     resolver: zodResolver(floorSchema),
     defaultValues: {
       name: floor?.floor_name || "",
-      floor_number: floor?.floor_number ?? 0,
+      floor_number: floor?.floor_number,
       block: floor?.block || "",
       zone: floor?.zone || "",
       notes: floor?.notes || "",
     },
   });
 
+  useEffect(() => {
+    if (!open) return;
+    form.reset({
+      name: floor?.floor_name || "",
+      floor_number: floor?.floor_number,
+      block: floor?.block || "",
+      zone: floor?.zone || "",
+      notes: floor?.notes || "",
+    });
+
+    getFloorFormMetadata()
+      .then((metadata) => {
+        setFloorNumberPlaceholder(
+          metadata?.fields?.floor_number?.placeholder || "",
+        );
+      })
+      .catch(() => {
+        setFloorNumberPlaceholder("");
+      });
+  }, [floor, form, open]);
+
   const onSubmit = async (data: FloorFormValues) => {
     setLoading(true);
     try {
       const payload: any = {
+        floor_name: data?.name,
         name: data?.name,
         floor_number: data?.floor_number,
         block: data?.block || null,
+        floor_block: data?.block || null,
         zone: data?.zone || null,
         notes: data?.notes || null,
         building: buildingId,
@@ -90,7 +121,8 @@ export const FloorDialog = ({
 
       if (fieldErrors) {
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as keyof FloorFormValues, {
+          const formField = field === "floor_name" ? "name" : field;
+          form?.setError(formField as keyof FloorFormValues, {
             type: "server",
             message: (messages as string[])[0],
           });
@@ -125,7 +157,13 @@ export const FloorDialog = ({
                   <FormItem>
                     <FormLabel>Floor Number *</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="0" {...field} />
+                      <Input
+                        type="number"
+                        placeholder={floorNumberPlaceholder}
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(event) => field.onChange(event.target.value)}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
