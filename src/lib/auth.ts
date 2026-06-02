@@ -17,9 +17,11 @@ export interface AuthProfile {
   full_name: string | null;
   avatar_url: string | null;
   phone?: string | null;
-  job_title?: string | null;
-  roles: AppRole[];
-  permissions: Record<string, ModulePermission>;
+  address?: string | null;
+  town?: string | null;
+  county?: string | null;
+  country?: string | null;
+  post_code?: string | null;
 }
 
 export interface SignInResponse {
