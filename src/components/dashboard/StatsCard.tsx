@@ -32,7 +32,12 @@ export function StatsCard({
           {title}
         </CardTitle>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary/30 transition-all duration-300 group-hover:bg-primary/10 group-hover:ring-1 group-hover:ring-primary/20">
-          <Icon className={cn("h-4 w-4 text-muted-foreground transition-colors duration-300 group-hover:text-primary", iconClassName)} />
+          <Icon
+            className={cn(
+              "h-4 w-4 text-muted-foreground transition-colors duration-300 group-hover:text-primary",
+              iconClassName,
+            )}
+          />
         </div>
       </CardHeader>
       <CardContent>

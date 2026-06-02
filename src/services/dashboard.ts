@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api } from "@/lib/api";
 
 export const COLORS = {
   green: "#1D9E75",
@@ -55,21 +55,21 @@ export interface SurveyProductivityResponse {
 
 export async function getCustomer(): Promise<RegistrationKPIResponse> {
   const res = await api.get<{ data: RegistrationKPIResponse }>(
-    "/api/dashboard/registration-kpis/"
+    "/api/dashboard/registration-kpis/",
   );
   return res.data;
 }
 
 export async function getSurveyProductivity(): Promise<SurveyProductivityResponse> {
   const res = await api.get<{ data: SurveyProductivityResponse }>(
-    "/api/dashboard/survey-productivity/"
+    "/api/dashboard/survey-productivity/",
   );
   return res.data;
 }
 
 export async function getSurveyorCalendar(): Promise<SurveyorCalendarItem> {
   const res = await api.get<{
-    data: { calendar: SurveyorCalendarItem};
+    data: { calendar: SurveyorCalendarItem };
   }>("/api/dashboard/surveyor-calendar/");
 
   return res.data;
@@ -87,7 +87,7 @@ export async function getMemberCalendar() {
 
 export async function getWorkOrderKPI(): Promise<WorkOrderKPI> {
   const res = await api.get<{ data: WorkOrderKPI }>(
-    "/api/dashboard/work-order-execution-kpis/"
+    "/api/dashboard/work-order-execution-kpis/",
   );
 
   return res.data;
@@ -96,14 +96,13 @@ export async function getWorkOrderKPI(): Promise<WorkOrderKPI> {
 export async function getInspectionCoverage() {
   const res = await api.get("/api/dashboard/inspection-coverage/");
   return res.data;
-};
+}
 
-export async function  getDefectKPIs() {
-  const res = await api.get("/api/dashboard/defect-kpis/"
-  );
+export async function getDefectKPIs() {
+  const res = await api.get("/api/dashboard/defect-kpis/");
 
   return res.data;
-};
+}
 
 export interface OverdueKPIResponse {
   overdue_work_orders: number;
@@ -114,7 +113,7 @@ export interface OverdueKPIResponse {
 
 export async function getOverdueKPIs(): Promise<OverdueKPIResponse> {
   const res = await api.get<{ data: OverdueKPIResponse }>(
-    "/api/dashboard/overdue-kpis/"
+    "/api/dashboard/overdue-kpis/",
   );
   return res.data;
 }

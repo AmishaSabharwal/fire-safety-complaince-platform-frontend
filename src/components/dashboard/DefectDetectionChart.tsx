@@ -1,4 +1,10 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Label } from "recharts";
 
 interface DefectProps {
@@ -11,15 +17,23 @@ export function DefectDetectionChart({ data }: DefectProps) {
 
   const chartData = [
     { name: "Resolved", value: data.closed, color: "hsl(142, 71%, 45%)" }, // Green
-    { name: "In Progress", value: data.in_progress, color: "hsl(45, 93%, 47%)" }, // Amber
+    {
+      name: "In Progress",
+      value: data.in_progress,
+      color: "hsl(45, 93%, 47%)",
+    }, // Amber
     { name: "Pending", value: data.pending, color: "hsl(0, 84%, 60%)" }, // Red
   ];
 
   return (
     <Card className="h-full border-0 shadow-none bg-transparent flex flex-col">
       <CardHeader className="pb-0 px-0 pt-0">
-        <CardTitle className="text-sm font-bold text-foreground">Defect Detection Accuracy</CardTitle>
-        <CardDescription className="text-xs">Resolution rate across {total} total anomalies</CardDescription>
+        <CardTitle className="text-sm font-bold text-foreground">
+          Defect Detection Accuracy
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Resolution rate across {total} total anomalies
+        </CardDescription>
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-0 mt-6 justify-between">
@@ -57,9 +71,16 @@ export function DefectDetectionChart({ data }: DefectProps) {
         {/* Semantic Legend */}
         <div className="grid grid-cols-3 gap-2 mt-6">
           {chartData.map((item) => (
-            <div key={item.name} className="flex flex-col items-center p-2 rounded-lg bg-secondary/20 border border-border/40">
-              <span className="text-lg font-bold" style={{ color: item.color }}>{item.value}</span>
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mt-0.5">{item.name}</span>
+            <div
+              key={item.name}
+              className="flex flex-col items-center p-2 rounded-lg bg-secondary/20 border border-border/40"
+            >
+              <span className="text-lg font-bold" style={{ color: item.color }}>
+                {item.value}
+              </span>
+              <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mt-0.5">
+                {item.name}
+              </span>
             </div>
           ))}
         </div>

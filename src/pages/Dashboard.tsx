@@ -13,17 +13,25 @@ import {
   Users,
   Wrench,
   Bug,
-  Briefcase,
 } from "lucide-react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { SurveyStatusChart } from "@/components/dashboard/SurveyStatusChart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CustomerChart } from "@/components/dashboard/CustomerChart"
-import { InspectionChart } from "@/components/dashboard/InspectionChart"
-import { JobCompletionChart } from "@/components/dashboard/JobCompletionChart"
+import { CustomerChart } from "@/components/dashboard/CustomerChart";
+import { InspectionChart } from "@/components/dashboard/InspectionChart";
+import { JobCompletionChart } from "@/components/dashboard/JobCompletionChart";
 import { useEffect, useState } from "react";
 import { DefectDetectionChart } from "@/components/dashboard/DefectDetectionChart";
-import { getCustomer, getDefectKPIs, getInspectionCoverage, getMemberCalendar, getSurveyorCalendar, getTeamCalendar, getWorkOrderKPI, getOverdueKPIs } from "@/services/dashboard";
+import {
+  getCustomer,
+  getDefectKPIs,
+  getInspectionCoverage,
+  getMemberCalendar,
+  getSurveyorCalendar,
+  getTeamCalendar,
+  getWorkOrderKPI,
+  getOverdueKPIs,
+} from "@/services/dashboard";
 import { Calendar } from "@/components/dashboard/Calendar";
 
 import { useDashboardStats } from "@/hooks/useDashboardStats";
@@ -44,7 +52,9 @@ const SectionHeader = ({
       <Icon className="h-4.5 w-4.5" />
     </div>
     <div>
-      <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+      <h2 className="text-base font-semibold tracking-tight text-foreground">
+        {title}
+      </h2>
       <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
     </div>
   </div>
@@ -65,10 +75,10 @@ const JobCompletionCard = () => {
         const res = await getWorkOrderKPI();
 
         setJobKPI({
-          draft: res.draft_jobs,
-          pending: res.pending_jobs,
-          in_progress: res.in_progress_jobs,
-          completed: res.completed_jobs,
+          draft: res?.draft_jobs || 0,
+          pending: res?.pending_jobs || 0,
+          in_progress: res?.in_progress_jobs || 0,
+          completed: res?.completed_jobs || 0,
         });
       } catch (err) {
         console.error("Work Order KPI error:", err);
@@ -86,6 +96,7 @@ const JobCompletionCard = () => {
 };
 
 // ─── Customer Registration Rate Card ─────────────────────────────────────────
+// ─── Customer Registration Rate Card ─────────────────────────────────────────
 const CustomerRegistrationCard = () => {
   const [chartData, setChartData] = useState<any>(null);
 
@@ -96,11 +107,17 @@ const CustomerRegistrationCard = () => {
 
         setChartData({
           labels: ["Week 4", "Week 3", "Week 2", "Current Week"],
-          weekly: [
+          customerWeekly: [
             res.customer_registration_rate.week_4,
             res.customer_registration_rate.week_3,
             res.customer_registration_rate.week_2,
-            res.customer_registration_rate.week_1
+            res.customer_registration_rate.week_1,
+          ],
+          assetWeekly: [
+            res.asset_registration_rate.week_4,
+            res.asset_registration_rate.week_3,
+            res.asset_registration_rate.week_2,
+            res.asset_registration_rate.week_1,
           ],
         });
       } catch (err) {
@@ -111,11 +128,7 @@ const CustomerRegistrationCard = () => {
     load();
   }, []);
 
-  return (
-    <>
-      <CustomerChart data={chartData} />
-    </>
-  );
+  return <CustomerChart data={chartData} />;
 };
 
 type ViewType = "surveyor" | "team" | "member";
@@ -163,10 +176,7 @@ const UnifiedCalendarCard = () => {
 
   return (
     <>
-      <Calendar
-        events={events}
-        onViewChange={setView}
-      />
+      <Calendar events={events} onViewChange={setView} />
     </>
   );
 };
@@ -232,7 +242,7 @@ const DefectDetectionCard = () => {
 // ─── Compact High-End SaaS Risk Matrix ────────────────────────────────────────
 const OverdueKPICard = () => {
   const [data, setData] = useState<any>(null);
-  
+
   useEffect(() => {
     getOverdueKPIs().then(setData).catch(console.error);
   }, []);
@@ -259,8 +269,12 @@ const OverdueKPICard = () => {
         {/* Row 1: Overdue Work Orders */}
         <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">Overdue Work Orders</span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">Requires immediate execution</span>
+            <span className="text-xs font-semibold text-foreground">
+              Overdue Work Orders
+            </span>
+            <span className="text-[10px] text-muted-foreground mt-0.5">
+              Requires immediate execution
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-2xl font-bold tracking-tight text-destructive">
@@ -275,8 +289,12 @@ const OverdueKPICard = () => {
         {/* Row 2: Work Orders Due This Week */}
         <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">Work Orders Due This Week</span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">Upcoming maintenance milestones</span>
+            <span className="text-xs font-semibold text-foreground">
+              Work Orders Due This Week
+            </span>
+            <span className="text-[10px] text-muted-foreground mt-0.5">
+              Upcoming maintenance milestones
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-2xl font-bold tracking-tight text-foreground">
@@ -291,8 +309,12 @@ const OverdueKPICard = () => {
         {/* Row 3: Assets Overdue Inspection */}
         <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">Assets Overdue Inspection</span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">Compliance timeline breached</span>
+            <span className="text-xs font-semibold text-foreground">
+              Assets Overdue Inspection
+            </span>
+            <span className="text-[10px] text-muted-foreground mt-0.5">
+              Compliance timeline breached
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-2xl font-bold tracking-tight text-destructive">
@@ -307,8 +329,12 @@ const OverdueKPICard = () => {
         {/* Row 4: Assets Due Next 30 Days */}
         <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">Assets Due Next 30 Days</span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">Long-term compliance queue</span>
+            <span className="text-xs font-semibold text-foreground">
+              Assets Due Next 30 Days
+            </span>
+            <span className="text-[10px] text-muted-foreground mt-0.5">
+              Long-term compliance queue
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-2xl font-bold tracking-tight text-foreground">
@@ -323,14 +349,10 @@ const OverdueKPICard = () => {
     </Card>
   );
 };
+
 // ─── Main Dashboard Component ───────────────────────────────────────────────────
 const Dashboard = () => {
-  const {
-    roles,
-    profile,
-    isAdmin,
-    isManagement,
-  } = useAuth();
+  const { roles, profile, isAdmin, isManagement } = useAuth();
 
   const { data: statsData, isLoading: statsLoading } = useDashboardStats();
   const [surveyProductivity, setSurveyProductivity] = useState(0);
@@ -350,7 +372,9 @@ const Dashboard = () => {
       <AppLayout>
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
           <AlertTriangle className="h-12 w-12 text-muted-foreground/80 mb-4 animate-pulse" />
-          <h2 className="text-xl font-bold tracking-tight mb-2">No Role Assigned</h2>
+          <h2 className="text-xl font-bold tracking-tight mb-2">
+            No Role Assigned
+          </h2>
           <p className="text-sm text-muted-foreground max-w-sm">
             Your account has been created but you don't have a role yet. Please
             contact an administrator to assign your role.
@@ -361,18 +385,23 @@ const Dashboard = () => {
   }
 
   const showAdminManagement = isAdmin || isManagement;
-  const hasData = statsData && (statsData.totalCustomers > 0 || statsData.totalAssets > 0);
+  const hasData =
+    statsData && (statsData.totalCustomers > 0 || statsData.totalAssets > 0);
 
   return (
     <AppLayout>
       <div className="space-y-8 max-w-[1600px] mx-auto p-1">
-        
         {/* ── High-End Profile Welcome Header ── */}
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Dashboard</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+              Dashboard
+            </h1>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Welcome back, <span className="font-semibold text-foreground">{profile?.full_name || "User"}</span>
+              Welcome back,{" "}
+              <span className="font-semibold text-foreground">
+                {profile?.full_name || "User"}
+              </span>
             </p>
           </div>
         </div>
@@ -486,11 +515,15 @@ const Dashboard = () => {
           />
           <div className="grid gap-6 md:grid-cols-2">
             <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">Defect Tracking Array</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
+                Defect Tracking Array
+              </div>
               <DefectDetectionCard />
             </div>
             <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">Work Order Analytics Execution</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
+                Work Order Analytics Execution
+              </div>
               <JobCompletionCard />
             </div>
           </div>
@@ -500,16 +533,27 @@ const Dashboard = () => {
         {!hasData && !statsLoading && (
           <Card className="border border-dashed border-muted-foreground/40 bg-secondary/5 shadow-inner rounded-xl">
             <CardHeader>
-              <CardTitle className="text-base font-bold">Getting Started Baseline Setup</CardTitle>
+              <CardTitle className="text-base font-bold">
+                Getting Started Baseline Setup
+              </CardTitle>
               <CardDescription>
-                Follow these critical milestones to clear empty pipelines and populate metric layers
+                Follow these critical milestones to clear empty pipelines and
+                populate metric layers
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 text-xs sm:text-sm text-muted-foreground sm:grid-cols-2 md:grid-cols-4 pt-0">
-              <div className="p-3 rounded-xl bg-background border border-border/40">1. Onboard core business platform customers</div>
-              <div className="p-3 rounded-xl bg-background border border-border/40">2. Configure structural building levels & floor charts</div>
-              <div className="p-3 rounded-xl bg-background border border-border/40">3. Register field tracking assets and map blueprints</div>
-              <div className="p-3 rounded-xl bg-background border border-border/40">4. Run initial building audits to monitor health metrics</div>
+              <div className="p-3 rounded-xl bg-background border border-border/40">
+                1. Onboard core business platform customers
+              </div>
+              <div className="p-3 rounded-xl bg-background border border-border/40">
+                2. Configure structural building levels & floor charts
+              </div>
+              <div className="p-3 rounded-xl bg-background border border-border/40">
+                3. Register field tracking assets and map blueprints
+              </div>
+              <div className="p-3 rounded-xl bg-background border border-border/40">
+                4. Run initial building audits to monitor health metrics
+              </div>
             </CardContent>
           </Card>
         )}
@@ -525,7 +569,6 @@ const Dashboard = () => {
             <UnifiedCalendarCard />
           </div>
         </div>
-
       </div>
     </AppLayout>
   );
