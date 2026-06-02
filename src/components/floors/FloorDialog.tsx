@@ -19,23 +19,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { createFloor, updateFloor } from "@/services/floors";
+import {
+  createFloor,
+  getFloorFormMetadata,
+  updateFloor,
+} from "@/services/floors";
 import type { Floor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 const floorSchema = z?.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Floor name is required")
-    .max(255, "Floor name must be 255 characters or less"),
+  name: z?.string()?.optional(),
   floor_number: z.preprocess(
     (value) => (value === "" || value == null ? undefined : Number(value)),
-    z.number({
-      required_error: "Floor number is required",
-      invalid_type_error: "Floor number is required",
-    }),
+    z.number().optional(),
   ),
   block: z?.string()?.optional(),
   zone: z?.string()?.optional(),
@@ -60,6 +57,7 @@ export const FloorDialog = ({
   floor,
 }: FloorDialogProps) => {
   const [loading, setLoading] = useState(false);
+  const [floorNumberPlaceholder, setFloorNumberPlaceholder] = useState("");
   const { toast } = useToast();
   const isEditing = !!floor;
 
@@ -83,6 +81,16 @@ export const FloorDialog = ({
       zone: floor?.zone || "",
       notes: floor?.notes || "",
     });
+
+    getFloorFormMetadata()
+      .then((metadata) => {
+        setFloorNumberPlaceholder(
+          metadata?.fields?.floor_number?.placeholder || "",
+        );
+      })
+      .catch(() => {
+        setFloorNumberPlaceholder("");
+      });
   }, [floor, form, open]);
 
   const onSubmit = async (data: FloorFormValues) => {
@@ -151,7 +159,7 @@ export const FloorDialog = ({
                     <FormControl>
                       <Input
                         type="number"
-                        placeholder="Select a floor"
+                        placeholder={floorNumberPlaceholder}
                         {...field}
                         value={field.value ?? ""}
                         onChange={(event) => field.onChange(event.target.value)}
