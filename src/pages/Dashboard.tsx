@@ -297,7 +297,7 @@ const OverdueKPICard = () => {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-foreground">
+            <span className="text-2xl font-bold tracking-tight text-amber-600">
               {data.work_orders_due_this_week}
             </span>
             <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
