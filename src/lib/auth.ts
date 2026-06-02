@@ -13,10 +13,16 @@ export interface AuthProfile {
   id: string;
   user_id: string;
   email: string;
+  first_name?: string | null;
+  last_name?: string | null;
   full_name: string | null;
   avatar_url: string | null;
   phone?: string | null;
-  job_title?: string | null;
+  address?: string | null;
+  town?: string | null;
+  county?: string | null;
+  country?: string | null;
+  post_code?: string | null;
 }
 
 export interface SignInResponse {
@@ -112,11 +118,6 @@ export interface RegisterCompanyResponse {
   domain_url: string;
   message: string;
 }
-
-type ApiError = {
-  message: string;
-  data?: Record<string, string[]>;
-};
 
 export async function registerCompany(
   payload: RegisterCompanyPayload,

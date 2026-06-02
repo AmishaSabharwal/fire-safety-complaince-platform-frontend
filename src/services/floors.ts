@@ -27,6 +27,14 @@ export interface FloorDetail extends Floor {
   }>;
 }
 
+export interface FloorFormMetadata {
+  fields?: {
+    floor_number?: {
+      placeholder?: string;
+    };
+  };
+}
+
 export async function listFloors(
   params?: Record<string, any>,
 ): Promise<Floor[]> {
@@ -35,6 +43,13 @@ export async function listFloors(
     params,
   );
   return extractResults(res);
+}
+
+export async function getFloorFormMetadata(): Promise<FloorFormMetadata> {
+  const res = await api.get<{ data: FloorFormMetadata }>(
+    "/api/floors/form-metadata/",
+  );
+  return res.data;
 }
 
 export async function getFloor(id: string): Promise<FloorDetail> {
