@@ -23,7 +23,7 @@ export const BuildingsList = ({
 }: BuildingsListProps) => {
   const navigate = useNavigate();
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   return (
     <>

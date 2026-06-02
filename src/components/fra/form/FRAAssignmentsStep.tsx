@@ -74,7 +74,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
 
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["users", "surveyor"],
-    queryFn: () => listUsers({ role: "surveyor" })
+    queryFn: () => listUsers({ role: "surveyor" }),
   });
 
   // Calendar State

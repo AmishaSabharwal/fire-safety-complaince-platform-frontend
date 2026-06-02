@@ -145,7 +145,7 @@ export default function QuotationDetail() {
   const [downloading, setDownloading] = useState(false);
   const [isCustomerBuildingOpen, setIsCustomerBuildingOpen] = useState(false);
   const [isSurveyDetailsOpen, setIsSurveyDetailsOpen] = useState(false);
-const { isAdmin, isFinance, isOperations } = useAuth();
+  const { isAdmin, isFinance, isOperations } = useAuth();
   const canManage = isAdmin || isFinance;
   const canGenerateWorkOrder = isAdmin || isOperations;
 

@@ -76,8 +76,8 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const [userFilter, setUserFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const canSeeAll = isAdmin || isManagement;
-const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customers");
 
   useEffect(() => {
     async function load() {

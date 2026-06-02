@@ -60,13 +60,13 @@ const statusVariant: Record<
 };
 
 const Timesheets = () => {
-  const { user, isAdmin, isManagement, isSiteTeam } = useAuth();
+  const { user, canCreate } = useAuth();
   const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const canManage = isAdmin || isSiteTeam;
+  const canAddLog = canCreate("timesheets");
 
   const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), {
     weekStartsOn: 1,
@@ -150,7 +150,7 @@ const Timesheets = () => {
               Log and track your working hours
             </p>
           </div>
-          {canManage && (
+          {canAddLog && (
             <div className="flex gap-2">
               {draftEntries.length > 0 && (
                 <Button variant="outline" onClick={handleSubmitWeek}>
@@ -169,7 +169,7 @@ const Timesheets = () => {
         <Tabs defaultValue="my-time">
           <TabsList>
             <TabsTrigger value="my-time">My Timesheet</TabsTrigger>
-            {(isAdmin || isManagement) && (
+            {canAddLog && (
               <TabsTrigger value="approvals">Approvals</TabsTrigger>
             )}
           </TabsList>
@@ -264,7 +264,9 @@ const Timesheets = () => {
                         <TableHead>Hours</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        {canAddLog && (
+                          <TableHead className="text-right">Actions</TableHead>
+                        )}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -302,17 +304,18 @@ const Timesheets = () => {
                                 )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
-                            {entry.status === "draft" && (
-                              <div className="flex gap-1 justify-end">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => openEdit(entry)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </Button>
-                                {/* <Button
+                          {canAddLog && (
+                            <TableCell className="text-right">
+                              {entry.status === "draft" && (
+                                <div className="flex gap-1 justify-end">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => openEdit(entry)}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  {/* <Button
                                   size="sm"
                                   variant="ghost"
                                   className="text-destructive"
@@ -320,9 +323,10 @@ const Timesheets = () => {
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button> */}
-                              </div>
-                            )}
-                          </TableCell>
+                                </div>
+                              )}
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                     </TableBody>
@@ -332,7 +336,7 @@ const Timesheets = () => {
             </Card>
           </TabsContent>
 
-          {(isAdmin || isManagement) && (
+          {canAddLog && (
             <TabsContent value="approvals">
               <TimesheetApprovals />
             </TabsContent>

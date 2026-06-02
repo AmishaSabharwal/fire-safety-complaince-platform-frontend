@@ -25,7 +25,7 @@ export const FloorsList = ({ buildingId, floors }: FloorsListProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   // Fetch asset counts per floor
   const { data: assetCounts } = useQuery({

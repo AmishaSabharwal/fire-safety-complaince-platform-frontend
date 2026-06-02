@@ -251,9 +251,9 @@ export default function JobDetails() {
   const createdDate = formatDate((wo as any)?.created_at);
   const createdTime = (wo as any)?.created_at
     ? new Date((wo as any).created_at).toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    })
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : "";
   const priority = statusLabel((wo as any)?.priority || "medium");
   const dueDate = formatDate((wo as any)?.due_date);
@@ -522,17 +522,19 @@ export default function JobDetails() {
                 <SectionCard
                   icon={<Users className="h-4 w-4" />}
                   title="Assignment Details"
-                  action={canCreateProject && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-950 hover:bg-slate-50"
-                      onClick={() => navigate("/teams")}
-                      aria-label="View team"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
-                  )}
+                  action={
+                    canCreateProject && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-slate-950 hover:bg-slate-50"
+                        onClick={() => navigate("/teams")}
+                        aria-label="View team"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                    )
+                  }
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
@@ -589,7 +591,6 @@ export default function JobDetails() {
                   <WorkOrderSitePacksTab
                     workOrderId={workOrderId}
                     buildingId={buildingId}
-                    canStartOrManageJob={canCreateProject}
                   />
                 </CardContent>
               </Card>

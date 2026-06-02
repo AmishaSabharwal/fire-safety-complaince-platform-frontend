@@ -50,7 +50,7 @@ const CustomerDetail = () => {
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   const { data: customer, isLoading } = useQuery({
     queryKey: ["customer", id],

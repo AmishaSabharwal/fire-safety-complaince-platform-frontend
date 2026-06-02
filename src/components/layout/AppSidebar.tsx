@@ -68,40 +68,74 @@ export const AppSidebar = () => {
       title: "Materials & Components",
       url: "/parts",
       icon: BookOpen,
-      show: isAdmin || isManagement || isSurveyor || isOperations || isFinance || isSiteTeam,
+      show:
+        isAdmin ||
+        isManagement ||
+        isSurveyor ||
+        isOperations ||
+        isFinance ||
+        isSiteTeam,
     },
     {
       title: "SORs",
       url: "/sors",
       icon: ListOrdered,
-      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isFinance,
+      show:
+        isAdmin ||
+        isManagement ||
+        isSurveyor ||
+        isOperations ||
+        isComplianceOfficer ||
+        isFinance,
     },
-  ];  
+  ];
 
   const surveyItems = [
     {
       title: "Projects",
       url: "/fra",
       icon: FileText,
-      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isSiteTeam,
+      show:
+        isAdmin ||
+        isManagement ||
+        isSurveyor ||
+        isOperations ||
+        isComplianceOfficer ||
+        isSiteTeam,
     },
     {
       title: "Surveys",
       url: "/surveys",
       icon: ClipboardCheck,
-      show: isSurveyor || isComplianceOfficer || isFinance || isAdmin || isManagement,
+      show:
+        isSurveyor ||
+        isComplianceOfficer ||
+        isFinance ||
+        isAdmin ||
+        isManagement,
     },
     {
       title: "Quotations",
       url: "/quotations",
       icon: Receipt,
-      show: isAdmin || isManagement || isOperations ||isFinance || isComplianceOfficer || isCustomer,
+      show:
+        isAdmin ||
+        isManagement ||
+        isFinance ||
+        isComplianceOfficer ||
+        isCustomer,
     },
     {
       title: "Work Orders",
       url: "/work-orders",
       icon: Wrench,
-      show: isAdmin || isManagement || isComplianceOfficer || isOperations || isSiteTeam || isCustomer,
+      show:
+        isAdmin ||
+        isManagement ||
+        isComplianceOfficer ||
+        isOperations ||
+        isSiteTeam ||
+        isCustomer,
     },
     {
       title: "Timesheets",
@@ -116,7 +150,13 @@ export const AppSidebar = () => {
       title: "Reports",
       url: "/reports",
       icon: FileText,
-      show: isAdmin || isManagement || isSurveyor || isOperations || isComplianceOfficer || isCustomer,
+      show:
+        isAdmin ||
+        isManagement ||
+        isSurveyor ||
+        isOperations ||
+        isComplianceOfficer ||
+        isCustomer,
     },
     {
       title: "Compliance",
@@ -221,28 +261,36 @@ export const AppSidebar = () => {
             {workOrdersOpen && (
               <div className="mt-1 ml-7 space-y-1">
                 <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink
-                        to="/work-orders"
-                        className="flex items-center gap-3 text-sm"
-                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                      >
-                        <span>Task & Team Creation</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink
-                        to="/work-orders/jobs"
-                        className="flex items-center gap-3 text-sm"
-                        activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                      >
-                        <span>Jobs</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  {(isAdmin || isManagement || isOperations) && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <NavLink
+                          to="/work-orders"
+                          className="flex items-center gap-3 text-sm"
+                          activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                        >
+                          <span>Task & Team Creation</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                  {(isAdmin ||
+                    isManagement ||
+                    isOperations ||
+                    isSiteTeam ||
+                    isComplianceOfficer) && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <NavLink
+                          to="/work-orders/jobs"
+                          className="flex items-center gap-3 text-sm"
+                          activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+                        >
+                          <span>Jobs</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
                 </SidebarMenu>
               </div>
             )}

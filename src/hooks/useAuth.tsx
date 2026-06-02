@@ -56,10 +56,10 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   permissions: Record<string, ModulePermission>;
   canCreate: (module: string) => boolean;
-  canView: (module: string) => PermissionType;
-  canEdit: (module: string) => PermissionType;
-  canDelete: (module: string) => PermissionType;
-  canList: (module: string) => PermissionType;
+  canView: (module: string) => boolean;
+  canEdit: (module: string) => boolean;
+  canDelete: (module: string) => boolean;
+  canList: (module: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,7 +85,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
-  const [permissions, setPermissions] = useState<Record<string, ModulePermission>>({});
+  const [permissions, setPermissions] = useState<
+    Record<string, ModulePermission>
+  >({});
 
   const fetchUserData = useCallback(async () => {
     const tokens = getTokens();
@@ -177,20 +179,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const hasAnyRole = (checkRoles: AppRole[]) =>
     checkRoles.some((role) => roles.includes(role));
 
-  const canCreate = (module: string) =>
-    permissions[module]?.can_create ?? false;
+  const getModulePermission = (module: string): ModulePermission => {
+    return (
+      permissions[module] ?? {
+        can_create: false,
+        can_list: "none",
+        can_change: "none",
+        can_view: "none",
+        can_delete: "none",
+        allow_hard_delete: false,
+      }
+    );
+  };
 
-  const canView = (module: string): PermissionType =>
-    permissions[module]?.can_view ?? "none";
+  const canCreate = (module: string): boolean =>
+    getModulePermission(module).can_create;
 
-  const canEdit = (module: string): PermissionType =>
-    permissions[module]?.can_change ?? "none";
+  const canView = (module: string): boolean =>
+    getModulePermission(module).can_view !== "none";
 
-  const canDelete = (module: string): PermissionType =>
-    permissions[module]?.can_delete ?? "none";
+  const canEdit = (module: string): boolean =>
+    getModulePermission(module).can_change !== "none";
 
-  const canList = (module: string): "all" | "own" | "none" =>
-    permissions[module]?.can_list ?? "none";
+  const canDelete = (module: string): boolean =>
+    getModulePermission(module).can_delete !== "none";
+
+  const canList = (module: string): boolean =>
+    getModulePermission(module).can_list !== "none";
 
   const value: AuthContextType = {
     user,

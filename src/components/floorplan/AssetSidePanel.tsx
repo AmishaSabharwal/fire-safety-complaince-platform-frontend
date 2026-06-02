@@ -59,9 +59,9 @@ export const AssetSidePanel = ({
   buildingName,
 }: AssetSidePanelProps) => {
   const navigate = useNavigate();
-const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
-  
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customers");
+
   if (!asset) return null;
 
   const Icon = getAssetTypeIcon(asset?.asset_type);
@@ -226,14 +226,14 @@ const { canCreate } = useAuth();
               View Full Details
             </Button>
             {canAddCustomer && (
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => navigate(`/surveys`)}
-            >
-              <ClipboardList className="mr-2 h-4 w-4" />
-              Start Survey
-            </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => navigate(`/surveys`)}
+              >
+                <ClipboardList className="mr-2 h-4 w-4" />
+                Start Survey
+              </Button>
             )}
           </div>
         </div>

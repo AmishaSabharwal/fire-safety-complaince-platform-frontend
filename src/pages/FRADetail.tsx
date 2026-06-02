@@ -62,7 +62,8 @@ const FRADetail = () => {
     queryKey: ["fra", id],
     queryFn: () => getFRA(id!),
     enabled: !!id,
-    refetchInterval: 1500, // Reduced from 5000 to 1500 to provide near-instant updates after submission
+    staleTime: 30000,
+    refetchOnWindowFocus: true, // Reduced from 5000 to 1500 to provide near-instant updates after submission
   });
 
   // building_survey_id and building_survey_status are now returned directly
@@ -78,14 +79,16 @@ const FRADetail = () => {
     queryKey: ["fra-quotations", buildingSurveyId],
     queryFn: () => listQuotations({ building_survey: buildingSurveyId }),
     enabled: !!buildingSurveyId,
-    refetchInterval: 1500,
+    staleTime: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: workOrdersData, isLoading: woLoading } = useQuery({
     queryKey: ["fra-workorders", fra?.building],
     queryFn: () => listWorkOrders({ building: fra?.building }),
     enabled: !!fra?.building,
-    refetchInterval: 1500,
+    staleTime: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const relatedQuotations = quotationsData || [];
@@ -417,25 +420,25 @@ const FRADetail = () => {
               </div>
             </div>
           </div>
-            <div className="flex items-center gap-2">
-              {(buildingSurveyId || canCreate("surveys")) && (
-                <Button
-                  className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
-                  onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
-                >
-                  Start Survey
-                </Button>
-              )}
-              {!fra.surveyor && (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/fra/${id}/edit?step=4`)}
-                >
-                  <User className="mr-2 h-4 w-4" />
-                  Assign Surveyor
-                </Button>
-              )}
-              {canEdit("projects") && (
+          <div className="flex items-center gap-2">
+            {canCreate("surveys") && (
+              <Button
+                className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
+                onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
+              >
+                Start Survey
+              </Button>
+            )}
+            {!fra.surveyor && (
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/fra/${id}/edit?step=4`)}
+              >
+                <User className="mr-2 h-4 w-4" />
+                Assign Surveyor
+              </Button>
+            )}
+            {canEdit("projects") && (
               <Button
                 variant="outline"
                 onClick={() => navigate(`/fra/${id}/edit`)}
@@ -443,8 +446,8 @@ const FRADetail = () => {
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </Button>
-              )}
-              {canEdit("projects") && (
+            )}
+            {canEdit("projects") && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
@@ -475,8 +478,8 @@ const FRADetail = () => {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              )}
-            </div>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">

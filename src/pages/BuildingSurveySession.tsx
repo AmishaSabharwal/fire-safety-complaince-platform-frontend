@@ -105,7 +105,7 @@ export default function BuildingSurveySession() {
       try {
         const buildingData = await getBuilding(data.building);
         address = buildingData.address || "";
-      } catch (e) { }
+      } catch (e) {}
 
       return {
         ...data,

@@ -176,7 +176,7 @@ export default function WorkOrderOverview() {
   const [assetPage, setAssetPage] = useState(1);
   const { canCreate } = useAuth();
   const canCreateWorkOrder = canCreate("work_orders");
-  
+
   const { data: wo } = useQuery({
     queryKey: ["work-order-summary", id],
     queryFn: async () => {
@@ -463,35 +463,37 @@ export default function WorkOrderOverview() {
             </p>
           </div>
           {canCreateWorkOrder && (
-          <div className="flex gap-3">
-            <Button
-              onClick={() => {
-                const workOrderId = encodeURIComponent(String(id || ""));
-                if (showPlanArrow)
-                  navigate(`/work-orders/jobs/${workOrderId}/details`);
-                else
-                  navigate(
-                    `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,
-                  );
-              }}
-              size={showPlanArrow ? "icon" : "default"}
-              aria-label={showPlanArrow ? "View planned work order" : undefined}
-              className={
-                showPlanArrow
-                  ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white"
-                  : "bg-gray-900 hover:bg-gray-800 text-white gap-2"
-              }
-            >
-              {showPlanArrow ? (
-                <ChevronRight className="h-5 w-5" />
-              ) : (
-                <>
-                  <Calendar className="h-4 w-4" />
-                  Create Job
-                </>
-              )}
-            </Button>
-            {/* <Button variant="outline" className="gap-2">
+            <div className="flex gap-3">
+              <Button
+                onClick={() => {
+                  const workOrderId = encodeURIComponent(String(id || ""));
+                  if (showPlanArrow)
+                    navigate(`/work-orders/jobs/${workOrderId}/details`);
+                  else
+                    navigate(
+                      `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,
+                    );
+                }}
+                size={showPlanArrow ? "icon" : "default"}
+                aria-label={
+                  showPlanArrow ? "View planned work order" : undefined
+                }
+                className={
+                  showPlanArrow
+                    ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white"
+                    : "bg-gray-900 hover:bg-gray-800 text-white gap-2"
+                }
+              >
+                {showPlanArrow ? (
+                  <ChevronRight className="h-5 w-5" />
+                ) : (
+                  <>
+                    <Calendar className="h-4 w-4" />
+                    Create Job
+                  </>
+                )}
+              </Button>
+              {/* <Button variant="outline" className="gap-2">
             <User className="h-4 w-4" />
             Assign Technician
           </Button>
@@ -499,7 +501,7 @@ export default function WorkOrderOverview() {
             <FileText className="h-4 w-4" />
             Generate Report
           </Button> */}
-          </div>
+            </div>
           )}
         </div>
 

@@ -47,7 +47,7 @@ const BuildingDetail = () => {
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   const {
     data: building,
@@ -182,8 +182,8 @@ const BuildingDetail = () => {
                       <AlertDialogTitle>Delete Building</AlertDialogTitle>
                       <AlertDialogDescription>
                         This will permanently delete {building?.name} and all
-                        associated floors, doors, and surveys. This action cannot
-                        be undone.
+                        associated floors, doors, and surveys. This action
+                        cannot be undone.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -241,8 +241,8 @@ const BuildingDetail = () => {
                     <AlertDialogTitle>Delete Building</AlertDialogTitle>
                     <AlertDialogDescription>
                       This will permanently delete {building?.name} and all
-                      associated floors, doors, and surveys. This action cannot be
-                      undone.
+                      associated floors, doors, and surveys. This action cannot
+                      be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

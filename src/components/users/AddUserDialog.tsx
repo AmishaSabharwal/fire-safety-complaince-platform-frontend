@@ -57,7 +57,7 @@ const userSchema = z.object({
     "operations",
     "site_team",
     "finance",
-    "customer"
+    "customer",
   ]),
 });
 
@@ -211,7 +211,7 @@ export const AddUserDialog = ({
                           "operations",
                           "site_team",
                           "finance",
-                          "customer"
+                          "customer",
                         ] as AppRole[]
                       ).map((role) => (
                         <SelectItem key={role} value={role}>

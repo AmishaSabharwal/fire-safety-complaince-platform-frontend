@@ -60,6 +60,7 @@ export default function Teams() {
                 key={team.id}
                 className="cursor-pointer transition-colors hover:border-primary"
                 onClick={() => {
+                  if (!canManage) return;
                   setMembersTeam(team);
                   setMembersDialogOpen(true);
                 }}
@@ -76,19 +77,21 @@ export default function Teams() {
                   <p className="text-sm text-muted-foreground line-clamp-2">
                     {team.description || "No description"}
                   </p>
-                  <div className="flex gap-2 mt-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingTeam(team);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  </div>
+                  {canManage && (
+                    <div className="flex gap-2 mt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTeam(team);
+                          setDialogOpen(true);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

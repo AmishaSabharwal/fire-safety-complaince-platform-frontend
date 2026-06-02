@@ -25,7 +25,7 @@ const Customers = () => {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const navigate = useNavigate();
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   const {
     data: customers,
@@ -99,13 +99,13 @@ const Customers = () => {
             </p>
           </div>
           {canAddCustomer && (
-          <Button
-            onClick={() => navigate("/customers/new")}
-            className="w-full sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Customer
-          </Button>
+            <Button
+              onClick={() => navigate("/customers/new")}
+              className="w-full sm:w-auto"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Customer
+            </Button>
           )}
         </div>
 

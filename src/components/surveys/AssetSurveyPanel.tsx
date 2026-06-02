@@ -116,8 +116,8 @@ export function AssetSurveyPanel({
   onClose,
   onDraftSaved,
 }: AssetSurveyPanelProps) {
-  const { canCreate } = useAuth();
-  const canCreateSurvey = canCreate("survey");
+  const { canCreate, canView } = useAuth();
+  const canCreateSurvey = canCreate("surveys");
 
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, any>>({});
@@ -595,7 +595,7 @@ export function AssetSurveyPanel({
                 onChange={(itemId, value) =>
                   handleChecklistChange(checklist?.code, itemId, value)
                 }
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
                 editableRectification={editableRectification}
                 setEditableRectification={setEditableRectification}
                 editableSOR={editableSOR}
@@ -619,7 +619,7 @@ export function AssetSurveyPanel({
                   onChange={(itemId, value) =>
                     handleChecklistChange(checklist?.code, itemId, value)
                   }
-                  disabled={canCreateSurvey}
+                  disabled={isSurveyLocked || canCreateSurvey === false}
                   editableRectification={editableRectification}
                   setEditableRectification={setEditableRectification}
                   editableSOR={editableSOR}
@@ -642,28 +642,28 @@ export function AssetSurveyPanel({
                 fields={doorConditionFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
               />
               <SurveyFormSection
                 title="Hinges"
                 fields={hingesFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
               />
               <SurveyFormSection
                 title="Hardware"
                 fields={hardwareFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
               />
               <SurveyFormSection
                 title="Gap Measurements"
                 fields={gapFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
               />
 
               {/* Gap compliance warnings */}
@@ -743,7 +743,7 @@ export function AssetSurveyPanel({
                 fields={notesFields}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={canCreateSurvey}
+                disabled={isSurveyLocked || canCreateSurvey === false}
               />
             </>
           ) : (
@@ -752,7 +752,7 @@ export function AssetSurveyPanel({
               fields={genericConditionFields}
               formData={formData}
               onChange={handleFieldChange}
-              disabled={canCreateSurvey}
+              disabled={isSurveyLocked || canCreateSurvey === false}
             />
           )}
         </TabsContent>
@@ -806,12 +806,15 @@ export function AssetSurveyPanel({
           </Button>
         </div>
       )}
-      {canCreateSurvey && checklistSelection.hasChecklists && !checklistSelection.allAnswered && (
-        <p className="text-xs text-muted-foreground">
-          Mark all checklist items (tick, cross, or minus) to enable completing
-          ({checklistSelection.answeredCount}/{checklistSelection.totalItems}).
-        </p>
-      )}
+      {canCreateSurvey &&
+        checklistSelection.hasChecklists &&
+        !checklistSelection.allAnswered && (
+          <p className="text-xs text-muted-foreground">
+            Mark all checklist items (tick, cross, or minus) to enable
+            completing ({checklistSelection.answeredCount}/
+            {checklistSelection.totalItems}).
+          </p>
+        )}
     </div>
   );
 }

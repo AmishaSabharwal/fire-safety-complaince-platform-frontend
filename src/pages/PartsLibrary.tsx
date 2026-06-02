@@ -83,8 +83,8 @@ type PartComponentCountRow = {
 
 const PartsLibrary = () => {
   const navigate = useNavigate();
-  const { isAdmin, isOperations } = useAuth();
-  const canManage = isAdmin || isOperations;
+  const { canCreate } = useAuth();
+  const canAddParts = canCreate("materials_components");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -196,7 +196,7 @@ const PartsLibrary = () => {
               specifications
             </p>
           </div>
-          {canManage && (
+          {canAddParts && (
             <Button onClick={() => setDialogOpen(true)}>
               <Plus className="h-4 w-4 mr-2" /> Add Part
             </Button>

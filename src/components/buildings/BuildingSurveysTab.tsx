@@ -47,7 +47,7 @@ const statusVariant = (s: string) => {
 export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
   const navigate = useNavigate();
   const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customer");
+  const canAddCustomer = canCreate("customers");
 
   const { data: surveys, isLoading } = useQuery({
     queryKey: ["building-surveys-tab", buildingId],
@@ -108,16 +108,16 @@ export const BuildingSurveysTab = ({ buildingId }: BuildingSurveysTabProps) => {
                       </Button>
                       {(s.status === "completed" ||
                         s.status === "submitted") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              navigate(`/building-survey/${s.id}/report`)
-                            }
-                          >
-                            Report
-                          </Button>
-                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            navigate(`/building-survey/${s.id}/report`)
+                          }
+                        >
+                          Report
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

@@ -275,7 +275,7 @@ const Surveys = () => {
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "draft" &&
-              "border-primary bg-primary/5 ring-1 ring-primary",
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("draft")}
           >
@@ -288,7 +288,7 @@ const Surveys = () => {
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "in_progress" &&
-              "border-primary bg-primary/5 ring-1 ring-primary",
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("in_progress")}
           >
@@ -301,7 +301,7 @@ const Surveys = () => {
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "completed" &&
-              "border-primary bg-primary/5 ring-1 ring-primary",
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("completed")}
           >
@@ -316,7 +316,7 @@ const Surveys = () => {
             className={cn(
               "cursor-pointer transition-all hover:border-primary/50",
               statusFilter === "submitted" &&
-              "border-primary bg-primary/5 ring-1 ring-primary",
+                "border-primary bg-primary/5 ring-1 ring-primary",
             )}
             onClick={() => toggleStatusFilter("submitted")}
           >
@@ -422,9 +422,9 @@ const Surveys = () => {
                               <Calendar className="h-3.5 w-3.5" />
                               {survey.survey_date
                                 ? format(
-                                  parseISO(survey.survey_date),
-                                  "dd MMM yyyy",
-                                )
+                                    parseISO(survey.survey_date),
+                                    "dd MMM yyyy",
+                                  )
                                 : "—"}
                             </div>
                           </TableCell>

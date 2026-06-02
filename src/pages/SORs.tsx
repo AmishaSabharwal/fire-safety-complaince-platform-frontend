@@ -514,7 +514,6 @@ export default function SORs() {
     }
   };
 
-
   const onBulkSave = async () => {
     if (isBulkSaving) return;
     if (!bulkFile) {
