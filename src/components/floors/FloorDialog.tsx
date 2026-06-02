@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -25,8 +25,18 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 const floorSchema = z?.object({
-  name: z?.string()?.optional(),
-  floor_number: z?.coerce.number().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Floor name is required")
+    .max(255, "Floor name must be 255 characters or less"),
+  floor_number: z.preprocess(
+    (value) => (value === "" || value == null ? undefined : Number(value)),
+    z.number({
+      required_error: "Floor number is required",
+      invalid_type_error: "Floor number is required",
+    }),
+  ),
   block: z?.string()?.optional(),
   zone: z?.string()?.optional(),
   notes: z?.string()?.optional(),
@@ -57,20 +67,33 @@ export const FloorDialog = ({
     resolver: zodResolver(floorSchema),
     defaultValues: {
       name: floor?.floor_name || "",
-      floor_number: floor?.floor_number ?? 0,
+      floor_number: floor?.floor_number,
       block: floor?.block || "",
       zone: floor?.zone || "",
       notes: floor?.notes || "",
     },
   });
 
+  useEffect(() => {
+    if (!open) return;
+    form.reset({
+      name: floor?.floor_name || "",
+      floor_number: floor?.floor_number,
+      block: floor?.block || "",
+      zone: floor?.zone || "",
+      notes: floor?.notes || "",
+    });
+  }, [floor, form, open]);
+
   const onSubmit = async (data: FloorFormValues) => {
     setLoading(true);
     try {
       const payload: any = {
+        floor_name: data?.name,
         name: data?.name,
         floor_number: data?.floor_number,
         block: data?.block || null,
+        floor_block: data?.block || null,
         zone: data?.zone || null,
         notes: data?.notes || null,
         building: buildingId,
@@ -90,7 +113,8 @@ export const FloorDialog = ({
 
       if (fieldErrors) {
         Object.entries(fieldErrors).forEach(([field, messages]) => {
-          form?.setError(field as keyof FloorFormValues, {
+          const formField = field === "floor_name" ? "name" : field;
+          form?.setError(formField as keyof FloorFormValues, {
             type: "server",
             message: (messages as string[])[0],
           });
@@ -125,7 +149,13 @@ export const FloorDialog = ({
                   <FormItem>
                     <FormLabel>Floor Number *</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="0" {...field} />
+                      <Input
+                        type="number"
+                        placeholder="Select a floor"
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(event) => field.onChange(event.target.value)}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
