@@ -523,7 +523,10 @@ export function AnalysisModal(props: AnalysisModalProps) {
                         },
                       },
                     });
-
+                    if (!state?.selectedSOR?.length) {
+                      toast.error("Add at least one SOR item");
+                      return;
+                    }
                     setStep(3);
                   }}
                 >

@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<
@@ -131,6 +132,7 @@ const Surveys = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { sortColumn, sortDirection, handleSort } = useSort("date");
+  const { isFinance } = useAuth();
 
   // Fetch building surveys from Django API
   const { data: surveys, isLoading } = useQuery({
@@ -142,6 +144,10 @@ const Surveys = () => {
   const filteredSurveys = useMemo(() => {
     return (
       surveys?.filter((survey) => {
+        if (isFinance && survey.status !== "submitted") {
+          return false;
+        }
+
         const matchesSearch =
           survey.building_name
             ?.toLowerCase()

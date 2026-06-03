@@ -1,3 +1,4 @@
+import { AppRole } from "@/hooks/useAuth";
 import { api, setTokens, clearTokens, getTokens } from "./api";
 
 export interface AuthUser {

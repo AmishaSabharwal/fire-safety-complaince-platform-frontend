@@ -8,14 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -49,7 +41,6 @@ import {
   FileBadge,
   Banknote,
   Wrench,
-  Building2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FRABuildingDetailsTab } from "@/components/fra/FRABuildingDetailsTab";
@@ -57,6 +48,7 @@ import { ProjectSummaryReport } from "@/components/fra/reports/ProjectSummaryRep
 import { FRASurveyReportTab } from "@/components/fra/reports/FRASurveyReportTab";
 import { FRAQuotationTab } from "@/components/fra/reports/FRAQuotationTab";
 import { FRAWorkOrderTab } from "@/components/fra/reports/FRAWorkOrderTab";
+import { useAuth } from "@/hooks/useAuth";
 
 const FRADetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -64,12 +56,14 @@ const FRADetail = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
+  const { canCreate, canEdit } = useAuth();
 
   const { data: fra, isLoading } = useQuery({
     queryKey: ["fra", id],
     queryFn: () => getFRA(id!),
     enabled: !!id,
-    refetchInterval: 1500, // Reduced from 5000 to 1500 to provide near-instant updates after submission
+    staleTime: 30000,
+    refetchOnWindowFocus: true, // Reduced from 5000 to 1500 to provide near-instant updates after submission
   });
 
   // building_survey_id and building_survey_status are now returned directly
@@ -85,14 +79,16 @@ const FRADetail = () => {
     queryKey: ["fra-quotations", buildingSurveyId],
     queryFn: () => listQuotations({ building_survey: buildingSurveyId }),
     enabled: !!buildingSurveyId,
-    refetchInterval: 1500,
+    staleTime: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: workOrdersData, isLoading: woLoading } = useQuery({
     queryKey: ["fra-workorders", fra?.building],
     queryFn: () => listWorkOrders({ building: fra?.building }),
     enabled: !!fra?.building,
-    refetchInterval: 1500,
+    staleTime: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const relatedQuotations = quotationsData || [];
@@ -425,7 +421,7 @@ const FRADetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {buildingSurveyId && (
+            {canCreate("surveys") && (
               <Button
                 className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                 onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}
@@ -442,43 +438,47 @@ const FRADetail = () => {
                 Assign Surveyor
               </Button>
             )}
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/fra/${id}/edit`)}
-            >
-              <Edit className="mr-2 h-4 w-4" />
-              Edit
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Assessment</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will permanently delete this FRA and all surveyor
-                    assignments. This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            {canEdit("projects") && (
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/fra/${id}/edit`)}
+              >
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+            )}
+            {canEdit("projects") && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
                   >
-                    {deleting ? "Deleting..." : "Delete"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Assessment</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete this FRA and all surveyor
+                      assignments. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {deleting ? "Deleting..." : "Delete"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </div>
 

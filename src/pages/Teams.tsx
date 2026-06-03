@@ -1,21 +1,22 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listTeams } from "@/services/teams";
 import { Users, Plus, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { TeamDialog } from "@/components/teams/TeamDialog";
 import { TeamMembersDialog } from "@/components/teams/TeamMembersDialog";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Teams() {
-  const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<any>(null);
   const [membersDialogOpen, setMembersDialogOpen] = useState(false);
   const [membersTeam, setMembersTeam] = useState<any>(null);
+  const { canCreate, canEdit } = useAuth();
+  const canManage = canCreate("teams") || canEdit("teams");
 
   const { data: teams, isLoading } = useQuery({
     queryKey: ["teams"],
@@ -35,15 +36,17 @@ export default function Teams() {
               Manage site teams for work order allocation
             </p>
           </div>
-          <Button
-            onClick={() => {
-              setEditingTeam(null);
-              setDialogOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            New Team
-          </Button>
+          {canManage && (
+            <Button
+              onClick={() => {
+                setEditingTeam(null);
+                setDialogOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              New Team
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
@@ -57,6 +60,7 @@ export default function Teams() {
                 key={team.id}
                 className="cursor-pointer transition-colors hover:border-primary"
                 onClick={() => {
+                  if (!canManage) return;
                   setMembersTeam(team);
                   setMembersDialogOpen(true);
                 }}
@@ -73,19 +77,21 @@ export default function Teams() {
                   <p className="text-sm text-muted-foreground line-clamp-2">
                     {team.description || "No description"}
                   </p>
-                  <div className="flex gap-2 mt-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingTeam(team);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  </div>
+                  {canManage && (
+                    <div className="flex gap-2 mt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTeam(team);
+                          setDialogOpen(true);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

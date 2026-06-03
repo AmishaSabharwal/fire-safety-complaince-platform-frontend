@@ -40,6 +40,7 @@ import {
   listWorkOrderDocuments,
   updateWorkOrder,
 } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 type JobTab = "details" | "tasks";
 
@@ -170,6 +171,8 @@ export default function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const workOrderId = String(id || "").trim();
   const [activeTab, setActiveTab] = useState<JobTab>("details");
+  const { canCreate } = useAuth();
+  const canCreateProject = canCreate("projects");
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -339,28 +342,30 @@ export default function JobDetails() {
         </div>
 
         <div className="mb-3 flex justify-end">
-          <Button
-            type="button"
-            className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={
-              !canStartJob || startJobMutation.isPending || isJobInProgress
-            }
-            title={
-              isJobInProgress
-                ? "Job is already in progress"
-                : missingStartJobDocuments.length > 0
-                  ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
-                  : undefined
-            }
-            onClick={() => startJobMutation.mutate()}
-          >
-            <PlayCircle className="h-4 w-4" />
-            {isJobInProgress
-              ? "Job Started"
-              : startJobMutation.isPending
-                ? "Starting..."
-                : "Start Job"}
-          </Button>
+          {canCreateProject && (
+            <Button
+              type="button"
+              className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                !canStartJob || startJobMutation.isPending || isJobInProgress
+              }
+              title={
+                isJobInProgress
+                  ? "Job is already in progress"
+                  : missingStartJobDocuments.length > 0
+                    ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
+                    : undefined
+              }
+              onClick={() => startJobMutation.mutate()}
+            >
+              <PlayCircle className="h-4 w-4" />
+              {isJobInProgress
+                ? "Job Started"
+                : startJobMutation.isPending
+                  ? "Starting..."
+                  : "Start Job"}
+            </Button>
+          )}
         </div>
 
         <Tabs
@@ -518,15 +523,17 @@ export default function JobDetails() {
                   icon={<Users className="h-4 w-4" />}
                   title="Assignment Details"
                   action={
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-950 hover:bg-slate-50"
-                      onClick={() => navigate("/teams")}
-                      aria-label="View team"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
+                    canCreateProject && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-slate-950 hover:bg-slate-50"
+                        onClick={() => navigate("/teams")}
+                        aria-label="View team"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                    )
                   }
                 >
                   <div className="space-y-4">

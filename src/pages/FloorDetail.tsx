@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 const FloorDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -45,7 +46,8 @@ const FloorDetail = () => {
     y: number;
   } | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customers");
   const { data: floor, isLoading } = useQuery({
     queryKey: ["floor", id],
     queryFn: () => getFloor(id!),
@@ -186,38 +188,40 @@ const FloorDetail = () => {
               {building?.name} • {customer?.name}
             </p>
           </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <input
-              type="file"
-              ref={fileInputRef}
-              className="hidden"
-              accept="image/*"
-              onChange={handleFileUpload}
-            />
-            <Button
-              className="w-full sm:w-auto"
-              variant="outline"
-              onClick={() => fileInputRef?.current?.click()}
-              disabled={uploading}
-            >
-              {uploading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="mr-2 h-4 w-4" />
-              )}
-              {floor?.floor_plan_url ? "Replace Plan" : "Upload Plan"}
-            </Button>
-            {floor?.floor_plan_url && (
+          {canAddCustomer && (
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                accept="image/*"
+                onChange={handleFileUpload}
+              />
               <Button
                 className="w-full sm:w-auto"
-                variant={placingAsset ? "secondary" : "default"}
-                onClick={() => setPlacingAsset(!placingAsset)}
+                variant="outline"
+                onClick={() => fileInputRef?.current?.click()}
+                disabled={uploading}
               >
-                <Plus className="mr-2 h-4 w-4" />
-                {placingAsset ? "Cancel Placement" : "Tag Asset"}
+                {uploading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="mr-2 h-4 w-4" />
+                )}
+                {floor?.floor_plan_url ? "Replace Plan" : "Upload Plan"}
               </Button>
-            )}
-          </div>
+              {floor?.floor_plan_url && (
+                <Button
+                  className="w-full sm:w-auto"
+                  variant={placingAsset ? "secondary" : "default"}
+                  onClick={() => setPlacingAsset(!placingAsset)}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  {placingAsset ? "Cancel Placement" : "Tag Asset"}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {placingAsset && (
