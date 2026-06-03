@@ -29,14 +29,7 @@ import { Plus, Users as UsersIcon } from "lucide-react";
 import { listUsers, updateUserRole } from "@/services/users";
 import { useToast } from "@/hooks/use-toast";
 import { AddUserDialog } from "@/components/users/AddUserDialog";
-
-type AppRole =
-  | "admin"
-  | "management"
-  | "surveyor"
-  | "compliance_officer"
-  | "operations"
-  | "site_team";
+import { AppRole } from "@/hooks/useAuth";
 
 const Users = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -93,7 +86,8 @@ const Users = () => {
     "surveyor",
     "compliance_officer",
     "operations",
-    "site_team" as AppRole,
+    "site_team",
+    "finance" as AppRole,
   ];
 
   return (

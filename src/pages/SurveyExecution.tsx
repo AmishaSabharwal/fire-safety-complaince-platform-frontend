@@ -54,6 +54,8 @@ const SurveyExecution = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, boolean>>({});
   const [autoFillBanner, setAutoFillBanner] = useState<string | null>(null);
   const [autoFillApplied, setAutoFillApplied] = useState(false);
+  const { canCreate } = useAuth();
+  const canCreateAssets = canCreate("asset_registry");
 
   const { data: survey, isLoading } = useQuery({
     queryKey: ["survey", id],
@@ -534,7 +536,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -549,7 +551,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -566,7 +568,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -579,7 +581,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -594,7 +596,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -609,7 +611,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -623,7 +625,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
                 <SurveyFormSection
@@ -642,7 +644,7 @@ const SurveyExecution = () => {
                   ]}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
               </>
@@ -664,7 +666,7 @@ const SurveyExecution = () => {
                 ]}
                 formData={formData}
                 onChange={handleFieldChange}
-                disabled={!canEdit}
+                disabled={!canCreateAssets}
                 errors={fieldErrors}
               />
             )}
@@ -678,7 +680,7 @@ const SurveyExecution = () => {
                   fields={fields}
                   formData={formData}
                   onChange={handleFieldChange}
-                  disabled={!canEdit}
+                  disabled={!canCreateAssets}
                   errors={fieldErrors}
                 />
               ))}
@@ -690,7 +692,7 @@ const SurveyExecution = () => {
               ]}
               formData={formData}
               onChange={handleFieldChange}
-              disabled={!canEdit}
+              disabled={!canCreateAssets}
               errors={fieldErrors}
             />
           </TabsContent>
@@ -699,7 +701,7 @@ const SurveyExecution = () => {
             <DefectSelector
               surveyId={id!}
               existingDefects={surveyDefects || []}
-              disabled={!canEdit}
+              disabled={!canCreateAssets}
             />
           </TabsContent>
 
@@ -707,7 +709,7 @@ const SurveyExecution = () => {
             <PhotoCapture
               surveyId={id!}
               photos={surveyPhotos || []}
-              disabled={!canEdit}
+              disabled={!canCreateAssets}
             />
           </TabsContent>
         </Tabs>

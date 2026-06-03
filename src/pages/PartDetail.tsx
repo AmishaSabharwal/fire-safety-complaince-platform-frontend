@@ -23,7 +23,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +36,6 @@ import {
   FileText,
   Download,
   Plus,
-  History,
   Upload,
   Trash2,
   Package,
@@ -100,8 +98,8 @@ const PartDetail = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { isAdmin, isManagement } = useAuth();
-  const canManage = isAdmin || isManagement;
+  const { canCreate } = useAuth();
+  const canAddParts = canCreate("materials_components");
   const [editOpen, setEditOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
   const [versionLabel, setVersionLabel] = useState("");
@@ -336,7 +334,7 @@ const PartDetail = () => {
               {part.manufacturer} {part.part_number && `• ${part.part_number}`}
             </p>
           </div>
-          {canManage && (
+          {canAddParts && (
             <Button variant="outline" onClick={() => setEditOpen(true)}>
               Edit Part
             </Button>
@@ -370,7 +368,7 @@ const PartDetail = () => {
                   />
                 </button>
               ))}
-              {canManage && (
+              {canAddParts && (
                 <label className="rounded-lg border border-dashed h-16 w-16 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary cursor-pointer transition-colors">
                   {uploadingImage ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -389,7 +387,7 @@ const PartDetail = () => {
               )}
             </div>
             {/* Delete button for uploaded images */}
-            {canManage &&
+            {canAddParts &&
               displayImages.some(
                 (img) => img.isUploaded && img.src === activeImage,
               ) && (
@@ -445,7 +443,7 @@ const PartDetail = () => {
             <Card>
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <CardTitle className="text-base">Version History</CardTitle>
-                {canManage && (
+                {canAddParts && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -536,7 +534,7 @@ const PartDetail = () => {
                             <Download className="h-3.5 w-3.5 mr-1" /> View
                           </a>
                         </Button>
-                        {canManage && (
+                        {canAddParts && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -550,7 +548,7 @@ const PartDetail = () => {
                     </div>
                   ) : (
                     <div>
-                      {canManage ? (
+                      {canAddParts ? (
                         <label className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-muted-foreground hover:text-foreground hover:border-primary cursor-pointer transition-colors">
                           {uploadingDoc ? (
                             <Loader2 className="h-5 w-5 animate-spin" />

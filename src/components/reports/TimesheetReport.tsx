@@ -76,6 +76,8 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const [userFilter, setUserFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const canSeeAll = isAdmin || isManagement;
+  const { canCreate } = useAuth();
+  const canAddCustomer = canCreate("customers");
 
   useEffect(() => {
     async function load() {
@@ -111,7 +113,7 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
       setLoading(false);
     }
     load();
-  }, [dateFrom, dateTo]);
+  }, [dateFrom, dateTo, canSeeAll]);
 
   const filtered = entries.filter((e) => {
     if (activityFilter !== "all" && e.activity_type !== activityFilter)

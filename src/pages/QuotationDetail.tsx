@@ -57,6 +57,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
 
 type LinkedQuotation = string | { id: string } | null;
 
@@ -144,6 +145,9 @@ export default function QuotationDetail() {
   const [downloading, setDownloading] = useState(false);
   const [isCustomerBuildingOpen, setIsCustomerBuildingOpen] = useState(false);
   const [isSurveyDetailsOpen, setIsSurveyDetailsOpen] = useState(false);
+  const { isAdmin, isFinance, isOperations } = useAuth();
+  const canManage = isAdmin || isFinance;
+  const canGenerateWorkOrder = isAdmin || isOperations;
 
   // Check if work orders already exist for this quotation
   const { data: existingWorkOrders } = useQuery({
@@ -328,7 +332,7 @@ export default function QuotationDetail() {
             </p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-            {quotation.status === "draft" && (
+            {quotation.status === "draft" && canManage && (
               <>
                 <Button
                   onClick={() => updateStatusMutation.mutate("sent")}
@@ -349,7 +353,7 @@ export default function QuotationDetail() {
                 </Button>
               </>
             )}
-            {quotation.status === "sent" && (
+            {quotation.status === "sent" && canManage && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -389,7 +393,7 @@ export default function QuotationDetail() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            {quotation.status === "accepted" && (
+            {quotation.status === "accepted" && canGenerateWorkOrder && (
               <Button
                 variant="default"
                 onClick={() => generateWorkOrdersMutation.mutate()}
@@ -407,7 +411,7 @@ export default function QuotationDetail() {
                     : "Generate Work Order"}
               </Button>
             )}
-            {quotation.status === "rejected" && (
+            {quotation.status === "rejected" && canManage && (
               <Button variant="secondary" disabled className="w-full sm:w-auto">
                 <XCircle className="h-4 w-4 mr-2" />
                 Rejected

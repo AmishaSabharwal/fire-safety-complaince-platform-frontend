@@ -18,11 +18,14 @@ import { Plus, Search, FileText } from "lucide-react";
 import { listFRAs, FRA } from "@/services/fra";
 import { FRAListStats } from "@/components/fra/FRAListStats";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 const FRAs = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { canCreate } = useAuth();
+  const canAddProject = canCreate("projects");
 
   const { data: fras, isLoading } = useQuery<FRA[]>({
     queryKey: ["fras"],
@@ -77,13 +80,15 @@ const FRAs = () => {
               Manage and track building projects & assessments
             </p>
           </div>
-          <Button
-            onClick={() => navigate("/fra/new")}
-            className="w-full sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Project
-          </Button>
+          {canAddProject && (
+            <Button
+              onClick={() => navigate("/fra/new")}
+              className="w-full sm:w-auto"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Project
+            </Button>
+          )}
         </div>
 
         <FRAListStats

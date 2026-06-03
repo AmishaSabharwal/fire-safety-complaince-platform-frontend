@@ -1,5 +1,5 @@
 ﻿import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -14,16 +14,12 @@ import {
   MapPin,
   Phone,
   Users,
-  RotateCcw,
 } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -83,7 +79,6 @@ export default function WorkOrderDetails() {
   const [completionCheckIn, setCompletionCheckIn] = useState("");
   const [completionConfirmed, setCompletionConfirmed] = useState(false);
   const [hasCompletionSignature, setHasCompletionSignature] = useState(false);
-  const completionSigCanvas = useRef<SignatureCanvas | null>(null);
 
   const { data: wo, isLoading: woLoading } = useQuery({
     queryKey: ["work-order-details", workOrderId],
@@ -164,43 +159,6 @@ export default function WorkOrderDetails() {
     completionConfirmed,
     hasCompletionSignature,
   ]);
-
-  const completeMutation = useMutation({
-    mutationFn: async () => {
-      if (String((wo as any)?.status) === "completed")
-        throw new Error("Work order is already completed");
-      if (!completionFirstName.trim())
-        throw new Error("First Name is required");
-      if (!completionCheckIn) throw new Error("Check-In is required");
-      if (!completionConfirmed) throw new Error("Please confirm the statement");
-      if (!hasCompletionSignature)
-        throw new Error("Supervisor Signature is required");
-      if (defectStats.total > 0 && defectStats.completed < defectStats.total) {
-        throw new Error("Complete all defects before submitting");
-      }
-
-      return await updateWorkOrder(workOrderId, {
-        status: "completed",
-        completed_at: new Date().toISOString(),
-        completion_notes: completionNotes || null,
-      } as any);
-    },
-    onSuccess: async () => {
-      toast.success("Work order marked completed");
-      await queryClient.invalidateQueries({
-        queryKey: ["work-order-details", workOrderId],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["work-order-detail", workOrderId],
-      });
-      await queryClient.invalidateQueries({ queryKey: ["work-orders"] });
-    },
-    onError: (err: any) => toast.error(err?.message || "Failed to complete"),
-  });
-
-  const teamMemberUserIds = useMemo(() => {
-    return (teamMembers as any[]).map((m: any) => m?.user).filter(Boolean);
-  }, [teamMembers]);
 
   const workflowSteps = useMemo(() => {
     const createdAt = safeDateTimeLabel((wo as any)?.created_at);
