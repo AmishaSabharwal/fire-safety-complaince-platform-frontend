@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   createPart,
@@ -7,6 +7,7 @@ import {
   listPartComponents,
   addPartComponent,
   removePartComponent,
+  validatePart,
 } from "@/services/parts";
 import { uploadAndGetUrl } from "@/services/files";
 import {
@@ -88,6 +89,7 @@ export const PartDialog = ({
   const [guideFile, setGuideFile] = useState<File | null>(null);
   const [datasheetFile, setDatasheetFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const validationTimers = useRef<Record<string, number>>({});
 
   // Fetch available child parts (non-assembly, active)
   const { data: availableParts } = useQuery({
@@ -140,6 +142,16 @@ export const PartDialog = ({
     setDatasheetFile(null);
     setErrors({});
   }, [part, open]);
+
+  useEffect(() => {
+    const timers = validationTimers.current;
+
+    return () => {
+      Object.values(timers).forEach((timerId) => {
+        window.clearTimeout(timerId);
+      });
+    };
+  }, []);
 
   useEffect(() => {
     if (existingChildren) {
@@ -231,15 +243,48 @@ export const PartDialog = ({
     },
   });
 
-  const set = (key: string, value: string | boolean) => (
-    setForm((f) => ({ ...f, [key]: value })),
-    setErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    })
-  );
+  const getBackendErrorMessage = (err: any, key: string) => {
+    const backendErrors =
+      err?.data && typeof err.data === "object" ? err.data : {};
+    const value = backendErrors[key];
+
+    if (Array.isArray(value)) return value[0];
+    if (typeof value === "string") return value;
+    return "";
+  };
+
+  const validateField = (key: string, value: string | boolean) => {
+    window.clearTimeout(validationTimers.current[key]);
+
+    validationTimers.current[key] = window.setTimeout(async () => {
+      const payload: Record<string, string | boolean> = { [key]: value };
+
+      if (isEdit && part?.id) {
+        payload.id = part.id;
+      }
+
+      try {
+        await validatePart(payload as any);
+        setErrors((prev) => {
+          if (!prev[key]) return prev;
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+      } catch (err: any) {
+        const message = getBackendErrorMessage(err, key);
+
+        if (!message) return;
+
+        setErrors((prev) => ({ ...prev, [key]: message }));
+      }
+    }, 250);
+  };
+
+  const set = (key: string, value: string | boolean) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    validateField(key, value);
+  };
 
   const categoryLabel = (cat: string) =>
     cat.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -392,6 +437,7 @@ export const PartDialog = ({
               <Input
                 value={form.fire_rating}
                 onChange={(e) => set("fire_rating", e.target.value)}
+                placeholder="e.g. FD30, FD60, FD90"
               />
               {errors.fire_rating && (
                 <p className="text-sm text-destructive mt-1">
