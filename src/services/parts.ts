@@ -82,6 +82,10 @@ export async function updatePart(
   return res.data;
 }
 
+export async function validatePart(data: Partial<Part>): Promise<void> {
+  await api.post("/api/parts/validate/", data);
+}
+
 export async function deletePart(id: string): Promise<void> {
   await api.delete(`/api/parts/${id}/`);
 }
