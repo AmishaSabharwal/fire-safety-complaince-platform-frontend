@@ -15,9 +15,15 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   team: TeamLike | null;
+  readOnly: boolean;
 };
 
-export function TeamMembersDialog({ open, onOpenChange, team }: Props) {
+export function TeamMembersDialog({
+  open,
+  onOpenChange,
+  team,
+  readOnly,
+}: Props) {
   if (!team) return null;
 
   return (
@@ -27,7 +33,7 @@ export function TeamMembersDialog({ open, onOpenChange, team }: Props) {
           <DialogTitle>Add Team Members — {team.name}</DialogTitle>
         </DialogHeader>
         <div className="max-h-[75vh] overflow-y-auto">
-          <TeamMembersPanel teamId={team.id} />
+          <TeamMembersPanel teamId={team.id} readOnly={readOnly} />
         </div>
       </DialogContent>
     </Dialog>
