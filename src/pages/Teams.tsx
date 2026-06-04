@@ -60,7 +60,6 @@ export default function Teams() {
                 key={team.id}
                 className="cursor-pointer transition-colors hover:border-primary"
                 onClick={() => {
-                  if (!canManage) return;
                   setMembersTeam(team);
                   setMembersDialogOpen(true);
                 }}
@@ -111,6 +110,7 @@ export default function Teams() {
             if (!open) setMembersTeam(null);
           }}
           team={membersTeam}
+          readOnly={!canManage}
         />
 
         <TeamDialog
