@@ -117,3 +117,47 @@ export async function getOverdueKPIs(): Promise<OverdueKPIResponse> {
   );
   return res.data;
 }
+
+export interface FinanceKPIResponse {
+  quotations: {
+    total_value: number;
+    accepted_value: number;
+    pending_value: number;
+    avg_value: number;
+    draft_count: number;
+    sent_count: number;
+    accepted_count: number;
+    rejected_count: number;
+    expired_count: number;
+  };
+  surveys_awaiting_quote: number;
+  monthly_trends: Array<{
+    month: string;
+    year: number;
+    revenue: number;
+  }>;
+}
+
+export async function getFinanceKPIs(): Promise<FinanceKPIResponse> {
+  const res = await api.get<{ data: FinanceKPIResponse }>(
+    "/api/dashboard/finance-kpis/",
+  );
+  return res.data;
+}
+
+export interface AssetComplianceKPIResponse {
+  compliant: number;
+  non_compliant: number;
+  requires_inspection: number;
+  not_inspected: number;
+  work_in_progress: number;
+  total: number;
+  compliance_rate: number;
+}
+
+export async function getAssetComplianceKPIs(): Promise<AssetComplianceKPIResponse> {
+  const res = await api.get<{ data: AssetComplianceKPIResponse }>(
+    "/api/dashboard/asset-compliance-kpis/",
+  );
+  return res.data;
+}

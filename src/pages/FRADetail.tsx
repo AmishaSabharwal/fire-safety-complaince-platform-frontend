@@ -421,7 +421,7 @@ const FRADetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {canCreate("surveys") && (
+            {canCreate("surveys") && !showSurveyReport && buildingSurveyId && (
               <Button
                 className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                 onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}

@@ -50,7 +50,7 @@ export const AppSidebar = () => {
       title: "Dashboard",
       url: "/",
       icon: Home,
-      show: roles.length > 0,
+      show: roles.length > 0 && (!isComplianceOfficer || roles.length > 1),
     },
     {
       title: "Customers",

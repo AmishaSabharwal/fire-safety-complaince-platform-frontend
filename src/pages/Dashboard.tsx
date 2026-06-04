@@ -1,5 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -13,6 +14,13 @@ import {
   Users,
   Wrench,
   Bug,
+  ChevronRight,
+  Building,
+  Calendar as CalendarIcon,
+  Receipt,
+  Clock,
+  Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { SurveyStatusChart } from "@/components/dashboard/SurveyStatusChart";
@@ -22,6 +30,13 @@ import { InspectionChart } from "@/components/dashboard/InspectionChart";
 import { JobCompletionChart } from "@/components/dashboard/JobCompletionChart";
 import { useEffect, useState } from "react";
 import { DefectDetectionChart } from "@/components/dashboard/DefectDetectionChart";
+import { ComplianceChart } from "@/components/dashboard/ComplianceChart";
+import { SectionHeader } from "@/components/dashboard/SectionHeader";
+import {
+  SurveyProgressCard,
+  DefectDetectionCard,
+  OverdueKPICard,
+} from "@/components/dashboard/ComplianceOfficerWidgets";
 import {
   getCustomer,
   getDefectKPIs,
@@ -34,31 +49,147 @@ import {
 } from "@/services/dashboard";
 import { Calendar } from "@/components/dashboard/Calendar";
 
-import { useDashboardStats } from "@/hooks/useDashboardStats";
+import {
+  useDashboardStats,
+  useMySurveys,
+  useFinanceKPIs,
+  useAssetComplianceKPIs,
+} from "@/hooks/useDashboardStats";
 import { getSurveyProductivity } from "@/services/dashboard";
+import { FinanceCharts } from "@/components/dashboard/FinanceCharts";
 
-// ─── Refined Premium Section Header ───────────────────────────────────────────
-const SectionHeader = ({
-  icon: Icon,
-  title,
-  subtitle,
-}: {
-  icon: React.ElementType;
-  title: string;
-  subtitle: string;
-}) => (
-  <div className="flex items-center gap-3 border-b border-border/60 pb-3 mb-5">
-    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/5 text-primary ring-1 ring-primary/10">
-      <Icon className="h-4.5 w-4.5" />
+// ─── Premium My Active Surveys Card Component ──────────────────────────────────
+const MyActiveSurveysCard = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { data: surveys, isLoading } = useMySurveys(user?.id);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between pb-2">
+          <div>
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+              Active Assignments
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Loading your current worklist...
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="flex items-center justify-between p-3 border border-border/40 rounded-xl"
+            >
+              <div className="space-y-2 w-full">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const activeSurveys = (surveys || [])
+    .filter((s) => s.status === "draft" || s.status === "in_progress")
+    .slice(0, 4);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between pb-2 border-b border-border/40">
+        <div>
+          <h3 className="text-sm font-bold tracking-tight text-foreground">
+            Active Assignments
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Your current draft or in-progress inspections
+          </p>
+        </div>
+        <span
+          className="text-xs font-medium text-primary hover:underline cursor-pointer"
+          onClick={() => navigate("/surveys")}
+        >
+          View all
+        </span>
+      </div>
+
+      {activeSurveys.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-8 text-center">
+          <ClipboardCheck className="h-8 w-8 text-muted-foreground/50 mb-2" />
+          <p className="text-sm font-medium text-muted-foreground">
+            No active surveys
+          </p>
+          <p className="text-xs text-muted-foreground max-w-xs mt-1">
+            You are all caught up on your scheduled surveys.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {activeSurveys.map((survey) => (
+            <div
+              key={survey.id}
+              onClick={() => navigate(`/building-survey/${survey.id}`)}
+              className="flex items-center justify-between p-3 border border-border/40 rounded-xl bg-background/50 hover:bg-accent/40 hover:scale-[1.01] transition-all duration-300 cursor-pointer group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/5 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+                  <Building className="h-4 w-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold text-foreground leading-none group-hover:text-primary transition-colors">
+                    {survey.building_name}
+                  </h4>
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    {survey.customer_name}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold border ${
+                      survey.status === "draft"
+                        ? "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-500"
+                        : survey.status === "in_progress"
+                          ? "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:text-blue-500"
+                          : survey.status === "completed"
+                            ? "bg-green-500/10 text-green-600 border-green-500/20 dark:text-green-500"
+                            : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-500"
+                    }`}
+                  >
+                    {survey.status === "draft"
+                      ? "Draft"
+                      : survey.status === "in_progress"
+                        ? "In Progress"
+                        : survey.status === "completed"
+                          ? "Completed"
+                          : "Submitted"}
+                  </span>
+                  <p className="text-[10px] text-muted-foreground mt-1 flex items-center justify-end gap-1">
+                    <CalendarIcon className="h-3.5 w-3.5" />
+                    {new Date(survey.survey_date).toLocaleDateString(
+                      undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                      },
+                    )}
+                  </p>
+                </div>
+                <ChevronRight className="h-4 w-4 text-muted-foreground/75 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-    <div>
-      <h2 className="text-base font-semibold tracking-tight text-foreground">
-        {title}
-      </h2>
-      <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
-    </div>
-  </div>
-);
+  );
+};
 
 // ─── Job Completion Card ──────────────────────────────────────────────────────
 const JobCompletionCard = () => {
@@ -134,7 +265,10 @@ const CustomerRegistrationCard = () => {
 type ViewType = "surveyor" | "team" | "member";
 
 const UnifiedCalendarCard = () => {
-  const [view, setView] = useState<ViewType>("surveyor");
+  const { isComplianceOfficer } = useAuth();
+  const [view, setView] = useState<ViewType>(
+    isComplianceOfficer ? "member" : "surveyor",
+  );
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -176,186 +310,35 @@ const UnifiedCalendarCard = () => {
 
   return (
     <>
-      <Calendar events={events} onViewChange={setView} />
+      <Calendar
+        events={events}
+        onViewChange={setView}
+        allowedTypes={
+          isComplianceOfficer ? ["member"] : ["surveyor", "team", "member"]
+        }
+      />
     </>
-  );
-};
-
-const SurveyProgressCard = () => {
-  const [surveyData, setSurveyData] = useState({
-    draft: 0,
-    in_progress: 0,
-    completed: 0,
-    submitted: 0,
-  });
-
-  useEffect(() => {
-    const loadSurveyCoverage = async () => {
-      try {
-        const res = await getInspectionCoverage();
-
-        setSurveyData({
-          draft: res.breakdown.draft || 0,
-          in_progress: res.breakdown.in_progress || 0,
-          completed: res.breakdown.completed || 0,
-          submitted: res.breakdown.submitted || 0,
-        });
-      } catch (err) {
-        console.error("Inspection coverage error:", err);
-      }
-    };
-
-    loadSurveyCoverage();
-  }, []);
-
-  return <SurveyStatusChart data={surveyData} />;
-};
-
-const DefectDetectionCard = () => {
-  const [defectData, setDefectData] = useState({
-    closed: 0,
-    in_progress: 0,
-    pending: 0,
-  });
-
-  useEffect(() => {
-    const loadDefectKPIs = async () => {
-      try {
-        const res = await getDefectKPIs();
-
-        setDefectData({
-          closed: res.closed_defects || 0,
-          in_progress: res.defect_work_in_progress || 0,
-          pending: res.pending_defects || 0,
-        });
-      } catch (err) {
-        console.error("Defect KPI error:", err);
-      }
-    };
-
-    loadDefectKPIs();
-  }, []);
-
-  return <DefectDetectionChart data={defectData} />;
-};
-
-// ─── Compact High-End SaaS Risk Matrix ────────────────────────────────────────
-const OverdueKPICard = () => {
-  const [data, setData] = useState<any>(null);
-
-  useEffect(() => {
-    getOverdueKPIs().then(setData).catch(console.error);
-  }, []);
-
-  if (!data) return <Skeleton className="h-[250px] w-full rounded-xl" />;
-
-  return (
-    <Card className="h-full border border-border/50 bg-card shadow-sm flex flex-col justify-between">
-      <CardHeader className="pb-3 pt-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              System Risk Vectors
-            </CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              Real-time bottleneck telemetry
-            </CardDescription>
-          </div>
-          <div className="h-2 w-2 rounded-full bg-destructive animate-pulse" />
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-4 pt-0 space-y-2.5">
-        {/* Row 1: Overdue Work Orders */}
-        <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">
-              Overdue Work Orders
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">
-              Requires immediate execution
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-destructive">
-              {data.overdue_work_orders}
-            </span>
-            <span className="text-[10px] font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
-              Critical
-            </span>
-          </div>
-        </div>
-
-        {/* Row 2: Work Orders Due This Week */}
-        <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">
-              Work Orders Due This Week
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">
-              Upcoming maintenance milestones
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-amber-600">
-              {data.work_orders_due_this_week}
-            </span>
-            <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
-              Warning
-            </span>
-          </div>
-        </div>
-
-        {/* Row 3: Assets Overdue Inspection */}
-        <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">
-              Assets Overdue Inspection
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">
-              Compliance timeline breached
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-destructive">
-              {data.assets_overdue_inspection}
-            </span>
-            <span className="text-[10px] font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
-              Critical
-            </span>
-          </div>
-        </div>
-
-        {/* Row 4: Assets Due Next 30 Days */}
-        <div className="flex items-center justify-between p-3 rounded-lg border border-border/40 bg-secondary/5 hover:bg-secondary/10 transition-colors">
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground">
-              Assets Due Next 30 Days
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-0.5">
-              Long-term compliance queue
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-foreground">
-              {data.assets_inspection_due_30d}
-            </span>
-            <span className="text-[10px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded uppercase tracking-wider">
-              Pipeline
-            </span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 };
 
 // ─── Main Dashboard Component ───────────────────────────────────────────────────
 const Dashboard = () => {
-  const { roles, profile, isAdmin, isManagement } = useAuth();
+  const { roles, profile, isAdmin, isManagement, isSurveyor, isFinance } =
+    useAuth();
 
   const { data: statsData, isLoading: statsLoading } = useDashboardStats();
+  const { data: financeKPIs, isLoading: financeLoading } =
+    useFinanceKPIs(isFinance);
+
   const [surveyProductivity, setSurveyProductivity] = useState(0);
+  const [surveyorStats, setSurveyorStats] = useState({
+    total: 0,
+    draft: 0,
+    in_progress: 0,
+    completed: 0,
+    submitted: 0,
+  });
+  const [surveyorStatsLoading, setSurveyorStatsLoading] = useState(false);
 
   useEffect(() => {
     if (isAdmin || isManagement) {
@@ -366,6 +349,24 @@ const Dashboard = () => {
         .catch(console.error);
     }
   }, [isAdmin, isManagement]);
+
+  useEffect(() => {
+    if (isSurveyor) {
+      setSurveyorStatsLoading(true);
+      getInspectionCoverage()
+        .then((res) => {
+          setSurveyorStats({
+            total: res.total || 0,
+            draft: res.breakdown?.draft || 0,
+            in_progress: res.breakdown?.in_progress || 0,
+            completed: res.breakdown?.completed || 0,
+            submitted: res.breakdown?.submitted || 0,
+          });
+        })
+        .catch(console.error)
+        .finally(() => setSurveyorStatsLoading(false));
+    }
+  }, [isSurveyor]);
 
   if (roles.length === 0) {
     return (
@@ -408,7 +409,9 @@ const Dashboard = () => {
 
         {/* ── Unified Statistics Card Row ── */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statsLoading ? (
+          {statsLoading ||
+          (isSurveyor && surveyorStatsLoading) ||
+          (isFinance && financeLoading) ? (
             <>
               {[1, 2, 3, 4].map((i) => (
                 <Card key={i} className="border-border/50 shadow-sm">
@@ -422,6 +425,67 @@ const Dashboard = () => {
                   </CardContent>
                 </Card>
               ))}
+            </>
+          ) : isSurveyor ? (
+            <>
+              <StatsCard
+                title="Assigned Surveys"
+                value={surveyorStats.total}
+                description="Total inspection visits assigned to you"
+                icon={ClipboardCheck}
+              />
+              <StatsCard
+                title="Draft Surveys"
+                value={surveyorStats.draft}
+                description="Inspections requiring attention and submission"
+                icon={AlertTriangle}
+                iconClassName="text-amber-500"
+              />
+              <StatsCard
+                title="In Progress"
+                value={surveyorStats.in_progress}
+                description="Surveys currently active on field"
+                icon={Wrench}
+                iconClassName="text-blue-500"
+              />
+              <StatsCard
+                title="Submitted / Completed"
+                value={surveyorStats.submitted + surveyorStats.completed}
+                description="Successfully finished reports"
+                icon={ClipboardCheck}
+                iconClassName="text-green-500"
+              />
+            </>
+          ) : isFinance ? (
+            <>
+              <StatsCard
+                title="Realized Revenue"
+                value={`£${(financeKPIs?.quotations.accepted_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                description={`${financeKPIs?.quotations.accepted_count || 0} accepted quotations`}
+                icon={Receipt}
+                iconClassName="text-green-500"
+              />
+              <StatsCard
+                title="Pipeline Revenue"
+                value={`£${(financeKPIs?.quotations.pending_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                description={`${financeKPIs?.quotations.sent_count || 0} pending sent/drafts`}
+                icon={Sparkles}
+                iconClassName="text-blue-500"
+              />
+              <StatsCard
+                title="Average Quotation"
+                value={`£${(financeKPIs?.quotations.avg_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                description="Across all generated quotations"
+                icon={TrendingUp}
+                iconClassName="text-amber-500"
+              />
+              <StatsCard
+                title="Surveys Awaiting Quote"
+                value={financeKPIs?.surveys_awaiting_quote || 0}
+                description="Completed surveys awaiting quotes"
+                icon={ClipboardCheck}
+                iconClassName="text-destructive"
+              />
             </>
           ) : (
             <>
@@ -488,7 +552,7 @@ const Dashboard = () => {
         )}
 
         {/* ── Section 2: Core Inspection Run-Times ── */}
-        {showAdminManagement && hasData && (
+        {(showAdminManagement || isSurveyor) && hasData && (
           <div className="space-y-3">
             <SectionHeader
               icon={ClipboardCheck}
@@ -497,7 +561,7 @@ const Dashboard = () => {
             />
             <div className="grid gap-6 md:grid-cols-2">
               <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-                <InspectionChart />
+                {isSurveyor ? <MyActiveSurveysCard /> : <InspectionChart />}
               </div>
               <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
                 <SurveyProgressCard />
@@ -507,30 +571,44 @@ const Dashboard = () => {
         )}
 
         {/* ── Section 4 & 5: Defect Diagnostics & Pipeline Execution ── */}
-        <div className="space-y-3">
-          <SectionHeader
-            icon={Bug}
-            title="Operational System Diagnostics"
-            subtitle="Defect accurate spotting arrays and work execution completion trajectories"
-          />
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
-                Defect Tracking Array
+        {showAdminManagement && (
+          <div className="space-y-3">
+            <SectionHeader
+              icon={Bug}
+              title="Operational System Diagnostics"
+              subtitle="Defect accurate spotting arrays and work execution completion trajectories"
+            />
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
+                  Defect Tracking Array
+                </div>
+                <DefectDetectionCard />
               </div>
-              <DefectDetectionCard />
-            </div>
-            <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
-                Work Order Analytics Execution
+              <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 mb-2">
+                  Work Order Analytics Execution
+                </div>
+                <JobCompletionCard />
               </div>
-              <JobCompletionCard />
             </div>
           </div>
-        </div>
+        )}
+
+        {/* ── Finance Role Section: Financial Insights ── */}
+        {isFinance && (
+          <div className="space-y-4">
+            <SectionHeader
+              icon={Receipt}
+              title="Financial Insights"
+              subtitle="Overview of quotation pipeline status and historical monthly revenue streams"
+            />
+            <FinanceCharts data={financeKPIs} isLoading={financeLoading} />
+          </div>
+        )}
 
         {/* ── Fallback Setup Guide (Empty state condition) ── */}
-        {!hasData && !statsLoading && (
+        {!hasData && !statsLoading && !isFinance && (
           <Card className="border border-dashed border-muted-foreground/40 bg-secondary/5 shadow-inner rounded-xl">
             <CardHeader>
               <CardTitle className="text-base font-bold">
@@ -559,16 +637,18 @@ const Dashboard = () => {
         )}
 
         {/* ── Section 6: Surveyor Schedule Platform Calendar ── */}
-        <div className="space-y-3">
-          <SectionHeader
-            icon={ClipboardCheck}
-            title="Surveyor Schedule"
-            subtitle="Assigned on-field surveys and upcoming property code inspections"
-          />
-          <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
-            <UnifiedCalendarCard />
+        {!isFinance && (
+          <div className="space-y-3">
+            <SectionHeader
+              icon={ClipboardCheck}
+              title="Surveyor Schedule"
+              subtitle="Assigned on-field surveys and upcoming property code inspections"
+            />
+            <div className="p-4 border border-border/50 bg-card rounded-xl shadow-sm">
+              <UnifiedCalendarCard />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </AppLayout>
   );

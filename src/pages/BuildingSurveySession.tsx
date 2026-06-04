@@ -533,24 +533,25 @@ export default function BuildingSurveySession() {
               </div>
             )}
           </div>
-          {canCreateSurveys && (
-            <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
-              <Button
-                className="w-full sm:w-auto"
-                onClick={() => setShowSubmitDialog(true)}
-                disabled={
-                  !allAssetsCompleted ||
-                  submitMutation.isPending ||
-                  buildingSurvey?.status === "submitted"
-                }
-              >
-                <Send className="h-4 w-4 mr-2" />
-                {buildingSurvey?.status === "submitted"
-                  ? "Submitted"
-                  : "Submit Survey"}
-              </Button>
-            </div>
-          )}
+          {canCreateSurveys &&
+            buildingSurvey?.status !== "quotation_created" && (
+              <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+                <Button
+                  className="w-full sm:w-auto"
+                  onClick={() => setShowSubmitDialog(true)}
+                  disabled={
+                    !allAssetsCompleted ||
+                    submitMutation.isPending ||
+                    buildingSurvey?.status === "submitted"
+                  }
+                >
+                  <Send className="h-4 w-4 mr-2" />
+                  {buildingSurvey?.status === "submitted"
+                    ? "Submitted"
+                    : "Submit Survey"}
+                </Button>
+              </div>
+            )}
         </div>
 
         <Card>
