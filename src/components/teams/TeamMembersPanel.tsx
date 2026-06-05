@@ -19,14 +19,22 @@ import { listUsers } from "@/services/users";
 import { AddUserDialog } from "@/components/users/AddUserDialog";
 import { toast } from "sonner";
 import { UserPlus, Shield, Users } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
-export function TeamMembersPanel({ teamId }: { teamId: string }) {
+export function TeamMembersPanel({
+  teamId,
+  readOnly,
+}: {
+  teamId: string;
+  readOnly: boolean;
+}) {
   const queryClient = useQueryClient();
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedRole, setSelectedRole] = useState<"member" | "leader">(
     "member",
   );
   const [addUserOpen, setAddUserOpen] = useState(false);
+  const { user } = useAuth();
 
   const { data: members, isLoading } = useQuery({
     queryKey: ["team-members", teamId],
@@ -51,7 +59,7 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
   const { data: availableUsers } = useQuery({
     queryKey: ["available-team-users", teamId, memberUserIdsKey],
     queryFn: async () => {
-      const allUsers = await listUsers();
+      const allUsers = await listUsers({ filter: "site_team" });
       const memberUserIds = new Set((members || []).map((m: any) => m.user));
       return allUsers.filter((u: any) => !memberUserIds.has(u.id));
     },
@@ -118,41 +126,43 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Add member */}
-        <div className="flex gap-2">
-          <Select value={selectedUser} onValueChange={setSelectedUser}>
-            <SelectTrigger className="flex-1">
-              <SelectValue placeholder="Select user" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableUsers?.map((u: any) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.full_name || u.email}
+        {!readOnly && (
+          <div className="flex gap-2">
+            <Select value={selectedUser} onValueChange={setSelectedUser}>
+              <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Select user" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableUsers?.map((u: any) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.full_name || u.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={selectedRole}
+              onValueChange={(v) => setSelectedRole(v as "member" | "leader")}
+            >
+              <SelectTrigger className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="member">Member</SelectItem>
+                <SelectItem value="leader" disabled={!!teamLeadMemberId}>
+                  Lead
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={selectedRole}
-            onValueChange={(v) => setSelectedRole(v as "member" | "leader")}
-          >
-            <SelectTrigger className="w-28">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="member">Member</SelectItem>
-              <SelectItem value="leader" disabled={!!teamLeadMemberId}>
-                Lead
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            size="icon"
-            disabled={!selectedUser || addMutation.isPending}
-            onClick={() => addMutation.mutate()}
-          >
-            <UserPlus className="h-4 w-4" />
-          </Button>
-        </div>
+              </SelectContent>
+            </Select>
+            <Button
+              size="icon"
+              disabled={!selectedUser || addMutation.isPending}
+              onClick={() => addMutation.mutate()}
+            >
+              <UserPlus className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
 
         {(availableUsers?.length || 0) === 0 && (
           <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2">
@@ -177,44 +187,56 @@ export function TeamMembersPanel({ teamId }: { teamId: string }) {
           <p className="text-sm text-muted-foreground">No members yet</p>
         ) : (
           <div className="space-y-2">
-            {members?.map((m: any) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between py-2 px-3 rounded-md bg-muted/50"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">
-                    {m.user_name || m.user_email}
-                  </span>
-                  {m.role === "leader" && (
-                    <Badge variant="default" className="text-[10px]">
-                      <Shield className="h-3 w-3 mr-1" />
-                      Lead
-                    </Badge>
+            {members?.map((m: any) => {
+              const isMe = m.user === Number(user?.id);
+
+              return (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between py-2 px-3 rounded-md bg-muted/50"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">
+                      {m.user_name || m.user_email}
+                    </span>
+                    {m.role === "leader" && (
+                      <Badge variant="default" className="text-[10px]">
+                        <Shield className="h-3 w-3 mr-1" />
+                        Lead
+                      </Badge>
+                    )}
+                    {isMe && (
+                      <Badge variant="outline" className="ml-auto text-[10px]">
+                        You
+                      </Badge>
+                    )}
+                  </div>
+                  {!readOnly && (
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={toggleLead.isPending}
+                        onClick={() =>
+                          toggleLead.mutate({
+                            memberId: m.id,
+                            currentRole: m.role || "member",
+                            existingLeaderIds: (members || [])
+                              .filter(
+                                (x: any) =>
+                                  x.role === "leader" && x.id !== m.id,
+                              )
+                              .map((x: any) => x.id),
+                          })
+                        }
+                      >
+                        {m.role === "leader" ? "Demote" : "Make Lead"}
+                      </Button>
+                    </div>
                   )}
                 </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={toggleLead.isPending}
-                    onClick={() =>
-                      toggleLead.mutate({
-                        memberId: m.id,
-                        currentRole: m.role || "member",
-                        existingLeaderIds: (members || [])
-                          .filter(
-                            (x: any) => x.role === "leader" && x.id !== m.id,
-                          )
-                          .map((x: any) => x.id),
-                      })
-                    }
-                  >
-                    {m.role === "leader" ? "Demote" : "Make Lead"}
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
