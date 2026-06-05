@@ -233,8 +233,6 @@ export default function ComplianceDashboard() {
                 </div>
               </div>
             )}
-
-
           </>
         )}
       </div>
