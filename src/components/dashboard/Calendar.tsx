@@ -342,9 +342,7 @@ export const Calendar = ({
                   {dayEvents.map((e) => (
                     <div
                       key={e.id}
-                      onClick={() =>
-                        e.url && navigate(`/building-survey${e.url}/`)
-                      }
+                      onClick={() => e.url && navigate(e.url)}
                       className={cn(
                         "p-2 rounded-md border text-xs shadow-sm cursor-pointer hover:opacity-90 transition",
                         mapEventClass(e.className, e.status),
@@ -414,9 +412,7 @@ export const Calendar = ({
                     {dayEvents.slice(0, 3).map((e) => (
                       <div
                         key={e.id}
-                        onClick={() =>
-                          e.url && navigate(`/building-survey${e.url}/`)
-                        }
+                        onClick={() => e.url && navigate(e.url)}
                         className={cn(
                           "px-2 py-3.0 rounded-md text-[20px] font-semibold truncate mb-1 border cursor-pointer hover:opacity-90 transition shadow-sm",
                           mapEventClass(e.className, e.status),

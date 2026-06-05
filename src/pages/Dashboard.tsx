@@ -290,9 +290,11 @@ const UnifiedCalendarCard = () => {
           date: item.date || item.survey_date,
           status: item.status,
           url:
-            item.status === "submitted"
-              ? `/${item.survey_id || item.id}/report`
-              : `/${item.survey_id || item.id}`,
+            item.type === "work_order"
+              ? `/work-orders/jobs/${item.id}/details`
+              : item.status === "submitted"
+                ? `/building-survey/${item.survey_id || item.id}/report`
+                : `/building-survey/${item.survey_id || item.id}`,
         })) || [];
 
       setEvents(formatted);

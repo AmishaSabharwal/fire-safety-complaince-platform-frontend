@@ -534,21 +534,17 @@ export default function BuildingSurveySession() {
             )}
           </div>
           {canCreateSurveys &&
-            buildingSurvey?.status !== "quotation_created" && (
+            ["draft", "in_progress", "completed"].includes(
+              buildingSurvey?.status,
+            ) && (
               <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
                 <Button
                   className="w-full sm:w-auto"
                   onClick={() => setShowSubmitDialog(true)}
-                  disabled={
-                    !allAssetsCompleted ||
-                    submitMutation.isPending ||
-                    buildingSurvey?.status === "submitted"
-                  }
+                  disabled={!allAssetsCompleted || submitMutation.isPending}
                 >
                   <Send className="h-4 w-4 mr-2" />
-                  {buildingSurvey?.status === "submitted"
-                    ? "Submitted"
-                    : "Submit Survey"}
+                  Submit Survey
                 </Button>
               </div>
             )}
