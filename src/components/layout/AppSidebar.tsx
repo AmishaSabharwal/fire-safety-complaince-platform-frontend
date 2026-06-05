@@ -63,7 +63,13 @@ export const AppSidebar = () => {
       title: "Asset Registry",
       url: "/assets",
       icon: Package,
-      show: isAdmin || isManagement || isSurveyor || isSiteTeam || isContractor || isCustomer,
+      show:
+        isAdmin ||
+        isManagement ||
+        isSurveyor ||
+        isSiteTeam ||
+        isContractor ||
+        isCustomer,
     },
     {
       title: "Materials & Components",
@@ -187,7 +193,7 @@ export const AppSidebar = () => {
       title: "Teams",
       url: "/teams",
       icon: Users,
-      show: isAdmin || isManagement || isOperations || isSiteTeam,
+      show: isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
     },
     {
       title: "Users",

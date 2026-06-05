@@ -50,13 +50,17 @@ const statusLabels: Record<string, string> = {
 };
 
 const Timesheets = () => {
-  const { user, canCreate, isContractor } = useAuth();
+  const { user, isAdmin, isManagement, isSiteTeam } = useAuth();
   const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const canAddLog = canCreate("timesheets") && !isContractor;
+
+  // Matrix: Admin and Site Team can write (Log Time / Submit)
+  const canAddLog = isAdmin || isSiteTeam;
+  // Matrix: Admin and Management can approve timesheets
+  const canApprove = isAdmin || isManagement;
 
   const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), {
     weekStartsOn: 1,
@@ -110,6 +114,16 @@ const Timesheets = () => {
     }
   };
 
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTimesheet(id);
+      toast.success("Entry deleted");
+      queryClient.invalidateQueries({ queryKey: ["timesheets"] });
+    } catch {
+      toast.error("Failed to delete");
+    }
+  };
+
   const openAddForDate = (date: Date) => {
     setEditEntry(null);
     setSelectedDate(date);
@@ -151,8 +165,9 @@ const Timesheets = () => {
         <Tabs defaultValue="my-time">
           <TabsList>
             <TabsTrigger value="my-time">My Timesheet</TabsTrigger>
-            {canAddLog && (
+            {canApprove && (
               <TabsTrigger value="approvals">Approvals</TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="my-time" className="space-y-4">
@@ -302,7 +317,7 @@ const Timesheets = () => {
             </Card>
           </TabsContent>
 
-          {canAddLog && (
+          {canApprove && (
             <TabsContent value="approvals">
               <TimesheetApprovals />
             </TabsContent>
