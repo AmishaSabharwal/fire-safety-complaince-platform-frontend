@@ -41,6 +41,7 @@ export const AppSidebar = () => {
     isSiteTeam,
     isFinance,
     isCustomer,
+    isContractor,
     roles,
   } = useAuth();
   const [workOrdersOpen, setWorkOrdersOpen] = useState(false);
@@ -62,7 +63,7 @@ export const AppSidebar = () => {
       title: "Asset Registry",
       url: "/assets",
       icon: Package,
-      show: isAdmin || isManagement || isSurveyor || isSiteTeam || isCustomer,
+      show: isAdmin || isManagement || isSurveyor || isSiteTeam || isContractor || isCustomer,
     },
     {
       title: "Materials & Components",
@@ -74,7 +75,8 @@ export const AppSidebar = () => {
         isSurveyor ||
         isOperations ||
         isFinance ||
-        isSiteTeam,
+        isSiteTeam ||
+        isContractor,
     },
     {
       title: "SORs",
@@ -101,7 +103,8 @@ export const AppSidebar = () => {
         isSurveyor ||
         isOperations ||
         isComplianceOfficer ||
-        isSiteTeam,
+        isSiteTeam ||
+        isContractor,
     },
     {
       title: "Surveys",
@@ -135,13 +138,14 @@ export const AppSidebar = () => {
         isComplianceOfficer ||
         isOperations ||
         isSiteTeam ||
+        isContractor ||
         isCustomer,
     },
     {
       title: "Timesheets",
       url: "/timesheets",
       icon: Clock,
-      show: isAdmin || isManagement || isOperations || isSiteTeam,
+      show: isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
     },
   ];
 
@@ -278,7 +282,8 @@ export const AppSidebar = () => {
                     isManagement ||
                     isOperations ||
                     isSiteTeam ||
-                    isComplianceOfficer) && (
+                    isComplianceOfficer ||
+                    isContractor) && (
                     <SidebarMenuItem>
                       <SidebarMenuButton asChild>
                         <NavLink
