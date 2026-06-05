@@ -1,11 +1,6 @@
-import { useMemo, useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { getComplianceDashboard } from "@/services/compliance";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Badge } from "@/components/ui/badge";
 import {
-  Loader2,
   Clock,
   AlertTriangle,
   ClipboardCheck,
@@ -23,19 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { getOverdueKPIs, getDefectKPIs } from "@/services/dashboard";
 
-interface BuildingCompliance {
-  id: string;
-  name: string;
-  customer_name: string;
-  totalAssets: number;
-  compliant: number;
-  nonCompliant: number;
-  overdueCount: number;
-  complianceRate: number;
-}
-
 export default function ComplianceDashboard() {
-  const navigate = useNavigate();
   const { isComplianceOfficer, isAdmin, isManagement } = useAuth();
   const isAllowed = isComplianceOfficer || isAdmin || isManagement;
 
@@ -54,69 +37,7 @@ export default function ComplianceDashboard() {
     }
   }, [isAllowed]);
 
-  const { data: dashboardData, isLoading } = useQuery({
-    queryKey: ["compliance-dashboard"],
-    queryFn: async () => {
-      return await getComplianceDashboard();
-    },
-  });
 
-  // Map API response to component format
-  const buildingCompliance = useMemo((): BuildingCompliance[] => {
-    if (!dashboardData?.buildings) return [];
-    return dashboardData.buildings
-      .map((b) => ({
-        id: b.id,
-        name: b.name,
-        customer_name: b.customer_name,
-        totalAssets: b.total_assets,
-        compliant: b.compliant_assets,
-        nonCompliant: b.non_compliant_assets,
-        overdueCount: b.overdue_count,
-        complianceRate: b.compliance_rate,
-      }))
-      .filter((b) => b.totalAssets > 0)
-      .sort((a, b) => a.complianceRate - b.complianceRate);
-  }, [dashboardData]);
-
-  // Global stats
-  const totalBuildings = buildingCompliance.length;
-  const totalAssets = buildingCompliance.reduce((s, b) => s + b.totalAssets, 0);
-  const totalCompliant = buildingCompliance.reduce(
-    (s, b) => s + b.compliant,
-    0,
-  );
-  const totalNonCompliant = buildingCompliance.reduce(
-    (s, b) => s + b.nonCompliant,
-    0,
-  );
-  const totalOverdue = buildingCompliance.reduce(
-    (s, b) => s + b.overdueCount,
-    0,
-  );
-  const overallRate =
-    dashboardData?.overall_rate ??
-    (totalAssets > 0 ? Math.round((totalCompliant / totalAssets) * 100) : 0);
-
-  const getComplianceBadge = (rate: number) => {
-    if (rate >= 90)
-      return (
-        <Badge className="text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border-0">
-          Excellent
-        </Badge>
-      );
-    if (rate >= 70)
-      return (
-        <Badge className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-0">
-          Needs Attention
-        </Badge>
-      );
-    return (
-      <Badge variant="destructive" className="text-xs">
-        At Risk
-      </Badge>
-    );
-  };
 
   return (
     <AppLayout>
@@ -128,13 +49,7 @@ export default function ComplianceDashboard() {
           </p>
         </div>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : (
-          <>
-            {/* Global Stats */}
+        {/* Global Stats */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatsCard
                 title="Overall Compliance Rate"
@@ -211,8 +126,6 @@ export default function ComplianceDashboard() {
                 </div>
               </div>
             )}
-          </>
-        )}
       </div>
     </AppLayout>
   );
