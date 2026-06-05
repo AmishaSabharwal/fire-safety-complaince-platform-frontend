@@ -265,7 +265,15 @@ const CustomerRegistrationCard = () => {
 type ViewType = "surveyor" | "team" | "member";
 
 const UnifiedCalendarCard = () => {
-  const { isComplianceOfficer } = useAuth();
+  const { isComplianceOfficer, isSurveyor, isAdmin, isManagement } = useAuth();
+
+  let allowedTypes: ViewType[] = ["surveyor", "team", "member"];
+  if (isComplianceOfficer) {
+    allowedTypes = ["member"];
+  } else if (isSurveyor && !isAdmin && !isManagement) {
+    allowedTypes = ["surveyor"];
+  }
+
   const [view, setView] = useState<ViewType>(
     isComplianceOfficer ? "member" : "surveyor",
   );
@@ -315,9 +323,7 @@ const UnifiedCalendarCard = () => {
       <Calendar
         events={events}
         onViewChange={setView}
-        allowedTypes={
-          isComplianceOfficer ? ["member"] : ["surveyor", "team", "member"]
-        }
+        allowedTypes={allowedTypes}
       />
     </>
   );

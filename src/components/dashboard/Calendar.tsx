@@ -185,7 +185,7 @@ export const Calendar = ({
         </div>
 
         {/* CALENDAR TYPE TAB — renders only the tabs in visibleTabs (role-filtered) */}
-        {visibleTabs.length > 0 && (
+        {visibleTabs.length > 1 && (
           <div className="flex items-center bg-muted rounded-full p-1">
             {visibleTabs.map((tab) => (
               <Button
