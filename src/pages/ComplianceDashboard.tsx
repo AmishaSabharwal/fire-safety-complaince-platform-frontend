@@ -3,33 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { getComplianceDashboard } from "@/services/compliance";
 import { AppLayout } from "@/components/layout/AppLayout";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Loader2,
-  ShieldAlert,
   Clock,
-  Ruler,
-  ShieldCheck,
   AlertTriangle,
-  ExternalLink,
-  Building2,
   ClipboardCheck,
   Bug,
 } from "lucide-react";
