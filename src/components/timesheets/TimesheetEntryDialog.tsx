@@ -1,14 +1,24 @@
-import { useState, useEffect } from "react";
+/**
+ * TimesheetEntryDialog — Log Time dialog with 2-step Project → Task cascade.
+ *
+ * Flow:
+ * 1. User picks a Date (today by default)
+ * 2. User enters Time Spent in JIRA format ("1h 30m", "45m", "2h")
+ * 3. User picks Activity Type
+ * 4. When Activity Type is "work_order":
+ *    a. User selects Project (Work Order) from their team's list
+ *    b. Task dropdown filters to that WO's plan tasks
+ *    c. Description auto-fills from the selected task text
+ *    d. User sets their own Estimated Finish Date for that task
+ * 5. Save
+ */
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  createTimesheet,
-  updateTimesheet,
-  listTimesheets,
-} from "@/services/timesheets";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createTimesheet, updateTimesheet, listTimesheets } from "@/services/timesheets";
+import { listWorkOrders, listWorkOrderPlanTasks } from "@/services/workOrders";
 import { listBuildingSurveys } from "@/services/surveys";
-import { listWorkOrders } from "@/services/workOrders";
 import { listQuotations } from "@/services/quotations";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -22,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -30,23 +41,62 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// ---------------------------------------------------------------------------
+// Constants — map pattern
+// ---------------------------------------------------------------------------
+
 const ACTIVITY_TYPES = [
+  { value: "work_order", label: "Task (Work Order)" },
   { value: "survey", label: "Survey" },
-  { value: "work_order", label: "Work Order" },
   { value: "quotation", label: "Quotation" },
   { value: "qa_review", label: "QA Review" },
   { value: "site_work", label: "Site Work" },
   { value: "admin", label: "Admin" },
   { value: "other", label: "Other" },
 ];
+
+const SEVERITY_VARIANT: Record<string, string> = {
+  critical: "destructive",
+  major: "secondary",
+  minor: "outline",
+};
+
+// ---------------------------------------------------------------------------
+// Time string parser (JIRA format: "2h 30m", "45m", "1h", "1.5h")
+// ---------------------------------------------------------------------------
+
+function parseTimeString(raw: string): number | null {
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return null;
+
+  const patterns: [RegExp, number][] = [
+    [/(\d+(?:\.\d+)?)w/, 40],
+    [/(\d+(?:\.\d+)?)d/, 8],
+    [/(\d+(?:\.\d+)?)h/, 1],
+    [/(\d+(?:\.\d+)?)m/, 1 / 60],
+  ];
+
+  const total = patterns.reduce((acc, [regex, mult]) => {
+    const match = cleaned.match(regex);
+    return match ? acc + parseFloat(match[1]) * mult : acc;
+  }, 0);
+
+  // Fallback: plain decimal number treated as hours
+  if (total === 0) {
+    const plain = parseFloat(cleaned);
+    return isNaN(plain) ? null : plain;
+  }
+
+  return total > 0 ? total : null;
+}
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
 
 interface TimesheetEntryDialogProps {
   open: boolean;
@@ -59,13 +109,15 @@ interface TimesheetEntryDialogProps {
     activity_type: string;
     reference_id: string | null;
     description: string | null;
+    plan_task?: string | null;
+    estimated_finish_date?: string | null;
+    work_order_id?: string | null;
   } | null;
 }
 
-interface ReferenceOption {
-  id: string;
-  label: string;
-}
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
 
 export const TimesheetEntryDialog = ({
   open,
@@ -75,123 +127,119 @@ export const TimesheetEntryDialog = ({
 }: TimesheetEntryDialogProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  // ── Core fields ──────────────────────────────────────────────────────────
   const [date, setDate] = useState<Date>(defaultDate || new Date());
-  const [hours, setHours] = useState("1");
-  const [activityType, setActivityType] = useState("survey");
-  const [referenceId, setReferenceId] = useState<string>("");
+  const [timeSpent, setTimeSpent] = useState("2h");
+  const [activityType] = useState("work_order"); // Defaulted internally to task/work_order
   const [description, setDescription] = useState("");
-  const [references, setReferences] = useState<ReferenceOption[]>([]);
-  const [loadingRefs, setLoadingRefs] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // ── Job → Task cascade ───────────────────────────────────────────────────
+  const [selectedWoId, setSelectedWoId] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState("");
+  const [estimatedFinish, setEstimatedFinish] = useState("");
+
+  // ── Data fetching ─────────────────────────────────────────────────────────
+  const { data: workOrders = [], isLoading: loadingWOs } = useQuery({
+    queryKey: ["work-orders-dropdown"],
+    queryFn: () => listWorkOrders({ page_size: 500 }),
+    enabled: open && activityType === "work_order",
+  });
+
+  const { data: planTasks = [], isLoading: loadingTasks } = useQuery({
+    queryKey: ["wo-plan-tasks", selectedWoId],
+    queryFn: () => listWorkOrderPlanTasks(selectedWoId),
+    enabled: open && !!selectedWoId,
+  });
+
+  // Filter work orders to match the exact definition of a "Job"
+  const jobs = useMemo(() => {
+    return (workOrders || []).filter(
+      (wo: any) =>
+        Number(wo?.defect_count || 0) > 0 &&
+        Boolean(wo?.team || wo?.assigned_to || wo?.job_number)
+    );
+  }, [workOrders]);
+
+  // ── Reset form when dialog opens / edit entry changes ────────────────────
   useEffect(() => {
     if (editEntry) {
       setDate(new Date(editEntry.date));
-      setHours(String(editEntry.hours));
-      setActivityType(editEntry.activity_type);
-      setReferenceId(editEntry.reference_id || "");
+      setTimeSpent(String(editEntry.hours) + "h");
       setDescription(editEntry.description || "");
+      setSelectedWoId(editEntry.work_order_id || "");
+      setSelectedTaskId(editEntry.plan_task || "");
+      setEstimatedFinish(editEntry.estimated_finish_date || "");
     } else {
       setDate(defaultDate || new Date());
-      setHours("1");
-      setActivityType("survey");
-      setReferenceId("");
+      setTimeSpent("2h");
       setDescription("");
+      setSelectedWoId("");
+      setSelectedTaskId("");
+      setEstimatedFinish("");
     }
   }, [editEntry, defaultDate, open]);
 
+  // ── Auto-fill description when task is selected ───────────────────────────
   useEffect(() => {
-    if (!open) return;
-    const fetchReferences = async () => {
-      setLoadingRefs(true);
-      setReferences([]);
-      try {
-        if (activityType === "survey") {
-          const surveys = await listBuildingSurveys();
-          setReferences(
-            surveys.slice(0, 50).map((s: any) => ({
-              id: s.id,
-              label: `${s.building_name || "Building"} — ${format(new Date(s.survey_date), "dd MMM yyyy")}`,
-            })),
-          );
-        } else if (activityType === "work_order") {
-          const workOrders = await listWorkOrders();
-          setReferences(
-            workOrders.slice(0, 50).map((w: any) => ({
-              id: w.id,
-              label: `WO — ${w.description?.substring(0, 40) || w.status} (${format(new Date(w.created_at), "dd MMM")})`,
-            })),
-          );
-        } else if (activityType === "quotation") {
-          const quotations = await listQuotations();
-          setReferences(
-            quotations.slice(0, 50).map((q: any) => ({
-              id: q.id,
-              label: `${q.quotation_number} (${q.status})`,
-            })),
-          );
-        }
-      } catch (e) {
-        console.error(e);
-      }
-      setLoadingRefs(false);
-    };
-    fetchReferences();
-  }, [activityType, open]);
+    if (!selectedTaskId) return;
+    const task = planTasks.find((t) => t.id === selectedTaskId);
+    if (task) setDescription(task.task);
+  }, [selectedTaskId, planTasks]);
 
+  // ── Save handler ──────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!user) return;
-    const numHours = parseFloat(hours);
-    if (isNaN(numHours) || numHours <= 0 || numHours > 24) {
-      toast.error("Please enter valid hours (0.25–24)");
+
+    const hours = parseTimeString(timeSpent);
+    if (!hours || hours <= 0) {
+      toast.error('Enter a valid time (e.g. "2h", "3h 30m", "8h")');
+      return;
+    }
+    if (hours < 2 || hours > 8) {
+      toast.error("Time logged must be between 2h and 8h.");
       return;
     }
 
-    // Daily hours validation
+    // Job selection is required
+    if (!selectedWoId) {
+      toast.error("Please select a Job.");
+      return;
+    }
+
+    // Task selection is required
+    if (!selectedTaskId) {
+      toast.error("Please select a Task.");
+      return;
+    }
+
+    // Daily hours guard
     try {
       const dateStr = format(date, "yyyy-MM-dd");
-      const existingEntries = await listTimesheets({
-        user: user.id,
-        date_from: dateStr,
-        date_to: dateStr,
-      });
-
-      const existingHours = (existingEntries || [])
+      const existing = await listTimesheets({ user: user.id, date_from: dateStr, date_to: dateStr });
+      const existingHours = (existing || [])
         .filter((e: any) => !editEntry || e.id !== editEntry.id)
         .reduce((sum: number, e: any) => sum + Number(e.hours), 0);
-
-      const totalForDay = existingHours + numHours;
-
-      if (totalForDay > 24) {
-        toast.error(
-          `Cannot exceed 24h per day. You already have ${existingHours}h logged for this date.`,
-        );
+      if (existingHours + hours > 8) {
+        toast.error(`Cannot exceed 8h/day. Already ${existingHours}h logged.`);
         return;
       }
-      if (totalForDay > 12) {
-        // Soft warning but allow
-        toast.warning(
-          `Total hours for ${dateStr} will be ${totalForDay}h — that's above 12h.`,
-        );
-      }
     } catch (e) {
-      console.error("Validation check failed", e);
+      console.error("Daily check failed", e);
     }
 
     setSaving(true);
     try {
-      const payload = {
+      const payload: Record<string, any> = {
         date: format(date, "yyyy-MM-dd"),
-        hours: numHours,
+        hours,
         activity_type: activityType,
-        related_survey:
-          activityType === "survey" && referenceId ? referenceId : null,
-        related_work_order:
-          activityType === "work_order" && referenceId ? referenceId : null,
-        related_quotation:
-          activityType === "quotation" && referenceId ? referenceId : null,
         description: description || null,
-        status: "draft" as const,
+        status: "in_progress",
+        // Task cascade fields
+        plan_task: selectedTaskId || null,
+        estimated_finish_date: estimatedFinish || null,
       };
 
       if (editEntry) {
@@ -199,8 +247,9 @@ export const TimesheetEntryDialog = ({
         toast.success("Entry updated");
       } else {
         await createTimesheet(payload);
-        toast.success("Time entry saved");
+        toast.success("Time logged ✓");
       }
+
       queryClient.invalidateQueries({ queryKey: ["timesheets"] });
       onOpenChange(false);
     } catch (e: any) {
@@ -209,106 +258,208 @@ export const TimesheetEntryDialog = ({
     setSaving(false);
   };
 
+  // ── Selected task for badge display ──────────────────────────────────────
+  const selectedTask = planTasks.find((t) => t.id === selectedTaskId);
+
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>
-            {editEntry ? "Edit Time Entry" : "Log Time"}
-          </DialogTitle>
+          <DialogTitle>{editEntry ? "Edit Time Entry" : "Log Time"}</DialogTitle>
         </DialogHeader>
+
         <div className="space-y-4">
-          <div className="space-y-2">
+          {/* Date */}
+          <div className="space-y-1.5">
             <Label>Date</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground",
-                  )}
+                  className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {format(date, "EEE, dd MMM yyyy")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={date}
-                  onSelect={(d) => d && setDate(d)}
-                />
+                <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} />
               </PopoverContent>
             </Popover>
           </div>
 
-          <div className="space-y-2">
-            <Label>Activity Type</Label>
-            <Select value={activityType} onValueChange={setActivityType}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ACTIVITY_TYPES.map((a) => (
-                  <SelectItem key={a.value} value={a.value}>
-                    {a.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {/* Time Spent — JIRA format */}
+          <div className="space-y-1.5">
+            <Label htmlFor="time-spent">
+              Time Spent <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="time-spent"
+              placeholder='e.g. "2h"  "3h 30m"  "8h"'
+              value={timeSpent}
+              onChange={(e) => setTimeSpent(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Format: w = weeks · d = days (8h) · h = hours · m = minutes
+            </p>
           </div>
 
-          {["survey", "work_order", "quotation"].includes(activityType) && (
-            <div className="space-y-2">
-              <Label>Reference</Label>
-              <Select value={referenceId} onValueChange={setReferenceId}>
+          {/* ── Job / Task cascade ── */}
+          <>
+            {/* STEP 1 — Job Selection */}
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1.5">
+                <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">1</span>
+                Job
+                <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={selectedWoId}
+                onValueChange={(v) => {
+                  setSelectedWoId(v);
+                  setSelectedTaskId("");
+                  setDescription("");
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue
-                    placeholder={
-                      loadingRefs ? "Loading..." : "Select reference (optional)"
-                    }
+                    placeholder={loadingWOs ? "Loading jobs…" : "Select Job"}
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {references.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>
-                      {r.label}
+                  {jobs.map((wo) => (
+                    <SelectItem key={wo.id} value={wo.id}>
+                      <span className="font-mono text-xs mr-2 text-muted-foreground">
+                        {wo.job_number || wo.work_order_number}
+                      </span>
+                      {wo.description?.slice(0, 45) || wo.building_name || wo.status}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label>Hours</Label>
-            <Input
-              type="number"
-              step="0.25"
-              min="0.25"
-              max="24"
-              value={hours}
-              onChange={(e) => setHours(e.target.value)}
-            />
-          </div>
+            {/* STEP 2 — Task (filtered to selected Job) */}
+            {selectedWoId && (
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1.5">
+                  <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">2</span>
+                  Task
+                  <span className="text-destructive">*</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground font-normal">
+                    {loadingTasks ? "Loading…" : `${planTasks.length} tasks`}
+                  </span>
+                </Label>
+                {loadingTasks ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading tasks…
+                  </div>
+                ) : planTasks.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-1">
+                    No AI plan tasks generated for this job yet.
+                  </p>
+                ) : (
+                  <Select value={selectedTaskId} onValueChange={setSelectedTaskId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select task" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {planTasks.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          <div className="flex items-center gap-1.5">
+                            {t.component && (
+                              <span className="text-[10px] font-mono border rounded px-1">
+                                {t.component}
+                              </span>
+                            )}
+                            <span className="truncate max-w-[280px]">{t.task}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
 
-          <div className="space-y-2">
-            <Label>Description</Label>
+                {/* Selected task context chip */}
+                {selectedTask && (
+                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    {selectedTask.component && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {selectedTask.component}
+                      </Badge>
+                    )}
+                    {selectedTask.severity && (
+                      <Badge
+                        variant={(SEVERITY_VARIANT[selectedTask.severity.toLowerCase()] as any) ?? "outline"}
+                        className="text-[10px] capitalize"
+                      >
+                        {selectedTask.severity}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* STEP 3 — Estimated Finish Date */}
+            {selectedWoId && (
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1.5">
+                  <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">3</span>
+                  Estimated Finish Date
+                  <span className="text-xs text-muted-foreground font-normal ml-1">
+                    — when do you think you'll finish this task?
+                  </span>
+                </Label>
+                <Input
+                  type="date"
+                  value={estimatedFinish}
+                  onChange={(e) => setEstimatedFinish(e.target.value)}
+                  min={format(new Date(), "yyyy-MM-dd")}
+                />
+              </div>
+            )}
+          </>
+
+          {/* Description (auto-filled from task, user can edit) */}
+          <div className="space-y-1.5">
+            <Label htmlFor="description">
+              Description
+              {selectedTaskId && (
+                <span className="text-xs text-muted-foreground ml-1.5 font-normal">
+                  (auto-filled from task)
+                </span>
+              )}
+            </Label>
             <Textarea
+              id="description"
               placeholder="What did you work on?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              rows={3}
               maxLength={500}
             />
           </div>
         </div>
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : editEntry ? "Update" : "Save"}
+            {saving ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Saving…
+              </span>
+            ) : editEntry ? (
+              "Update"
+            ) : (
+              "Save Log"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

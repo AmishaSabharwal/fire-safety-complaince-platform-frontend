@@ -172,6 +172,22 @@ export async function listWorkOrderDefects(
   return extractResults(res);
 }
 
+export interface WorkOrderPlanTask {
+  id: string;
+  task: string;
+  component: string | null;
+  severity: string | null;
+}
+
+export async function listWorkOrderPlanTasks(
+  woId: string,
+): Promise<WorkOrderPlanTask[]> {
+  const res = await api.get<{ data: WorkOrderPlanTask[] }>(
+    `/api/work-orders/${woId}/plan-tasks/`,
+  );
+  return res.data ?? [];
+}
+
 export async function listWorkOrderAssets(
   woId: string,
   params?: { page?: number; search?: string },

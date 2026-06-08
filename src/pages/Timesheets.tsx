@@ -41,7 +41,7 @@ import { toast } from "sonner";
 
 const activityLabels: Record<string, string> = {
   survey: "Survey",
-  work_order: "Work Order",
+  work_order: "Task",
   quotation: "Quotation",
   qa_review: "QA Review",
   site_work: "Site Work",
@@ -53,20 +53,31 @@ const statusVariant: Record<
   string,
   "default" | "secondary" | "destructive" | "outline"
 > = {
-  draft: "outline",
+  in_progress: "outline",
   submitted: "secondary",
   approved: "default",
   rejected: "destructive",
 };
 
+const statusLabels: Record<string, string> = {
+  in_progress: "In Progress",
+  submitted: "Submitted",
+  approved: "Approved",
+  rejected: "Rejected",
+};
+
 const Timesheets = () => {
-  const { user, canCreate } = useAuth();
+  const { user, isAdmin, isManagement, isSiteTeam } = useAuth();
   const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const canAddLog = canCreate("timesheets");
+  
+  // Matrix: Admin and Site Team can write (Log Time / Submit)
+  const canAddLog = isAdmin || isSiteTeam;
+  // Matrix: Admin and Management can approve timesheets
+  const canApprove = isAdmin || isManagement;
 
   const currentWeekStart = startOfWeek(addWeeks(new Date(), weekOffset), {
     weekStartsOn: 1,
@@ -101,14 +112,14 @@ const Timesheets = () => {
 
   const weekTotal = Object.values(dailyTotals).reduce((a, b) => a + b, 0);
 
-  const draftEntries = entries.filter((e: any) => e.status === "draft");
+  const inProgressEntries = entries.filter((e: any) => e.status === "in_progress");
 
   const handleSubmitWeek = async () => {
-    if (draftEntries.length === 0) {
-      toast.info("No draft entries to submit");
+    if (inProgressEntries.length === 0) {
+      toast.info("No in-progress entries to submit");
       return;
     }
-    const ids = draftEntries.map((e: any) => e.id);
+    const ids = inProgressEntries.map((e: any) => e.id);
     try {
       await submitTimesheets(ids);
       toast.success(`${ids.length} entries submitted for approval`);
@@ -152,10 +163,10 @@ const Timesheets = () => {
           </div>
           {canAddLog && (
             <div className="flex gap-2">
-              {draftEntries.length > 0 && (
+              {inProgressEntries.length > 0 && (
                 <Button variant="outline" onClick={handleSubmitWeek}>
                   <Send className="h-4 w-4 mr-2" />
-                  Submit Week ({draftEntries.length})
+                  Submit Week ({inProgressEntries.length})
                 </Button>
               )}
               <Button onClick={() => openAddForDate(new Date())}>
@@ -169,7 +180,7 @@ const Timesheets = () => {
         <Tabs defaultValue="my-time">
           <TabsList>
             <TabsTrigger value="my-time">My Timesheet</TabsTrigger>
-            {canAddLog && (
+            {canApprove && (
               <TabsTrigger value="approvals">Approvals</TabsTrigger>
             )}
           </TabsList>
@@ -294,7 +305,7 @@ const Timesheets = () => {
                                   statusVariant[entry.status] || "outline"
                                 }
                               >
-                                {entry.status}
+                                {statusLabels[entry.status] || entry.status}
                               </Badge>
                               {entry.status === "rejected" &&
                                 entry.rejection_reason && (
@@ -306,7 +317,7 @@ const Timesheets = () => {
                           </TableCell>
                           {canAddLog && (
                             <TableCell className="text-right">
-                              {entry.status === "draft" && (
+                              {entry.status === "in_progress" && (
                                 <div className="flex gap-1 justify-end">
                                   <Button
                                     size="sm"
@@ -336,7 +347,7 @@ const Timesheets = () => {
             </Card>
           </TabsContent>
 
-          {canAddLog && (
+          {canApprove && (
             <TabsContent value="approvals">
               <TimesheetApprovals />
             </TabsContent>

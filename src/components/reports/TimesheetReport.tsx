@@ -51,10 +51,17 @@ const activityLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  draft: "secondary",
+  in_progress: "secondary",
   submitted: "default",
   approved: "default",
   rejected: "destructive",
+};
+
+const statusLabels: Record<string, string> = {
+  in_progress: "In Progress",
+  submitted: "Submitted",
+  approved: "Approved",
+  rejected: "Rejected",
 };
 
 const PIE_COLORS = [
@@ -298,7 +305,7 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="in_progress">In Progress</SelectItem>
             <SelectItem value="submitted">Submitted</SelectItem>
             <SelectItem value="approved">Approved</SelectItem>
             <SelectItem value="rejected">Rejected</SelectItem>
@@ -380,7 +387,7 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
                   </TableCell>
                   <TableCell>
                     <Badge variant={statusColors[e.status] as any}>
-                      {e.status}
+                      {statusLabels[e.status] || e.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">

@@ -449,7 +449,7 @@ const App = () => (
             <Route
               path="/timesheets"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin", "management", "operations", "site_team"]}>
                   <Timesheets />
                 </ProtectedRoute>
               }
