@@ -319,6 +319,20 @@ const FRADetail = () => {
         ringColor: "ring-emerald-500/20",
       });
     }
+
+    // 16. Work order verified
+    if (wo.status === "verified") {
+      timelineEvents.push({
+        id: `wo-verified-${wo.id}`,
+        title: "Work order verified",
+        description: "All remediation work verified by compliance.",
+        date: wo.verified_at || wo.updated_at,
+        icon: CheckCircle2,
+        color: "text-blue-600",
+        bgColor: "bg-blue-500/10",
+        ringColor: "ring-blue-500/20",
+      });
+    }
   });
 
   timelineEvents.sort(
@@ -421,7 +435,7 @@ const FRADetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {canCreate("surveys") && (
+            {canCreate("surveys") && !showSurveyReport && buildingSurveyId && (
               <Button
                 className="bg-zinc-900 text-white hover:bg-zinc-800 border-0"
                 onClick={() => navigate(`/building-survey/${buildingSurveyId}`)}

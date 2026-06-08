@@ -85,6 +85,19 @@ export async function listBuildingSurveys(
   return extractResults(res);
 }
 
+export async function listBuildingSurveysPaginated(
+  params?: Record<string, any>,
+): Promise<{ count: number; results: BuildingSurvey[] }> {
+  const res = await api.get<{
+    data: { count: number; results: BuildingSurvey[] };
+  }>("/api/building-surveys/list/", params);
+  // DRF with StandardResultsPagination + CustomAPIView wrapper returns the paginated data inside res.data (or res.data.data).
+  // Assuming our frontend api.ts unwraps the top-level 'data' envelope in interceptors,
+  // the 'res' here might already be { count, results, next, previous }.
+  // Let's return res.data if it's there, else res.
+  return res.data?.results ? res.data : (res as any);
+}
+
 export async function getBuildingSurvey(
   id: string,
 ): Promise<BuildingSurveyDetail> {

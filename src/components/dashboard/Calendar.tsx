@@ -37,7 +37,26 @@ interface CalendarEvent {
 
 /* ================= HELPERS ================= */
 
-const getDateOnly = (iso: string) => new Date(iso).toISOString().split("T")[0];
+const formatLocalDate = (d: Date) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const date = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${date}`;
+};
+
+const getDateOnly = (val: string | Date) => {
+  if (!val) return "";
+  if (val instanceof Date) {
+    return formatLocalDate(val);
+  }
+  if (typeof val === "string") {
+    if (val.length === 10 && !val.includes("T")) {
+      return val;
+    }
+    return formatLocalDate(new Date(val));
+  }
+  return "";
+};
 
 const getTimeFromISO = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", {
@@ -166,7 +185,7 @@ export const Calendar = ({
         </div>
 
         {/* CALENDAR TYPE TAB — renders only the tabs in visibleTabs (role-filtered) */}
-        {visibleTabs.length > 0 && (
+        {visibleTabs.length > 1 && (
           <div className="flex items-center bg-muted rounded-full p-1">
             {visibleTabs.map((tab) => (
               <Button
@@ -261,27 +280,24 @@ export const Calendar = ({
             {format(currentDate, "EEEE, d MMM yyyy")}
           </h3>
 
-          {getEventsForDate(getDateOnly(currentDate.toISOString())).length ===
-          0 ? (
+          {getEventsForDate(getDateOnly(currentDate)).length === 0 ? (
             <p className="text-gray-400">No events today</p>
           ) : (
-            getEventsForDate(getDateOnly(currentDate.toISOString())).map(
-              (e) => (
-                <div
-                  key={e.id}
-                  onClick={() => e.url && navigate(`/building-survey${e.url}/`)}
-                  className={cn(
-                    "p-3 rounded-md border text-sm cursor-pointer hover:opacity-90 transition",
-                    mapEventClass(e.className, e.status),
-                  )}
-                >
-                  <div className="font-semibold text-sm">
-                    {e.start && getTimeFromISO(e.start)} {e.title}
-                  </div>
-                  <div className="text-xs opacity-90">{e.description}</div>
+            getEventsForDate(getDateOnly(currentDate)).map((e) => (
+              <div
+                key={e.id}
+                onClick={() => e.url && navigate(`/building-survey${e.url}/`)}
+                className={cn(
+                  "p-3 rounded-md border text-sm cursor-pointer hover:opacity-90 transition",
+                  mapEventClass(e.className, e.status),
+                )}
+              >
+                <div className="font-semibold text-sm">
+                  {e.start && getTimeFromISO(e.start)} {e.title}
                 </div>
-              ),
-            )
+                <div className="text-xs opacity-90">{e.description}</div>
+              </div>
+            ))
           )}
         </div>
       )}
@@ -290,7 +306,7 @@ export const Calendar = ({
       {view === "week" && (
         <div className="grid grid-cols-7 border rounded-xl bg-card overflow-hidden shadow-sm mt-4">
           {calendarDays.map((day, i) => {
-            const dateStr = getDateOnly(day.toISOString());
+            const dateStr = getDateOnly(day);
             const isToday = isSameDay(day, new Date());
             const dayEvents = getEventsForDate(dateStr);
 
@@ -326,9 +342,7 @@ export const Calendar = ({
                   {dayEvents.map((e) => (
                     <div
                       key={e.id}
-                      onClick={() =>
-                        e.url && navigate(`/building-survey${e.url}/`)
-                      }
+                      onClick={() => e.url && navigate(e.url)}
                       className={cn(
                         "p-2 rounded-md border text-xs shadow-sm cursor-pointer hover:opacity-90 transition",
                         mapEventClass(e.className, e.status),
@@ -367,7 +381,7 @@ export const Calendar = ({
 
           <div className="grid grid-cols-7 flex-1">
             {calendarDays.map((day, i) => {
-              const dateStr = getDateOnly(day.toISOString());
+              const dateStr = getDateOnly(day);
               const isToday = isSameDay(day, new Date());
               const isCurrentMonth = isSameDay(
                 startOfMonth(day),
@@ -398,9 +412,7 @@ export const Calendar = ({
                     {dayEvents.slice(0, 3).map((e) => (
                       <div
                         key={e.id}
-                        onClick={() =>
-                          e.url && navigate(`/building-survey${e.url}/`)
-                        }
+                        onClick={() => e.url && navigate(e.url)}
                         className={cn(
                           "px-2 py-3.0 rounded-md text-[20px] font-semibold truncate mb-1 border cursor-pointer hover:opacity-90 transition shadow-sm",
                           mapEventClass(e.className, e.status),
