@@ -70,6 +70,7 @@ export default function JobTasks() {
 
         <JobAssign
           workOrderId={workOrderId}
+          workOrderStatus={String((wo as any)?.status || "")}
           defects={defects as any}
           members={teamMembers}
           focusedAssetId={focusedAssetId}
