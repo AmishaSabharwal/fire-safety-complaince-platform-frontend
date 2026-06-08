@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  ArrowLeft,
   ArrowRight,
   Building2,
   CalendarDays,
@@ -305,7 +306,20 @@ export default function JobDetails() {
       ),
   );
   const workOrderStatus = String((wo as any)?.status || "");
-  const isJobInProgress = workOrderStatus === "in_progress";
+  const jobStatusBadge =
+    workOrderStatus === "in_progress"
+      ? {
+          label: "In Progress",
+          icon: <PlayCircle className="h-4 w-4" />,
+          className: "bg-amber-50 text-amber-700 hover:bg-amber-50",
+        }
+      : workOrderStatus === "completed" || workOrderStatus === "verified"
+        ? {
+            label: workOrderStatus === "verified" ? "Verified" : "Completed",
+            icon: <ShieldCheck className="h-4 w-4" />,
+            className: "bg-emerald-50 text-emerald-700 hover:bg-emerald-50",
+          }
+        : null;
   const canStartJob =
     !documentsLoading &&
     missingStartJobDocuments.length === 0 &&
@@ -332,41 +346,57 @@ export default function JobDetails() {
   return (
     <AppLayout styles={{ padding: 0 }}>
       <div className="min-h-full bg-slate-50 px-6 py-4 font-sans">
-        <div className="mb-4">
-          <h1 className="text-2xl font-bold leading-tight text-slate-950">
-            Job
-          </h1>
-          <p className="text-sm font-medium text-slate-500">
-            Detailed overview of the job assigned to you.
-          </p>
+        <div className="mb-4 flex items-start gap-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="mt-1 shrink-0"
+            onClick={() => navigate("/work-orders/jobs")}
+            aria-label="Back to all jobs"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold leading-tight text-slate-950">
+              Job
+            </h1>
+            <p className="text-sm font-medium text-slate-500">
+              Detailed overview of the job assigned to you.
+            </p>
+          </div>
         </div>
 
-        <div className="mb-3 flex justify-end">
-          {canCreateProject && (
-            <Button
-              type="button"
-              className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={
-                !canStartJob || startJobMutation.isPending || isJobInProgress
-              }
-              title={
-                isJobInProgress
-                  ? "Job is already in progress"
-                  : missingStartJobDocuments.length > 0
+        {(jobStatusBadge || canCreateProject) && (
+          <div className="mb-3 flex justify-end">
+            {jobStatusBadge ? (
+              <Badge
+                className={cn(
+                  "gap-2 rounded-md px-3 py-2 text-xs font-bold",
+                  jobStatusBadge.className,
+                )}
+              >
+                {jobStatusBadge.icon}
+                {jobStatusBadge.label}
+              </Badge>
+            ) : (
+              <Button
+                type="button"
+                className="gap-2 bg-slate-950 px-4 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!canStartJob || startJobMutation.isPending}
+                title={
+                  missingStartJobDocuments.length > 0
                     ? `Missing: ${missingStartJobDocuments.map((row) => row.label).join(", ")}`
                     : undefined
-              }
-              onClick={() => startJobMutation.mutate()}
-            >
-              <PlayCircle className="h-4 w-4" />
-              {isJobInProgress
-                ? "Job Started"
-                : startJobMutation.isPending
-                  ? "Starting..."
-                  : "Start Job"}
-            </Button>
-          )}
-        </div>
+                }
+                onClick={() => startJobMutation.mutate()}
+              >
+                <PlayCircle className="h-4 w-4" />
+                {startJobMutation.isPending ? "Starting..." : "Start Job"}
+              </Button>
+            )}
+          </div>
+        )}
 
         <Tabs
           value={activeTab}
@@ -600,6 +630,7 @@ export default function JobDetails() {
           <TabsContent value="tasks" className="mt-4">
             <JobAssign
               workOrderId={workOrderId}
+              workOrderStatus={workOrderStatus}
               defects={defects as any}
               members={teamMembers}
             />
