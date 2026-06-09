@@ -14,6 +14,7 @@ import {
   Search,
   LayoutList,
   LayoutGrid,
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Camera,
@@ -454,13 +455,26 @@ export default function WorkOrderOverview() {
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
         {/* ── Header ── */}
         <div className="flex items-start justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Work Order Overview
-            </h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              Review customer, building, asset and defect rectification details.
-            </p>
+          <div className="flex items-start gap-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="mt-1 shrink-0"
+              onClick={() => navigate("/work-orders")}
+              aria-label="Back to all work orders"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Work Order Overview
+              </h1>
+              <p className="text-sm text-gray-500 mt-0.5">
+                Review customer, building, asset and defect rectification
+                details.
+              </p>
+            </div>
           </div>
           {canCreateWorkOrder && (
             <div className="flex gap-3">
