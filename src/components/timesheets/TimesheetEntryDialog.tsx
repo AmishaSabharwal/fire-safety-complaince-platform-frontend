@@ -191,41 +191,6 @@ export const TimesheetEntryDialog = ({
       toast.error('Enter a valid time (e.g. "2h", "3h 30m", "8h")');
       return;
     }
-    if (hours < 2 || hours > 8) {
-      toast.error("Time logged must be between 2h and 8h.");
-      return;
-    }
-
-    // Job selection is required
-    if (!selectedWoId) {
-      toast.error("Please select a Job.");
-      return;
-    }
-
-    // Task selection is required
-    if (!selectedTaskId) {
-      toast.error("Please select a Task.");
-      return;
-    }
-    // Comment validation (required)
-    if (!description.trim()) {
-      toast.error("Please enter a comment.");
-      return;
-    }
-    // Daily hours guard (only for site team)
-    if (isSiteTeam && existingEntries) {
-      const dateStr = format(date, "yyyy-MM-dd");
-      const existingHours = existingEntries
-        .filter(
-          (e: any) =>
-            e.date === dateStr && (!editEntry || e.id !== editEntry.id),
-        )
-        .reduce((sum: number, e: any) => sum + Number(e.hours), 0);
-      if (existingHours + hours > 8) {
-        toast.error(`Cannot exceed 8h/day. Already ${existingHours}h logged.`);
-        return;
-      }
-    }
 
     setSaving(true);
     try {
