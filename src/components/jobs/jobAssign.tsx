@@ -365,7 +365,7 @@ export function JobAssign({
   }, [assetsById, normalizedDefects, focusedAssetId]);
 
   const { data: planTasks = [] } = useQuery({
-    queryKey: ["wo-plan-tasks", workOrderId],
+    queryKey: ["wo-plan-tasks-ai", workOrderId],
     queryFn: async () => await generateWorkOrderPlanTasksAi(workOrderId),
     enabled: !!workOrderId && normalizedDefects.length > 0,
     staleTime: 5 * 60 * 1000,

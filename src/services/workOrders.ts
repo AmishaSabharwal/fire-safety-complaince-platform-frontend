@@ -97,6 +97,13 @@ export async function listWorkOrders(
   return extractResults(res);
 }
 
+export async function listWorkOrdersDropdown(): Promise<
+  { id: string; work_order_number: string; job_number?: string | null }[]
+> {
+  const res = await api.get<any>("/api/work-orders/dropdown/");
+  return extractResults(res);
+}
+
 export async function getWorkOrder(id: string): Promise<WorkOrderDetail> {
   const res = await api.get<{ data: WorkOrderDetail }>(
     `/api/work-orders/${id}/`,
@@ -171,6 +178,22 @@ export async function listWorkOrderDefects(
     { data: WorkOrderDefect[] } | { results: WorkOrderDefect[] }
   >(`/api/work-orders/${woId}/defects/`);
   return extractResults(res);
+}
+
+export interface WorkOrderPlanTask {
+  id: string;
+  task: string;
+  component: string | null;
+  severity: string | null;
+}
+
+export async function listWorkOrderPlanTasks(
+  woId: string,
+): Promise<WorkOrderPlanTask[]> {
+  const res = await api.get<{ data: WorkOrderPlanTask[] }>(
+    `/api/work-orders/${woId}/plan-tasks/`,
+  );
+  return res.data ?? [];
 }
 
 export async function listWorkOrderAssets(
