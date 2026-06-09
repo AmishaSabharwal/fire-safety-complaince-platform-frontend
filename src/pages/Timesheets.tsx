@@ -21,14 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  Send,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, Send, Pencil } from "lucide-react";
 import {
   format,
   startOfWeek,
@@ -73,7 +66,7 @@ const Timesheets = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  
+
   // Matrix: Admin and Site Team can write (Log Time / Submit)
   const canAddLog = isAdmin || isSiteTeam;
   // Matrix: Admin and Management can approve timesheets
@@ -112,7 +105,9 @@ const Timesheets = () => {
 
   const weekTotal = Object.values(dailyTotals).reduce((a, b) => a + b, 0);
 
-  const inProgressEntries = entries.filter((e: any) => e.status === "in_progress");
+  const inProgressEntries = entries.filter(
+    (e: any) => e.status === "in_progress",
+  );
 
   const handleSubmitWeek = async () => {
     if (inProgressEntries.length === 0) {

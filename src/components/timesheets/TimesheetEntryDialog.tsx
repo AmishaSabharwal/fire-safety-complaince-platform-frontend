@@ -15,10 +15,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createTimesheet, updateTimesheet, listTimesheets } from "@/services/timesheets";
+import { createTimesheet, updateTimesheet } from "@/services/timesheets";
 import { listWorkOrders, listWorkOrderPlanTasks } from "@/services/workOrders";
-import { listBuildingSurveys } from "@/services/surveys";
-import { listQuotations } from "@/services/quotations";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -41,7 +39,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { CalendarIcon, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -159,7 +161,7 @@ export const TimesheetEntryDialog = ({
     return (workOrders || []).filter(
       (wo: any) =>
         Number(wo?.defect_count || 0) > 0 &&
-        Boolean(wo?.team || wo?.assigned_to || wo?.job_number)
+        Boolean(wo?.team || wo?.assigned_to || wo?.job_number),
     );
   }, [workOrders]);
 
@@ -179,8 +181,6 @@ export const TimesheetEntryDialog = ({
       setSelectedTaskId("");
     }
   }, [editEntry, defaultDate, open]);
-
-
 
   // ── Save handler ──────────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -216,7 +216,10 @@ export const TimesheetEntryDialog = ({
     if (isSiteTeam && existingEntries) {
       const dateStr = format(date, "yyyy-MM-dd");
       const existingHours = existingEntries
-        .filter((e: any) => e.date === dateStr && (!editEntry || e.id !== editEntry.id))
+        .filter(
+          (e: any) =>
+            e.date === dateStr && (!editEntry || e.id !== editEntry.id),
+        )
         .reduce((sum: number, e: any) => sum + Number(e.hours), 0);
       if (existingHours + hours > 8) {
         toast.error(`Cannot exceed 8h/day. Already ${existingHours}h logged.`);
@@ -271,7 +274,9 @@ export const TimesheetEntryDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[760px] max-h-[95vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editEntry ? "Edit Time Entry" : "Log Time"}</DialogTitle>
+          <DialogTitle>
+            {editEntry ? "Edit Time Entry" : "Log Time"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-2">
@@ -282,14 +287,21 @@ export const TimesheetEntryDialog = ({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !date && "text-muted-foreground",
+                  )}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {format(date, "EEE, dd MMM yyyy")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
-                <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} />
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => d && setDate(d)}
+                />
               </PopoverContent>
             </Popover>
           </div>
@@ -315,7 +327,9 @@ export const TimesheetEntryDialog = ({
             {/* STEP 1 — Job Selection */}
             <div className="space-y-1.5">
               <Label className="flex items-center gap-1.5">
-                <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">1</span>
+                <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  1
+                </span>
                 Job
                 <span className="text-destructive">*</span>
               </Label>
@@ -346,7 +360,9 @@ export const TimesheetEntryDialog = ({
             {selectedWoId && (
               <div className="space-y-1.5">
                 <Label className="flex items-center gap-1.5">
-                  <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">2</span>
+                  <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                    2
+                  </span>
                   Task
                   <span className="text-destructive">*</span>
                   <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
@@ -364,7 +380,10 @@ export const TimesheetEntryDialog = ({
                     No AI plan tasks generated for this job yet.
                   </p>
                 ) : (
-                  <Select value={selectedTaskId} onValueChange={setSelectedTaskId}>
+                  <Select
+                    value={selectedTaskId}
+                    onValueChange={setSelectedTaskId}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select task" />
                     </SelectTrigger>
@@ -377,7 +396,9 @@ export const TimesheetEntryDialog = ({
                                 {t.component}
                               </span>
                             )}
-                            <span className="truncate max-w-[380px]">{t.task}</span>
+                            <span className="truncate max-w-[380px]">
+                              {t.task}
+                            </span>
                           </div>
                         </SelectItem>
                       ))}
@@ -395,7 +416,11 @@ export const TimesheetEntryDialog = ({
                     )}
                     {selectedTask.severity && (
                       <Badge
-                        variant={(SEVERITY_VARIANT[selectedTask.severity.toLowerCase()] as any) ?? "outline"}
+                        variant={
+                          (SEVERITY_VARIANT[
+                            selectedTask.severity.toLowerCase()
+                          ] as any) ?? "outline"
+                        }
                         className="text-[10px] capitalize"
                       >
                         {selectedTask.severity}
@@ -405,8 +430,6 @@ export const TimesheetEntryDialog = ({
                 )}
               </div>
             )}
-
-
           </>
 
           {/* Comment (manual input required) */}
@@ -426,7 +449,11 @@ export const TimesheetEntryDialog = ({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={saving}>
