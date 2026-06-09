@@ -45,6 +45,7 @@ import {
   type WorkOrderAiPlanTask,
   type WorkOrderDefect,
 } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 type Members = {
   id: string;
@@ -312,9 +313,11 @@ export function JobAssign({
   >({});
 
   const normalizedDefects = useMemo(() => defects || [], [defects]);
+  const { hasRole } = useAuth();
   const canCompleteTasks = ["in_progress", "started", "job_started"].includes(
     statusKey(workOrderStatus),
-  );
+  ) && hasRole("site_team");;
+  const canApproveWorkOrder = hasRole("contractor") || hasRole("admin");
 
   const assetIds = useMemo(() => {
     return Array.from(
@@ -850,7 +853,7 @@ export function JobAssign({
                       <h3 className="text-sm font-black text-slate-950">
                         Task
                       </h3>
-                      {canCompleteTasks && (
+                      {(canCompleteTasks && !canApproveWorkOrder) && (
                         <CompleteTaskButton defect={selectedDefect} />
                       )}
                     </div>
@@ -1117,7 +1120,7 @@ export function JobAssign({
                                             <h3 className="text-sm font-black text-slate-950">
                                               Task
                                             </h3>
-                                            {canCompleteTasks && (
+                                            {(canCompleteTasks && !canApproveWorkOrder) && (
                                               <CompleteTaskButton
                                                 defect={defect}
                                               />
@@ -1131,10 +1134,11 @@ export function JobAssign({
                                             )}
                                           </div>
                                         </div>
-
+                                        {canApproveWorkOrder && (
                                         <CompletionReportSection
                                           defect={defect}
                                         />
+                                        )}
                                       </div>
                                     </div>
                                   );
