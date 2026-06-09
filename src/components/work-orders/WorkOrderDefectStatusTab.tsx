@@ -52,7 +52,7 @@ export function WorkOrderDefectStatusTab({ workOrderId, defects }: Props) {
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
 
   const { data: planTasks = [] } = useQuery({
-    queryKey: ["wo-plan-tasks", workOrderId],
+    queryKey: ["wo-plan-tasks-ai", workOrderId],
     queryFn: async () => await generateWorkOrderPlanTasksAi(workOrderId),
     enabled: !!workOrderId && defects.length > 0,
     staleTime: 5 * 60 * 1000,

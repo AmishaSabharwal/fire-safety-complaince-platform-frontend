@@ -360,6 +360,7 @@ const Timesheets = () => {
         onOpenChange={setDialogOpen}
         defaultDate={selectedDate}
         editEntry={editEntry}
+        existingEntries={entries}
       />
     </AppLayout>
   );

@@ -113,6 +113,7 @@ interface TimesheetEntryDialogProps {
     estimated_finish_date?: string | null;
     work_order_id?: string | null;
   } | null;
+  existingEntries?: any[];
 }
 
 // ---------------------------------------------------------------------------
@@ -124,8 +125,9 @@ export const TimesheetEntryDialog = ({
   onOpenChange,
   defaultDate,
   editEntry,
+  existingEntries = [],
 }: TimesheetEntryDialogProps) => {
-  const { user } = useAuth();
+  const { user, isSiteTeam } = useAuth();
   const queryClient = useQueryClient();
 
   // ── Core fields ──────────────────────────────────────────────────────────
@@ -138,7 +140,6 @@ export const TimesheetEntryDialog = ({
   // ── Job → Task cascade ───────────────────────────────────────────────────
   const [selectedWoId, setSelectedWoId] = useState("");
   const [selectedTaskId, setSelectedTaskId] = useState("");
-  const [estimatedFinish, setEstimatedFinish] = useState("");
 
   // ── Data fetching ─────────────────────────────────────────────────────────
   const { data: workOrders = [], isLoading: loadingWOs } = useQuery({
@@ -148,7 +149,7 @@ export const TimesheetEntryDialog = ({
   });
 
   const { data: planTasks = [], isLoading: loadingTasks } = useQuery({
-    queryKey: ["wo-plan-tasks", selectedWoId],
+    queryKey: ["wo-plan-tasks-db", selectedWoId],
     queryFn: () => listWorkOrderPlanTasks(selectedWoId),
     enabled: open && !!selectedWoId,
   });
@@ -169,24 +170,17 @@ export const TimesheetEntryDialog = ({
       setTimeSpent(String(editEntry.hours) + "h");
       setDescription(editEntry.description || "");
       setSelectedWoId(editEntry.work_order_id || "");
-      setSelectedTaskId(editEntry.plan_task || "");
-      setEstimatedFinish(editEntry.estimated_finish_date || "");
+      setSelectedTaskId(editEntry.plan_task ? String(editEntry.plan_task) : "");
     } else {
       setDate(defaultDate || new Date());
       setTimeSpent("2h");
       setDescription("");
       setSelectedWoId("");
       setSelectedTaskId("");
-      setEstimatedFinish("");
     }
   }, [editEntry, defaultDate, open]);
 
-  // ── Auto-fill description when task is selected ───────────────────────────
-  useEffect(() => {
-    if (!selectedTaskId) return;
-    const task = planTasks.find((t) => t.id === selectedTaskId);
-    if (task) setDescription(task.task);
-  }, [selectedTaskId, planTasks]);
+
 
   // ── Save handler ──────────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -213,20 +207,21 @@ export const TimesheetEntryDialog = ({
       toast.error("Please select a Task.");
       return;
     }
-
-    // Daily hours guard
-    try {
+    // Comment validation (required)
+    if (!description.trim()) {
+      toast.error("Please enter a comment.");
+      return;
+    }
+    // Daily hours guard (only for site team)
+    if (isSiteTeam && existingEntries) {
       const dateStr = format(date, "yyyy-MM-dd");
-      const existing = await listTimesheets({ user: user.id, date_from: dateStr, date_to: dateStr });
-      const existingHours = (existing || [])
-        .filter((e: any) => !editEntry || e.id !== editEntry.id)
+      const existingHours = existingEntries
+        .filter((e: any) => e.date === dateStr && (!editEntry || e.id !== editEntry.id))
         .reduce((sum: number, e: any) => sum + Number(e.hours), 0);
       if (existingHours + hours > 8) {
         toast.error(`Cannot exceed 8h/day. Already ${existingHours}h logged.`);
         return;
       }
-    } catch (e) {
-      console.error("Daily check failed", e);
     }
 
     setSaving(true);
@@ -239,7 +234,6 @@ export const TimesheetEntryDialog = ({
         status: "in_progress",
         // Task cascade fields
         plan_task: selectedTaskId || null,
-        estimated_finish_date: estimatedFinish || null,
       };
 
       if (editEntry) {
@@ -253,23 +247,34 @@ export const TimesheetEntryDialog = ({
       queryClient.invalidateQueries({ queryKey: ["timesheets"] });
       onOpenChange(false);
     } catch (e: any) {
-      toast.error(e.message || "Failed to save");
+      if (e.data && typeof e.data === "object") {
+        const messages = Object.entries(e.data)
+          .map(([key, val]) => {
+            const fieldPrefix = key === "non_field_errors" ? "" : `${key}: `;
+            const errMsg = Array.isArray(val) ? val[0] : String(val);
+            return `${fieldPrefix}${errMsg}`;
+          })
+          .join("\n");
+        toast.error(messages || e.message || "Failed to save");
+      } else {
+        toast.error(e.message || "Failed to save");
+      }
     }
     setSaving(false);
   };
 
   // ── Selected task for badge display ──────────────────────────────────────
-  const selectedTask = planTasks.find((t) => t.id === selectedTaskId);
+  const selectedTask = planTasks.find((t) => String(t.id) === selectedTaskId);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[760px] max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editEntry ? "Edit Time Entry" : "Log Time"}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-6 py-2">
           {/* Date */}
           <div className="space-y-1.5">
             <Label>Date</Label>
@@ -301,7 +306,7 @@ export const TimesheetEntryDialog = ({
               onChange={(e) => setTimeSpent(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Format: w = weeks · d = days (8h) · h = hours · m = minutes
+              Format: d = days (8h) · h = hours · m = minutes
             </p>
           </div>
 
@@ -330,10 +335,7 @@ export const TimesheetEntryDialog = ({
                 <SelectContent>
                   {jobs.map((wo) => (
                     <SelectItem key={wo.id} value={wo.id}>
-                      <span className="font-mono text-xs mr-2 text-muted-foreground">
-                        {wo.job_number || wo.work_order_number}
-                      </span>
-                      {wo.description?.slice(0, 45) || wo.building_name || wo.status}
+                      {wo.job_number || wo.work_order_number}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -368,14 +370,14 @@ export const TimesheetEntryDialog = ({
                     </SelectTrigger>
                     <SelectContent>
                       {planTasks.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
+                        <SelectItem key={t.id} value={String(t.id)}>
                           <div className="flex items-center gap-1.5">
                             {t.component && (
                               <span className="text-[10px] font-mono border rounded px-1">
                                 {t.component}
                               </span>
                             )}
-                            <span className="truncate max-w-[280px]">{t.task}</span>
+                            <span className="truncate max-w-[380px]">{t.task}</span>
                           </div>
                         </SelectItem>
                       ))}
@@ -404,39 +406,17 @@ export const TimesheetEntryDialog = ({
               </div>
             )}
 
-            {/* STEP 3 — Estimated Finish Date */}
-            {selectedWoId && (
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1.5">
-                  <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">3</span>
-                  Estimated Finish Date
-                  <span className="text-xs text-muted-foreground font-normal ml-1">
-                    — when do you think you'll finish this task?
-                  </span>
-                </Label>
-                <Input
-                  type="date"
-                  value={estimatedFinish}
-                  onChange={(e) => setEstimatedFinish(e.target.value)}
-                  min={format(new Date(), "yyyy-MM-dd")}
-                />
-              </div>
-            )}
+
           </>
 
-          {/* Description (auto-filled from task, user can edit) */}
+          {/* Comment (manual input required) */}
           <div className="space-y-1.5">
             <Label htmlFor="description">
-              Description
-              {selectedTaskId && (
-                <span className="text-xs text-muted-foreground ml-1.5 font-normal">
-                  (auto-filled from task)
-                </span>
-              )}
+              Comment <span className="text-red-500">*</span>
             </Label>
             <Textarea
               id="description"
-              placeholder="What did you work on?"
+              placeholder="Please write a comment about the work performed..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
