@@ -36,7 +36,6 @@ interface TimesheetReportProps {
   dateTo: string;
 }
 
-
 const statusColors: Record<string, string> = {
   in_progress: "secondary",
   submitted: "default",
@@ -50,7 +49,6 @@ const statusLabels: Record<string, string> = {
   approved: "Approved",
   rejected: "Rejected",
 };
-
 
 export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const { user, isAdmin, isManagement } = useAuth();

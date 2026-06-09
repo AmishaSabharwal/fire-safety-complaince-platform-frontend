@@ -29,7 +29,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Check, X } from "lucide-react";
 
-
 export const TimesheetApprovals = () => {
   const queryClient = useQueryClient();
   const [rejectDialog, setRejectDialog] = useState<{
