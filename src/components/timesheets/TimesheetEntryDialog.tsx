@@ -138,6 +138,7 @@ export const TimesheetEntryDialog = ({
   const [activityType] = useState("work_order"); // Defaulted internally to task/work_order
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // ── Job → Task cascade ───────────────────────────────────────────────────
   const [selectedWoId, setSelectedWoId] = useState("");
@@ -180,6 +181,7 @@ export const TimesheetEntryDialog = ({
       setSelectedWoId("");
       setSelectedTaskId("");
     }
+    setErrors({});
   }, [editEntry, defaultDate, open]);
 
   // ── Save handler ──────────────────────────────────────────────────────────
@@ -216,14 +218,18 @@ export const TimesheetEntryDialog = ({
       onOpenChange(false);
     } catch (e: any) {
       if (e.data && typeof e.data === "object") {
-        const messages = Object.entries(e.data)
-          .map(([key, val]) => {
-            const fieldPrefix = key === "non_field_errors" ? "" : `${key}: `;
-            const errMsg = Array.isArray(val) ? val[0] : String(val);
-            return `${fieldPrefix}${errMsg}`;
-          })
-          .join("\n");
-        toast.error(messages || e.message || "Failed to save");
+        const nextErrors: Record<string, string> = {};
+        Object.entries(e.data).forEach(([key, val]) => {
+          const errMsg = Array.isArray(val) ? val[0] : String(val);
+          nextErrors[key] = errMsg;
+        });
+        setErrors(nextErrors);
+        // Also show a toast if there are non-field errors or general message
+        const nonFieldMsg =
+          e.data.non_field_errors?.[0] || e.message || "Failed to save";
+        if (e.data.non_field_errors || !Object.keys(nextErrors).length) {
+          toast.error(nonFieldMsg);
+        }
       } else {
         toast.error(e.message || "Failed to save");
       }
@@ -280,8 +286,16 @@ export const TimesheetEntryDialog = ({
               id="time-spent"
               placeholder='e.g. "2h"  "3h 30m"  "8h"'
               value={timeSpent}
-              onChange={(e) => setTimeSpent(e.target.value)}
+              onChange={(e) => {
+                setTimeSpent(e.target.value);
+                setErrors((prev) => ({ ...prev, hours: "" }));
+              }}
             />
+            {errors.hours && (
+              <p className="text-xs text-destructive mt-1 font-medium">
+                {errors.hours}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               Format: d = days (8h) · h = hours · m = minutes
             </p>
@@ -304,6 +318,11 @@ export const TimesheetEntryDialog = ({
                   setSelectedWoId(v);
                   setSelectedTaskId("");
                   setDescription("");
+                  setErrors((prev) => ({
+                    ...prev,
+                    plan_task: "",
+                    description: "",
+                  }));
                 }}
               >
                 <SelectTrigger>
@@ -347,7 +366,10 @@ export const TimesheetEntryDialog = ({
                 ) : (
                   <Select
                     value={selectedTaskId}
-                    onValueChange={setSelectedTaskId}
+                    onValueChange={(v) => {
+                      setSelectedTaskId(v);
+                      setErrors((prev) => ({ ...prev, plan_task: "" }));
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select task" />
@@ -369,6 +391,11 @@ export const TimesheetEntryDialog = ({
                       ))}
                     </SelectContent>
                   </Select>
+                )}
+                {errors.plan_task && (
+                  <p className="text-xs text-destructive mt-1 font-medium">
+                    {errors.plan_task}
+                  </p>
                 )}
 
                 {/* Selected task context chip */}
@@ -406,10 +433,18 @@ export const TimesheetEntryDialog = ({
               id="description"
               placeholder="Please write a comment about the work performed..."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setErrors((prev) => ({ ...prev, description: "" }));
+              }}
               rows={3}
               maxLength={500}
             />
+            {errors.description && (
+              <p className="text-xs text-destructive mt-1 font-medium">
+                {errors.description}
+              </p>
+            )}
           </div>
         </div>
 
