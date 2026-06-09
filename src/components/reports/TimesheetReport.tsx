@@ -29,10 +29,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
 } from "recharts";
 
 interface TimesheetReportProps {
@@ -40,15 +36,6 @@ interface TimesheetReportProps {
   dateTo: string;
 }
 
-const activityLabels: Record<string, string> = {
-  survey: "Survey",
-  work_order: "Work Order",
-  quotation: "Quotation",
-  qa_review: "QA Review",
-  site_work: "Site Work",
-  admin: "Admin",
-  other: "Other",
-};
 
 const statusColors: Record<string, string> = {
   in_progress: "secondary",
@@ -64,27 +51,15 @@ const statusLabels: Record<string, string> = {
   rejected: "Rejected",
 };
 
-const PIE_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-  "hsl(var(--muted-foreground))",
-  "hsl(var(--accent))",
-];
 
 export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const { user, isAdmin, isManagement } = useAuth();
   const [entries, setEntries] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
-  const [activityFilter, setActivityFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [userFilter, setUserFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const canSeeAll = isAdmin || isManagement;
-  const { canCreate } = useAuth();
-  const canAddCustomer = canCreate("customers");
 
   useEffect(() => {
     async function load() {
@@ -123,8 +98,6 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   }, [dateFrom, dateTo, canSeeAll]);
 
   const filtered = entries.filter((e) => {
-    if (activityFilter !== "all" && e.activity_type !== activityFilter)
-      return false;
     if (statusFilter !== "all" && e.status !== statusFilter) return false;
     if (userFilter !== "all" && e.user !== userFilter) return false;
     return true;
@@ -137,18 +110,6 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const pendingHours = filtered
     .filter((e) => e.status === "submitted")
     .reduce((s, e) => s + Number(e.hours), 0);
-
-  // Chart data: hours by activity type
-  const activityData = Object.entries(
-    filtered.reduce(
-      (acc, e) => {
-        const label = activityLabels[e.activity_type] || e.activity_type;
-        acc[label] = (acc[label] || 0) + Number(e.hours);
-        return acc;
-      },
-      {} as Record<string, number>,
-    ),
-  ).map(([name, hours]) => ({ name, hours }));
 
   // Chart data: hours by date
   const dailyData = Object.entries(
@@ -172,10 +133,9 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   const handleExport = () => {
     exportToCsv("timesheet-report", filtered, [
       { key: "date", label: "Date" },
-      { key: "activity_type", label: "Activity" },
       { key: "hours", label: "Hours" },
       { key: "status", label: "Status" },
-      { key: "description", label: "Description" },
+      { key: "comment", label: "Comment" },
     ]);
   };
 
@@ -229,9 +189,9 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
         </Card>
       </div>
 
-      {/* Charts */}
+      {/* Chart: Hours by day only */}
       {filtered.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">
@@ -253,52 +213,10 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
               </ResponsiveContainer>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">
-                By Activity Type
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={activityData}
-                    dataKey="hours"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label={({ name, percent }) =>
-                      `${name} ${(percent * 100).toFixed(0)}%`
-                    }
-                  >
-                    {activityData.map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={activityFilter} onValueChange={setActivityFilter}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Activity" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Activities</SelectItem>
-            {Object.entries(activityLabels).map(([k, v]) => (
-              <SelectItem key={k} value={k}>
-                {v}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Status" />
@@ -343,17 +261,16 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
             <TableRow>
               {canSeeAll && <TableHead>User</TableHead>}
               <TableHead>Date</TableHead>
-              <TableHead>Activity</TableHead>
               <TableHead className="text-right">Hours</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Description</TableHead>
+              <TableHead>Comment</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={canSeeAll ? 6 : 5}
+                  colSpan={canSeeAll ? 5 : 4}
                   className="text-center py-8 text-muted-foreground"
                 >
                   Loading...
@@ -362,7 +279,7 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={canSeeAll ? 6 : 5}
+                  colSpan={canSeeAll ? 5 : 4}
                   className="text-center py-8 text-muted-foreground"
                 >
                   No timesheet entries found
@@ -379,9 +296,6 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
                   <TableCell>
                     {format(new Date(e.date), "dd MMM yyyy")}
                   </TableCell>
-                  <TableCell>
-                    {activityLabels[e.activity_type] || e.activity_type}
-                  </TableCell>
                   <TableCell className="text-right font-mono">
                     {Number(e.hours).toFixed(1)}
                   </TableCell>
@@ -391,7 +305,7 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">
-                    {e.description || "—"}
+                    {e.comment || "—"}
                   </TableCell>
                 </TableRow>
               ))

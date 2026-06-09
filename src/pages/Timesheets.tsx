@@ -32,16 +32,6 @@ import {
 } from "date-fns";
 import { toast } from "sonner";
 
-const activityLabels: Record<string, string> = {
-  survey: "Survey",
-  work_order: "Task",
-  quotation: "Quotation",
-  qa_review: "QA Review",
-  site_work: "Site Work",
-  admin: "Admin",
-  other: "Other",
-};
-
 const statusVariant: Record<
   string,
   "default" | "secondary" | "destructive" | "outline"
@@ -266,9 +256,8 @@ const Timesheets = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date</TableHead>
-                        <TableHead>Activity</TableHead>
                         <TableHead>Hours</TableHead>
-                        <TableHead>Description</TableHead>
+                        <TableHead>Comment</TableHead>
                         <TableHead>Status</TableHead>
                         {canAddLog && (
                           <TableHead className="text-right">Actions</TableHead>
@@ -281,17 +270,11 @@ const Timesheets = () => {
                           <TableCell>
                             {format(new Date(entry.date), "EEE dd MMM")}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">
-                              {activityLabels[entry.activity_type] ||
-                                entry.activity_type}
-                            </Badge>
-                          </TableCell>
                           <TableCell className="font-medium">
                             {entry.hours}h
                           </TableCell>
                           <TableCell className="max-w-[250px] truncate">
-                            {entry.description || "—"}
+                            {entry.comment || "—"}
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">

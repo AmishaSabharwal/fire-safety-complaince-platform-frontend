@@ -108,9 +108,8 @@ interface TimesheetEntryDialogProps {
     id: string;
     date: string;
     hours: number;
-    activity_type: string;
     reference_id: string | null;
-    description: string | null;
+    comment: string | null;
     plan_task?: string | null;
     estimated_finish_date?: string | null;
     work_order_id?: string | null;
@@ -135,8 +134,7 @@ export const TimesheetEntryDialog = ({
   // ── Core fields ──────────────────────────────────────────────────────────
   const [date, setDate] = useState<Date>(defaultDate || new Date());
   const [timeSpent, setTimeSpent] = useState("2h");
-  const [activityType] = useState("work_order"); // Defaulted internally to task/work_order
-  const [description, setDescription] = useState("");
+  const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -148,7 +146,7 @@ export const TimesheetEntryDialog = ({
   const { data: workOrders = [], isLoading: loadingWOs } = useQuery({
     queryKey: ["work-orders-dropdown"],
     queryFn: () => listWorkOrders({ page_size: 500 }),
-    enabled: open && activityType === "work_order",
+    enabled: open,
   });
 
   const { data: planTasks = [], isLoading: loadingTasks } = useQuery({
@@ -171,13 +169,13 @@ export const TimesheetEntryDialog = ({
     if (editEntry) {
       setDate(new Date(editEntry.date));
       setTimeSpent(String(editEntry.hours) + "h");
-      setDescription(editEntry.description || "");
+      setComment(editEntry.comment || "");
       setSelectedWoId(editEntry.work_order_id || "");
       setSelectedTaskId(editEntry.plan_task ? String(editEntry.plan_task) : "");
     } else {
       setDate(defaultDate || new Date());
       setTimeSpent("2h");
-      setDescription("");
+      setComment("");
       setSelectedWoId("");
       setSelectedTaskId("");
     }
@@ -199,8 +197,7 @@ export const TimesheetEntryDialog = ({
       const payload: Record<string, any> = {
         date: format(date, "yyyy-MM-dd"),
         hours,
-        activity_type: activityType,
-        description: description || null,
+        comment: comment || null,
         status: "in_progress",
         // Task cascade fields
         plan_task: selectedTaskId || null,
@@ -317,11 +314,11 @@ export const TimesheetEntryDialog = ({
                 onValueChange={(v) => {
                   setSelectedWoId(v);
                   setSelectedTaskId("");
-                  setDescription("");
+                  setComment("");
                   setErrors((prev) => ({
                     ...prev,
                     plan_task: "",
-                    description: "",
+                    comment: "",
                   }));
                 }}
               >
@@ -424,25 +421,24 @@ export const TimesheetEntryDialog = ({
             )}
           </>
 
-          {/* Comment (manual input required) */}
           <div className="space-y-1.5">
-            <Label htmlFor="description">
+            <Label htmlFor="comment">
               Comment <span className="text-red-500">*</span>
             </Label>
             <Textarea
-              id="description"
+              id="comment"
               placeholder="Please write a comment about the work performed..."
-              value={description}
+              value={comment}
               onChange={(e) => {
-                setDescription(e.target.value);
-                setErrors((prev) => ({ ...prev, description: "" }));
+                setComment(e.target.value);
+                setErrors((prev) => ({ ...prev, comment: "" }));
               }}
               rows={3}
               maxLength={500}
             />
-            {errors.description && (
+            {errors.comment && (
               <p className="text-xs text-destructive mt-1 font-medium">
-                {errors.description}
+                {errors.comment}
               </p>
             )}
           </div>

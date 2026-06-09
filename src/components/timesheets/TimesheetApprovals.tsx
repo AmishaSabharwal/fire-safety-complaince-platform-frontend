@@ -29,15 +29,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Check, X } from "lucide-react";
 
-const activityLabels: Record<string, string> = {
-  survey: "Survey",
-  work_order: "Work Order",
-  quotation: "Quotation",
-  qa_review: "QA Review",
-  site_work: "Site Work",
-  admin: "Admin",
-  other: "Other",
-};
 
 export const TimesheetApprovals = () => {
   const queryClient = useQueryClient();
@@ -111,9 +102,8 @@ export const TimesheetApprovals = () => {
               <TableRow>
                 <TableHead>User</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead>Activity</TableHead>
                 <TableHead>Hours</TableHead>
-                <TableHead>Description</TableHead>
+                <TableHead>Comment</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -127,15 +117,9 @@ export const TimesheetApprovals = () => {
                     <TableCell>
                       {format(new Date(entry.date), "dd MMM yyyy")}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {activityLabels[entry.activity_type] ||
-                          entry.activity_type}
-                      </Badge>
-                    </TableCell>
                     <TableCell>{entry.hours}h</TableCell>
                     <TableCell className="max-w-[200px] truncate">
-                      {entry.description || "—"}
+                      {entry.comment || "—"}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
