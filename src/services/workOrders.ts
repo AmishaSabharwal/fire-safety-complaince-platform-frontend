@@ -97,6 +97,13 @@ export async function listWorkOrders(
   return extractResults(res);
 }
 
+export async function listWorkOrdersDropdown(): Promise<
+  { id: string; work_order_number: string; job_number?: string | null }[]
+> {
+  const res = await api.get<any>("/api/work-orders/dropdown/");
+  return extractResults(res);
+}
+
 export async function getWorkOrder(id: string): Promise<WorkOrderDetail> {
   const res = await api.get<{ data: WorkOrderDetail }>(
     `/api/work-orders/${id}/`,

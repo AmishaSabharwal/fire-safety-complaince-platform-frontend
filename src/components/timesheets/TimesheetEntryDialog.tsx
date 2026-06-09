@@ -1,22 +1,22 @@
 /**
- * TimesheetEntryDialog — Log Time dialog with 2-step Project → Task cascade.
+ * TimesheetEntryDialog — Log Time dialog with 2-step Job → Task cascade.
  *
  * Flow:
  * 1. User picks a Date (today by default)
- * 2. User enters Time Spent in JIRA format ("1h 30m", "45m", "2h")
- * 3. User picks Activity Type
- * 4. When Activity Type is "work_order":
- *    a. User selects Project (Work Order) from their team's list
- *    b. Task dropdown filters to that WO's plan tasks
- *    c. Description auto-fills from the selected task text
- *    d. User sets their own Estimated Finish Date for that task
- * 5. Save
+ * 2. User enters Time Spent in JIRA format ("2h", "3h 30m", "45m")
+ * 3. User selects a Job (Work Order)
+ * 4. User selects a Task from that Job's plan tasks
+ * 5. User writes a Comment (required)
+ * 6. Save
  */
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createTimesheet, updateTimesheet } from "@/services/timesheets";
-import { listWorkOrders, listWorkOrderPlanTasks } from "@/services/workOrders";
+import {
+  listWorkOrdersDropdown,
+  listWorkOrderPlanTasks,
+} from "@/services/workOrders";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -46,20 +46,6 @@ import {
 } from "@/components/ui/popover";
 import { CalendarIcon, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-// ---------------------------------------------------------------------------
-// Constants — map pattern
-// ---------------------------------------------------------------------------
-
-const ACTIVITY_TYPES = [
-  { value: "work_order", label: "Task (Work Order)" },
-  { value: "survey", label: "Survey" },
-  { value: "quotation", label: "Quotation" },
-  { value: "qa_review", label: "QA Review" },
-  { value: "site_work", label: "Site Work" },
-  { value: "admin", label: "Admin" },
-  { value: "other", label: "Other" },
-];
 
 const SEVERITY_VARIANT: Record<string, string> = {
   critical: "destructive",
@@ -96,10 +82,6 @@ function parseTimeString(raw: string): number | null {
   return total > 0 ? total : null;
 }
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
-
 interface TimesheetEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -114,21 +96,15 @@ interface TimesheetEntryDialogProps {
     estimated_finish_date?: string | null;
     work_order_id?: string | null;
   } | null;
-  existingEntries?: any[];
 }
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 export const TimesheetEntryDialog = ({
   open,
   onOpenChange,
   defaultDate,
   editEntry,
-  existingEntries = [],
 }: TimesheetEntryDialogProps) => {
-  const { user, isSiteTeam } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   // ── Core fields ──────────────────────────────────────────────────────────
@@ -143,9 +119,9 @@ export const TimesheetEntryDialog = ({
   const [selectedTaskId, setSelectedTaskId] = useState("");
 
   // ── Data fetching ─────────────────────────────────────────────────────────
-  const { data: workOrders = [], isLoading: loadingWOs } = useQuery({
+  const { data: jobs = [], isLoading: loadingWOs } = useQuery({
     queryKey: ["work-orders-dropdown"],
-    queryFn: () => listWorkOrders({ page_size: 500 }),
+    queryFn: () => listWorkOrdersDropdown(),
     enabled: open,
   });
 
@@ -154,15 +130,6 @@ export const TimesheetEntryDialog = ({
     queryFn: () => listWorkOrderPlanTasks(selectedWoId),
     enabled: open && !!selectedWoId,
   });
-
-  // Filter work orders to match the exact definition of a "Job"
-  const jobs = useMemo(() => {
-    return (workOrders || []).filter(
-      (wo: any) =>
-        Number(wo?.defect_count || 0) > 0 &&
-        Boolean(wo?.team || wo?.assigned_to || wo?.job_number),
-    );
-  }, [workOrders]);
 
   // ── Reset form when dialog opens / edit entry changes ────────────────────
   useEffect(() => {
@@ -358,7 +325,7 @@ export const TimesheetEntryDialog = ({
                   </div>
                 ) : planTasks.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-1">
-                    No AI plan tasks generated for this job yet.
+                    No tasks found for this job yet.
                   </p>
                 ) : (
                   <Select
