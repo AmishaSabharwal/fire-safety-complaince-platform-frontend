@@ -151,7 +151,8 @@ export const AppSidebar = () => {
       title: "Timesheets",
       url: "/timesheets",
       icon: Clock,
-      show: isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
+      show:
+        isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
     },
   ];
 
@@ -193,7 +194,8 @@ export const AppSidebar = () => {
       title: "Teams",
       url: "/teams",
       icon: Users,
-      show: isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
+      show:
+        isAdmin || isManagement || isOperations || isSiteTeam || isContractor,
     },
     {
       title: "Users",
