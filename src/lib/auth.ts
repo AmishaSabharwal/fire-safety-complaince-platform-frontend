@@ -10,6 +10,17 @@ export interface AuthUser {
   is_active: boolean;
 }
 
+export type PermissionType = "all" | "own" | "none";
+
+export interface ModulePermission {
+  can_create: boolean;
+  can_list: PermissionType;
+  can_change: PermissionType;
+  can_view: PermissionType;
+  can_delete: PermissionType;
+  allow_hard_delete: boolean;
+}
+
 export interface AuthProfile {
   id: string;
   user_id: string;
@@ -24,6 +35,8 @@ export interface AuthProfile {
   county?: string | null;
   country?: string | null;
   post_code?: string | null;
+  roles?: AppRole[];
+  permissions?: Record<string, ModulePermission>;
 }
 
 export interface SignInResponse {
