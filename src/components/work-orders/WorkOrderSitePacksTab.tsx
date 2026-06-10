@@ -24,6 +24,9 @@ import {
 } from "@/services/buildings";
 import { useAuth } from "@/hooks/useAuth";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
 export type SitePackRow = { key: string; label: string };
 
 export const SITE_PACK_ROWS: SitePackRow[] = [
@@ -54,6 +57,18 @@ export function matchSitePackRow(label: string, fileName: string) {
   return b === a || b.startsWith(`${a} -`) || b.includes(a);
 }
 
+function documentUrl(fileUrl: string) {
+  const url = String(fileUrl || "").trim();
+  if (!url) return "";
+  if (/^(https?:|blob:|data:)/i.test(url)) return url;
+
+  const cleanBaseUrl = API_BASE_URL.endsWith("/")
+    ? API_BASE_URL.slice(0, -1)
+    : API_BASE_URL;
+  const cleanPath = url.startsWith("/") ? url : `/${url}`;
+  return `${cleanBaseUrl}${cleanPath}`;
+}
+
 interface Props {
   workOrderId: string;
   buildingId: string;
@@ -66,8 +81,8 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
   const [dialogMode, setDialogMode] = useState<"existing" | "upload">(
     "existing",
   );
-  const { canCreate } = useAuth();
-  const canAddSitePack = canCreate("site_packs");
+  const { canCreate, hasRole } = useAuth();
+  const canAddSitePack = canCreate("site_packs") || hasRole("site_team");
 
   const [selectedBuildingDocId, setSelectedBuildingDocId] =
     useState<string>("");
@@ -313,6 +328,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
             {SITE_PACK_ROWS.map((row) => {
               const doc = docsByRowKey[row.key];
               const busy = uploadingKey === row.key;
+              const reviewUrl = doc
+                ? documentUrl(doc.review_url || doc.file_url)
+                : "";
               return (
                 <div
                   key={row.key}
@@ -322,12 +340,12 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
                     {row.label}
                   </div>
                   <div className="col-span-4 min-w-0">
-                    {doc?.file_url ? (
+                    {reviewUrl ? (
                       <a
-                        href={doc.file_url}
+                        href={reviewUrl}
                         target="_blank"
-                        rel="noreferrer"
-                        className="text-sm text-blue-600 hover:underline truncate block"
+                        rel="noopener noreferrer"
+                        className="block truncate text-sm text-blue-600 hover:underline"
                         title={doc.file_name || doc.name}
                       >
                         {doc.file_name || doc.name || "Document"}

@@ -38,9 +38,9 @@ import { getAsset, type AssetDetail } from "@/services/assets";
 import { uploadFile } from "@/services/files";
 import {
   addWorkOrderDocument,
+  completeWorkOrderJob,
   completeWorkOrderDefect,
   generateWorkOrderPlanTasksAi,
-  updateWorkOrder,
   updateWorkOrderDefect,
   type WorkOrderAiPlanTask,
   type WorkOrderDefect,
@@ -588,7 +588,7 @@ export function JobAssign({
         normalizedDefects.length > 0 &&
         String(workOrderStatus || "") === "in_progress"
       ) {
-        await updateWorkOrder(workOrderId, { status: "completed" });
+        await completeWorkOrderJob(workOrderId);
       }
       return updatedDefect;
     },
