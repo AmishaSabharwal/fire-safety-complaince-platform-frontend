@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -21,7 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { listBuildingSurveys, BuildingSurvey } from "@/services/surveys";
+import {
+  listBuildingSurveysPaginated,
+  BuildingSurvey,
+} from "@/services/surveys";
+import { getInspectionCoverage } from "@/services/dashboard";
 import {
   ClipboardCheck,
   Search,
@@ -32,6 +36,8 @@ import {
   FileText,
   CheckCircle,
   Pause,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   SortableTableHead,
@@ -39,6 +45,7 @@ import {
 } from "@/components/ui/sortable-table-head";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<
@@ -131,92 +138,87 @@ const Surveys = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { sortColumn, sortDirection, handleSort } = useSort("date");
+  const { isFinance } = useAuth();
 
-  // Fetch building surveys from Django API
-  const { data: surveys, isLoading } = useQuery({
-    queryKey: ["building-surveys-list"],
-    queryFn: () => listBuildingSurveys(),
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 20;
+
+  // Reset page to 1 when filters or sort change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, sortColumn, sortDirection]);
+
+  // Fetch overall stats directly from backend
+  const { data: statsData } = useQuery({
+    queryKey: ["survey-stats"],
+    queryFn: () => getInspectionCoverage(),
   });
 
-  // Filter surveys
-  const filteredSurveys = useMemo(() => {
-    return (
-      surveys?.filter((survey) => {
-        const matchesSearch =
-          survey.building_name
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          survey.customer_name
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          survey.surveyor_name
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase());
-
-        let matchesStatus =
-          statusFilter === "all" || survey.status === statusFilter;
-
-        // Handle special grouping for 'submitted' which includes work orders
-        if (statusFilter === "submitted") {
-          matchesStatus =
-            survey.status === "submitted" ||
-            survey.status === "quotation_created" ||
-            survey.status === "work_order_created";
-        }
-
-        return matchesSearch && matchesStatus;
-      }) || []
-    );
-  }, [surveys, searchTerm, statusFilter]);
-
-  // Sort filtered surveys
-  const sortedSurveys = useMemo(() => {
-    const sorted = [...filteredSurveys];
-    sorted.sort((a, b) => {
-      let cmp = 0;
-      switch (sortColumn) {
-        case "building":
-          cmp = (a.building_name || "").localeCompare(b.building_name || "");
-          break;
-        case "customer":
-          cmp = (a.customer_name || "").localeCompare(b.customer_name || "");
-          break;
-        case "surveyor":
-          cmp = (a.surveyor_name || "").localeCompare(b.surveyor_name || "");
-          break;
-        case "date":
-          cmp =
-            new Date(a.survey_date).getTime() -
-            new Date(b.survey_date).getTime();
-          break;
-        case "status":
-          cmp = a.status.localeCompare(b.status);
-          break;
-        case "progress":
-          cmp = (a.progress_percentage || 0) - (b.progress_percentage || 0);
-          break;
-      }
-      return sortDirection === "asc" ? cmp : -cmp;
-    });
-    return sorted;
-  }, [filteredSurveys, sortColumn, sortDirection]);
-
-  // Summary stats for the cards
   const stats = useMemo(() => {
-    const counts = { draft: 0, in_progress: 0, completed: 0, submitted: 0 };
-    surveys?.forEach((s) => {
-      if (s.status === "draft") counts.draft++;
-      else if (s.status === "in_progress") counts.in_progress++;
-      else if (s.status === "completed") counts.completed++;
-      else if (
-        s.status === "submitted" ||
-        s.status === "quotation_created" ||
-        s.status === "work_order_created"
-      )
-        counts.submitted++;
-    });
-    return counts;
-  }, [surveys]);
+    if (!statsData)
+      return { draft: 0, in_progress: 0, completed: 0, submitted: 0 };
+    return {
+      draft: statsData.breakdown.draft || 0,
+      in_progress: statsData.breakdown.in_progress || 0,
+      completed: statsData.breakdown.completed || 0,
+      submitted: statsData.breakdown.submitted || 0,
+    };
+  }, [statsData]);
+
+  // Fetch paginated building surveys from Django API
+  const {
+    data: surveysData,
+    isLoading,
+    isFetching,
+  } = useQuery({
+    queryKey: [
+      "building-surveys-list-paginated",
+      currentPage,
+      searchTerm,
+      statusFilter,
+      sortColumn,
+      sortDirection,
+    ],
+    queryFn: () => {
+      const params: Record<string, any> = {
+        page: currentPage,
+        page_size: pageSize,
+      };
+
+      if (searchTerm) params.search = searchTerm;
+
+      if (statusFilter === "submitted") {
+        params.status__in = "submitted,quotation_created,work_order_created";
+      } else if (statusFilter !== "all") {
+        params.status = statusFilter;
+      }
+
+      if (sortColumn) {
+        let ordering =
+          sortColumn === "building"
+            ? "building__name"
+            : sortColumn === "customer"
+              ? "building__customer__name"
+              : sortColumn === "surveyor"
+                ? "surveyor_id__first_name"
+                : sortColumn === "date"
+                  ? "survey_date"
+                  : sortColumn === "status"
+                    ? "status"
+                    : sortColumn === "progress"
+                      ? "progress_percentage"
+                      : sortColumn;
+        if (sortDirection === "desc") ordering = "-" + ordering;
+        params.ordering = ordering;
+      }
+
+      return listBuildingSurveysPaginated(params);
+    },
+  });
+
+  const sortedSurveys = surveysData?.results || [];
+  const totalCount = surveysData?.count || 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
 
   const toggleStatusFilter = (status: string) => {
     setStatusFilter((prev) => (prev === status ? "all" : status));
@@ -328,7 +330,7 @@ const Surveys = () => {
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            ) : filteredSurveys.length === 0 ? (
+            ) : sortedSurveys.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground border rounded-xl bg-card">
                 No building surveys found matching your criteria.
               </div>
@@ -470,6 +472,50 @@ const Surveys = () => {
                     })}
                   </TableBody>
                 </Table>
+              </div>
+            )}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && !isLoading && (
+              <div className="flex items-center justify-between px-6 py-4 bg-card/50 border-t">
+                <div className="text-sm text-muted-foreground">
+                  Showing{" "}
+                  <span className="font-medium">
+                    {(currentPage - 1) * pageSize + 1}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-medium">
+                    {Math.min(currentPage * pageSize, totalCount)}
+                  </span>{" "}
+                  of <span className="font-medium">{totalCount}</span> results
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1 || isFetching}
+                    className="h-8 w-8 p-0"
+                  >
+                    <span className="sr-only">Previous page</span>
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <div className="text-sm font-medium px-2">
+                    Page {currentPage} of {totalPages}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages || isFetching}
+                    className="h-8 w-8 p-0"
+                  >
+                    <span className="sr-only">Next page</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

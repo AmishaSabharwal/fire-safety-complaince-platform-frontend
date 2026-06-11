@@ -14,6 +14,7 @@ import {
   Search,
   LayoutList,
   LayoutGrid,
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Camera,
@@ -32,6 +33,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { getBuilding } from "@/services/buildings";
 import { getCustomer } from "@/services/customers";
 import { getWorkOrder, listWorkOrderAssets } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 function titleCase(value: any) {
   const s = String(value || "")
@@ -171,9 +173,10 @@ export default function WorkOrderOverview() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [activeAsset, setActiveAsset] = useState<string | null>(null);
-  const [listView, setListView] = useState(true);
   const [assetSearch, setAssetSearch] = useState("");
   const [assetPage, setAssetPage] = useState(1);
+  const { canCreate } = useAuth();
+  const canCreateWorkOrder = canCreate("work_orders");
 
   const { data: wo } = useQuery({
     queryKey: ["work-order-summary", id],
@@ -452,43 +455,59 @@ export default function WorkOrderOverview() {
       <div className="min-h-screen bg-gray-50 p-6 font-sans">
         {/* ── Header ── */}
         <div className="flex items-start justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Work Order Overview
-            </h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              Review customer, building, asset and defect rectification details.
-            </p>
-          </div>
-          <div className="flex gap-3">
+          <div className="flex items-start gap-4">
             <Button
-              onClick={() => {
-                const workOrderId = encodeURIComponent(String(id || ""));
-                if (showPlanArrow)
-                  navigate(`/work-orders/jobs/${workOrderId}/details`);
-                else
-                  navigate(
-                    `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,
-                  );
-              }}
-              size={showPlanArrow ? "icon" : "default"}
-              aria-label={showPlanArrow ? "View planned work order" : undefined}
-              className={
-                showPlanArrow
-                  ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white"
-                  : "bg-gray-900 hover:bg-gray-800 text-white gap-2"
-              }
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="mt-1 shrink-0"
+              onClick={() => navigate("/work-orders")}
+              aria-label="Back to all work orders"
             >
-              {showPlanArrow ? (
-                <ChevronRight className="h-5 w-5" />
-              ) : (
-                <>
-                  <Calendar className="h-4 w-4" />
-                  Create Job
-                </>
-              )}
+              <ArrowLeft className="h-5 w-5" />
             </Button>
-            {/* <Button variant="outline" className="gap-2">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Work Order Overview
+              </h1>
+              <p className="text-sm text-gray-500 mt-0.5">
+                Review customer, building, asset and defect rectification
+                details.
+              </p>
+            </div>
+          </div>
+          {canCreateWorkOrder && (
+            <div className="flex gap-3">
+              <Button
+                onClick={() => {
+                  const workOrderId = encodeURIComponent(String(id || ""));
+                  if (showPlanArrow)
+                    navigate(`/work-orders/jobs/${workOrderId}/details`);
+                  else
+                    navigate(
+                      `/work-orders/plan-work-orders?workOrderId=${workOrderId}`,
+                    );
+                }}
+                size={showPlanArrow ? "icon" : "default"}
+                aria-label={
+                  showPlanArrow ? "View planned work order" : undefined
+                }
+                className={
+                  showPlanArrow
+                    ? "h-10 w-10 bg-gray-900 hover:bg-gray-800 text-white"
+                    : "bg-gray-900 hover:bg-gray-800 text-white gap-2"
+                }
+              >
+                {showPlanArrow ? (
+                  <ChevronRight className="h-5 w-5" />
+                ) : (
+                  <>
+                    <Calendar className="h-4 w-4" />
+                    Create Job
+                  </>
+                )}
+              </Button>
+              {/* <Button variant="outline" className="gap-2">
             <User className="h-4 w-4" />
             Assign Technician
           </Button>
@@ -496,7 +515,8 @@ export default function WorkOrderOverview() {
             <FileText className="h-4 w-4" />
             Generate Report
           </Button> */}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* ── Top Info Cards ── */}

@@ -22,6 +22,7 @@ import {
   addBuildingSitePackDocument,
   listBuildingSitePackDocuments,
 } from "@/services/buildings";
+import { useAuth } from "@/hooks/useAuth";
 
 export type SitePackRow = { key: string; label: string };
 
@@ -65,6 +66,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
   const [dialogMode, setDialogMode] = useState<"existing" | "upload">(
     "existing",
   );
+  const { canCreate } = useAuth();
+  const canAddSitePack = canCreate("site_packs");
+
   const [selectedBuildingDocId, setSelectedBuildingDocId] =
     useState<string>("");
   const [pickedFile, setPickedFile] = useState<File | null>(null);
@@ -297,7 +301,9 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
         <div className="grid grid-cols-12 gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-200 text-[10px] font-black text-gray-400 uppercase tracking-widest">
           <div className="col-span-6">Name</div>
           <div className="col-span-4">Document</div>
-          <div className="col-span-2 text-right">Actions</div>
+          {canAddSitePack && (
+            <div className="col-span-2 text-right">Actions</div>
+          )}
         </div>
 
         {isLoading ? (
@@ -330,17 +336,19 @@ export function WorkOrderSitePacksTab({ workOrderId, buildingId }: Props) {
                       <span className="text-sm text-gray-400">—</span>
                     )}
                   </div>
-                  <div className="col-span-2 flex justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="bg-gray-900 hover:bg-gray-800 text-white h-8 px-4 text-xs font-black"
-                      disabled={busy}
-                      onClick={() => openDialog(row)}
-                    >
-                      {doc ? "REPLACE" : "ADD"}
-                    </Button>
-                  </div>
+                  {canAddSitePack && (
+                    <div className="col-span-2 flex justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="bg-gray-900 hover:bg-gray-800 text-white h-8 px-4 text-xs font-black"
+                        disabled={busy}
+                        onClick={() => openDialog(row)}
+                      >
+                        {doc ? "REPLACE" : "ADD"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               );
             })}

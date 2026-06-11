@@ -6,8 +6,7 @@ export interface Timesheet {
   user_name?: string;
   date: string;
   hours: number;
-  activity_type: string;
-  description: string | null;
+  comment: string | null;
   status: string;
   related_survey: string | null;
   related_work_order: string | null;
@@ -23,7 +22,6 @@ export interface TimesheetSummary {
   draft_hours: number;
   submitted_hours: number;
   approved_hours: number;
-  by_activity_type: Record<string, number>;
 }
 
 export async function listTimesheets(

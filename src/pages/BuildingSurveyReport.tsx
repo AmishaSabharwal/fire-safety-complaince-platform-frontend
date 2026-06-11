@@ -26,6 +26,7 @@ import { format } from "date-fns";
 import { getAssetTypeLabel } from "@/lib/assetTypes";
 import { STANDARD_CHECKLISTS } from "@/lib/inspectionChecklists";
 import { useState, useRef } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 type AssetSurveyResult = {
   asset_id: string;
@@ -471,6 +472,8 @@ export default function BuildingSurveyReport() {
   const [openAssets, setOpenAssets] = useState<Record<string, boolean>>({});
   // Refs so SOR links can scroll to & open asset sections
   const assetRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const { isAdmin, isFinance } = useAuth();
+  const canManage = isAdmin || isFinance;
 
   const checklistMap = STANDARD_CHECKLISTS.reduce(
     (acc, checklist) => {
@@ -710,7 +713,8 @@ export default function BuildingSurveyReport() {
             >
               <Download className="h-4 w-4 mr-1.5" /> Excel
             </Button>
-            {report?.survey?.status !== "quotation_created" &&
+            {canManage &&
+              report?.survey?.status !== "quotation_created" &&
               report?.survey?.status !== "work_order_created" && (
                 <Button size="sm" className="w-full" asChild>
                   <Link to={`/quotations/generate/${id}`}>

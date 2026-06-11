@@ -8,15 +8,19 @@ import {
 } from "react";
 import { getTokens, clearTokens } from "@/lib/api";
 import { getProfile, signOut as authSignOut } from "@/lib/auth";
-import type { AuthProfile } from "@/lib/auth";
+import type { AuthProfile, ModulePermission } from "@/lib/auth";
 
-type AppRole =
+export type AppRole =
   | "admin"
   | "management"
   | "surveyor"
+  | "projects"
   | "compliance_officer"
   | "operations"
-  | "site_team";
+  | "site_team"
+  | "finance"
+  | "contractor"
+  | "customer";
 
 interface AuthUser {
   id: string;
@@ -36,8 +40,17 @@ interface AuthContextType {
   isComplianceOfficer: boolean;
   isOperations: boolean;
   isSiteTeam: boolean;
+  isFinance: boolean;
+  isCustomer: boolean;
+  isContractor: boolean;
   refreshAuth: () => Promise<void>;
   signOut: () => Promise<void>;
+  permissions: Record<string, ModulePermission>;
+  canCreate: (module: string) => boolean;
+  canView: (module: string) => boolean;
+  canEdit: (module: string) => boolean;
+  canDelete: (module: string) => boolean;
+  canList: (module: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -63,6 +76,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<
+    Record<string, ModulePermission>
+  >({});
 
   const fetchUserData = useCallback(async () => {
     const tokens = getTokens();
@@ -101,6 +117,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { data: profileData } = await getProfile();
       if (profileData) {
         setProfile(profileData);
+      }
+      if (profileData.roles && Array.isArray(profileData.roles)) {
+        setRoles(profileData.roles as AppRole[]);
+      }
+      if (profileData.permissions) {
+        setPermissions(profileData.permissions);
       }
     } catch {
       // Profile fetch failed — that's OK, we have token data
@@ -148,10 +170,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const hasAnyRole = (checkRoles: AppRole[]) =>
     checkRoles.some((role) => roles.includes(role));
 
+  const getModulePermission = (module: string): ModulePermission => {
+    return (
+      permissions[module] ?? {
+        can_create: false,
+        can_list: "none",
+        can_change: "none",
+        can_view: "none",
+        can_delete: "none",
+        allow_hard_delete: false,
+      }
+    );
+  };
+
+  const canCreate = (module: string): boolean =>
+    getModulePermission(module).can_create;
+
+  const canView = (module: string): boolean =>
+    getModulePermission(module).can_view !== "none";
+
+  const canEdit = (module: string): boolean =>
+    getModulePermission(module).can_change !== "none";
+
+  const canDelete = (module: string): boolean =>
+    getModulePermission(module).can_delete !== "none";
+
+  const canList = (module: string): boolean =>
+    getModulePermission(module).can_list !== "none";
+
   const value: AuthContextType = {
     user,
     profile,
     roles,
+    permissions,
     loading,
     hasRole,
     hasAnyRole,
@@ -161,8 +212,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isComplianceOfficer: hasRole("compliance_officer"),
     isOperations: hasRole("operations"),
     isSiteTeam: hasRole("site_team"),
+    isFinance: hasRole("finance"),
+    isCustomer: hasRole("customer"),
+    isContractor: hasRole("contractor"),
     refreshAuth,
     signOut: handleSignOut,
+    canCreate,
+    canView,
+    canEdit,
+    canDelete,
+    canList,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

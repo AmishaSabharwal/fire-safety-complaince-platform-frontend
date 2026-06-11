@@ -3,30 +3,22 @@ import { useAuth } from "@/hooks/useAuth";
 import { getDashboardStats } from "@/services/reports";
 import { listBuildingSurveys } from "@/services/surveys";
 import { listWorkOrders } from "@/services/workOrders";
+import {
+  getFinanceKPIs,
+  FinanceKPIResponse,
+  getAssetComplianceKPIs,
+  AssetComplianceKPIResponse,
+} from "@/services/dashboard";
 
 export interface DashboardStats {
   totalCustomers: number;
   totalBuildings: number;
   totalAssets: number;
-  complianceBreakdown: {
-    compliant: number;
-    non_compliant: number;
-    requires_inspection: number;
-    not_inspected: number;
-    work_in_progress: number;
-  };
-  surveyStats: {
-    draft: number;
-    in_progress: number;
-    completed: number;
-    submitted: number;
-  };
-  defectsBySeverity: {
-    critical: number;
-    major: number;
-    minor: number;
-  };
+  complianceRate: number;
+  activeSurveys: number;
   openWorkOrders: number;
+  overdueWorkOrders: number;
+  nonCompliantAssets: number;
   totalWorkOrders: number;
 }
 
@@ -150,5 +142,29 @@ export function useAllWorkOrders() {
       }));
     },
     enabled: !!user,
+  });
+}
+
+export function useFinanceKPIs(enabled: boolean = true) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["finance-kpis", user?.id],
+    queryFn: async (): Promise<FinanceKPIResponse> => {
+      return getFinanceKPIs();
+    },
+    enabled: !!user && enabled,
+  });
+}
+
+export function useAssetComplianceKPIs(enabled: boolean = true) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["asset-compliance-kpis", user?.id],
+    queryFn: async (): Promise<AssetComplianceKPIResponse> => {
+      return getAssetComplianceKPIs();
+    },
+    enabled: !!user && enabled,
   });
 }

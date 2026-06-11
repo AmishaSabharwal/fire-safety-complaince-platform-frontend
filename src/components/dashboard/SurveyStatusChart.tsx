@@ -1,19 +1,18 @@
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Tooltip,
-  Cell,
-} from "recharts";
-import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  Label,
+} from "recharts";
 
 interface SurveyStatusChartProps {
   data: {
@@ -24,78 +23,100 @@ interface SurveyStatusChartProps {
   };
 }
 
-const COLORS = {
-  draft: "hsl(220, 9%, 46%)",
-  in_progress: "hsl(217, 91%, 60%)",
-  submitted: "hsl(45, 93%, 47%)",
-  completed: "hsl(142, 76%, 36%)",
-};
-
-const LABELS = {
-  draft: "Draft",
-  in_progress: "In Progress",
-  submitted: "Submitted",
-  completed: "Completed",
-};
+// Upgraded, softer SaaS color palette
+const STATUS_CONFIG = [
+  { key: "draft", label: "Draft", color: "hsl(220, 14%, 71%)" }, // Muted Grey
+  { key: "in_progress", label: "Active", color: "hsl(221, 83%, 53%)" }, // Primary Blue
+  { key: "submitted", label: "Submitted", color: "hsl(45, 93%, 47%)" }, // Warning Amber
+  { key: "completed", label: "Complete", color: "hsl(142, 71%, 45%)" }, // Success Green
+];
 
 export function SurveyStatusChart({ data }: SurveyStatusChartProps) {
-  const chartData = [
-    { name: LABELS.draft, value: data.draft, color: COLORS.draft },
-    {
-      name: LABELS.in_progress,
-      value: data.in_progress,
-      color: COLORS.in_progress,
-    },
-    { name: LABELS.submitted, value: data.submitted, color: COLORS.submitted },
-    { name: LABELS.completed, value: data.completed, color: COLORS.completed },
-  ];
+  // Map data and filter out zero values so the donut stays clean
+  const chartData = STATUS_CONFIG.map((config) => ({
+    name: config.label,
+    value: data[config.key as keyof typeof data] || 0,
+    color: config.color,
+  })).filter((item) => item.value > 0);
 
+  // Calculate the total for the center KPI injection
   const total = Object.values(data).reduce((sum, val) => sum + val, 0);
 
-  if (total === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Survey Progress</CardTitle>
-          <CardDescription>No surveys created yet</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-[250px] text-muted-foreground">
-          Create a building survey to get started
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Survey Progress</CardTitle>
-        <CardDescription>{total} total building surveys</CardDescription>
+    // Removed outer borders/background so it sits cleanly in the dashboard wrapper
+    <Card className="h-full border-0 shadow-none bg-transparent flex flex-col">
+      <CardHeader className="pb-0 px-0 pt-0">
+        <CardTitle className="text-sm font-bold text-foreground">
+          Survey Progress
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Distribution of {total} building surveys
+        </CardDescription>
       </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={250}>
-          <BarChart
-            data={chartData}
-            layout="vertical"
-            margin={{ left: 20, right: 20 }}
-          >
-            <XAxis type="number" allowDecimals={false} />
-            <YAxis type="category" dataKey="name" width={80} />
-            <Tooltip
-              formatter={(value: number) => [value, "Surveys"]}
-              contentStyle={{
-                backgroundColor: "hsl(var(--background))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-              }}
-            />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]}>
-              {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+
+      <CardContent className="flex-1 flex flex-col p-0 mt-4">
+        <div className="h-[180px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={chartData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={55}
+                outerRadius={75}
+                stroke="hsl(var(--background))"
+                strokeWidth={3}
+                paddingAngle={2}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+
+                {/* ── Center KPI Injection ── */}
+                <Label
+                  value={total}
+                  position="center"
+                  className="text-3xl font-black fill-foreground"
+                />
+                <Label
+                  value="Total"
+                  position="center"
+                  dy={20}
+                  className="text-[10px] uppercase font-bold fill-muted-foreground"
+                />
+              </Pie>
+              <Tooltip
+                contentStyle={{
+                  borderRadius: "8px",
+                  border: "1px solid hsl(var(--border))",
+                  backgroundColor: "hsl(var(--background))",
+                }}
+                itemStyle={{ fontSize: "12px", fontWeight: 600 }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* ── Custom Contextual Legend ── */}
+        <div className="grid grid-cols-2 gap-2 mt-4">
+          {chartData.map((item) => (
+            <div
+              key={item.name}
+              className="flex items-center justify-between bg-secondary/20 rounded-md p-2 border border-border/40"
+            >
+              <div className="flex items-center gap-2">
+                <div
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="text-xs font-medium text-muted-foreground">
+                  {item.name}
+                </span>
+              </div>
+              <span className="text-xs font-bold">{item.value}</span>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );

@@ -17,7 +17,6 @@ import {
   updateAsset,
 } from "@/services/assets";
 import { uploadAndGetUrl } from "@/services/files";
-import { api } from "@/lib/api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft,
@@ -68,9 +67,10 @@ const AssetDetail = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const assetImageInputRef = useRef<HTMLInputElement>(null);
   const [assetImageUploading, setAssetImageUploading] = useState(false);
+  const { canCreate } = useAuth();
+  const canAddAsset = canCreate("asset_registry");
 
   const { data: asset, isLoading } = useQuery({
     queryKey: ["asset", id],
@@ -171,7 +171,9 @@ const AssetDetail = () => {
               {asset.compliance_status.split("_").join(" ")}
             </p>
           </div>
-          <Button onClick={() => navigate(`/surveys`)}>New Survey</Button>
+          {canAddAsset && (
+            <Button onClick={() => navigate(`/surveys`)}>New Survey</Button>
+          )}
         </div>
 
         {/* Asset Info Cards */}
@@ -405,24 +407,26 @@ const AssetDetail = () => {
                       updateAssetImageMutation.mutate(file);
                     }}
                   />
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    disabled={
-                      assetImageUploading || updateAssetImageMutation.isPending
-                    }
-                    onClick={() => assetImageInputRef.current?.click()}
-                  >
-                    {assetImageUploading ||
-                    updateAssetImageMutation.isPending ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : null}
-                    {(asset as any)?.image_url
-                      ? "Change Image"
-                      : "Upload Image"}
-                  </Button>
+                  {canAddAsset && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      disabled={
+                        assetImageUploading ||
+                        updateAssetImageMutation.isPending
+                      }
+                      onClick={() => assetImageInputRef.current?.click()}
+                    >
+                      {assetImageUploading ||
+                      updateAssetImageMutation.isPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : null}
+                      {(asset as any)?.image_url
+                        ? "Change Image"
+                        : "Upload Image"}
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             </div>

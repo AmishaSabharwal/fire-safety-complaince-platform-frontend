@@ -65,6 +65,7 @@ export interface WorkOrderDocument {
   work_order: string;
   document_type: string;
   file_url: string;
+  file_name?: string;
   name: string;
   uploaded_by: string | null;
   created_at: string;
@@ -93,6 +94,13 @@ export async function listWorkOrders(
     "/api/work-orders/",
     params,
   );
+  return extractResults(res);
+}
+
+export async function listWorkOrdersDropdown(): Promise<
+  { id: string; work_order_number: string; job_number?: string | null }[]
+> {
+  const res = await api.get<any>("/api/work-orders/dropdown/");
   return extractResults(res);
 }
 
@@ -172,6 +180,22 @@ export async function listWorkOrderDefects(
   return extractResults(res);
 }
 
+export interface WorkOrderPlanTask {
+  id: string;
+  task: string;
+  component: string | null;
+  severity: string | null;
+}
+
+export async function listWorkOrderPlanTasks(
+  woId: string,
+): Promise<WorkOrderPlanTask[]> {
+  const res = await api.get<{ data: WorkOrderPlanTask[] }>(
+    `/api/work-orders/${woId}/plan-tasks/`,
+  );
+  return res.data ?? [];
+}
+
 export async function listWorkOrderAssets(
   woId: string,
   params?: { page?: number; search?: string },
@@ -207,6 +231,21 @@ export async function updateWorkOrderDefect(
   const res = await api.patch<{ data: WorkOrderDefect }>(
     `/api/work-orders/${woId}/defects/${defectId}/`,
     data,
+  );
+  return res.data;
+}
+
+export async function completeWorkOrderDefect(
+  woId: string,
+  defectId: string,
+  data: { details: string; images?: File[] },
+): Promise<WorkOrderDefect> {
+  const formData = new FormData();
+  formData.append("details", data.details);
+  (data.images || []).forEach((image) => formData.append("images", image));
+  const res = await api.post<{ data: WorkOrderDefect }>(
+    `/api/work-orders/${woId}/defects/${defectId}/complete/`,
+    formData,
   );
   return res.data;
 }
@@ -312,7 +351,7 @@ export async function listWorkOrderDocuments(
 
 export async function addWorkOrderDocument(
   woId: string,
-  data: Partial<WorkOrderDocument>,
+  data: Partial<WorkOrderDocument> & { file_name?: string },
 ): Promise<WorkOrderDocument> {
   const res = await api.post<{ data: WorkOrderDocument }>(
     `/api/work-orders/${woId}/documents/`,
