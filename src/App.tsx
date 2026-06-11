@@ -55,6 +55,8 @@ import JobDetails from "./pages/JobDetails";
 import JobAssets from "./pages/JobAssets";
 import JobTasks from "./pages/JobTasks";
 import JobDocuments from "./pages/JobDocuments";
+import SORDetail from "./pages/SORDetail";
+import SORForm from "./pages/SORForm";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -179,6 +181,22 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AssetDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/sor/:id"
+              element={
+                <ProtectedRoute>
+                  <SORDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/sor/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <SORForm />
                 </ProtectedRoute>
               }
             />
