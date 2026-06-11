@@ -326,7 +326,8 @@ const BuildingForm = () => {
           return false;
         }
       } else {
-        const newBuilding = await createBuilding({
+        const existingBuildingId = form.getValues("building_id" as any);
+        const payload = {
           name: data?.name,
           address: data?.address,
           customer: resolvedCustomerId,
@@ -338,9 +339,16 @@ const BuildingForm = () => {
           responsible_person_phone: data?.responsible_person_phone || null,
           access_instructions: data?.access_instructions || null,
           notes: data?.notes || null,
-        });
-        buildingId = newBuilding?.id;
-        form.setValue("building_id" as any, buildingId);
+        };
+
+        if (existingBuildingId) {
+          await updateBuilding(existingBuildingId, payload);
+          buildingId = existingBuildingId;
+        } else {
+          const newBuilding = await createBuilding(payload);
+          buildingId = newBuilding?.id;
+          form.setValue("building_id" as any, buildingId);
+        }
       }
 
       form?.clearErrors();
@@ -434,10 +442,14 @@ const BuildingForm = () => {
       };
 
       let buildingId: string;
+      const existingBuildingId = form.getValues("building_id" as any);
 
       if (isEditing) {
         await updateBuilding(id!, payload);
         buildingId = id!;
+      } else if (existingBuildingId) {
+        await updateBuilding(existingBuildingId, payload);
+        buildingId = existingBuildingId;
       } else {
         const newBuilding = await createBuilding(payload);
         buildingId = newBuilding?.id;
