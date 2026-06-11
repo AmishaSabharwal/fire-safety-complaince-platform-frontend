@@ -17,6 +17,7 @@ import BuildingForm from "./pages/BuildingForm";
 import FloorDetail from "./pages/FloorDetail";
 import Assets from "./pages/Assets";
 import AssetDetail from "./pages/AssetDetail";
+import AssetQrDetail from "./pages/AssetQrDetail";
 import SurveysPage from "./pages/Surveys";
 import SurveyExecution from "./pages/SurveyExecution";
 import BuildingSurvey from "./pages/BuildingSurvey";
@@ -80,6 +81,7 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/asset-qr/:id" element={<AssetQrDetail />} />
             <Route
               path="/"
               element={
