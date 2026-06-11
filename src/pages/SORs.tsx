@@ -63,7 +63,16 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { extractResults } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import { bulkUploadSors, createSor, getSorCategories, getSORCode, getSorList, getSorUnits, SorCategory, SorUnit } from "@/services/sor";
+import {
+  bulkUploadSors,
+  createSor,
+  getSorCategories,
+  getSORCode,
+  getSorList,
+  getSorUnits,
+  SorCategory,
+  SorUnit,
+} from "@/services/sor";
 
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
@@ -94,29 +103,28 @@ export default function SORs() {
   const { canCreate } = useAuth();
   const canCreateSor = canCreate("sors");
   const navigate = useNavigate();
-    const [categoryOptions, setCategoryOptions] = useState<SorCategory[]>([]);
-    const [unitOptions, setUnitOptions] = useState<SorUnit[]>([]);
+  const [categoryOptions, setCategoryOptions] = useState<SorCategory[]>([]);
+  const [unitOptions, setUnitOptions] = useState<SorUnit[]>([]);
 
- useEffect(() => {
-        const load = async () => {
-            try {
-                const [categories, units] = await Promise.all([
-                    getSorCategories(),
-                    getSorUnits(),
-                ]);
-                setCategoryOptions(categories);
-                setUnitOptions(units);
-            } catch {
-                toast({
-                    title: "Error",
-                    description: "Failed to load categories or units.",
-                    variant: "destructive",
-                });
-            }
-        };
-        void load();
-    }, []);
-
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [categories, units] = await Promise.all([
+          getSorCategories(),
+          getSorUnits(),
+        ]);
+        setCategoryOptions(categories);
+        setUnitOptions(units);
+      } catch {
+        toast({
+          title: "Error",
+          description: "Failed to load categories or units.",
+          variant: "destructive",
+        });
+      }
+    };
+    void load();
+  }, []);
 
   // false = SOR List (default landing view), true = Manage SOR form
   const [isManageView, setIsManageView] = useState(false);
@@ -441,8 +449,8 @@ export default function SORs() {
     const headers =
       headerRow.length > 0
         ? Array.from({ length: maxCols }).map(
-          (_, idx) => headerRow[idx] || `Column ${idx + 1}`,
-        )
+            (_, idx) => headerRow[idx] || `Column ${idx + 1}`,
+          )
         : Array.from({ length: maxCols }).map((_, idx) => `Column ${idx + 1}`);
     const rows = dataRows.map((r) =>
       Array.from({ length: maxCols }).map((_, idx) => r[idx] ?? ""),
@@ -501,7 +509,7 @@ export default function SORs() {
 
     setIsBulkSaving(true);
     try {
-     const payload = await bulkUploadSors(bulkFile);
+      const payload = await bulkUploadSors(bulkFile);
       const createdCount = Number(
         payload?.created_count ?? payload?.items?.length ?? 0,
       );
@@ -545,9 +553,7 @@ export default function SORs() {
   }, [unitOptions]);
 
   const categoryLabelByValue = useMemo(() => {
-    const map = new Map(
-      categoryOptions.map((o) => [o.id, o.name] as const),
-    );
+    const map = new Map(categoryOptions.map((o) => [o.id, o.name] as const));
     return (id: string) => map.get(id) ?? (id || "—");
   }, [categoryOptions]);
 
@@ -885,9 +891,7 @@ export default function SORs() {
                 {/* Long Description */}
                 <div className="grid gap-2">
                   <Label>Long Description{REQUIRED_MARK}</Label>
-                  <div
-                    className={"rounded-md border border-input"}
-                  >
+                  <div className={"rounded-md border border-input"}>
                     <div className="border-b border-input px-2 py-1">
                       <ToggleGroup
                         type="multiple"
