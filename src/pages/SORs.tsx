@@ -61,8 +61,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { api, extractData, extractResults } from "@/lib/api";
+import { extractResults } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  bulkUploadSors,
+  createSor,
+  getSorCategories,
+  getSORCode,
+  getSorList,
+  getSorUnits,
+  SorCategory,
+  SorUnit,
+} from "@/services/sor";
 
 const REQUIRED_MARK = <span className="text-black"> *</span>;
 
@@ -92,31 +102,29 @@ export default function SORs() {
   const { toast } = useToast();
   const { canCreate } = useAuth();
   const canCreateSor = canCreate("sors");
+  const navigate = useNavigate();
+  const [categoryOptions, setCategoryOptions] = useState<SorCategory[]>([]);
+  const [unitOptions, setUnitOptions] = useState<SorUnit[]>([]);
 
-  const categoryOptions = useMemo(
-    () => [
-      { value: "access_panel", label: "Access Panels" },
-      { value: "access_tower", label: "Access Tower" },
-      { value: "air_transfer_grilles", label: "Air Transfer Grilles" },
-      { value: "associated_works", label: "Associated Works" },
-      { value: "decoration", label: "Decoration" },
-    ],
-    [],
-  );
-
-  const unitOptions = useMemo(
-    () => [
-      { value: "no", label: "No" },
-      { value: "week", label: "Week" },
-      { value: "sqm", label: "SqM" },
-      { value: "lm", label: "LM" },
-      { value: "unit", label: "Unit" },
-      { value: "it", label: "IT" },
-      { value: "pr", label: "PR" },
-      { value: "sm", label: "SM" },
-    ],
-    [],
-  );
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [categories, units] = await Promise.all([
+          getSorCategories(),
+          getSorUnits(),
+        ]);
+        setCategoryOptions(categories);
+        setUnitOptions(units);
+      } catch {
+        toast({
+          title: "Error",
+          description: "Failed to load categories or units.",
+          variant: "destructive",
+        });
+      }
+    };
+    void load();
+  }, []);
 
   // false = SOR List (default landing view), true = Manage SOR form
   const [isManageView, setIsManageView] = useState(false);
@@ -129,7 +137,7 @@ export default function SORs() {
   const [category, setCategory] = useState("");
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [price, setPrice] = useState("");
-  const [unit, setUnit] = useState(unitOptions[0]?.value ?? "");
+  const [unit, setUnit] = useState(unitOptions[0]?.id ?? "");
   const [unitsOpen, setUnitsOpen] = useState(false);
 
   // Bulk upload
@@ -173,11 +181,10 @@ export default function SORs() {
   const refreshSorList = useCallback(async () => {
     setIsListLoading(true);
     try {
-      const res: any = await api.get("/api/sor/", {
+      const res: any = await getSorList({
         page: listPage,
         page_size: listPageSize,
         search: debouncedSorFilter,
-        _t: Date.now(),
       });
       const pageData = res?.data?.results ? res.data : res;
       const count = pageData?.count ?? 0;
@@ -272,26 +279,6 @@ export default function SORs() {
 
   const canSave = validation.isValid && !isSaving && !isSorCodeLoading;
 
-  const warningTextClass = "text-sm text-red-600";
-  const warningInputClass =
-    "border-red-500 focus-visible:ring-red-500 focus-visible:ring-2";
-
-  const showDescriptionWarning =
-    (touched.description || hasInteracted) && !!validation.warnings.description;
-  const showLongDescriptionWarning =
-    (touched.longDescription || hasInteracted) &&
-    !!validation.warnings.longDescription;
-  const sorCodeWarningText =
-    validation.warnings.sorCode ?? serverWarnings.sorCode;
-  const showSorCodeWarning =
-    (touched.sorCode || hasInteracted) && !!sorCodeWarningText;
-  const showCategoryWarning =
-    (touched.category || hasInteracted) && !!validation.warnings.category;
-  const showPriceWarning =
-    (touched.price || hasInteracted) && !!validation.warnings.price;
-  const showUnitWarning =
-    (touched.unit || hasInteracted) && !!validation.warnings.unit;
-
   // ─── Form helpers ────────────────────────────────────────────────────────────
   const resetForm = () => {
     setDescription("");
@@ -299,7 +286,7 @@ export default function SORs() {
     setSorCode("");
     setCategory("");
     setPrice("");
-    setUnit(unitOptions[0]?.value ?? "");
+    setUnit(unitOptions[0]?.id ?? "");
     setDocumentFiles([]);
     setTouched({
       description: false,
@@ -321,13 +308,8 @@ export default function SORs() {
   const fetchNextSorCode = async () => {
     setIsSorCodeLoading(true);
     try {
-      const res: any = await api.get("/api/sor/generate-sor-number/");
-      const payload = extractData<any>(res);
-      const code =
-        payload?.sor_code ??
-        payload?.sor_number ??
-        res?.sor_code ??
-        res?.sor_number;
+      const payload = await getSORCode();
+      const code = payload?.sor_code;
       if (!code) throw new Error("SOR code unavailable");
       setSorCode(String(code));
     } catch (err: any) {
@@ -365,7 +347,7 @@ export default function SORs() {
     }
     setIsSaving(true);
     try {
-      await api.post("/api/sor/", {
+      await createSor({
         short_description: description.trim(),
         description: longDescription.trim(),
         sor_code: sorCode.trim(),
@@ -527,12 +509,7 @@ export default function SORs() {
 
     setIsBulkSaving(true);
     try {
-      const formData = new FormData();
-      formData.append("file", bulkFile);
-
-      const res: any = await api.post("/api/sor/bulk/", formData);
-
-      const payload: any = extractData(res);
+      const payload = await bulkUploadSors(bulkFile);
       const createdCount = Number(
         payload?.created_count ?? payload?.items?.length ?? 0,
       );
@@ -571,15 +548,13 @@ export default function SORs() {
 
   // ─── Display helpers ─────────────────────────────────────────────────────────
   const unitLabelByValue = useMemo(() => {
-    const map = new Map(unitOptions.map((o) => [o.value, o.label] as const));
-    return (value: string) => map.get(value) ?? value;
+    const map = new Map(unitOptions.map((o) => [o.id, o.name] as const));
+    return (id: string) => map.get(id) ?? id;
   }, [unitOptions]);
 
   const categoryLabelByValue = useMemo(() => {
-    const map = new Map(
-      categoryOptions.map((o) => [o.value, o.label] as const),
-    );
-    return (value: string) => map.get(value) ?? (value || "—");
+    const map = new Map(categoryOptions.map((o) => [o.id, o.name] as const));
+    return (id: string) => map.get(id) ?? (id || "—");
   }, [categoryOptions]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / listPageSize));
@@ -694,6 +669,7 @@ export default function SORs() {
                           <TableRow
                             key={String(row.id)}
                             className="cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => navigate(`/sor/${row.id}`)}
                           >
                             <TableCell className="font-bold whitespace-nowrap">
                               {row.sor_code || "—"}
@@ -815,16 +791,7 @@ export default function SORs() {
                       onBlur={() =>
                         setTouched((prev) => ({ ...prev, description: true }))
                       }
-                      aria-invalid={showDescriptionWarning}
-                      className={cn(
-                        showDescriptionWarning && warningInputClass,
-                      )}
                     />
-                    {showDescriptionWarning && (
-                      <p className={warningTextClass}>
-                        {validation.warnings.description}
-                      </p>
-                    )}
                   </div>
 
                   <div className="grid gap-2">
@@ -839,15 +806,8 @@ export default function SORs() {
                       onBlur={() =>
                         setTouched((prev) => ({ ...prev, sorCode: true }))
                       }
-                      aria-invalid={showSorCodeWarning}
-                      className={cn(
-                        showSorCodeWarning && warningInputClass,
-                        "bg-muted",
-                      )}
+                      className={"bg-muted"}
                     />
-                    {showSorCodeWarning && (
-                      <p className={warningTextClass}>{sorCodeWarningText}</p>
-                    )}
                   </div>
                 </div>
 
@@ -868,13 +828,10 @@ export default function SORs() {
                           variant="outline"
                           role="combobox"
                           aria-expanded={categoryOpen}
-                          className={cn(
-                            "w-full justify-between font-normal h-10",
-                            showCategoryWarning && "border-red-500",
-                          )}
+                          className={"w-full justify-between font-normal h-10"}
                         >
-                          {categoryOptions.find((o) => o.value === category)
-                            ?.label ?? "Select category"}
+                          {categoryOptions.find((o) => o.id === category)
+                            ?.name ?? "Select category"}
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -889,10 +846,10 @@ export default function SORs() {
                             <CommandGroup>
                               {categoryOptions.map((o) => (
                                 <CommandItem
-                                  key={o.value}
-                                  value={o.label}
+                                  key={o.id}
+                                  value={o.name}
                                   onSelect={() => {
-                                    setCategory(o.value);
+                                    setCategory(o.id);
                                     if (!hasInteracted) setHasInteracted(true);
                                     setCategoryOpen(false);
                                   }}
@@ -900,12 +857,12 @@ export default function SORs() {
                                   <Check
                                     className={cn(
                                       "mr-2 h-4 w-4",
-                                      category === o.value
+                                      category === o.id
                                         ? "opacity-100"
                                         : "opacity-0",
                                     )}
                                   />
-                                  {o.label}
+                                  {o.name}
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -913,11 +870,6 @@ export default function SORs() {
                         </Command>
                       </PopoverContent>
                     </Popover>
-                    {showCategoryWarning && (
-                      <p className={warningTextClass}>
-                        {validation.warnings.category}
-                      </p>
-                    )}
                   </div>
 
                   <div className="grid gap-2">
@@ -932,26 +884,14 @@ export default function SORs() {
                       onBlur={() =>
                         setTouched((prev) => ({ ...prev, price: true }))
                       }
-                      aria-invalid={showPriceWarning}
-                      className={cn(showPriceWarning && warningInputClass)}
                     />
-                    {showPriceWarning && (
-                      <p className={warningTextClass}>
-                        {validation.warnings.price}
-                      </p>
-                    )}
                   </div>
                 </div>
 
                 {/* Long Description */}
                 <div className="grid gap-2">
                   <Label>Long Description{REQUIRED_MARK}</Label>
-                  <div
-                    className={cn(
-                      "rounded-md border border-input",
-                      showLongDescriptionWarning && "border-red-500",
-                    )}
-                  >
+                  <div className={"rounded-md border border-input"}>
                     <div className="border-b border-input px-2 py-1">
                       <ToggleGroup
                         type="multiple"
@@ -988,15 +928,9 @@ export default function SORs() {
                           longDescription: true,
                         }))
                       }
-                      aria-invalid={showLongDescriptionWarning}
                       className="min-h-[120px] md:min-h-[150px] rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                     />
                   </div>
-                  {showLongDescriptionWarning && (
-                    <p className={warningTextClass}>
-                      {validation.warnings.longDescription}
-                    </p>
-                  )}
                 </div>
 
                 {/* Row 3: Documents + Units */}
@@ -1049,12 +983,9 @@ export default function SORs() {
                           variant="outline"
                           role="combobox"
                           aria-expanded={unitsOpen}
-                          className={cn(
-                            "w-full justify-between font-normal h-10",
-                            showUnitWarning && "border-red-500",
-                          )}
+                          className={"w-full justify-between font-normal h-10"}
                         >
-                          {unitOptions.find((o) => o.value === unit)?.label ??
+                          {unitOptions.find((o) => o.id === unit)?.name ??
                             "Select units"}
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
@@ -1070,10 +1001,10 @@ export default function SORs() {
                             <CommandGroup>
                               {unitOptions.map((o) => (
                                 <CommandItem
-                                  key={o.value}
-                                  value={o.label}
+                                  key={o.id}
+                                  value={o.name}
                                   onSelect={() => {
-                                    setUnit(o.value);
+                                    setUnit(o.id);
                                     if (!hasInteracted) setHasInteracted(true);
                                     setUnitsOpen(false);
                                   }}
@@ -1081,12 +1012,12 @@ export default function SORs() {
                                   <Check
                                     className={cn(
                                       "mr-2 h-4 w-4",
-                                      unit === o.value
+                                      unit === o.id
                                         ? "opacity-100"
                                         : "opacity-0",
                                     )}
                                   />
-                                  {o.label}
+                                  {o.name}
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -1094,11 +1025,6 @@ export default function SORs() {
                         </Command>
                       </PopoverContent>
                     </Popover>
-                    {showUnitWarning && (
-                      <p className={warningTextClass}>
-                        {validation.warnings.unit}
-                      </p>
-                    )}
                   </div>
                 </div>
               </CardContent>

@@ -45,6 +45,7 @@ import {
   type WorkOrderAiPlanTask,
   type WorkOrderDefect,
 } from "@/services/workOrders";
+import { useAuth } from "@/hooks/useAuth";
 
 type Members = {
   id: string;
@@ -312,9 +313,12 @@ export function JobAssign({
   >({});
 
   const normalizedDefects = useMemo(() => defects || [], [defects]);
-  const canCompleteTasks = ["in_progress", "started", "job_started"].includes(
-    statusKey(workOrderStatus),
-  );
+  const { hasRole } = useAuth();
+  const canCompleteTasks =
+    ["in_progress", "started", "job_started"].includes(
+      statusKey(workOrderStatus),
+    ) && hasRole("site_team");
+  const canApproveWorkOrder = hasRole("contractor") || hasRole("admin");
 
   const assetIds = useMemo(() => {
     return Array.from(
@@ -850,7 +854,7 @@ export function JobAssign({
                       <h3 className="text-sm font-black text-slate-950">
                         Task
                       </h3>
-                      {canCompleteTasks && (
+                      {canCompleteTasks && !canApproveWorkOrder && (
                         <CompleteTaskButton defect={selectedDefect} />
                       )}
                     </div>
@@ -1117,11 +1121,12 @@ export function JobAssign({
                                             <h3 className="text-sm font-black text-slate-950">
                                               Task
                                             </h3>
-                                            {canCompleteTasks && (
-                                              <CompleteTaskButton
-                                                defect={defect}
-                                              />
-                                            )}
+                                            {canCompleteTasks &&
+                                              !canApproveWorkOrder && (
+                                                <CompleteTaskButton
+                                                  defect={defect}
+                                                />
+                                              )}
                                           </div>
                                           <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
                                             {taskText(
@@ -1131,10 +1136,11 @@ export function JobAssign({
                                             )}
                                           </div>
                                         </div>
-
-                                        <CompletionReportSection
-                                          defect={defect}
-                                        />
+                                        {canApproveWorkOrder && (
+                                          <CompletionReportSection
+                                            defect={defect}
+                                          />
+                                        )}
                                       </div>
                                     </div>
                                   );

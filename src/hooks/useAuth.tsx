@@ -8,18 +8,7 @@ import {
 } from "react";
 import { getTokens, clearTokens } from "@/lib/api";
 import { getProfile, signOut as authSignOut } from "@/lib/auth";
-import type { AuthProfile } from "@/lib/auth";
-
-type PermissionType = "all" | "own" | "none";
-
-interface ModulePermission {
-  can_create: boolean;
-  can_list: PermissionType;
-  can_change: PermissionType;
-  can_view: PermissionType;
-  can_delete: PermissionType;
-  allow_hard_delete: boolean;
-}
+import type { AuthProfile, ModulePermission } from "@/lib/auth";
 
 export type AppRole =
   | "admin"
@@ -30,6 +19,7 @@ export type AppRole =
   | "operations"
   | "site_team"
   | "finance"
+  | "contractor"
   | "customer";
 
 interface AuthUser {
@@ -52,6 +42,7 @@ interface AuthContextType {
   isSiteTeam: boolean;
   isFinance: boolean;
   isCustomer: boolean;
+  isContractor: boolean;
   refreshAuth: () => Promise<void>;
   signOut: () => Promise<void>;
   permissions: Record<string, ModulePermission>;
@@ -223,6 +214,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isSiteTeam: hasRole("site_team"),
     isFinance: hasRole("finance"),
     isCustomer: hasRole("customer"),
+    isContractor: hasRole("contractor"),
     refreshAuth,
     signOut: handleSignOut,
     canCreate,
