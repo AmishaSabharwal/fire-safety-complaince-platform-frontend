@@ -53,6 +53,7 @@ export interface AssetQrDetail {
     reference: string;
     name?: string | null;
     type?: string | null;
+    image_url?: string | null;
   };
   company: {
     id: string | null;
