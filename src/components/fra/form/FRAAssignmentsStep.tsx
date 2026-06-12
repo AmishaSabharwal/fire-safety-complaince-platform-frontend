@@ -395,7 +395,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal h-10 px-3",
+                          "w-full flex items-center text-left font-normal h-10 px-3",
                           !field?.value && "text-muted-foreground",
                         )}
                       >
