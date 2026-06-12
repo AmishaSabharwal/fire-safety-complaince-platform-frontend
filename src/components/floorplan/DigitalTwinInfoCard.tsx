@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { getAssetQrUrl } from "@/lib/assetQr";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -170,9 +171,7 @@ export function DigitalTwinInfoCard({
   );
 
   if (selectedAssetId) {
-    const qrValue =
-      (asset as any)?.qr_code ||
-      `${window.location.origin}/assets/${selectedAssetId}`;
+    const qrValue = getAssetQrUrl(selectedAssetId);
     return (
       <Card>
         <CardHeader className="pb-2">

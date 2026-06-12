@@ -59,8 +59,8 @@ export default function AssignTeam() {
   });
 
   const { data: users = [] } = useQuery({
-    queryKey: ["all-users"],
-    queryFn: async () => listUsers(),
+    queryKey: ["assign-team-site-team-users"],
+    queryFn: async () => listUsers({ filter: "site_team" }),
     retry: 1,
   });
 

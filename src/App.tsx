@@ -2,7 +2,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Routes,
+  Route,
+  useParams,
+} from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
@@ -17,6 +23,7 @@ import BuildingForm from "./pages/BuildingForm";
 import FloorDetail from "./pages/FloorDetail";
 import Assets from "./pages/Assets";
 import AssetDetail from "./pages/AssetDetail";
+import AssetQrDetail from "./pages/AssetQrDetail";
 import SurveysPage from "./pages/Surveys";
 import SurveyExecution from "./pages/SurveyExecution";
 import BuildingSurvey from "./pages/BuildingSurvey";
@@ -68,6 +75,11 @@ const queryClient = new QueryClient({
   },
 });
 
+const LegacyAssetQrRedirect = () => {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`/asset-qr/${id}`} replace />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -80,6 +92,11 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/asset-qr/:id" element={<AssetQrDetail />} />
+            <Route
+              path="/assets/:id/detail"
+              element={<LegacyAssetQrRedirect />}
+            />
             <Route
               path="/"
               element={

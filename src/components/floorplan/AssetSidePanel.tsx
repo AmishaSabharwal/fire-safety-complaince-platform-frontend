@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { getAssetQrUrl } from "@/lib/assetQr";
 import { getAssetTypeLabel, getAssetTypeIcon } from "@/lib/assetTypes";
 import {
   ExternalLink,
@@ -67,8 +68,7 @@ export const AssetSidePanel = ({
   const Icon = getAssetTypeIcon(asset?.asset_type);
   const status =
     statusConfig[asset?.compliance_status] || statusConfig.not_inspected;
-  const qrValue =
-    asset?.qr_code || `${window.location.origin}/assets/${asset?.id}`;
+  const qrValue = getAssetQrUrl(asset?.id);
 
   const handlePrintQR = () => {
     const printWindow = window.open("", "_blank", "width=400,height=500");

@@ -65,10 +65,26 @@ export interface WorkOrderDocument {
   work_order: string;
   document_type: string;
   file_url: string;
+  review_url?: string | null;
   file_name?: string;
   name: string;
   uploaded_by: string | null;
   created_at: string;
+}
+
+export interface CompletedJob {
+  id: string;
+  work_order: string;
+  job_number: string;
+  work_order_number: string;
+  customer: string | null;
+  building: string | null;
+  assigned_to: string | null;
+  team: string | null;
+  completed_at: string;
+  actual_cost: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface WorkOrderDetail extends WorkOrder {
@@ -118,6 +134,14 @@ export async function updateWorkOrder(
   const res = await api.patch<{ data: WorkOrder }>(
     `/api/work-orders/${id}/update/`,
     data,
+  );
+  return res.data;
+}
+
+export async function completeWorkOrderJob(id: string): Promise<CompletedJob> {
+  const res = await api.post<{ data: CompletedJob }>(
+    `/api/work-orders/${id}/complete-job/`,
+    {},
   );
   return res.data;
 }

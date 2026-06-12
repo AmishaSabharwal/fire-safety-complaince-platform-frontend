@@ -58,7 +58,7 @@ export interface PartVersion {
 
 export async function listParts(params?: Record<string, any>): Promise<Part[]> {
   const res = await api.get<{ count: number; results: Part[] }>(
-    "/api/parts/",
+    "/api/parts/list/",
     params,
   );
   return extractResults(res);
