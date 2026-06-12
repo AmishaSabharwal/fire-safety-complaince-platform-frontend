@@ -61,10 +61,11 @@ export const ProjectCustomerStep = ({ form }: { form: UseFormReturn<any> }) => {
                 {filteredCustomers.map((customer: any) => (
                   <Card
                     key={customer.id}
-                    className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${field.value === customer.id
-                      ? "border-primary ring-1 ring-primary shadow-sm"
-                      : "border-border"
-                      }`}
+                    className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${
+                      field.value === customer.id
+                        ? "border-primary ring-1 ring-primary shadow-sm"
+                        : "border-border"
+                    }`}
                     onClick={() => {
                       field.onChange(customer.id);
                       form.setValue("building", "");

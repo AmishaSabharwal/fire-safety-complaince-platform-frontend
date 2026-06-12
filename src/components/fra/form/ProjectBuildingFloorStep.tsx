@@ -100,10 +100,11 @@ export const ProjectBuildingFloorStep = ({
                       {filteredBuildings.map((building) => (
                         <Card
                           key={building.id}
-                          className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${field.value === building.id
+                          className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${
+                            field.value === building.id
                               ? "border-primary ring-1 ring-primary shadow-sm bg-primary/5"
                               : "border-border"
-                            }`}
+                          }`}
                           onClick={() => {
                             field.onChange(building.id);
                             form.setValue("floors", []);
