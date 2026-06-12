@@ -283,9 +283,7 @@ const AssetDetail = () => {
             <CardContent className={detailContentClass}>
               <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 <div>
-                  <p className="text-xs font-semibold text-black">
-                    Asset Type
-                  </p>
+                  <p className="text-xs font-semibold text-black">Asset Type</p>
                   <p className="mt-2 font-semibold text-black">
                     {getAssetTypeLabel(asset.asset_type)}
                   </p>
@@ -301,9 +299,7 @@ const AssetDetail = () => {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-black">
-                    Asset Code
-                  </p>
+                  <p className="text-xs font-semibold text-black">Asset Code</p>
                   <p className="mt-2 font-semibold text-black">
                     {asset.asset_reference}
                   </p>
@@ -312,9 +308,7 @@ const AssetDetail = () => {
                   <p className="text-xs font-semibold text-black">
                     Warranty Expiry
                   </p>
-                  <p
-                    className="mt-2 font-semibold text-black"
-                  >
+                  <p className="mt-2 font-semibold text-black">
                     {formatAssetDate(asset.warranty_expiry)}
                   </p>
                   {asset.warranty_expiry && (
@@ -453,10 +447,7 @@ const AssetDetail = () => {
             <CardContent className={`${detailContentClass} flex-1`}>
               <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
                 <MetricCard label="Total Surveys" value={surveyStats.total} />
-                <MetricCard
-                  label="Passed"
-                  value={surveyStats.passed}
-                />
+                <MetricCard label="Passed" value={surveyStats.passed} />
                 <MetricCard
                   label="In Progress"
                   value={surveyStats.inProgress}

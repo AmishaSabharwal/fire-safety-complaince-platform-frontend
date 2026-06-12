@@ -93,7 +93,10 @@ const App = () => (
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/asset-qr/:id" element={<AssetQrDetail />} />
-            <Route path="/assets/:id/detail" element={<LegacyAssetQrRedirect />} />
+            <Route
+              path="/assets/:id/detail"
+              element={<LegacyAssetQrRedirect />}
+            />
             <Route
               path="/"
               element={

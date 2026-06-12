@@ -257,7 +257,9 @@ export const AssetPassportTimeline = ({
       date: d.created_at,
       type: "defect",
       title: defectTitle,
-      description: defectDescription ? `Component: ${defectDescription}` : undefined,
+      description: defectDescription
+        ? `Component: ${defectDescription}`
+        : undefined,
       severity: lib?.severity,
     });
   });
