@@ -1,27 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getAssetSurveyHistory } from "@/services/assets";
-import { listParts } from "@/services/parts";
-import { getSurvey } from "@/services/surveys";
-import { api, extractResults } from "@/lib/api";
 import { format, isValid } from "date-fns";
-import { Badge } from "@/components/ui/badge";
 import {
-  Loader2,
-  Wrench,
-  ClipboardCheck,
   AlertTriangle,
-  PackageOpen,
   ChevronRight,
+  ClipboardCheck,
+  Loader2,
   Package,
+  PackageOpen,
+  Wrench,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { api, extractResults } from "@/lib/api";
+import { getAssetSurveyHistory } from "@/services/assets";
+import { listParts } from "@/services/parts";
+import { getSurvey } from "@/services/surveys";
 
 /** Returns formatted date string, or a fallback if the value is missing / invalid */
 function safeFormat(
