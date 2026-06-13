@@ -66,7 +66,6 @@ const STEPS = [
     fields: [
       "name",
       "account_reference",
-      "contract_status",
       "industry_sector",
       "website",
       "company_reg_number",
