@@ -96,6 +96,7 @@ export type BuildingSitePackDocument = {
   label: string | null;
   file_name: string;
   file_url: string;
+  review_url?: string | null;
   uploaded_by: string;
   uploaded_by_name?: string | null;
   created_at: string;

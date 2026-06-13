@@ -47,6 +47,42 @@ export interface AssetStats {
   work_in_progress: number;
 }
 
+export interface AssetQrDetail {
+  asset: {
+    id: string;
+    reference: string;
+    name?: string | null;
+    type?: string | null;
+    image_url?: string | null;
+  };
+  company: {
+    id: string | null;
+    name: string | null;
+  };
+  building: {
+    id: string | null;
+    name: string | null;
+    address: string | null;
+  };
+  floor: {
+    id: string | null;
+    name: string | null;
+    number: number | null;
+    map_url: string | null;
+  };
+  compliance: {
+    status: string | null;
+  };
+  survey: {
+    total: number;
+    latest_status: string | null;
+    latest_date: string | null;
+  };
+  warranty: {
+    expiry: string | null;
+  };
+}
+
 export async function listAssets(
   params?: Record<string, any>,
 ): Promise<Asset[]> {
@@ -59,6 +95,11 @@ export async function listAssets(
 
 export async function getAsset(id: string): Promise<AssetDetail> {
   const res = await api.get<{ data: AssetDetail }>(`/api/assets/${id}/`);
+  return res.data;
+}
+
+export async function getAssetQrDetail(id: string): Promise<AssetQrDetail> {
+  const res = await api.get<{ data: AssetQrDetail }>(`/api/assets/${id}/qr/`);
   return res.data;
 }
 

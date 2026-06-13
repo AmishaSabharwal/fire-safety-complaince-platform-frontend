@@ -44,6 +44,7 @@ import {
 import { uploadAndGetUrl } from "@/services/files";
 import { listParts } from "@/services/parts";
 import { api } from "@/lib/api";
+import { getAssetQrUrl } from "@/lib/assetQr";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2,
@@ -169,108 +170,6 @@ export const AssetDialog = ({
   const { toast } = useToast();
   const isEditing = !!asset;
 
-  const stopScanner = useCallback(async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-      } catch {}
-      scannerRef.current = null;
-    }
-    setScanning(false);
-  }, []);
-
-  const startScanner = useCallback(async () => {
-    if (scanning) return;
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const scanner = new Html5Qrcode("asset-qr-reader");
-      scannerRef.current = scanner;
-      await scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        (decodedText) => {
-          const match = decodedText.match(/\/assets\/([a-f0-9-]+)/i);
-          if (match) {
-            stopScanner();
-            onOpenChange(false);
-            navigate(`/assets/${match[1]}`);
-          } else {
-            // Use scanned text as asset reference
-            form?.setValue("asset_reference", decodedText);
-            stopScanner();
-            toast({
-              title: "QR scanned",
-              description: "Reference populated from QR code",
-            });
-          }
-        },
-        () => {},
-      );
-      setScanning(true);
-    } catch (err: any) {
-      toast({
-        title: "Camera error",
-        description: err.message || "Could not access camera",
-        variant: "destructive",
-      });
-    }
-  }, [scanning, stopScanner, navigate, onOpenChange, toast]);
-
-  // Auto-start scanner if requested
-  useEffect(() => {
-    if (open && startWithScanner && !scanning && !isEditing) {
-      const timer = setTimeout(() => startScanner(), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [open, startWithScanner]);
-
-  // Cleanup scanner on close
-  useEffect(() => {
-    if (!open) {
-      stopScanner();
-    }
-  }, [open, stopScanner]);
-
-  // Fetch assemblies from parts_library
-  const { data: assetModels } = useQuery({
-    queryKey: ["assemblies-for-dialog"],
-    queryFn: () => listParts({ is_assembly: true, status: "active" }),
-  });
-
-  // Fetch assembly → child parts mapping
-  const { data: modelPartsMap } = useQuery({
-    queryKey: ["part-components-map"],
-    queryFn: async () => {
-      const res = await api.get<{ data: any[] }>("/api/parts/components/");
-      const items = res?.data || (res as any);
-      const map: Record<string, string[]> = {};
-      (Array.isArray(items) ? items : []).forEach((r: any) => {
-        const parentId = r?.parent_part_id || r?.parent_part;
-        const childId = r?.child_part_id || r?.child_part;
-        if (!map[parentId]) map[parentId] = [];
-        map[parentId].push(childId);
-      });
-      return map;
-    },
-  });
-
-  // When an assembly is selected, auto-populate fields and parts
-  const handleModelSelect = (modelId: string) => {
-    setSelectedModelId(modelId);
-    if (modelId === "none") {
-      return;
-    }
-    const model = assetModels?.find((m: any) => m?.id === modelId);
-    if (model) {
-      if (model?.asset_type) form?.setValue("asset_type", model?.asset_type);
-      if (model?.fire_rating) form?.setValue("fire_rating", model?.fire_rating);
-      if (model?.manufacturer)
-        form?.setValue("manufacturer", model?.manufacturer);
-      const partIds = modelPartsMap?.[modelId] || [];
-      setSelectedPartIds(partIds);
-    }
-  };
-
   const form = useForm<AssetFormValues>({
     resolver: zodResolver(assetSchema),
     defaultValues: {
@@ -291,6 +190,112 @@ export const AssetDialog = ({
     },
   });
 
+  const stopScanner = useCallback(async () => {
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.stop();
+      } catch {}
+      scannerRef.current = null;
+    }
+    setScanning(false);
+  }, []);
+
+  const startScanner = useCallback(async () => {
+    if (scanning) return;
+    try {
+      const { Html5Qrcode } = await import("html5-qrcode");
+      const scanner = new Html5Qrcode("asset-qr-reader");
+      scannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          const match = decodedText.match(
+            /\/(?:asset-qr|assets)\/([a-f0-9-]+)(?:\/detail)?/i,
+          );
+          if (match) {
+            stopScanner();
+            onOpenChange(false);
+            navigate(`/asset-qr/${match[1]}`);
+          } else {
+            // Use scanned text as asset reference
+            form?.setValue("asset_reference", decodedText);
+            stopScanner();
+            toast({
+              title: "QR scanned",
+              description: "Reference populated from QR code",
+            });
+          }
+        },
+        () => {},
+      );
+      setScanning(true);
+    } catch (err: any) {
+      toast({
+        title: "Camera error",
+        description: err.message || "Could not access camera",
+        variant: "destructive",
+      });
+    }
+  }, [form, scanning, stopScanner, navigate, onOpenChange, toast]);
+
+  // Auto-start scanner if requested
+  useEffect(() => {
+    if (open && startWithScanner && !scanning && !isEditing) {
+      const timer = setTimeout(() => startScanner(), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [open, startWithScanner, scanning, isEditing, startScanner]);
+
+  // Cleanup scanner on close
+  useEffect(() => {
+    if (!open) {
+      stopScanner();
+    }
+  }, [open, stopScanner]);
+
+  // Fetch assemblies from parts_library
+  const { data: assetModels } = useQuery({
+    queryKey: ["assemblies-for-dialog"],
+    queryFn: () => listParts({ is_assembly: true, status: "active" }),
+    enabled: open,
+  });
+
+  // Fetch assembly → child parts mapping
+  const { data: modelPartsMap } = useQuery({
+    queryKey: ["part-components-map"],
+    queryFn: async () => {
+      const res = await api.get<{ data: any[] }>("/api/parts/components/");
+      const items = res?.data || (res as any);
+      const map: Record<string, string[]> = {};
+      (Array.isArray(items) ? items : []).forEach((r: any) => {
+        const parentId = r?.parent_part_id || r?.parent_part;
+        const childId = r?.child_part_id || r?.child_part;
+        if (!map[parentId]) map[parentId] = [];
+        map[parentId].push(childId);
+      });
+      return map;
+    },
+    enabled: open,
+  });
+
+  // When an assembly is selected, auto-populate fields and parts
+  const handleModelSelect = (modelId: string) => {
+    setSelectedModelId(modelId);
+    if (modelId === "none") {
+      return;
+    }
+    const model = assetModels?.find((m: any) => m?.id === modelId);
+    if (model) {
+      if (model?.asset_type) form?.setValue("asset_type", model?.asset_type);
+      if (model?.fire_rating) form?.setValue("fire_rating", model?.fire_rating);
+      if (model?.manufacturer)
+        form?.setValue("manufacturer", model?.manufacturer);
+      const partIds = modelPartsMap?.[modelId] || [];
+      setSelectedPartIds(partIds);
+    }
+  };
+
   const assetType = form?.watch("asset_type");
   const origin = form?.watch("origin");
   const hasComponents = selectedPartIds?.length > 0;
@@ -304,6 +309,7 @@ export const AssetDialog = ({
         category__in: relevantCategories.join(","),
         status: "active",
       }),
+    enabled: open && relevantCategories.length > 0,
   });
 
   const { data: existingLinkedParts } = useQuery({
@@ -342,8 +348,10 @@ export const AssetDialog = ({
       setManualOpen(false);
       setSelectedModelId("");
       setAssetImageFile(null);
-      if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
-      setAssetImagePreviewUrl(null);
+      setAssetImagePreviewUrl((previewUrl) => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        return null;
+      });
       setUploadedAssetImage(null);
 
       let cancelled = false;
@@ -376,11 +384,12 @@ export const AssetDialog = ({
   useEffect(() => {
     if (!open) {
       setAssetImageFile(null);
-      if (assetImagePreviewUrl) URL.revokeObjectURL(assetImagePreviewUrl);
-      setAssetImagePreviewUrl(null);
+      setAssetImagePreviewUrl((previewUrl) => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        return null;
+      });
       setUploadedAssetImage(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleAssetImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -538,7 +547,7 @@ export const AssetDialog = ({
         assetId = created?.id;
 
         // Auto-set QR code URL
-        const qrUrl = `${window.location.origin}/assets/${assetId}`;
+        const qrUrl = getAssetQrUrl(assetId);
         await updateAsset(assetId, { qr_code: qrUrl } as any);
 
         for (const partId of selectedPartIds) {

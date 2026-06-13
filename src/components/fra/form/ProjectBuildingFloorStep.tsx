@@ -1,9 +1,11 @@
 import { UseFormReturn } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { listBuildings } from "@/services/buildings";
 import { listFloors } from "@/services/floors";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, MapPin, BuildingIcon, CheckCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   FormControl,
   FormField,
@@ -26,11 +28,33 @@ export const ProjectBuildingFloorStep = ({
     enabled: !!selectedCustomer,
   });
 
+  const [buildingQuery, setBuildingQuery] = useState("");
+  const filteredBuildings = useMemo(() => {
+    if (!buildings) return [];
+    const q = buildingQuery.trim().toLowerCase();
+    if (q) {
+      return buildings.filter((b: any) => b?.name?.toLowerCase().includes(q));
+    }
+
+    // show all buildings by default
+    return buildings.slice(-6);
+  }, [buildings, buildingQuery]);
+
   const { data: floors = [], isLoading: floorsLoading } = useQuery({
     queryKey: ["floors", selectedBuilding],
     queryFn: () => listFloors({ building: selectedBuilding }),
     enabled: !!selectedBuilding,
   });
+
+  const [floorQuery, setFloorQuery] = useState("");
+  const filteredFloors = useMemo(() => {
+    if (!floors) return [];
+    const q = floorQuery.trim().toLowerCase();
+    if (q) {
+      return floors.filter((f: any) => f?.name?.toLowerCase().includes(q));
+    }
+    return floors.slice(-12);
+  }, [floors, floorQuery]);
 
   if (!selectedCustomer) {
     return (
@@ -44,6 +68,14 @@ export const ProjectBuildingFloorStep = ({
     <div className="space-y-8">
       <div className="space-y-4">
         <h3 className="text-lg font-semibold">Select Building</h3>
+        <div className="mb-3">
+          <Input
+            placeholder="Search buildings..."
+            value={buildingQuery}
+            onChange={(e) => setBuildingQuery(e.target.value)}
+            className="w-full"
+          />
+        </div>
         {buildingsLoading ? (
           <div className="flex justify-center py-4">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -59,57 +91,63 @@ export const ProjectBuildingFloorStep = ({
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-                    {buildings?.map((building) => (
-                      <Card
-                        key={building.id}
-                        className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${
-                          field.value === building.id
-                            ? "border-primary ring-1 ring-primary shadow-sm bg-primary/5"
-                            : "border-border"
-                        }`}
-                        onClick={() => {
-                          field.onChange(building.id);
-                          form.setValue("floors", []);
-                          form.setValue("assets_scope", []);
-                        }}
-                      >
-                        {field.value === building.id && (
-                          <div className="absolute top-0 right-0 p-1 bg-primary text-primary-foreground rounded-bl-lg">
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 12 12"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M10 3L4.5 8.5L2 6"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </div>
-                        )}
-                        <CardContent className="p-4 flex flex-col items-center text-center gap-3">
-                          <div className="h-10 w-10 flex items-center justify-center text-primary bg-primary/10 rounded-full">
-                            <BuildingIcon className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-sm">
-                              {building.name}
-                            </h4>
-                            <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
-                              <MapPin className="h-3 w-3" />
-                              {building.address || "No address provided"}
-                            </p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
+                  {filteredBuildings.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No buildings match your search.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                      {filteredBuildings.map((building) => (
+                        <Card
+                          key={building.id}
+                          className={`cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden ${
+                            field.value === building.id
+                              ? "border-primary ring-1 ring-primary shadow-sm bg-primary/5"
+                              : "border-border"
+                          }`}
+                          onClick={() => {
+                            field.onChange(building.id);
+                            form.setValue("floors", []);
+                            form.setValue("assets_scope", []);
+                          }}
+                        >
+                          {field.value === building.id && (
+                            <div className="absolute top-0 right-0 p-1 bg-primary text-primary-foreground rounded-bl-lg">
+                              <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 12 12"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M10 3L4.5 8.5L2 6"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </div>
+                          )}
+                          <CardContent className="p-4 flex flex-col items-center text-center gap-3">
+                            <div className="h-10 w-10 flex items-center justify-center text-primary bg-primary/10 rounded-full">
+                              <BuildingIcon className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-sm">
+                                {building.name}
+                              </h4>
+                              <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                                <MapPin className="h-3 w-3" />
+                                {building.address || "No address provided"}
+                              </p>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -166,6 +204,7 @@ export const ProjectBuildingFloorStep = ({
                   <FormItem>
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-lg font-semibold">Select Floor(s)</h3>
+
                       <Button
                         type="button"
                         variant="outline"
@@ -185,8 +224,16 @@ export const ProjectBuildingFloorStep = ({
                         </div>
                       </Button>
                     </div>
+                    <div className="flex-1">
+                      <Input
+                        placeholder="Search floors..."
+                        value={floorQuery}
+                        onChange={(e) => setFloorQuery(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {floors.map((floor) => (
+                      {filteredFloors.map((floor) => (
                         <Button
                           key={floor.id}
                           type="button"

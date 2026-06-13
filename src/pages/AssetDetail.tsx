@@ -1,51 +1,56 @@
-import { useState, useRef } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { format, formatDistanceToNow } from "date-fns";
+import { QRCodeSVG } from "qrcode.react";
+import {
+  ArrowLeft,
+  Building2,
+  Calendar,
+  ClipboardCheck,
+  History,
+  Image as ImageIcon,
+  Info,
+  Layers,
+  Loader2,
+  MapPin,
+  Plus,
+  Printer,
+  QrCode,
+  ScrollText,
+  UserRound,
+} from "lucide-react";
+
 import { AppLayout } from "@/components/layout/AppLayout";
+import { AssetPassportTimeline } from "@/components/assets/AssetPassportTimeline";
+import { ImagePreviewDialog } from "@/components/common/ImagePreviewDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  getAsset,
-  getAssetSurveyHistory,
-  updateAsset,
-} from "@/services/assets";
-import { uploadAndGetUrl } from "@/services/files";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  ArrowLeft,
-  Plus,
-  Loader2,
-  ClipboardCheck,
-  Calendar,
-  Building,
-  MapPin,
-  Layers,
-  History,
-  ScrollText,
-  QrCode,
-  Printer,
-} from "lucide-react";
-import { AssetPassportTimeline } from "@/components/assets/AssetPassportTimeline";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
-import { format } from "date-fns";
-import { getAssetTypeLabel, getAssetTypeIcon } from "@/lib/assetTypes";
-import { QRCodeSVG } from "qrcode.react";
+import { getAssetQrUrl } from "@/lib/assetQr";
+import { getAssetTypeLabel } from "@/lib/assetTypes";
+import { getAsset, getAssetSurveyHistory } from "@/services/assets";
 
-const statusColors: Record<string, string> = {
-  compliant: "bg-status-compliant",
-  non_compliant: "bg-status-non-compliant",
-  requires_inspection: "bg-status-attention",
-  work_in_progress: "bg-status-in-progress",
-  not_inspected: "bg-status-not-inspected",
+const statusStyles: Record<string, { dot: string; label: string }> = {
+  compliant: { dot: "bg-black", label: "Compliant" },
+  non_compliant: { dot: "bg-black", label: "Non Compliant" },
+  requires_inspection: { dot: "bg-black", label: "Requires Inspection" },
+  work_in_progress: { dot: "bg-black", label: "Work In Progress" },
+  not_inspected: { dot: "bg-black", label: "Not Inspected" },
 };
+
+const detailCardClass = "h-full rounded-lg border-slate-200 shadow-sm";
+const topDetailCardClass = `${detailCardClass} lg:min-h-[176px]`;
+const bottomDetailCardClass = `${detailCardClass} flex flex-col lg:h-[260px]`;
+const detailHeaderClass = "p-4 pb-3";
+const detailContentClass = "px-4 pb-4 pt-0";
 
 const surveyStatusBadge = (status: string) => {
   const variants: Record<
@@ -62,15 +67,40 @@ const surveyStatusBadge = (status: string) => {
   return variants[status] || "secondary";
 };
 
+function formatAssetDate(value?: string | null) {
+  if (!value) return "Not set";
+  return format(new Date(value), "dd MMM yyyy");
+}
+
+function getNestedAssetContext(asset: any) {
+  const floor = asset?.floors ?? {
+    id: asset?.floor,
+    name: asset?.floor_name,
+    floor_number: asset?.floor_number,
+  };
+  const building = asset?.floors?.buildings ?? {
+    id: asset?.building_id,
+    name: asset?.building_name,
+    address: asset?.building_address,
+  };
+  const customer = asset?.floors?.buildings?.customers ?? {
+    id: asset?.customer_id,
+    name: asset?.customer_name,
+  };
+
+  return { floor, building, customer };
+}
+
+function getSurveyDate(survey: any) {
+  return (
+    survey?.survey_date || survey?.created_at || survey?.updated_at || null
+  );
+}
+
 const AssetDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const assetImageInputRef = useRef<HTMLInputElement>(null);
-  const [assetImageUploading, setAssetImageUploading] = useState(false);
-  const { canCreate } = useAuth();
-  const canAddAsset = canCreate("asset_registry");
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
 
   const { data: asset, isLoading } = useQuery({
     queryKey: ["asset", id],
@@ -84,35 +114,39 @@ const AssetDetail = () => {
     enabled: !!id,
   });
 
-  const updateAssetImageMutation = useMutation({
-    mutationFn: async (file: File) => {
-      setAssetImageUploading(true);
-      const uploaded = await uploadAndGetUrl(file, "asset_image");
-      await updateAsset(id!, { image_file: uploaded.id } as any);
-      return uploaded;
-    },
-    onSuccess: async () => {
-      toast({ title: "Asset image updated" });
-      await queryClient.invalidateQueries({ queryKey: ["asset", id] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Upload failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-    onSettled: () => {
-      setAssetImageUploading(false);
-      if (assetImageInputRef.current) assetImageInputRef.current.value = "";
-    },
-  });
+  const surveyStats = useMemo(() => {
+    const list = surveys || [];
+    const passed = list.filter((survey: any) =>
+      ["approved", "submitted", "passed", "compliant"].includes(
+        String(survey?.status || "").toLowerCase(),
+      ),
+    ).length;
+    const inProgress = list.filter((survey: any) =>
+      ["draft", "in_progress", "under_review"].includes(
+        String(survey?.status || "").toLowerCase(),
+      ),
+    ).length;
+    const latest = [...list]
+      .filter((survey: any) => getSurveyDate(survey))
+      .sort(
+        (a: any, b: any) =>
+          new Date(getSurveyDate(b)!).getTime() -
+          new Date(getSurveyDate(a)!).getTime(),
+      )[0];
+
+    return {
+      total: asset?.survey_count ?? list.length,
+      passed,
+      inProgress,
+      latest,
+    };
+  }, [asset?.survey_count, surveys]);
 
   if (isLoading) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <Loader2 className="h-8 w-8 animate-spin text-black" />
         </div>
       </AppLayout>
     );
@@ -122,7 +156,7 @@ const AssetDetail = () => {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center py-8">
-          <p className="text-muted-foreground">Asset not found</p>
+          <p className="text-black">Asset not found</p>
           <Button variant="link" onClick={() => navigate(-1)}>
             Go back
           </Button>
@@ -131,309 +165,310 @@ const AssetDetail = () => {
     );
   }
 
-  const floor = (asset as any).floors ?? {
-    id: (asset as any).floor,
-    name: (asset as any).floor_name,
-    floor_number: (asset as any).floor_number,
+  const { floor, building, customer } = getNestedAssetContext(asset);
+  const status = statusStyles[asset.compliance_status] || {
+    dot: "bg-black",
+    label: asset.compliance_status?.split("_").join(" ") || "Unknown",
   };
-  const building = (asset as any).floors?.buildings ?? {
-    id: (asset as any).building_id,
-    name: (asset as any).building_name,
-    address: (asset as any).building_address,
+  const assetName =
+    asset.name || asset.label || getAssetTypeLabel(asset.asset_type);
+  const warrantyActive =
+    !!asset.warranty_expiry && new Date(asset.warranty_expiry) >= new Date();
+  const qrValue = getAssetQrUrl(id!);
+
+  const handlePrintQr = () => {
+    const svg = document.querySelector("#asset-detail-qr svg");
+    if (!svg) return;
+
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const win = window.open("", "_blank");
+    if (!win) return;
+
+    win.document.write(`
+      <html>
+        <head>
+          <title>QR - ${asset.asset_reference}</title>
+          <style>
+            body {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              min-height: 100vh;
+              font-family: Arial, sans-serif;
+              color: #172033;
+            }
+            p { margin-top: 14px; font-size: 14px; font-weight: 600; }
+          </style>
+        </head>
+        <body>${svgData}<p>${asset.asset_reference}</p><script>window.print();</script></body>
+      </html>
+    `);
+    win.document.close();
   };
-  const customer = (asset as any).floors?.buildings?.customers ?? {
-    id: (asset as any).customer_id,
-    name: (asset as any).customer_name,
-  };
-  const AssetIcon = getAssetTypeIcon(asset.asset_type);
 
   return (
     <AppLayout>
-      <div className="space-y-6 pb-20">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(`/floors/${floor?.id}`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold">{asset.asset_reference}</h1>
-              <span
-                className={`h-3 w-3 rounded-full ${statusColors[asset.compliance_status]}`}
-              />
+      <div className="mx-auto max-w-[1480px] space-y-4 pb-10 text-black">
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-black hover:text-black"
+          onClick={() => navigate("/assets")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Assets
+        </button>
+
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {asset.image_url ? (
+              <button
+                type="button"
+                className="flex h-24 w-24 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-[18px] border bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                onClick={() => setImagePreviewOpen(true)}
+                aria-label={`View ${assetName} image`}
+              >
+                <img
+                  src={asset.image_url}
+                  alt={assetName}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ) : (
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[18px] border bg-white shadow-sm">
+                <ImageIcon className="h-12 w-12 text-black" />
+              </div>
+            )}
+
+            <div className="min-w-0 space-y-2">
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-slate-100 px-3 py-1 text-black"
+              >
+                {asset.asset_reference}
+              </Badge>
+              <h1 className="break-words text-3xl font-bold tracking-normal text-black">
+                {assetName}
+              </h1>
+              <div className="flex flex-wrap gap-2">
+                <Badge
+                  variant="outline"
+                  className="gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold"
+                >
+                  <span className={`h-3 w-3 rounded-full ${status.dot}`} />
+                  {status.label}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className="gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold"
+                >
+                  <Layers className="h-4 w-4 text-black" />
+                  {floor?.name || "Floor not set"}
+                </Badge>
+              </div>
             </div>
-            <p className="text-muted-foreground capitalize">
-              {getAssetTypeLabel(asset.asset_type)} •{" "}
-              {asset.compliance_status.split("_").join(" ")}
-            </p>
           </div>
-          {canAddAsset && (
-            <Button onClick={() => navigate(`/surveys`)}>New Survey</Button>
-          )}
         </div>
 
-        {/* Asset Info Cards */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <AssetIcon className="h-4 w-4" />
-                Asset Details
+        <div className="grid items-stretch gap-4 lg:grid-cols-3">
+          <Card className={topDetailCardClass}>
+            <CardHeader className={detailHeaderClass}>
+              <CardTitle className="flex items-center gap-3 text-base">
+                <SectionIcon>
+                  <Info className="h-5 w-5" />
+                </SectionIcon>
+                Asset Information
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+            <CardContent className={detailContentClass}>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 <div>
-                  <p className="text-muted-foreground">Asset Type</p>
-                  <p className="font-medium">
+                  <p className="text-xs font-semibold text-black">Asset Type</p>
+                  <p className="mt-2 font-semibold text-black">
                     {getAssetTypeLabel(asset.asset_type)}
                   </p>
                 </div>
-                {asset.fire_rating && (
-                  <div>
-                    <p className="text-muted-foreground">Fire Rating</p>
-                    <p className="font-medium">{asset.fire_rating}</p>
-                  </div>
-                )}
-                {asset.asset_category && (
-                  <div>
-                    <p className="text-muted-foreground">Category</p>
-                    <p className="font-medium capitalize">
-                      {asset.asset_category.split("_").join(" ")}
-                    </p>
-                  </div>
-                )}
-                {asset.manufacturer && (
-                  <div>
-                    <p className="text-muted-foreground">Manufacturer</p>
-                    <p className="font-medium">{asset.manufacturer}</p>
-                  </div>
-                )}
-                {asset.model && (
-                  <div>
-                    <p className="text-muted-foreground">Model</p>
-                    <p className="font-medium">{asset.model}</p>
-                  </div>
-                )}
-                {asset.certification_number && (
-                  <div>
-                    <p className="text-muted-foreground">Certification</p>
-                    <p className="font-medium">{asset.certification_number}</p>
-                  </div>
-                )}
-                {asset.installation_date && (
-                  <div>
-                    <p className="text-muted-foreground">Installation Date</p>
-                    <p className="font-medium">
-                      {format(new Date(asset.installation_date), "d MMM yyyy")}
-                    </p>
-                  </div>
-                )}
-                {asset.warranty_expiry && (
-                  <div>
-                    <p className="text-muted-foreground">Warranty Expiry</p>
-                    <p className="font-medium">
-                      {format(new Date(asset.warranty_expiry), "d MMM yyyy")}
-                    </p>
-                  </div>
-                )}
-                {asset.last_service_date && (
-                  <div>
-                    <p className="text-muted-foreground">Last Service</p>
-                    <p className="font-medium">
-                      {format(new Date(asset.last_service_date), "d MMM yyyy")}
-                    </p>
-                  </div>
-                )}
-                {asset.service_interval_months && (
-                  <div>
-                    <p className="text-muted-foreground">Service Interval</p>
-                    <p className="font-medium">
-                      {asset.service_interval_months} months
-                    </p>
-                  </div>
-                )}
-                {asset.next_inspection_due && (
-                  <div>
-                    <p className="text-muted-foreground">Next Inspection</p>
-                    <p className="font-medium">
-                      {format(
-                        new Date(asset.next_inspection_due),
-                        "d MMM yyyy",
-                      )}
-                    </p>
-                  </div>
-                )}
-              </div>
-              {asset.notes && (
                 <div>
-                  <p className="text-muted-foreground text-sm">Notes</p>
-                  <p className="text-sm">{asset.notes}</p>
+                  <p className="text-xs font-semibold text-black">
+                    Service Interval
+                  </p>
+                  <p className="mt-2 font-semibold text-black">
+                    {asset.service_interval_months
+                      ? `${asset.service_interval_months} months`
+                      : "Not set"}
+                  </p>
                 </div>
-              )}
+                <div>
+                  <p className="text-xs font-semibold text-black">Asset Code</p>
+                  <p className="mt-2 font-semibold text-black">
+                    {asset.asset_reference}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-black">
+                    Warranty Expiry
+                  </p>
+                  <p className="mt-2 font-semibold text-black">
+                    {formatAssetDate(asset.warranty_expiry)}
+                  </p>
+                  {asset.warranty_expiry && (
+                    <Badge
+                      variant="secondary"
+                      className="mt-2 rounded-md bg-slate-100 text-black"
+                    >
+                      {warrantyActive ? "Warranty Active" : "Warranty Expired"}
+                    </Badge>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          <div className="space-y-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  Location
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div
-                  className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
-                  onClick={() =>
-                    customer && navigate(`/customers/${customer.id}`)
-                  }
-                >
-                  <Building className="h-4 w-4 text-muted-foreground" />
-                  <span>{customer?.name}</span>
-                </div>
-                <div
-                  className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
-                  onClick={() =>
-                    building && navigate(`/buildings/${building.id}`)
-                  }
-                >
-                  <Building className="h-4 w-4 text-muted-foreground" />
-                  <span>{building?.name}</span>
-                  <span className="text-muted-foreground">
-                    • {building?.address}
-                  </span>
-                </div>
-                <div
-                  className="flex items-center gap-2 text-sm cursor-pointer hover:text-primary"
-                  onClick={() => floor && navigate(`/floors/${floor.id}`)}
-                >
-                  <Layers className="h-4 w-4 text-muted-foreground" />
-                  <span>
-                    {floor?.name} (Floor {floor?.floor_number})
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+          <Card className={topDetailCardClass}>
+            <CardHeader className={detailHeaderClass}>
+              <CardTitle className="flex items-center gap-3 text-base">
+                <SectionIcon>
+                  <Calendar className="h-5 w-5" />
+                </SectionIcon>
+                Service Timeline
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={`${detailContentClass} space-y-4`}>
+              <TimelineItem
+                color="bg-black"
+                label="Installation Date"
+                value={formatAssetDate(asset.installation_date)}
+              />
+              <TimelineItem
+                color="bg-black"
+                label="Last Service"
+                value={formatAssetDate(asset.last_service_date)}
+              />
+              <TimelineItem
+                color="bg-black"
+                label="Next Inspection"
+                value={formatAssetDate(asset.next_inspection_due)}
+                ring
+              />
+            </CardContent>
+          </Card>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {/* QR Code Card */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <QrCode className="h-4 w-4" />
-                    QR Code
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-3">
-                  <div
-                    className="bg-white p-3 rounded-lg"
-                    id="qr-code-container"
-                  >
-                    <QRCodeSVG
-                      value={`${window.location.origin}/assets/${id}`}
-                      size={140}
-                      level="M"
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground text-center">
-                    {asset.asset_reference}
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const svg = document.querySelector(
-                        "#qr-code-container svg",
-                      );
-                      if (!svg) return;
-                      const svgData = new XMLSerializer().serializeToString(
-                        svg,
-                      );
-                      const win = window.open("", "_blank");
-                      if (win) {
-                        win.document.write(`
-                          <html><head><title>QR - ${asset.asset_reference}</title>
-                          <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;}
-                          p{margin-top:12px;font-size:14px;}</style></head>
-                          <body>${svgData}<p>${asset.asset_reference}</p>
-                          <script>window.print();</script></body></html>
-                        `);
-                        win.document.close();
-                      }
-                    }}
-                  >
-                    <Printer className="mr-2 h-4 w-4" />
-                    Print QR
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Asset Image Card */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <AssetIcon className="h-4 w-4" />
-                    Asset Image
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="aspect-square w-full overflow-hidden rounded-lg border bg-muted/20">
-                    {(asset as any)?.image_url ? (
-                      <img
-                        src={(asset as any).image_url}
-                        alt="Asset"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">
-                        No image
-                      </div>
-                    )}
-                  </div>
-
-                  <input
-                    ref={assetImageInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      updateAssetImageMutation.mutate(file);
-                    }}
-                  />
-                  {canAddAsset && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      disabled={
-                        assetImageUploading ||
-                        updateAssetImageMutation.isPending
-                      }
-                      onClick={() => assetImageInputRef.current?.click()}
-                    >
-                      {assetImageUploading ||
-                      updateAssetImageMutation.isPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : null}
-                      {(asset as any)?.image_url
-                        ? "Change Image"
-                        : "Upload Image"}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <Card className={topDetailCardClass}>
+            <CardHeader className={detailHeaderClass}>
+              <CardTitle className="flex items-center gap-3 text-base">
+                <SectionIcon>
+                  <MapPin className="h-5 w-5" />
+                </SectionIcon>
+                Location
+              </CardTitle>
+            </CardHeader>
+            <CardContent
+              className={`${detailContentClass} space-y-4 text-sm font-semibold text-black`}
+            >
+              <LocationRow
+                icon={<UserRound className="h-4 w-4" />}
+                value={customer?.name || "Customer not set"}
+                onClick={
+                  customer?.id
+                    ? () => navigate(`/customers/${customer.id}`)
+                    : undefined
+                }
+              />
+              <LocationRow
+                icon={<Building2 className="h-4 w-4" />}
+                value={building?.name || "Building not set"}
+                hint={building?.address}
+                onClick={
+                  building?.id
+                    ? () => navigate(`/buildings/${building.id}`)
+                    : undefined
+                }
+              />
+              <LocationRow
+                icon={<Layers className="h-4 w-4" />}
+                value={`${floor?.name || "Floor not set"}${
+                  floor?.floor_number !== undefined &&
+                  floor?.floor_number !== null
+                    ? ` (Floor ${floor.floor_number})`
+                    : ""
+                }`}
+                onClick={
+                  floor?.id ? () => navigate(`/floors/${floor.id}`) : undefined
+                }
+              />
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Tabs: Survey History & Asset Passport */}
+        <div className="grid items-stretch gap-4 lg:grid-cols-[0.75fr_1fr]">
+          <Card className={bottomDetailCardClass}>
+            <CardHeader className={detailHeaderClass}>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="flex items-center gap-3 text-base">
+                  <SectionIcon>
+                    <QrCode className="h-5 w-5" />
+                  </SectionIcon>
+                  QR Code
+                </CardTitle>
+                <Button
+                  variant="outline"
+                  className="h-10 gap-2"
+                  onClick={handlePrintQr}
+                >
+                  <Printer className="h-4 w-4" />
+                  Print QR
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent
+              className={`${detailContentClass} flex min-h-0 flex-1 flex-col items-center justify-center gap-1`}
+            >
+              <p className="text-sm font-semibold text-black">
+                {asset.asset_reference}
+              </p>
+              <div
+                id="asset-detail-qr"
+                className="rounded-lg border bg-white p-2"
+              >
+                <QRCodeSVG value={qrValue} size={128} level="M" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className={bottomDetailCardClass}>
+            <CardHeader className={detailHeaderClass}>
+              <CardTitle className="flex items-center gap-3 text-base">
+                <SectionIcon>
+                  <ClipboardCheck className="h-5 w-5" />
+                </SectionIcon>
+                Inspection Overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={`${detailContentClass} flex-1`}>
+              <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
+                <MetricCard label="Total Surveys" value={surveyStats.total} />
+                <MetricCard label="Passed" value={surveyStats.passed} />
+                <MetricCard
+                  label="In Progress"
+                  value={surveyStats.inProgress}
+                />
+                <MetricCard
+                  label="Last Survey"
+                  value={
+                    surveyStats.latest
+                      ? formatDistanceToNow(
+                          new Date(getSurveyDate(surveyStats.latest)!),
+                          { addSuffix: true },
+                        )
+                      : "No surveys"
+                  }
+                  valueClassName="text-base"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         <Tabs defaultValue="passport" className="w-full">
           <TabsList>
             <TabsTrigger value="passport" className="gap-2">
@@ -447,9 +482,9 @@ const AssetDetail = () => {
           </TabsList>
 
           <TabsContent value="passport">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
+            <Card className={detailCardClass}>
+              <CardHeader className={detailHeaderClass}>
+                <CardTitle className="flex items-center gap-2 text-sm font-medium">
                   <ScrollText className="h-4 w-4" />
                   Golden Thread Lifecycle
                 </CardTitle>
@@ -458,16 +493,16 @@ const AssetDetail = () => {
                   remediation
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className={detailContentClass}>
                 <AssetPassportTimeline assetId={id!} asset={asset} />
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="surveys">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
+            <Card className={detailCardClass}>
+              <CardHeader className={detailHeaderClass}>
+                <CardTitle className="flex items-center gap-2 text-sm font-medium">
                   <History className="h-4 w-4" />
                   Survey History
                 </CardTitle>
@@ -475,48 +510,54 @@ const AssetDetail = () => {
                   All inspections for this asset
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className={detailContentClass}>
                 {surveysLoading ? (
                   <div className="flex justify-center py-4">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <Loader2 className="h-6 w-6 animate-spin text-black" />
                   </div>
                 ) : (surveys?.length || 0) === 0 ? (
-                  <div className="text-center py-8">
-                    <ClipboardCheck className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">No surveys yet</p>
-                    <Button onClick={() => navigate(`/surveys`)}>
+                  <div className="py-8 text-center">
+                    <ClipboardCheck className="mx-auto mb-3 h-12 w-12 text-black" />
+                    <p className="mb-4 text-black">No surveys yet</p>
+                    <Button onClick={() => navigate("/surveys")}>
                       <Plus className="mr-2 h-4 w-4" />
                       Start First Survey
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {surveys?.map((survey) => (
+                    {surveys?.map((survey: any) => (
                       <div
                         key={survey.id}
-                        className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer"
+                        className="flex cursor-pointer items-center justify-between rounded-lg border p-4 hover:bg-muted/50"
                         onClick={() => navigate(`/surveys/${survey.id}`)}
                       >
                         <div className="flex items-center gap-4">
                           <div className="flex flex-col">
                             <div className="flex items-center gap-2">
-                              <Calendar className="h-4 w-4 text-muted-foreground" />
+                              <Calendar className="h-4 w-4 text-black" />
                               <span className="font-medium">
-                                {format(
-                                  new Date(survey.survey_date),
-                                  "d MMM yyyy",
-                                )}
+                                {getSurveyDate(survey)
+                                  ? format(
+                                      new Date(getSurveyDate(survey)),
+                                      "d MMM yyyy",
+                                    )
+                                  : "Date not set"}
                               </span>
                               <Badge variant={surveyStatusBadge(survey.status)}>
-                                {survey.status.split("_").join(" ")}
+                                {String(survey.status || "")
+                                  .split("_")
+                                  .join(" ")}
                               </Badge>
                             </div>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {format(new Date(survey.created_at), "h:mm a")}
-                            </p>
+                            {survey.created_at && (
+                              <p className="mt-1 text-sm text-black">
+                                {format(new Date(survey.created_at), "h:mm a")}
+                              </p>
+                            )}
                           </div>
                         </div>
-                        <ArrowLeft className="h-4 w-4 rotate-180 text-muted-foreground" />
+                        <ArrowLeft className="h-4 w-4 rotate-180 text-black" />
                       </div>
                     ))}
                   </div>
@@ -525,9 +566,104 @@ const AssetDetail = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <ImagePreviewDialog
+          open={imagePreviewOpen}
+          onOpenChange={setImagePreviewOpen}
+          imageUrl={asset.image_url}
+          title={assetName}
+          alt={assetName}
+          imageClassName="max-h-[75vh] max-w-full object-contain"
+        />
       </div>
     </AppLayout>
   );
 };
+
+function SectionIcon({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-black">
+      {children}
+    </span>
+  );
+}
+
+function TimelineItem({
+  color,
+  label,
+  value,
+  ring,
+}: {
+  color: string;
+  label: string;
+  value: string;
+  ring?: boolean;
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      <span
+        className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full ${color} ${
+          ring ? "ring-4 ring-slate-200" : ""
+        }`}
+      />
+      <div>
+        <p className="text-xs font-semibold text-black">{label}</p>
+        <p className="mt-1 text-sm font-semibold text-black">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function LocationRow({
+  icon,
+  value,
+  hint,
+  onClick,
+}: {
+  icon: ReactNode;
+  value: string;
+  hint?: string | null;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center gap-4 text-left text-black disabled:cursor-default"
+      onClick={onClick}
+      disabled={!onClick}
+    >
+      <span className="text-black">{icon}</span>
+      <span className="min-w-0">
+        <span className="block truncate">{value}</span>
+        {hint ? (
+          <span className="mt-1 block truncate text-xs font-medium text-black">
+            {hint}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  valueClassName = "",
+}: {
+  label: string;
+  value: ReactNode;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="flex h-full flex-col justify-center rounded-lg border bg-white p-3">
+      <p className="text-xs font-semibold text-black">{label}</p>
+      <p
+        className={`mt-2 min-h-6 break-words text-xl font-bold text-black ${valueClassName}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
 
 export default AssetDetail;
