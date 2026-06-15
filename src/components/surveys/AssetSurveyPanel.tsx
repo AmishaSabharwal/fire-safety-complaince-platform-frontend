@@ -20,6 +20,7 @@ import {
 } from "@/lib/inspectionChecklists";
 import { AssetSurveyHeader } from "./AssetSurveyHeader";
 import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
 interface AssetSurveyPanelProps {
   assetId: string;
@@ -40,7 +41,7 @@ export function AssetSurveyPanel({
 }: AssetSurveyPanelProps) {
   const { canCreate } = useAuth();
   const canCreateSurvey = canCreate("surveys");
-
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [checklistData, setChecklistData] = useState<
@@ -329,6 +330,7 @@ export function AssetSurveyPanel({
         } else {
           await updateSurveyDraft(surveyId, payload);
         }
+        navigate(-1);
 
         // Always save AI results if we have any, ensuring individual defect saves persist
         const aiPayload = buildAiPayload();

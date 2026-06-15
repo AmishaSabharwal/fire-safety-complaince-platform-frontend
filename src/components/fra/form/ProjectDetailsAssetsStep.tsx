@@ -294,7 +294,7 @@ export const ProjectDetailsAssetsStep = ({
                           }
                           onSelect={(date) => {
                             if (date) {
-                              field.onChange(date.toISOString().split("T")[0]);
+                              field.onChange(format(date, "yyyy-MM-dd"));
                               form?.clearErrors("due_date");
                             }
                           }}

@@ -138,8 +138,6 @@ const Surveys = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { sortColumn, sortDirection, handleSort } = useSort("date");
-  const { isFinance } = useAuth();
-
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
 
@@ -152,6 +150,7 @@ const Surveys = () => {
   const { data: statsData } = useQuery({
     queryKey: ["survey-stats"],
     queryFn: () => getInspectionCoverage(),
+    refetchOnMount: true,
   });
 
   const stats = useMemo(() => {
@@ -257,8 +256,8 @@ const Surveys = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="draft">Draft</SelectItem>
               <SelectItem value="in_progress">In Progress</SelectItem>
+              <SelectItem value="draft">Draft</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="submitted">Submitted</SelectItem>
             </SelectContent>

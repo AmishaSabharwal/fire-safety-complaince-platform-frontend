@@ -8,7 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 
-type SurveyAssetStatus = "not_started" | "in_progress" | "completed";
+type SurveyAssetStatus = "not_started" | "draft" | "completed";
 
 interface FloorPlanAsset {
   id: string;
@@ -36,13 +36,13 @@ const ZOOM_STEP = 0.25;
 
 const statusColors: Record<SurveyAssetStatus, string> = {
   not_started: "bg-muted border-muted-foreground/50",
-  in_progress: "bg-blue-500 border-blue-600",
+  draft: "bg-blue-500 border-blue-600",
   completed: "bg-green-500 border-green-600",
 };
 
 const statusTextColors: Record<SurveyAssetStatus, string> = {
   not_started: "text-muted-foreground",
-  in_progress: "text-white",
+  draft: "text-white",
   completed: "text-white",
 };
 
@@ -58,7 +58,7 @@ type PinchState = { startDistance: number; startZoom: number };
 const clampZoom = (value: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-const getTouchDistance = (touches: React.TouchList) => {
+const getTouchDistance = (touches: TouchList | React.TouchList) => {
   if (touches.length < 2) return 0;
   const [first, second] = [touches[0], touches[1]];
   return Math.hypot(

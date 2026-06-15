@@ -241,7 +241,8 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                       onChange={(e) =>
                         setNewSOR((s) => ({ ...s, sor_code: e.target.value }))
                       }
-                      className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
+                      title="Write SOR Code"
+                      className="h-6 w-full rounded-md border bg-background px-3 text-sm"
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -255,7 +256,8 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                           short_description: e.target.value,
                         }))
                       }
-                      className="w-full bg-transparent border-b border-border outline-none text-xs placeholder:text-muted-foreground"
+                      title="Write Description"
+                      className="h-6 w-full rounded-md border bg-background px-3 text-sm"
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -264,7 +266,8 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                       onChange={(e) =>
                         setNewSOR((s) => ({ ...s, category: e.target.value }))
                       }
-                      className="w-full bg-background border-b border-border outline-none text-xs capitalize"
+                      className="h-6 w-full rounded-md border bg-background px-3 text-sm"
+                      title="Select Category"
                     >
                       <option value="">Category</option>
                       {categoryOptions.map((c) => (
@@ -285,7 +288,8 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                         if (Number(val) < 0) return;
                         setNewSOR((s) => ({ ...s, price: e.target.value }));
                       }}
-                      className="w-full bg-transparent border-b border-border outline-none text-xs text-right placeholder:text-muted-foreground"
+                      title="Write Price"
+                      className="h-6 w-full rounded-md border bg-background px-3 text-sm"
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -294,7 +298,8 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                       onChange={(e) =>
                         setNewSOR((s) => ({ ...s, unit: e.target.value }))
                       }
-                      className="w-full bg-background border-b border-border outline-none text-xs"
+                      title="Select Unit"
+                      className="h-6 w-full rounded-md border bg-background px-3 text-sm"
                     >
                       <option value="">Unit</option>
                       {unitOptions?.map((opt) => (
@@ -323,6 +328,7 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                     setNewSOR(EMPTY_SOR);
                     setSorError("");
                   }}
+                  title="Cancel SOR"
                   className="p-1 rounded border border-border hover:bg-muted"
                 >
                   <X className="w-4 h-4" />
@@ -330,6 +336,7 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                 <button
                   type="button"
                   onClick={handleAddSOR}
+                  title="Save SOR"
                   className="p-1 rounded bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Check className="w-4 h-4" />
@@ -345,6 +352,7 @@ export const SORResponse: React.FC<AnalysisPreviewProps> = ({
                 setSorError("");
                 setNewSOR(EMPTY_SOR);
               }}
+              title="Add New SORs"
               className="w-full text-xs border border-dashed border-border rounded-md py-2 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
             >
               + Add SOR
