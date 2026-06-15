@@ -164,6 +164,9 @@ export const FloorsStep = ({
 
       {floors?.length === 0 ? (
         <div className="text-center py-8 border border-dashed rounded-lg">
+          The building's total floor count is currently set to ${totalFloors}.
+          Adding additional floors will automatically update this value to match
+          the actual number of floors associated with the building.
           <p className="text-muted-foreground text-sm mb-2">
             No floors added yet
           </p>
