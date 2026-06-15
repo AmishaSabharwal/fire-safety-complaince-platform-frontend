@@ -474,7 +474,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 >
                   Get SOR with AI
                 </Button>
-                <Button onClick={handleAnalyze}>Get Reactifications with AI</Button>
+                <Button onClick={handleAnalyze}>
+                  Get Reactifications with AI
+                </Button>
                 <Button
                   onClick={() => {
                     const rectifications = state?.selectedRectifications?.length
@@ -506,7 +508,9 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={() => setStep(1)}>
                   Back
                 </Button>
-                <Button onClick={handleAnalyze}>Get Rectifications with AI</Button>
+                <Button onClick={handleAnalyze}>
+                  Get Rectifications with AI
+                </Button>
                 <Button
                   onClick={() => {
                     if (!state?.selectedRectifications?.length) {
