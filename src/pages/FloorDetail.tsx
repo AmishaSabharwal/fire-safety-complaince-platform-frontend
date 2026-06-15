@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { getFloor, uploadFloorPlan } from "@/services/floors";
 import { listAssets, updateAssetPosition } from "@/services/assets";
-import { Upload, Plus, Loader2, QrCode } from "lucide-react";
+import { Upload, Plus, Loader2, QrCode, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FloorPlanViewer } from "@/components/floorplan/FloorPlanViewer";
 import { AssetSidePanel } from "@/components/floorplan/AssetSidePanel";
@@ -180,13 +180,23 @@ const FloorDetail = () => {
 
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight">
-              {floor?.floor_name} (Floor {floor?.floor_number})
-            </h1>
-            <p className="text-muted-foreground break-words">
-              {building?.name} • {customer?.name}
-            </p>
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 mt-0.5"
+              onClick={() => navigate(`/buildings/${building?.id}`)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-bold leading-tight">
+                {floor?.floor_name} (Floor {floor?.floor_number})
+              </h1>
+              <p className="text-muted-foreground break-words">
+                {building?.name} • {customer?.name}
+              </p>
+            </div>
           </div>
           {canAddCustomer && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -408,7 +418,7 @@ const FloorDetail = () => {
                                   )
                                 : "—"}
                             </TableCell>
-                            <TableCell className="px-3">
+                            <TableCell className="pl-3 pr-8">
                               {asset?.qr_code && (
                                 <QrCode className="h-4 w-4 text-muted-foreground" />
                               )}

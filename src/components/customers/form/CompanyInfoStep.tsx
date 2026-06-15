@@ -88,36 +88,6 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
       />
       <FormField
         control={form?.control}
-        name="contract_status"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Status *</FormLabel>
-            <Select
-              value={field?.value}
-              onValueChange={(value) => {
-                field?.onChange(value);
-                form?.clearErrors("contract_status");
-              }}
-            >
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <FormField
-        control={form?.control}
         name="industry_sector"
         render={({ field }) => (
           <FormItem>
@@ -146,6 +116,8 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
           </FormItem>
         )}
       />
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField
         control={form?.control}
         name="website"
@@ -166,8 +138,6 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
           </FormItem>
         )}
       />
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField
         control={form?.control}
         name="company_reg_number"
@@ -188,6 +158,8 @@ export const CompanyInfoStep = ({ form }: { form: UseFormReturn<any> }) => (
           </FormItem>
         )}
       />
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField
         control={form?.control}
         name="vat_number"
