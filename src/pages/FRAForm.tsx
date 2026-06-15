@@ -230,7 +230,7 @@ const FRAForm = () => {
         survey_date: data.survey_date
           ? format(new Date(data.survey_date), "yyyy-MM-dd")
           : null,
-        status: currentStep === 4 ? "assigned" : "draft",
+        status: currentStep === 4 ? "assigned" : "in_progress",
       };
 
       // Clean up UI-only fields
@@ -490,7 +490,7 @@ const FRAForm = () => {
                     {loading && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Confirm Assignment
+                    {loading ? "Confirming Assignment" : "Confirm Assignment"}
                   </Button>
                 ) : (
                   <Button type="button" onClick={handleNext}>
