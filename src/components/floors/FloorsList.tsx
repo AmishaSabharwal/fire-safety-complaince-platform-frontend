@@ -8,7 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Plus, Layers, Image, ChevronRight } from "lucide-react";
+import { Plus, Layers, Image, ChevronRight, Eye } from "lucide-react";
 import { FloorDialog } from "./FloorDialog";
 import { useNavigate } from "react-router-dom";
 import { listAssets } from "@/services/assets";
@@ -106,7 +106,7 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
     return (
       <div
         key={floor?.id}
-        className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+        className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors group cursor-pointer"
         onClick={() => navigate(`/floors/${floor?.id}`)}
       >
         <div className="flex items-center justify-center w-8 h-8 rounded bg-muted text-xs font-bold">
@@ -126,13 +126,22 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
           </Badge>
         )}
         {count > 0 && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant="secondary" className="text-xs shrink-0">
             {count} asset{count !== 1 ? "s" : ""}
           </Badge>
         )}
         {floor?.floor_plan_url && (
-          <Image className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+          <Image className="h-4 w-4 text-muted-foreground shrink-0" />
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0 h-8 w-8 opacity-50 group-hover:opacity-100 transition-opacity"
+          onClick={() => navigate(`/floors/${floor?.id}`)}
+          title="View Floor Details"
+        >
+          <Eye className="h-4 w-4 text-muted-foreground" />
+        </Button>
       </div>
     );
   };

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { getFloor, uploadFloorPlan } from "@/services/floors";
 import { listAssets, updateAssetPosition } from "@/services/assets";
-import { Upload, Plus, Loader2, QrCode } from "lucide-react";
+import { Upload, Plus, Loader2, QrCode, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FloorPlanViewer } from "@/components/floorplan/FloorPlanViewer";
 import { AssetSidePanel } from "@/components/floorplan/AssetSidePanel";
@@ -180,13 +180,23 @@ const FloorDetail = () => {
 
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight">
-              {floor?.floor_name} (Floor {floor?.floor_number})
-            </h1>
-            <p className="text-muted-foreground break-words">
-              {building?.name} • {customer?.name}
-            </p>
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 mt-0.5"
+              onClick={() => navigate(`/buildings/${building?.id}`)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-bold leading-tight">
+                {floor?.floor_name} (Floor {floor?.floor_number})
+              </h1>
+              <p className="text-muted-foreground break-words">
+                {building?.name} • {customer?.name}
+              </p>
+            </div>
           </div>
           {canAddCustomer && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -292,9 +302,9 @@ const FloorDetail = () => {
                       "Not inspected";
                     const lastInspected = asset?.last_service_date
                       ? format(
-                          new Date(asset?.last_service_date),
-                          "dd MMM yyyy",
-                        )
+                        new Date(asset?.last_service_date),
+                        "dd MMM yyyy",
+                      )
                       : "—";
 
                     return (
@@ -302,9 +312,8 @@ const FloorDetail = () => {
                         key={asset?.id}
                         type="button"
                         onClick={() => setSelectedAssetId(asset?.id)}
-                        className={`w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          isSelected ? "border-primary/40 bg-primary/5" : ""
-                        }`}
+                        className={`w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "border-primary/40 bg-primary/5" : ""
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -403,12 +412,12 @@ const FloorDetail = () => {
                             <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
                               {asset?.last_service_date
                                 ? format(
-                                    new Date(asset?.last_service_date),
-                                    "dd MMM yyyy",
-                                  )
+                                  new Date(asset?.last_service_date),
+                                  "dd MMM yyyy",
+                                )
                                 : "—"}
                             </TableCell>
-                            <TableCell className="px-3">
+                            <TableCell className="pl-3 pr-8">
                               {asset?.qr_code && (
                                 <QrCode className="h-4 w-4 text-muted-foreground" />
                               )}
