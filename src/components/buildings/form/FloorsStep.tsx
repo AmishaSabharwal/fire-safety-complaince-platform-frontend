@@ -144,7 +144,12 @@ export const FloorsStep = ({
         <p className="text-sm text-muted-foreground">
           Add the floors for this building. You can upload blueprints per floor.
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={handleAddFloorClick}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleAddFloorClick}
+        >
           <Plus className="mr-2 h-4 w-4" />
           Add Floor
         </Button>
@@ -162,7 +167,12 @@ export const FloorsStep = ({
           <p className="text-muted-foreground text-sm mb-2">
             No floors added yet
           </p>
-          <Button type="button" variant="link" size="sm" onClick={handleAddFloorClick}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={handleAddFloorClick}
+          >
             Add your first floor
           </Button>
         </div>

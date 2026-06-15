@@ -302,9 +302,9 @@ const FloorDetail = () => {
                       "Not inspected";
                     const lastInspected = asset?.last_service_date
                       ? format(
-                        new Date(asset?.last_service_date),
-                        "dd MMM yyyy",
-                      )
+                          new Date(asset?.last_service_date),
+                          "dd MMM yyyy",
+                        )
                       : "—";
 
                     return (
@@ -312,8 +312,9 @@ const FloorDetail = () => {
                         key={asset?.id}
                         type="button"
                         onClick={() => setSelectedAssetId(asset?.id)}
-                        className={`w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "border-primary/40 bg-primary/5" : ""
-                          }`}
+                        className={`w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          isSelected ? "border-primary/40 bg-primary/5" : ""
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -412,9 +413,9 @@ const FloorDetail = () => {
                             <TableCell className="text-xs text-muted-foreground hidden md:table-cell">
                               {asset?.last_service_date
                                 ? format(
-                                  new Date(asset?.last_service_date),
-                                  "dd MMM yyyy",
-                                )
+                                    new Date(asset?.last_service_date),
+                                    "dd MMM yyyy",
+                                  )
                                 : "—"}
                             </TableCell>
                             <TableCell className="pl-3 pr-8">

@@ -63,7 +63,8 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
         console.error("Failed to update total_floors", err);
         toast({
           title: "Warning",
-          description: "Floor was created, but failed to automatically update the building's total floors count.",
+          description:
+            "Floor was created, but failed to automatically update the building's total floors count.",
           variant: "destructive",
         });
       }
@@ -113,7 +114,9 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
           {floor?.floor_number}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm">{floor?.name || floor?.floor_name}</p>
+          <p className="font-medium text-sm">
+            {floor?.name || floor?.floor_name}
+          </p>
           {floor?.notes && (
             <p className="text-xs text-muted-foreground truncate">
               {floor?.notes}
@@ -153,13 +156,16 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-semibold">Floors</h3>
             {canAddCustomer && (
-              <Button size="sm" onClick={() => {
-                if (totalFloors > 0 && floors.length >= totalFloors) {
-                  setShowWarning(true);
-                } else {
-                  setDialogOpen(true);
-                }
-              }}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (totalFloors > 0 && floors.length >= totalFloors) {
+                    setShowWarning(true);
+                  } else {
+                    setDialogOpen(true);
+                  }
+                }}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Add Floor
               </Button>
@@ -170,13 +176,16 @@ export const FloorsList = ({ building, floors }: FloorsListProps) => {
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Layers className="h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-muted-foreground">No floors yet</p>
-              <Button variant="link" onClick={() => {
-                if (totalFloors > 0 && floors.length >= totalFloors) {
-                  setShowWarning(true);
-                } else {
-                  setDialogOpen(true);
-                }
-              }}>
+              <Button
+                variant="link"
+                onClick={() => {
+                  if (totalFloors > 0 && floors.length >= totalFloors) {
+                    setShowWarning(true);
+                  } else {
+                    setDialogOpen(true);
+                  }
+                }}
+              >
                 Add your first floor
               </Button>
             </div>

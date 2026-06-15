@@ -195,7 +195,7 @@ export const AssetDialog = ({
     if (scannerRef.current) {
       try {
         await scannerRef.current.stop();
-      } catch { }
+      } catch {}
       scannerRef.current = null;
     }
     setScanning(false);
@@ -228,7 +228,7 @@ export const AssetDialog = ({
             });
           }
         },
-        () => { },
+        () => {},
       );
       setScanning(true);
     } catch (err: any) {
@@ -535,7 +535,7 @@ export const AssetDialog = ({
           for (const partId of existingLinkedParts) {
             try {
               await removePartFromAsset(asset?.id, partId);
-            } catch { }
+            } catch {}
           }
         }
         for (const partId of selectedPartIds) {
@@ -566,7 +566,9 @@ export const AssetDialog = ({
         Object.entries(fieldErrors).forEach(([field, messages]) => {
           form?.setError(field as keyof AssetFormValues, {
             type: "server",
-            message: Array.isArray(messages) ? (messages[0] as string) : (messages as string),
+            message: Array.isArray(messages)
+              ? (messages[0] as string)
+              : (messages as string),
           });
         });
       }
@@ -614,10 +616,14 @@ export const AssetDialog = ({
                         <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
                           <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
                           <div className="mb-2 text-sm text-muted-foreground flex flex-col items-center space-y-1">
-                            <span className="font-semibold text-foreground">Click to upload</span>
+                            <span className="font-semibold text-foreground">
+                              Click to upload
+                            </span>
                             <span>Asset image</span>
                           </div>
-                          <p className="text-xs text-muted-foreground">PNG, JPG, JPEG</p>
+                          <p className="text-xs text-muted-foreground">
+                            PNG, JPG, JPEG
+                          </p>
                         </div>
                         <Input
                           type="file"
@@ -681,7 +687,9 @@ export const AssetDialog = ({
                         <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
                           <QrCode className="w-8 h-8 mb-3 text-muted-foreground" />
                           <div className="mb-2 text-sm text-muted-foreground flex flex-col items-center space-y-1">
-                            <span className="font-semibold text-foreground">Click to scan</span>
+                            <span className="font-semibold text-foreground">
+                              Click to scan
+                            </span>
                             <span>QR code</span>
                           </div>
                         </div>
@@ -997,20 +1005,20 @@ export const AssetDialog = ({
                       "fire_shutter",
                       "fire_curtain",
                     ].includes(assetType) && (
-                        <FormField
-                          control={form?.control}
-                          name="fire_rating"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Fire Rating</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Fire rating" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      )}
+                      <FormField
+                        control={form?.control}
+                        name="fire_rating"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Fire Rating</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Fire rating" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                     <FormField
                       control={form?.control}
                       name="asset_category"
@@ -1114,7 +1122,7 @@ export const AssetDialog = ({
               </Button>
               <Button
                 type="submit"
-              // disabled={loading || (!isEditing && !assetImageFile && !uploadedAssetImage)}
+                // disabled={loading || (!isEditing && !assetImageFile && !uploadedAssetImage)}
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isEditing ? "Update" : "Create"}

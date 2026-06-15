@@ -593,11 +593,12 @@ const BuildingForm = () => {
                       className={`
                         flex items-center justify-center h-8 w-8 rounded-full border-2 text-sm font-semibold
                         transition-all duration-300 ease-out
-                        ${isCompleted || isPast
-                          ? "bg-zinc-900 border-zinc-900 text-white"
-                          : isActive
-                            ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
-                            : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
+                        ${
+                          isCompleted || isPast
+                            ? "bg-zinc-900 border-zinc-900 text-white"
+                            : isActive
+                              ? "bg-white border-zinc-900 text-zinc-900 shadow-[0_0_0_4px_rgba(0,0,0,0.06)]"
+                              : "bg-white border-zinc-200 text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-600"
                         }
                       `}
                     >
@@ -611,12 +612,13 @@ const BuildingForm = () => {
                     {/* Label */}
                     <div className="text-center">
                       <div
-                        className={`text-xs font-semibold transition-colors duration-200 ${isActive
+                        className={`text-xs font-semibold transition-colors duration-200 ${
+                          isActive
                             ? "text-zinc-900"
                             : isPast || isCompleted
                               ? "text-zinc-600"
                               : "text-zinc-400"
-                          }`}
+                        }`}
                       >
                         {s.label}
                       </div>
@@ -696,12 +698,13 @@ const BuildingForm = () => {
                     {STEPS.map((_, i) => (
                       <div
                         key={i}
-                        className={`rounded-full transition-all duration-300 ${i === currentStep
+                        className={`rounded-full transition-all duration-300 ${
+                          i === currentStep
                             ? "w-4 h-1.5 bg-zinc-900"
                             : i < currentStep
                               ? "w-1.5 h-1.5 bg-zinc-400"
                               : "w-1.5 h-1.5 bg-zinc-200"
-                          }`}
+                        }`}
                       />
                     ))}
                   </div>
