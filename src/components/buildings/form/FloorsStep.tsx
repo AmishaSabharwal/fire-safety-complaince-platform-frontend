@@ -23,6 +23,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
 
 export interface FloorEntry {
   id?: string;
@@ -46,8 +47,10 @@ export const FloorsStep = ({
 }: FloorsStepProps) => {
   const { toast } = useToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [showWarning, setShowWarning] = useState(false);
+  const totalFloors = form.watch("total_floors") || 0;
 
-  const addFloor = () => {
+  const performAddFloor = () => {
     const nextNumber =
       floors.length > 0
         ? Math.max(...floors.map((f) => f.floor_number)) + 1
@@ -61,6 +64,20 @@ export const FloorsStep = ({
     const updated = [...floors, newFloor];
     onFloorsChange(updated);
     form.setValue("floors", updated); // sync form array too
+  };
+
+  const handleAddFloorClick = () => {
+    if (totalFloors > 0 && floors.length >= totalFloors) {
+      setShowWarning(true);
+    } else {
+      performAddFloor();
+    }
+  };
+
+  const confirmAddFloor = () => {
+    performAddFloor();
+    form.setValue("total_floors", floors.length + 1);
+    setShowWarning(false);
   };
 
   const removeFloor = (index: number) => {
@@ -127,18 +144,38 @@ export const FloorsStep = ({
         <p className="text-sm text-muted-foreground">
           Add the floors for this building. You can upload blueprints per floor.
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={addFloor}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleAddFloorClick}
+        >
           <Plus className="mr-2 h-4 w-4" />
           Add Floor
         </Button>
+        <ConfirmActionModal
+          isOpen={showWarning}
+          onClose={() => setShowWarning(false)}
+          title="Add Extra Floor?"
+          description={`You initially specified that this building has ${totalFloors} floors, but you are about to add more. If you continue, the total floors value for the building will be automatically updated.`}
+          onConfirm={confirmAddFloor}
+        />
       </div>
 
       {floors?.length === 0 ? (
         <div className="text-center py-8 border border-dashed rounded-lg">
+          The building's total floor count is currently set to ${totalFloors}.
+          Adding additional floors will automatically update this value to match
+          the actual number of floors associated with the building.
           <p className="text-muted-foreground text-sm mb-2">
             No floors added yet
           </p>
-          <Button type="button" variant="link" size="sm" onClick={addFloor}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={handleAddFloorClick}
+          >
             Add your first floor
           </Button>
         </div>

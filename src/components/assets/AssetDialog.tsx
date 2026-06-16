@@ -55,6 +55,7 @@ import {
   QrCode,
   Camera,
   X,
+  Upload,
 } from "lucide-react";
 
 const ASSET_TYPES = [
@@ -111,7 +112,7 @@ const assetSchema = z.object({
   asset_type: z.string().optional(),
   asset_category: z.string().optional(),
   fire_rating: z.string().optional(),
-  origin: z.enum(["manual", "existing", "new_installation"]),
+  origin: z.enum(["existing", "new_installation"]),
   compliance_status: z.enum([
     "compliant",
     "non_compliant",
@@ -177,7 +178,7 @@ export const AssetDialog = ({
       asset_type: asset?.asset_type || "fire_door",
       asset_category: asset?.asset_category || "",
       fire_rating: asset?.fire_rating || "",
-      origin: asset?.origin || "manual",
+      origin: asset?.origin || "new_installation",
       compliance_status: asset?.compliance_status || "not_inspected",
       manufacturer: asset?.manufacturer || "",
       model: asset?.model || "",
@@ -333,7 +334,7 @@ export const AssetDialog = ({
         asset_type: "fire_door",
         asset_category: "",
         fire_rating: "",
-        origin: "manual",
+        origin: "new_installation",
         compliance_status: "not_inspected",
         manufacturer: "",
         model: "",
@@ -565,14 +566,16 @@ export const AssetDialog = ({
         Object.entries(fieldErrors).forEach(([field, messages]) => {
           form?.setError(field as keyof AssetFormValues, {
             type: "server",
-            message: Array.isArray(messages) ? messages[0] : messages,
+            message: Array.isArray(messages)
+              ? (messages[0] as string)
+              : (messages as string),
           });
         });
-        return;
       }
+
       toast({
-        title: "Error",
-        description: error.message,
+        title: "Validation Error",
+        description: error.message || "Please check the form for errors.",
         variant: "destructive",
       });
     } finally {
@@ -591,91 +594,105 @@ export const AssetDialog = ({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Edit Asset" : "Tag Asset"}</DialogTitle>
         </DialogHeader>
 
-        {/* Inline QR Scanner */}
-        {!isEditing && (
-          <div className="space-y-2">
-            {scanning ? (
-              <div className="space-y-2">
-                <div
-                  id="asset-qr-reader"
-                  className="w-full rounded-lg overflow-hidden"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={stopScanner}
-                >
-                  <X className="mr-2 h-4 w-4" />
-                  Stop Scanner
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={startScanner}
-              >
-                <QrCode className="mr-2 h-4 w-4" />
-                Scan QR Code
-              </Button>
-            )}
-          </div>
-        )}
-
         <Form {...form}>
           <form onSubmit={form?.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Asset Image (mandatory when tagging/creating) */}
             {!isEditing && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Camera className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Asset Image *</span>
-                </div>
+              <div className="grid grid-cols-2 gap-4">
+                {/* Left side: Asset Image (mandatory when tagging/creating) */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Camera className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">Asset Image *</span>
+                  </div>
 
-                <div className="flex items-start gap-3">
-                  <div className="relative h-20 w-20 overflow-hidden rounded-lg border bg-muted/20 flex items-center justify-center shrink-0">
-                    {assetImagePreviewUrl ? (
-                      <img
-                        src={assetImagePreviewUrl}
-                        alt="Asset preview"
-                        className="h-full w-full object-cover"
-                      />
+                  <div className="mt-2 h-48">
+                    {!assetImagePreviewUrl ? (
+                      <label className="flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer bg-muted/5 hover:bg-muted/10 border-muted-foreground/25 transition-colors">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                          <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
+                          <div className="mb-2 text-sm text-muted-foreground flex flex-col items-center space-y-1">
+                            <span className="font-semibold text-foreground">
+                              Click to upload
+                            </span>
+                            <span>Asset image</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            PNG, JPG, JPEG
+                          </p>
+                        </div>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={handleAssetImageChange}
+                        />
+                      </label>
                     ) : (
-                      <div className="text-xs text-muted-foreground">
-                        No image
+                      <div className="relative w-full h-full rounded-lg overflow-hidden border group">
+                        <img
+                          src={assetImagePreviewUrl}
+                          alt="Asset preview"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={removeAssetImage}
+                            disabled={!assetImageFile && !uploadedAssetImage}
+                          >
+                            <X className="mr-2 h-4 w-4" />
+                            Remove Image
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
+                </div>
 
-                  <div className="flex-1 space-y-2">
-                    {!assetImagePreviewUrl ? (
-                      <Input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleAssetImageChange}
-                      />
-                    ) : (
-                      <div className="flex items-center gap-2">
+                {/* Right side: Inline QR Scanner */}
+                <div className="space-y-2 flex flex-col">
+                  <div className="flex items-center gap-2">
+                    <QrCode className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">Asset QR Code</span>
+                  </div>
+                  <div className="mt-2 flex-1 h-48">
+                    {scanning ? (
+                      <div className="space-y-2 h-full flex flex-col">
+                        <div
+                          id="asset-qr-reader"
+                          className="w-full rounded-lg overflow-hidden flex-1 border bg-black"
+                        />
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={removeAssetImage}
-                          disabled={!assetImageFile && !uploadedAssetImage}
+                          className="w-full shrink-0"
+                          onClick={stopScanner}
                         >
                           <X className="mr-2 h-4 w-4" />
-                          Remove
+                          Stop Scanner
                         </Button>
-                        <p className="text-xs text-muted-foreground">
-                          Upload a clear photo of the asset.
-                        </p>
+                      </div>
+                    ) : (
+                      <div
+                        className="flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer bg-muted/5 hover:bg-muted/10 border-muted-foreground/25 transition-colors"
+                        onClick={startScanner}
+                      >
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                          <QrCode className="w-8 h-8 mb-3 text-muted-foreground" />
+                          <div className="mb-2 text-sm text-muted-foreground flex flex-col items-center space-y-1">
+                            <span className="font-semibold text-foreground">
+                              Click to scan
+                            </span>
+                            <span>QR code</span>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -713,85 +730,119 @@ export const AssetDialog = ({
               </div>
             )}
 
-            {/* Asset Type */}
-            <FormField
-              control={form?.control}
-              name="asset_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Asset Type *</FormLabel>
-                  <Select
-                    onValueChange={field?.onChange}
-                    defaultValue={field?.value}
-                  >
+            <div className="grid grid-cols-2 gap-4">
+              {/* Asset Type */}
+              <FormField
+                control={form?.control}
+                name="asset_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Asset Type *</FormLabel>
+                    <Select
+                      onValueChange={field?.onChange}
+                      defaultValue={field?.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {ASSET_TYPES.map((t) => (
+                          <SelectItem key={t?.value} value={t?.value}>
+                            {t?.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Asset Reference */}
+              <FormField
+                control={form?.control}
+                name="asset_reference"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Asset Reference *</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <Input placeholder="AST-001" {...field} disabled />
                     </FormControl>
-                    <SelectContent>
-                      {ASSET_TYPES.map((t) => (
-                        <SelectItem key={t?.value} value={t?.value}>
-                          {t?.label}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Origin & Compliance Status */}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form?.control}
+                name="origin"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Asset Origin *</FormLabel>
+                    <Select
+                      onValueChange={field?.onChange}
+                      defaultValue={field?.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="existing">Existing Asset</SelectItem>
+                        <SelectItem value="new_installation">
+                          New Installation
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            {/* Asset Reference */}
-            <FormField
-              control={form?.control}
-              name="asset_reference"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Asset Reference *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="AST-001" {...field} disabled />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form?.control}
+                name="compliance_status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Compliance Status *</FormLabel>
+                    <Select
+                      onValueChange={field?.onChange}
+                      defaultValue={field?.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="not_inspected">
+                          Not Inspected
+                        </SelectItem>
+                        <SelectItem value="compliant">Compliant</SelectItem>
+                        <SelectItem value="non_compliant">
+                          Non-Compliant
+                        </SelectItem>
+                        <SelectItem value="requires_inspection">
+                          Requires Inspection
+                        </SelectItem>
+                        <SelectItem value="work_in_progress">
+                          Work In Progress
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-            {/* Origin */}
-            <FormField
-              control={form?.control}
-              name="origin"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Asset Origin *</FormLabel>
-                  <Select
-                    onValueChange={field?.onChange}
-                    defaultValue={field?.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="manual">Manual</SelectItem>
-                      <SelectItem value="existing">Existing Asset</SelectItem>
-                      <SelectItem value="new_installation">
-                        New Installation
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {field?.value === "manual" && (
-                    <p className="text-xs text-muted-foreground">
-                      This asset will be registered as manual
-                    </p>
-                  )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Installed Components — moved up, prominent */}
+            {/* Installed Components */}
             {availableParts && availableParts?.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
@@ -866,43 +917,6 @@ export const AssetDialog = ({
               </div>
             )}
 
-            {/* Compliance Status */}
-            <FormField
-              control={form?.control}
-              name="compliance_status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Compliance Status *</FormLabel>
-                  <Select
-                    onValueChange={field?.onChange}
-                    defaultValue={field?.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="not_inspected">
-                        Not Inspected
-                      </SelectItem>
-                      <SelectItem value="compliant">Compliant</SelectItem>
-                      <SelectItem value="non_compliant">
-                        Non-Compliant
-                      </SelectItem>
-                      <SelectItem value="requires_inspection">
-                        Requires Inspection
-                      </SelectItem>
-                      <SelectItem value="work_in_progress">
-                        Work In Progress
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             {/* Dates & service */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -961,7 +975,7 @@ export const AssetDialog = ({
                 name="last_service_date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Service Date *</FormLabel>
+                    <FormLabel>Last Service Date</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
