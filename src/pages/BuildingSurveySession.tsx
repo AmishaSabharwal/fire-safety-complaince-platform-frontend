@@ -337,29 +337,23 @@ export default function BuildingSurveySession() {
   };
 
   const submitMutation = useMutation({
-    mutationFn: async (signature?: string) => {
+    mutationFn: async ({ signature, notes }: { signature?: string; notes?: string }) => {
       const latest = await getBuildingSurvey(id!);
-      const { total, completed, started } = getProgressFromBreakdown(latest);
-      let currentStatus = latest.status;
+      const currentStatus = latest.status;
 
-      if (currentStatus === "in_progress" && started > 0) {
-        await updateBuildingSurveyStatus(id!, "draft");
-        currentStatus = "draft";
-      }
-
-      if (currentStatus === "draft" && total > 0 && completed === total) {
-        await updateBuildingSurveyStatus(id!, "completed");
-        currentStatus = "completed";
-      }
-
+      // If already submitted, do nothing
       if (currentStatus === "submitted") return;
 
+      // Status should already be "completed" from syncBuildingSurveyStatus.
+      // If it's not, throw a clear error instead of re-running transition logic.
       if (currentStatus !== "completed") {
         throw new Error(
           "Complete all asset surveys before submitting the building survey.",
         );
       }
-      await updateBuildingSurveyStatus(id!, "submitted", { signature });
+
+      // Single API call — move from "completed" → "submitted"
+      await updateBuildingSurveyStatus(id!, "submitted", { signature, notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
@@ -853,8 +847,8 @@ export default function BuildingSurveySession() {
       <SubmitSurveyDialog
         isOpen={showSubmitDialog}
         onClose={() => setShowSubmitDialog(false)}
-        onConfirm={(signatureDataUrl) => {
-          submitMutation.mutate(signatureDataUrl);
+        onConfirm={(signatureDataUrl, notes) => {
+          submitMutation.mutate({ signature: signatureDataUrl, notes });
           setShowSubmitDialog(false);
         }}
         isSubmitting={submitMutation.isPending}
