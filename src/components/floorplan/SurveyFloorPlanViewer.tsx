@@ -218,11 +218,14 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   const assetMarkerSizeClass =
     "h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 [&_svg]:h-2.5 [&_svg]:w-2.5 sm:[&_svg]:h-3 sm:[&_svg]:w-3 lg:[&_svg]:h-4 lg:[&_svg]:w-4";
 
-  const applyZoom = useCallback((nextZoom: number) => {
-    const clampedZoom = clampZoom(nextZoom);
-    setZoom(clampedZoom);
-    setOffset((current) => clampOffset(current, clampedZoom, dimensions));
-  }, [dimensions]);
+  const applyZoom = useCallback(
+    (nextZoom: number) => {
+      const clampedZoom = clampZoom(nextZoom);
+      setZoom(clampedZoom);
+      setOffset((current) => clampOffset(current, clampedZoom, dimensions));
+    },
+    [dimensions],
+  );
 
   const applyZoomAtPoint = useCallback(
     (nextZoom: number, point: { x: number; y: number }) => {
