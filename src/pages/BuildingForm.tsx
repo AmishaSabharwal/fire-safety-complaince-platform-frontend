@@ -218,7 +218,7 @@ const BuildingForm = () => {
       }
       setFloors(defaultFloors);
     }
-  }, [totalFloors, isEditing]);
+  }, [totalFloors, isEditing, floors.length]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: BuildingFormValues) => {
@@ -374,7 +374,7 @@ const BuildingForm = () => {
 
   useEffect(() => {
     form?.clearErrors();
-  }, [currentStep]);
+  }, [currentStep, form]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");

@@ -187,7 +187,7 @@ const Surveys = () => {
       if (searchTerm) params.search = searchTerm;
 
       if (statusFilter === "submitted") {
-        params.status__in = "submitted,quotation_created,work_order_created";
+        params.status__in = "submitted,quotation_created";
       } else if (statusFilter !== "all") {
         params.status = statusFilter;
       }
@@ -213,6 +213,8 @@ const Surveys = () => {
 
       return listBuildingSurveysPaginated(params);
     },
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const sortedSurveys = surveysData?.results || [];
@@ -243,7 +245,7 @@ const Surveys = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by building, customer, or surveyor..."
+              placeholder="Search by survey ID, building, customer, or surveyor..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"

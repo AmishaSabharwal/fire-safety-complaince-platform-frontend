@@ -596,6 +596,8 @@ export default function BuildingSurveyReport() {
       };
     },
     enabled: !!id,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const surveyIds =

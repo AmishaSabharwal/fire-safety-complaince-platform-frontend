@@ -22,6 +22,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -42,15 +52,26 @@ import {
   FileText,
   Loader2,
   Mail,
+  MessageCircle,
   XCircle,
   Wrench,
   Eye,
   CheckCircle,
+  RotateCcw,
+  Trash2,
+  UserRound,
+  CalendarDays,
 } from "lucide-react";
 
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -138,6 +159,17 @@ const severityColors: Record<string, string> = {
     "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
 };
 
+type StatusUpdatePayload = {
+  status: string;
+  rejectionRemarks?: string;
+  rejectionSignature?: string;
+};
+
+type SignaturePoint = {
+  x: number;
+  y: number;
+};
+
 export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -145,9 +177,23 @@ export default function QuotationDetail() {
   const [downloading, setDownloading] = useState(false);
   const [isCustomerBuildingOpen, setIsCustomerBuildingOpen] = useState(false);
   const [isSurveyDetailsOpen, setIsSurveyDetailsOpen] = useState(false);
-  const { isAdmin, isFinance, isOperations } = useAuth();
+  const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
+  const [isRejectSuccessOpen, setIsRejectSuccessOpen] = useState(false);
+  const [isAlreadyClosedOpen, setIsAlreadyClosedOpen] = useState(false);
+  const [rejectionRemarks, setRejectionRemarks] = useState("");
+  const [hasSignature, setHasSignature] = useState(false);
+  const [signatureData, setSignatureData] = useState("");
+  const signatureCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isDrawingSignatureRef = useRef(false);
+  const lastSignaturePointRef = useRef<SignaturePoint | null>(null);
+  const { isAdmin, isFinance, isOperations, profile, user } = useAuth();
   const canManage = isAdmin || isFinance;
   const canGenerateWorkOrder = isAdmin || isOperations;
+  const rejectedByName =
+    profile?.full_name ||
+    [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
+    user?.email ||
+    "Current user";
 
   // Check if work orders already exist for this quotation
   const { data: existingWorkOrders } = useQuery({
@@ -173,17 +219,6 @@ export default function QuotationDetail() {
       return data;
     },
     enabled: !!id,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-
-      // stop polling after accepted/rejected
-      if (status === "accepted" || status === "rejected") {
-        return false;
-      }
-
-      return 4000; // auto-fetches every 4 seconds
-    },
-    refetchOnWindowFocus: true,
   });
 
   const { data: customer } = useQuery({
@@ -242,16 +277,36 @@ export default function QuotationDetail() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (newStatus: string) => {
-      await updateQuotationStatus(id!, newStatus);
+    mutationFn: async ({
+      status,
+      rejectionRemarks,
+      rejectionSignature,
+    }: StatusUpdatePayload) => {
+      await updateQuotationStatus(
+        id!,
+        status,
+        rejectionRemarks,
+        rejectionSignature,
+      );
     },
-    onSuccess: async () => {
+    onSuccess: async (_, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["quotation", id] });
       await queryClient.invalidateQueries({ queryKey: ["quotations"] });
       await queryClient.invalidateQueries({
         queryKey: ["quotation-work-orders", id],
       });
-      toast.success("Quotation status updated");
+      if (variables.status === "rejected") {
+        setIsRejectDialogOpen(false);
+        setIsRejectSuccessOpen(true);
+        setRejectionRemarks("");
+        setSignatureData("");
+        setHasSignature(false);
+      }
+      toast.success(
+        variables.status === "rejected"
+          ? "Quotation rejected"
+          : "Quotation status updated",
+      );
     },
     onError: () => {
       toast.error("Failed to update status");
@@ -263,26 +318,6 @@ export default function QuotationDetail() {
       style: "currency",
       currency: "GBP",
     }).format(amount);
-
-  if (isLoading)
-    return (
-      <AppLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </AppLayout>
-    );
-  if (!quotation)
-    return (
-      <AppLayout>
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Quotation not found</p>
-          <Button variant="link" asChild>
-            <Link to="/quotations">Back to Quotations</Link>
-          </Button>
-        </div>
-      </AppLayout>
-    );
 
   const handlePrintPDF = async () => {
     setDownloading(true);
@@ -305,6 +340,168 @@ export default function QuotationDetail() {
       console.error(err);
     }
   };
+
+  const getSignatureContext = useCallback(() => {
+    const canvas = signatureCanvasRef.current;
+    if (!canvas) return null;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.lineWidth = 2.4;
+    context.strokeStyle = "#111827";
+    return context;
+  }, []);
+
+  const resizeSignatureCanvas = useCallback(() => {
+    const canvas = signatureCanvasRef.current;
+    if (!canvas) return;
+
+    const previousSignature = hasSignature ? canvas.toDataURL("image/png") : "";
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = Math.floor(rect.width * ratio);
+    canvas.height = Math.floor(rect.height * ratio);
+
+    const context = getSignatureContext();
+    if (!context) return;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    if (previousSignature) {
+      const image = new Image();
+      image.onload = () => {
+        context.drawImage(image, 0, 0, rect.width, rect.height);
+      };
+      image.src = previousSignature;
+    }
+  }, [getSignatureContext, hasSignature]);
+
+  useEffect(() => {
+    if (!isRejectDialogOpen) return undefined;
+
+    const frame = window.requestAnimationFrame(resizeSignatureCanvas);
+    window.addEventListener("resize", resizeSignatureCanvas);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resizeSignatureCanvas);
+    };
+  }, [isRejectDialogOpen, resizeSignatureCanvas]);
+
+  const getSignaturePoint = (event: PointerEvent<HTMLCanvasElement>) => {
+    const canvas = signatureCanvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+    };
+  };
+
+  const updateSignatureData = () => {
+    const canvas = signatureCanvasRef.current;
+    if (!canvas) return "";
+    const data = canvas.toDataURL("image/png");
+    setSignatureData(data);
+    return data;
+  };
+
+  const handleSignatureStart = (event: PointerEvent<HTMLCanvasElement>) => {
+    event.preventDefault();
+    isDrawingSignatureRef.current = true;
+    lastSignaturePointRef.current = getSignaturePoint(event);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleSignatureMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingSignatureRef.current || !lastSignaturePointRef.current) {
+      return;
+    }
+    event.preventDefault();
+    const point = getSignaturePoint(event);
+    const context = getSignatureContext();
+    if (!point || !context) return;
+
+    context.beginPath();
+    context.moveTo(
+      lastSignaturePointRef.current.x,
+      lastSignaturePointRef.current.y,
+    );
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    lastSignaturePointRef.current = point;
+    setHasSignature(true);
+    updateSignatureData();
+  };
+
+  const handleSignatureEnd = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingSignatureRef.current) return;
+    event.preventDefault();
+    isDrawingSignatureRef.current = false;
+    lastSignaturePointRef.current = null;
+    updateSignatureData();
+  };
+
+  const clearSignature = () => {
+    const canvas = signatureCanvasRef.current;
+    const context = getSignatureContext();
+    if (!canvas || !context) return;
+    const rect = canvas.getBoundingClientRect();
+    context.clearRect(0, 0, rect.width, rect.height);
+    setHasSignature(false);
+    setSignatureData("");
+  };
+
+  const openRejectDialog = () => {
+    if (!quotation) return;
+    if (quotation.status !== "sent") {
+      setIsAlreadyClosedOpen(true);
+      return;
+    }
+    setRejectionRemarks("");
+    setSignatureData("");
+    setHasSignature(false);
+    setIsRejectDialogOpen(true);
+  };
+
+  const handleRejectQuotation = () => {
+    const remarks = rejectionRemarks.trim();
+    if (!remarks) {
+      toast.error("Please provide rejection remarks");
+      return;
+    }
+    if (!hasSignature || !signatureData) {
+      toast.error("Please draw your signature");
+      return;
+    }
+
+    updateStatusMutation.mutate({
+      status: "rejected",
+      rejectionRemarks: remarks,
+      rejectionSignature: signatureData,
+    });
+  };
+
+  if (isLoading)
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AppLayout>
+    );
+  if (!quotation)
+    return (
+      <AppLayout>
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Quotation not found</p>
+          <Button variant="link" asChild>
+            <Link to="/quotations">Back to Quotations</Link>
+          </Button>
+        </div>
+      </AppLayout>
+    );
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -335,7 +532,9 @@ export default function QuotationDetail() {
             {quotation.status === "draft" && canManage && (
               <>
                 <Button
-                  onClick={() => updateStatusMutation.mutate("sent")}
+                  onClick={() =>
+                    updateStatusMutation.mutate({ status: "sent" })
+                  }
                   disabled={updateStatusMutation.isPending}
                   className="w-full sm:w-auto"
                 >
@@ -368,14 +567,18 @@ export default function QuotationDetail() {
                 <DropdownMenuContent align="end">
                   <>
                     <DropdownMenuItem
-                      onClick={() => updateStatusMutation.mutate("sent")}
+                      onClick={() =>
+                        updateStatusMutation.mutate({ status: "sent" })
+                      }
                     >
                       <Mail className="h-4 w-4 mr-2" />
                       Re-send
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
-                      onClick={() => updateStatusMutation.mutate("accepted")}
+                      onClick={() =>
+                        updateStatusMutation.mutate({ status: "accepted" })
+                      }
                       className="text-green-600 focus:text-green-700"
                     >
                       <CheckCircle className="h-4 w-4 mr-2" />
@@ -383,7 +586,7 @@ export default function QuotationDetail() {
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
-                      onClick={() => updateStatusMutation.mutate("rejected")}
+                      onClick={openRejectDialog}
                       className="text-red-600 focus:text-red-700"
                     >
                       <XCircle className="h-4 w-4 mr-2" />
@@ -412,7 +615,11 @@ export default function QuotationDetail() {
               </Button>
             )}
             {quotation.status === "rejected" && canManage && (
-              <Button variant="secondary" disabled className="w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                onClick={() => setIsAlreadyClosedOpen(true)}
+                className="w-full sm:w-auto"
+              >
                 <XCircle className="h-4 w-4 mr-2" />
                 Rejected
               </Button>
@@ -443,6 +650,63 @@ export default function QuotationDetail() {
           <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/30 backdrop-blur-md">
             <Loader2 className="h-8 w-8 animate-spin" />
             <p className="text-md mt-3">Preparing your quotation...</p>
+          </div>
+        )}
+        {quotation.status === "rejected" && quotation.rejection_remarks && (
+          <div className="rounded-md border border-red-200 bg-red-50/40 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-3 text-red-600">
+                  <UserRound className="h-5 w-5" />
+                  <span className="font-semibold">Rejected By</span>
+                </div>
+                <Separator
+                  orientation="vertical"
+                  className="hidden h-6 sm:block"
+                />
+                <div className="font-semibold">
+                  {quotation.rejected_by_name || "Customer"}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 text-sm text-foreground">
+                <CalendarDays className="h-5 w-5 text-red-600" />
+                <span>
+                  {format(
+                    new Date(quotation.updated_at),
+                    "dd MMM yyyy, hh:mm a",
+                  )}
+                </span>
+              </div>
+            </div>
+
+            <Separator className="my-4 bg-red-200/70" />
+
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_200px]">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-red-600">
+                  <MessageCircle className="h-5 w-5" />
+                  <span className="font-semibold">Rejection remarks</span>
+                </div>
+                <p className="whitespace-pre-line text-sm leading-6 text-foreground">
+                  {quotation.rejection_remarks}
+                </p>
+              </div>
+
+              {quotation.rejection_signature && (
+                <div className="lg:justify-self-end">
+                  <div className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    Signature
+                  </div>
+                  <div className="rounded-md border bg-white p-2 shadow-sm lg:w-[200px]">
+                    <img
+                      src={quotation.rejection_signature}
+                      alt="Rejection signature"
+                      className="h-14 w-full object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
         {/* Mobile: collapsible cards */}
@@ -987,6 +1251,175 @@ export default function QuotationDetail() {
           </Card>
         )}
       </div>
+
+      <Dialog
+        open={isRejectDialogOpen}
+        onOpenChange={(open) => {
+          setIsRejectDialogOpen(open);
+          if (!open && !updateStatusMutation.isPending) {
+            setRejectionRemarks("");
+            clearSignature();
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[640px] gap-0 overflow-hidden p-0">
+          <div className="space-y-5 p-6">
+            <DialogHeader className="flex-row gap-4 space-y-0 pr-8 text-left">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 space-y-2">
+                <DialogTitle className="text-xl font-semibold">
+                  Reject Quotation
+                </DialogTitle>
+                <Badge variant="secondary" className="max-w-full">
+                  {quotation.quotation_number}
+                </Badge>
+                <DialogDescription className="max-w-[520px] text-xs leading-5">
+                  Add rejection remarks and draw your signature to confirm this
+                  quotation rejection.
+                </DialogDescription>
+              </div>
+            </DialogHeader>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label htmlFor="rejection-remarks" className="text-xs">
+                Rejection remarks <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                id="rejection-remarks"
+                value={rejectionRemarks}
+                onChange={(event) => setRejectionRemarks(event.target.value)}
+                maxLength={500}
+                placeholder="Please provide the reason for rejecting this quotation..."
+                className="min-h-[104px] resize-none text-sm"
+              />
+              <div className="text-right text-xs text-muted-foreground">
+                {rejectionRemarks.length} / 500
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-end justify-between gap-3">
+                <Label htmlFor="rejection-signature" className="text-xs">
+                  Signature <span className="text-destructive">*</span>
+                </Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSignature}
+                  className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                >
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                  Clear
+                </Button>
+              </div>
+              <div className="overflow-hidden rounded-md border bg-white">
+                <canvas
+                  id="rejection-signature"
+                  ref={signatureCanvasRef}
+                  className="block h-36 w-full touch-none cursor-crosshair"
+                  onPointerDown={handleSignatureStart}
+                  onPointerMove={handleSignatureMove}
+                  onPointerUp={handleSignatureEnd}
+                  onPointerCancel={handleSignatureEnd}
+                  onPointerLeave={handleSignatureEnd}
+                />
+                <div className="border-t bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  Draw your signature in the box above
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs">
+              Rejected by:{" "}
+              <span className="font-semibold text-foreground">
+                {rejectedByName}
+              </span>
+            </div>
+          </div>
+
+          <DialogFooter className="border-t bg-muted/30 p-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsRejectDialogOpen(false)}
+              disabled={updateStatusMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleRejectQuotation}
+              disabled={
+                updateStatusMutation.isPending ||
+                !rejectionRemarks.trim() ||
+                !hasSignature
+              }
+            >
+              {updateStatusMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              Reject Quotation
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isRejectSuccessOpen} onOpenChange={setIsRejectSuccessOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[420px] p-0">
+          <div className="p-6 text-center">
+            <DialogTitle className="text-2xl font-bold">
+              Quotation rejected
+            </DialogTitle>
+            <DialogDescription className="mx-auto mt-3 max-w-xs text-sm leading-6">
+              Thank you. The rejection, remarks, signature, and rejected-by
+              details have been saved.
+            </DialogDescription>
+            <Separator className="my-5" />
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => setIsRejectSuccessOpen(false)}
+              className="min-w-24"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAlreadyClosedOpen} onOpenChange={setIsAlreadyClosedOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[380px] p-0">
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <span className="text-2xl font-bold">!</span>
+            </div>
+            <DialogTitle className="text-xl font-bold">
+              Quotation already closed
+            </DialogTitle>
+            <DialogDescription className="mx-auto mt-2 max-w-xs text-sm leading-6">
+              This quotation has already been {quotation.status} and cannot be
+              updated again.
+            </DialogDescription>
+            <Separator className="my-5" />
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => setIsAlreadyClosedOpen(false)}
+              className="min-w-20"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

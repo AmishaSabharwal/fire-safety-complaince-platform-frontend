@@ -70,6 +70,10 @@ export function AnalysisModal(props: AnalysisModalProps) {
   });
 
   const [showConfirm, setShowConfirm] = useState(false);
+  const initialImage = initialState?.image;
+  const initialAiResults = initialState?.aiResults;
+  const initialSelectedRectifications = initialState?.selectedRectifications;
+  const initialSelectedSOR = initialState?.selectedSOR;
 
   const STEPS = [
     {
@@ -102,18 +106,25 @@ export function AnalysisModal(props: AnalysisModalProps) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const hasExisting = !!initialState?.aiResults;
+    const hasExisting = !!initialAiResults;
     setState({
-      image: hasExisting ? initialState?.image : null,
-      aiResults: hasExisting ? initialState?.aiResults : null,
+      image: hasExisting ? initialImage : null,
+      aiResults: hasExisting ? initialAiResults : null,
       selectedRectifications: hasExisting
-        ? initialState?.selectedRectifications || []
+        ? initialSelectedRectifications || []
         : [],
-      selectedSOR: hasExisting ? initialState?.selectedSOR || [] : [],
+      selectedSOR: hasExisting ? initialSelectedSOR || [] : [],
     });
     setCurrentStep(hasExisting ? 1 : 0);
     setCompletedSteps(hasExisting ? new Set([0]) : new Set());
-  }, [isOpen, checklistItem?.id]);
+  }, [
+    isOpen,
+    checklistItem?.id,
+    initialImage,
+    initialAiResults,
+    initialSelectedRectifications,
+    initialSelectedSOR,
+  ]);
 
   const updateState = (updates: Partial<AnalysisModalState>) => {
     setState((prev) => ({ ...prev, ...updates }));

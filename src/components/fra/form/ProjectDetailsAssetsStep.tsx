@@ -53,6 +53,8 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 
+const EMPTY_ARRAY: any[] = [];
+
 export const ProjectDetailsAssetsStep = ({
   form,
   onAutoSave,
@@ -64,11 +66,11 @@ export const ProjectDetailsAssetsStep = ({
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
-  const documents = form?.watch("documents") || [];
+  const documents = form?.watch("documents") ?? EMPTY_ARRAY;
 
   const selectedBuilding = form?.watch("building");
-  const selectedFloors = form?.watch("floors") || [];
-  const assetsScope = form?.watch("assets_scope") || [];
+  const selectedFloors = form?.watch("floors") ?? EMPTY_ARRAY;
+  const assetsScope = form?.watch("assets_scope") ?? EMPTY_ARRAY;
   const fraType = form?.watch("fra_type");
 
   // NEW ADDITION: Force clear the default value ONLY on the "New" project route

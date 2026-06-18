@@ -31,4 +31,14 @@ export default tseslint.config(
       "no-useless-escape": "off",
     },
   },
+  {
+    files: [
+      "src/components/ui/**/*.{ts,tsx}",
+      "src/components/work-orders/WorkOrderSitePacksTab.tsx",
+      "src/hooks/useAuth.tsx",
+    ],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
 );

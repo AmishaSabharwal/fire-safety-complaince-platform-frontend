@@ -84,7 +84,7 @@ export default function SORForm() {
       }
     };
     void load();
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     const fetchSor = async () => {
@@ -109,7 +109,7 @@ export default function SORForm() {
     };
 
     fetchSor();
-  }, [id]);
+  }, [id, toast]);
 
   const validation = useMemo(() => {
     const warnings: Record<string, string | undefined> = {};
