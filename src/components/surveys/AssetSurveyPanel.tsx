@@ -289,15 +289,20 @@ export function AssetSurveyPanel({
 
   const saveMutation = useMutation({
     mutationFn: async (complete: boolean) => {
-      let finalChecklistData = { ...checklistData };
+      const finalChecklistData = { ...checklistData };
 
       if (complete) {
         activeChecklists?.forEach((checklist: any) => {
           const code = String(checklist?.code || "");
           if (!code) return;
 
-          const section = finalChecklistData[code] ? { ...finalChecklistData[code] } : {};
-          const items = [...(checklist?.items || []), ...(checklist?.customItems || [])];
+          const section = finalChecklistData[code]
+            ? { ...finalChecklistData[code] }
+            : {};
+          const items = [
+            ...(checklist?.items || []),
+            ...(checklist?.customItems || []),
+          ];
 
           items.forEach((it: any) => {
             const id = String(it?.id || "");
@@ -474,9 +479,7 @@ export function AssetSurveyPanel({
     return { totalItems, hasChecklists, answeredCount, failCount, allAnswered };
   }, [activeChecklists, checklistData]);
 
-  const disableComplete =
-    isSurveyLocked ||
-    saveMutation?.isPending;
+  const disableComplete = isSurveyLocked || saveMutation?.isPending;
 
   if (loadingSurvey) {
     return (

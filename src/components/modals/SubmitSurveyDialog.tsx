@@ -9,7 +9,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CheckCircle2, XCircle, Minus, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  XCircle,
+  Minus,
+  Loader2,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import SignatureCanvas from "react-signature-canvas";
 
@@ -35,8 +42,6 @@ interface SubmitSurveyDialogProps {
   assetCode?: string;
   assetType?: string;
 }
-
-
 
 export function SubmitSurveyDialog({
   isOpen,
@@ -144,7 +149,6 @@ export function SubmitSurveyDialog({
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="px-5 py-4 space-y-5">
-
             {/* Checklist breakdown */}
             <div className="space-y-3">
               <p className="text-xs font-semibold text-primary">

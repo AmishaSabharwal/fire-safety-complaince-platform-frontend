@@ -337,7 +337,13 @@ export default function BuildingSurveySession() {
   };
 
   const submitMutation = useMutation({
-    mutationFn: async ({ signature, notes }: { signature?: string; notes?: string }) => {
+    mutationFn: async ({
+      signature,
+      notes,
+    }: {
+      signature?: string;
+      notes?: string;
+    }) => {
       const latest = await getBuildingSurvey(id!);
       const currentStatus = latest.status;
 
