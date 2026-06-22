@@ -20,7 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, Clock, CheckCircle, AlertCircle } from "lucide-react";
-import { exportToCsv } from "@/lib/exportCsv";
+
 import { format } from "date-fns";
 import {
   BarChart,
@@ -128,15 +128,6 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
   // Unique users for filter
   const uniqueUsers = [...new Set(entries.map((e) => e.user))];
 
-  const handleExport = () => {
-    exportToCsv("timesheet-report", filtered, [
-      { key: "date", label: "Date" },
-      { key: "hours", label: "Hours" },
-      { key: "status", label: "Status" },
-      { key: "comment", label: "Comment" },
-    ]);
-  };
-
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -242,15 +233,6 @@ export function TimesheetReport({ dateFrom, dateTo }: TimesheetReportProps) {
             </SelectContent>
           </Select>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleExport}
-          className="ml-auto"
-        >
-          <Download className="h-4 w-4 mr-1" />
-          Export CSV
-        </Button>
       </div>
 
       <Card>

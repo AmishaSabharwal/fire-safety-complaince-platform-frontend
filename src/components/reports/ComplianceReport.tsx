@@ -12,7 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, ShieldCheck, AlertTriangle, Eye } from "lucide-react";
-import { exportToCsv } from "@/lib/exportCsv";
+
 import { format } from "date-fns";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
@@ -94,28 +94,6 @@ export function ComplianceReport() {
     value: count,
     key: status,
   }));
-
-  const handleExport = () => {
-    exportToCsv(
-      "compliance-report",
-      buildingAssets.map((a) => ({
-        asset: a.asset_reference,
-        type: a.asset_type,
-        building: a.floors?.buildings?.name || "—",
-        status: a.compliance_status,
-        last_inspection: a.last_service_date || "—",
-        next_due: a.next_inspection_due || "—",
-      })),
-      [
-        { key: "asset", label: "Asset" },
-        { key: "type", label: "Type" },
-        { key: "building", label: "Building" },
-        { key: "status", label: "Status" },
-        { key: "last_inspection", label: "Last Inspection" },
-        { key: "next_due", label: "Next Due" },
-      ],
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -209,13 +187,6 @@ export function ComplianceReport() {
           </CardContent>
         </Card>
       )}
-
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" onClick={handleExport}>
-          <Download className="h-4 w-4 mr-1" />
-          Export CSV
-        </Button>
-      </div>
 
       <Card>
         <Table>
