@@ -70,7 +70,7 @@ export function SubmitSurveyDialog({
       })),
     );
     setNotes("");
-  }, [isOpen]);
+  }, [isOpen, checklistSections]);
 
   const toggleItem = (sectionCode: string, itemId: string) => {
     setSections((prev) =>
