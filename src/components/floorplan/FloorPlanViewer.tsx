@@ -23,7 +23,10 @@ export const FloorPlanViewer = ({
   onAssetSelect,
 }: FloorPlanViewerProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
 
   // Zoom & Pan state
   const [scale, setScale] = useState(1);
@@ -47,6 +50,62 @@ export const FloorPlanViewer = ({
     setScale(1);
     setTranslate({ x: 0, y: 0 });
   };
+
+  useEffect(() => {
+    setImageLoaded(false);
+    setNaturalSize({ width: 0, height: 0 });
+  }, [imageUrl]);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const element = containerRef.current;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      setDimensions({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const getImageFrame = useCallback(() => {
+    const containerWidth = dimensions.width;
+    const containerHeight = dimensions.height;
+    const imageWidth = naturalSize.width;
+    const imageHeight = naturalSize.height;
+
+    if (
+      containerWidth === 0 ||
+      containerHeight === 0 ||
+      imageWidth === 0 ||
+      imageHeight === 0
+    ) {
+      return {
+        left: 0,
+        top: 0,
+        width: containerWidth,
+        height: containerHeight,
+      };
+    }
+
+    const containerRatio = containerWidth / containerHeight;
+    const imageRatio = imageWidth / imageHeight;
+
+    if (imageRatio > containerRatio) {
+      const width = containerWidth;
+      const height = width / imageRatio;
+      return { left: 0, top: (containerHeight - height) / 2, width, height };
+    }
+
+    const height = containerHeight;
+    const width = height * imageRatio;
+    return { left: (containerWidth - width) / 2, top: 0, width, height };
+  }, [dimensions, naturalSize]);
 
   // Mouse wheel zoom
   const handleWheel = useCallback(
@@ -130,13 +189,21 @@ export const FloorPlanViewer = ({
     (clientX: number, clientY: number) => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
+      const frame = getImageFrame();
       const x =
-        ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100;
+        ((clientX - rect.left - translate?.x - frame.left * scale) /
+          (frame.width * scale)) *
+        100;
       const y =
-        ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100;
-      onFloorPlanClick(x, y);
+        ((clientY - rect.top - translate?.y - frame.top * scale) /
+          (frame.height * scale)) *
+        100;
+      onFloorPlanClick(
+        Math.max(0, Math.min(100, x)),
+        Math.max(0, Math.min(100, y)),
+      );
     },
-    [onFloorPlanClick, scale, translate],
+    [getImageFrame, onFloorPlanClick, scale, translate],
   );
 
   const handlePointerDown = useCallback(
@@ -174,6 +241,7 @@ export const FloorPlanViewer = ({
       if (!containerRef.current) return;
 
       const rect = containerRef.current.getBoundingClientRect();
+      const frame = getImageFrame();
       let clientX: number, clientY: number;
 
       if ("touches" in e) {
@@ -188,20 +256,24 @@ export const FloorPlanViewer = ({
         0,
         Math.min(
           100,
-          ((clientX - rect.left - translate?.x) / (rect.width * scale)) * 100,
+          ((clientX - rect.left - translate?.x - frame.left * scale) /
+            (frame.width * scale)) *
+            100,
         ),
       );
       const y = Math.max(
         0,
         Math.min(
           100,
-          ((clientY - rect.top - translate?.y) / (rect.height * scale)) * 100,
+          ((clientY - rect.top - translate?.y - frame.top * scale) /
+            (frame.height * scale)) *
+            100,
         ),
       );
 
       onAssetDrag(assetId, x, y);
     },
-    [onAssetDrag, scale, translate],
+    [getImageFrame, onAssetDrag, scale, translate],
   );
 
   const handleAssetClick = useCallback(
@@ -278,21 +350,42 @@ export const FloorPlanViewer = ({
           <img
             src={imageUrl}
             alt="Floor plan"
+            ref={imageRef}
             className="w-full h-full object-contain"
-            onLoad={() => setImageLoaded(true)}
+            onLoad={() => {
+              const img = imageRef.current;
+              if (img?.naturalWidth && img?.naturalHeight) {
+                setNaturalSize({
+                  width: img.naturalWidth,
+                  height: img.naturalHeight,
+                });
+              }
+              setImageLoaded(true);
+            }}
             draggable={false}
           />
 
-          {imageLoaded &&
-            assets?.map((asset) => (
-              <AssetMarker
-                key={asset?.id}
-                asset={asset}
-                onDragEnd={(e) => handleAssetDragEnd(asset?.id, e)}
-                onClick={() => handleAssetClick(asset?.id)}
-                isSelected={selectedAssetId === asset?.id}
-              />
-            ))}
+          {imageLoaded && (
+            <div
+              className="absolute"
+              style={{
+                left: getImageFrame().left,
+                top: getImageFrame().top,
+                width: getImageFrame().width,
+                height: getImageFrame().height,
+              }}
+            >
+              {assets?.map((asset) => (
+                <AssetMarker
+                  key={asset?.id}
+                  asset={asset}
+                  onDragEnd={(e) => handleAssetDragEnd(asset?.id, e)}
+                  onClick={() => handleAssetClick(asset?.id)}
+                  isSelected={selectedAssetId === asset?.id}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

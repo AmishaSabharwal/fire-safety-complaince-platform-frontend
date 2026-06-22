@@ -61,6 +61,7 @@ import {
 } from "lucide-react";
 
 const PAGE_SIZE = 50;
+const EMPTY_ARRAY: any[] = [];
 
 // ─── Asset Drawer (Off-Canvas Workspace) ──────────────────────────────────────
 
@@ -505,8 +506,8 @@ export const FRAScopeStep = ({
 
   const selectedCustomer = form.watch("customer");
   const selectedBuilding = form.watch("building");
-  const selectedFloors = form.watch("floors") || [];
-  const assetsScope = form.watch("assets_scope") || [];
+  const selectedFloors = form.watch("floors") ?? EMPTY_ARRAY;
+  const assetsScope = form.watch("assets_scope") ?? EMPTY_ARRAY;
 
   // Derive the Set of selected IDs from the form state
   const selectedAssetIds = useMemo(

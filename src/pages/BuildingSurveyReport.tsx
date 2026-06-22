@@ -497,6 +497,10 @@ export default function BuildingSurveyReport() {
           data?.survey?.date ||
           null,
         status: data?.status || data?.survey?.status || "draft",
+        has_active_quotation:
+          data?.has_active_quotation ||
+          data?.survey?.has_active_quotation ||
+          false,
         buildings: {
           name: data?.building_name || data?.survey?.buildings?.name || "",
           address:
@@ -595,6 +599,8 @@ export default function BuildingSurveyReport() {
       };
     },
     enabled: !!id,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const surveyIds =
@@ -693,7 +699,7 @@ export default function BuildingSurveyReport() {
               <Printer className="h-4 w-4 mr-1.5" /> PDF
             </Button>
             {canManage &&
-              report?.survey?.status !== "quotation_created" &&
+              !report?.survey?.has_active_quotation &&
               report?.survey?.status !== "work_order_created" && (
                 <Button size="sm" className="w-full" asChild>
                   <Link to={`/quotations/generate/${id}`}>

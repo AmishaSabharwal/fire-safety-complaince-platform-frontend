@@ -132,7 +132,7 @@ export default function WorkOrderDetails() {
     // which would incorrectly force the UI into the "arrow" state.
     const hasTeamAssigned = Boolean(teamId);
     return hasTasks && hasTeamAssigned;
-  }, [defects, teamId, wo]);
+  }, [defects, teamId]);
 
   const defectStats = useMemo(() => {
     const all = defects as WorkOrderDefect[];
