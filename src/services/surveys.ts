@@ -117,7 +117,7 @@ export async function createBuildingSurvey(data: any): Promise<BuildingSurvey> {
 export async function updateBuildingSurveyStatus(
   id: string,
   statusValue: string,
-  extra?: { signature?: string },
+  extra?: { signature?: string; notes?: string },
 ): Promise<BuildingSurvey> {
   const res = await api.patch<{ data: BuildingSurvey }>(
     `/api/building-surveys/${id}/status/`,
@@ -134,25 +134,6 @@ export async function getBuildingSurveyReport(id: string): Promise<any> {
     `/api/building-surveys/${id}/report/`,
   );
   return res.data;
-}
-
-export async function downloadBuildingSurveyReportXlsx(
-  id: string,
-): Promise<void> {
-  const { blob, filename } = await api.getBlob(
-    `/api/reports/surveys/?building_id=${id}&export_format=xlsx`,
-  );
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename || `Survey_Report_${id}.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
-  // Delay revocation to avoid interrupting the download in some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function generateQuotationFromSurvey(

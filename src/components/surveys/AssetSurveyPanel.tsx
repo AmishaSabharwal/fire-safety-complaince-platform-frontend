@@ -289,8 +289,34 @@ export function AssetSurveyPanel({
 
   const saveMutation = useMutation({
     mutationFn: async (complete: boolean) => {
+      const finalChecklistData = { ...checklistData };
+
+      if (complete) {
+        activeChecklists?.forEach((checklist: any) => {
+          const code = String(checklist?.code || "");
+          if (!code) return;
+
+          const section = finalChecklistData[code]
+            ? { ...finalChecklistData[code] }
+            : {};
+          const items = [
+            ...(checklist?.items || []),
+            ...(checklist?.customItems || []),
+          ];
+
+          items.forEach((it: any) => {
+            const id = String(it?.id || "");
+            if (id && (!section[id] || section[id].trim() === "")) {
+              section[id] = "pass";
+            }
+          });
+
+          finalChecklistData[code] = section;
+        });
+      }
+
       const payload: Record<string, any> = {
-        checklist_data: checklistData,
+        checklist_data: finalChecklistData,
         overall_notes: formData?.overall_notes || null,
       };
 
@@ -361,7 +387,6 @@ export function AssetSurveyPanel({
       if (complete) {
         toast.success("Asset survey completed");
         onComplete();
-        onClose();
       } else {
         toast.success("Survey saved");
         if (onDraftSaved) onDraftSaved();
@@ -454,10 +479,7 @@ export function AssetSurveyPanel({
     return { totalItems, hasChecklists, answeredCount, failCount, allAnswered };
   }, [activeChecklists, checklistData]);
 
-  const disableComplete =
-    isSurveyLocked ||
-    saveMutation?.isPending ||
-    (checklistSelection.hasChecklists && !checklistSelection.allAnswered);
+  const disableComplete = isSurveyLocked || saveMutation?.isPending;
 
   if (loadingSurvey) {
     return (
@@ -578,15 +600,6 @@ export function AssetSurveyPanel({
           </Button>
         </div>
       )}
-      {canCreateSurvey &&
-        checklistSelection.hasChecklists &&
-        !checklistSelection.allAnswered && (
-          <p className="text-xs text-muted-foreground">
-            Mark all checklist items (tick, cross, or minus) to enable
-            completing ({checklistSelection.answeredCount}/
-            {checklistSelection.totalItems}).
-          </p>
-        )}
     </div>
   );
 }

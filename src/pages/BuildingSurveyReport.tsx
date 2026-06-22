@@ -2,7 +2,6 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   downloadBuildingSurveyReportPdf,
-  downloadBuildingSurveyReportXlsx,
   fetchAiSurveyResults,
   getBuildingSurveyReport,
 } from "@/services/surveys";
@@ -637,18 +636,6 @@ export default function BuildingSurveyReport() {
     }),
   }));
 
-  const handleExportExcel = async () => {
-    setDownloading(true);
-    try {
-      if (!report?.survey?.building) return;
-      await downloadBuildingSurveyReportXlsx(report?.survey?.building);
-      setDownloading(false);
-    } catch (err) {
-      setDownloading(false);
-      console.error(err);
-    }
-  };
-
   const handlePrintPDF = async () => {
     setDownloading(true);
     try {
@@ -710,14 +697,6 @@ export default function BuildingSurveyReport() {
               onClick={handlePrintPDF}
             >
               <Printer className="h-4 w-4 mr-1.5" /> PDF
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={handleExportExcel}
-            >
-              <Download className="h-4 w-4 mr-1.5" /> Excel
             </Button>
             {canManage &&
               !report?.survey?.has_active_quotation &&

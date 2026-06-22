@@ -143,6 +143,8 @@ const Surveys = () => {
     queryKey: ["survey-stats"],
     queryFn: () => getInspectionCoverage(),
     refetchOnMount: true,
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
   });
 
   const stats = useMemo(() => {
@@ -365,13 +367,7 @@ const Surveys = () => {
                         sortDirection={sortDirection}
                         onSort={handleSort}
                       />
-                      <SortableTableHead
-                        column="progress"
-                        label="Progress"
-                        sortColumn={sortColumn}
-                        sortDirection={sortDirection}
-                        onSort={handleSort}
-                      />
+
                       <SortableTableHead
                         column="status"
                         label="Status"
@@ -415,12 +411,7 @@ const Surveys = () => {
                                 : "—"}
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <div className="text-sm font-medium">
-                              {survey.surveyed_assets || 0}/
-                              {survey.total_assets || 0} doors
-                            </div>
-                          </TableCell>
+
                           <TableCell>
                             <Badge
                               variant={surveyStatusBadge(survey.status)}

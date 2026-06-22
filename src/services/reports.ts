@@ -42,13 +42,6 @@ export async function getDashboardCharts(): Promise<DashboardCharts> {
   return res.data;
 }
 
-export async function getSurveyReport(
-  params?: Record<string, any>,
-): Promise<any> {
-  const res = await api.get<{ data: any }>("/api/reports/surveys/", params);
-  return res.data;
-}
-
 export async function getWorkOrderReport(
   params?: Record<string, any>,
 ): Promise<any> {

@@ -9,7 +9,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CheckCircle2, XCircle, Minus, Loader2, RotateCcw } from "lucide-react";
+import {
+  CheckCircle2,
+  XCircle,
+  Minus,
+  Loader2,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import SignatureCanvas from "react-signature-canvas";
 
@@ -29,33 +36,12 @@ interface ChecklistSummarySection {
 interface SubmitSurveyDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (signatureDataUrl: string) => void;
+  onConfirm: (signatureDataUrl: string, notes: string) => void;
   isSubmitting?: boolean;
   checklistSections: ChecklistSummarySection[];
   assetCode?: string;
   assetType?: string;
 }
-
-const valueConfig = {
-  pass: {
-    icon: CheckCircle2,
-    label: "Pass",
-    className: "text-green-600",
-    badgeClass: "bg-green-50 text-green-700 border-green-200",
-  },
-  fail: {
-    icon: XCircle,
-    label: "Fail",
-    className: "text-destructive",
-    badgeClass: "bg-destructive/10 text-destructive border-destructive/20",
-  },
-  na: {
-    icon: Minus,
-    label: "N/A",
-    className: "text-muted-foreground",
-    badgeClass: "bg-muted text-muted-foreground border-border",
-  },
-};
 
 export function SubmitSurveyDialog({
   isOpen,
@@ -68,6 +54,7 @@ export function SubmitSurveyDialog({
 }: SubmitSurveyDialogProps) {
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const [hasSignature, setHasSignature] = useState(false);
+  const [notes, setNotes] = useState("");
   const [sections, setSections] = useState(checklistSections);
 
   useEffect(() => {
@@ -82,6 +69,7 @@ export function SubmitSurveyDialog({
         })),
       })),
     );
+    setNotes("");
   }, [isOpen, checklistSections]);
 
   const toggleItem = (sectionCode: string, itemId: string) => {
@@ -116,7 +104,7 @@ export function SubmitSurveyDialog({
 
     const dataUrl = sigCanvas.current.getCanvas().toDataURL("image/png");
 
-    onConfirm(dataUrl);
+    onConfirm(dataUrl, notes);
   };
 
   const toggleConfirmAll = (sectionCode: string) => {
@@ -136,18 +124,7 @@ export function SubmitSurveyDialog({
       }),
     );
   };
-  const passCount = checklistSections.reduce(
-    (sum, s) => sum + s?.items.filter((i) => i?.value === "pass").length,
-    0,
-  );
-  const failCount = checklistSections.reduce(
-    (sum, s) => sum + s?.items.filter((i) => i?.value === "fail").length,
-    0,
-  );
-  const naCount = checklistSections.reduce(
-    (sum, s) => sum + s?.items.filter((i) => i?.value === "na").length,
-    0,
-  );
+
   const isSectionFullyConfirmed = (section: ChecklistSummarySection) =>
     section?.items.every((item) => item?.confirmed);
 
@@ -160,7 +137,7 @@ export function SubmitSurveyDialog({
       <DialogContent className="w-[95vw] max-w-2xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden [&>button]:hidden rounded-md">
         {/* HEADER */}
         <DialogHeader className="px-5 pt-5 pb-3 shrink-0">
-          <DialogTitle className="text-base">Submit Survey</DialogTitle>
+          <DialogTitle className="text-xl font-bold">Submit Survey</DialogTitle>
           {(assetCode || assetType) && (
             <p className="text-xs text-muted-foreground mt-0.5">
               {assetCode} {assetType && `· ${assetType}`}
@@ -172,37 +149,6 @@ export function SubmitSurveyDialog({
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="px-5 py-4 space-y-5">
-            {/* Summary stats */}
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                {
-                  label: "Pass",
-                  count: passCount,
-                  cls: "text-green-600 bg-green-50 border-green-200",
-                },
-                {
-                  label: "Fail",
-                  count: failCount,
-                  cls: "text-destructive bg-destructive/5 border-destructive/20",
-                },
-                {
-                  label: "N/A",
-                  count: naCount,
-                  cls: "text-muted-foreground bg-muted border-border",
-                },
-              ].map(({ label, count, cls }) => (
-                <div
-                  key={label}
-                  className={cn("rounded-md border px-3 py-2 text-center", cls)}
-                >
-                  <p className="text-lg font-semibold">{count}</p>
-                  <p className="text-[10px] font-medium uppercase tracking-wide opacity-80">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
-
             {/* Checklist breakdown */}
             <div className="space-y-3">
               <p className="text-xs font-semibold text-primary">
@@ -226,17 +172,13 @@ export function SubmitSurveyDialog({
                       )}
                     >
                       {isSectionFullyConfirmed(section)
-                        ? "Unconfirm All"
-                        : "Confirm All"}
+                        ? "Unselected All"
+                        : "Select All"}
                     </button>
                   </div>
 
                   <div className="divide-y">
                     {section?.items.map((item) => {
-                      const config = item?.value
-                        ? valueConfig[item?.value]
-                        : null;
-                      const Icon = config?.icon;
                       return (
                         <div
                           key={item?.id}
@@ -251,23 +193,6 @@ export function SubmitSurveyDialog({
                           <span className="text-xs text-muted-foreground flex-1 leading-snug">
                             {item?.label}
                           </span>
-                          {config && Icon ? (
-                            <div
-                              className={cn(
-                                "flex items-center gap-1 shrink-0",
-                                config?.className,
-                              )}
-                            >
-                              <Icon className="w-3.5 h-3.5" />
-                              <span className="text-[10px] font-medium">
-                                {config?.label}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-muted-foreground shrink-0">
-                              —
-                            </span>
-                          )}
                         </div>
                       );
                     })}
@@ -280,6 +205,16 @@ export function SubmitSurveyDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-primary">Signature</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sigCanvas.current?.clear();
+                    setHasSignature(false);
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-500 bg-transparent border border-slate-200 rounded-md hover:bg-slate-100 transition-colors"
+                >
+                  Clear Signature
+                </button>
               </div>
               <p className="text-[10px] text-muted-foreground">
                 Sign below to confirm the accuracy of this survey before
@@ -309,16 +244,6 @@ export function SubmitSurveyDialog({
                     }}
                     onEnd={() => setHasSignature(true)}
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sigCanvas.current?.clear();
-                      setHasSignature(false);
-                    }}
-                    className="mt-2 text-sm text-red-600 hover:underline"
-                  >
-                    Clear Signature
-                  </button>
                 </div>
 
                 {!hasSignature && (
@@ -329,6 +254,19 @@ export function SubmitSurveyDialog({
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Notes */}
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-primary">Notes</p>
+              </div>
+              <textarea
+                className="w-full min-h-[120px] text-sm p-3 rounded-md border border-input bg-transparent shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="Any additional notes..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
           </div>
         </ScrollArea>

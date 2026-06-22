@@ -26,7 +26,7 @@ import {
   AlertTriangle,
   FileText,
 } from "lucide-react";
-import { exportToCsv } from "@/lib/exportCsv";
+
 import { format } from "date-fns";
 import {
   BarChart,
@@ -171,28 +171,6 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
     {} as Record<string, { name: string; total: number; completed: number }>,
   );
 
-  const handleExport = () => {
-    exportToCsv(
-      "survey-report",
-      surveys.map((s) => ({
-        building: s.buildings?.name || "—",
-        address: s.buildings?.address || "—",
-        surveyor: profiles[s.surveyor_id] || "Unknown",
-        date: s.survey_date,
-        status: s.status,
-        assets_surveyed: assetCounts[s.id] || 0,
-      })),
-      [
-        { key: "building", label: "Building" },
-        { key: "address", label: "Address" },
-        { key: "surveyor", label: "Surveyor" },
-        { key: "date", label: "Date" },
-        { key: "status", label: "Status" },
-        { key: "assets_surveyed", label: "Assets Surveyed" },
-      ],
-    );
-  };
-
   if (loading) {
     return (
       <div className="flex justify-center py-12">
@@ -230,10 +208,6 @@ export function SurveyReport({ dateFrom, dateTo }: SurveyReportProps) {
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <FileText className="h-4 w-4 mr-1" />
             Print
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExport}>
-            <Download className="h-4 w-4 mr-1" />
-            Export CSV
           </Button>
         </div>
       </div>
