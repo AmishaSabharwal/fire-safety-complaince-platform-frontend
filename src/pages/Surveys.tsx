@@ -56,7 +56,6 @@ const surveyStatusBadge = (status: string) => {
     in_progress: "outline",
     completed: "default",
     submitted: "default",
-    quotation_created: "secondary",
     work_order_created: "secondary",
   };
   return variants[status] || "secondary";
@@ -65,8 +64,6 @@ const surveyStatusBadge = (status: string) => {
 const surveyStatusBadgeClassName = (status: string) => {
   if (status === "submitted")
     return "bg-black text-white dark:bg-white dark:text-black border-transparent";
-  if (status === "quotation_created")
-    return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border-transparent";
   if (status === "work_order_created")
     return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 border-transparent";
   return "";
@@ -78,7 +75,6 @@ const statusLabel = (status: string) => {
     in_progress: "In Progress",
     completed: "Completed",
     submitted: "Submitted",
-    quotation_created: "Quotation Created",
     work_order_created: "Work Order Created",
   };
   return labels[status] || status;
@@ -112,11 +108,7 @@ const getPrimarySurveyAction = (survey: BuildingSurvey) => {
     };
   }
 
-  if (
-    survey.status === "submitted" ||
-    survey.status === "quotation_created" ||
-    survey.status === "work_order_created"
-  ) {
+  if (survey.status === "submitted" || survey.status === "work_order_created") {
     return {
       label: "Report",
       icon: FileText,
@@ -186,9 +178,7 @@ const Surveys = () => {
 
       if (searchTerm) params.search = searchTerm;
 
-      if (statusFilter === "submitted") {
-        params.status__in = "submitted,quotation_created";
-      } else if (statusFilter !== "all") {
+      if (statusFilter !== "all") {
         params.status = statusFilter;
       }
 

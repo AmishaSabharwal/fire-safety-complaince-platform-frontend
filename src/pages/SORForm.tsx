@@ -76,15 +76,11 @@ export default function SORForm() {
         setCategoryOptions(categories);
         setUnitOptions(units);
       } catch {
-        toast({
-          title: "Error",
-          description: "Failed to load categories or units.",
-          variant: "destructive",
-        });
+        // Options are non-blocking; keep the form usable without showing a toast.
       }
     };
     void load();
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     const fetchSor = async () => {
@@ -98,18 +94,14 @@ export default function SORForm() {
         setPrice(data.price || "");
         setUnit(data.unit || "");
       } catch {
-        toast({
-          title: "Error",
-          description: "Failed to load SOR details.",
-          variant: "destructive",
-        });
+        // The detail form already handles the loading state; no toast needed here.
       } finally {
         setLoading(false);
       }
     };
 
     fetchSor();
-  }, [id, toast]);
+  }, [id]);
 
   const validation = useMemo(() => {
     const warnings: Record<string, string | undefined> = {};
