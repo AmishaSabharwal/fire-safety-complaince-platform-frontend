@@ -66,11 +66,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const EMPTY_ARRAY: any[] = [];
+
 export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const selectedCustomer = form?.watch("customer");
   const selectedBuilding = form?.watch("building");
-  const selectedFloorIds = form?.watch("floors") || [];
-  const assetsScope = form?.watch("assets_scope") || [];
+  const selectedFloorIds = form?.watch("floors") ?? EMPTY_ARRAY;
+  const assetsScope = form?.watch("assets_scope") ?? EMPTY_ARRAY;
 
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["users", "surveyor"],

@@ -82,7 +82,7 @@ export function SubmitSurveyDialog({
         })),
       })),
     );
-  }, [isOpen]);
+  }, [isOpen, checklistSections]);
 
   const toggleItem = (sectionCode: string, itemId: string) => {
     setSections((prev) =>

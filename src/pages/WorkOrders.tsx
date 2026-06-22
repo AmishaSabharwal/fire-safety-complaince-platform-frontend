@@ -187,7 +187,7 @@ export default function WorkOrderOverview() {
   });
 
   const defects = (wo as any)?.defects || [];
-  const declarations = (wo as any)?.declarations || [];
+  const declarations = useMemo(() => (wo as any)?.declarations || [], [wo]);
 
   const { data: pagedAssets, isLoading: isAssetsLoading } = useQuery({
     queryKey: ["work-order-assets", id, assetPage, assetSearch],

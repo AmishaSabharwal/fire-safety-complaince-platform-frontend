@@ -124,7 +124,7 @@ export default function SORs() {
       }
     };
     void load();
-  }, []);
+  }, [toast]);
 
   // false = SOR List (default landing view), true = Manage SOR form
   const [isManageView, setIsManageView] = useState(false);

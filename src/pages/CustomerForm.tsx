@@ -211,7 +211,7 @@ const CustomerForm = () => {
       }
     };
     fetchAccountReference();
-  }, [form]);
+  }, [form, isEditing]);
 
   useEffect(() => {
     if (customer) {
@@ -304,7 +304,7 @@ const CustomerForm = () => {
 
   useEffect(() => {
     form?.clearErrors();
-  }, [currentStep]);
+  }, [currentStep, form]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");
