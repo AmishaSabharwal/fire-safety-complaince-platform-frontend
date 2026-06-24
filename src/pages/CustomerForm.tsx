@@ -66,7 +66,6 @@ const STEPS = [
     fields: [
       "name",
       "account_reference",
-      "contract_status",
       "industry_sector",
       "website",
       "company_reg_number",
@@ -212,7 +211,7 @@ const CustomerForm = () => {
       }
     };
     fetchAccountReference();
-  }, [form]);
+  }, [form, isEditing]);
 
   useEffect(() => {
     if (customer) {
@@ -305,7 +304,7 @@ const CustomerForm = () => {
 
   useEffect(() => {
     form?.clearErrors();
-  }, [currentStep]);
+  }, [currentStep, form]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");

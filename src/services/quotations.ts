@@ -19,6 +19,10 @@ export interface Quotation {
   valid_until: string | null;
   sent_at?: string | null;
   accepted_at?: string | null;
+  rejection_remarks?: string | null;
+  rejection_signature?: string | null;
+  rejected_by?: string | null;
+  rejected_by_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -71,10 +75,16 @@ export async function updateQuotation(
 export async function updateQuotationStatus(
   id: string,
   statusValue: string,
+  rejectionRemarks?: string,
+  rejectionSignature?: string,
 ): Promise<Quotation> {
   const res = await api.patch<{ data: Quotation }>(
     `/api/quotations/${id}/status/`,
-    { status: statusValue },
+    {
+      status: statusValue,
+      rejection_remarks: rejectionRemarks,
+      rejection_signature: rejectionSignature,
+    },
   );
   return res.data;
 }

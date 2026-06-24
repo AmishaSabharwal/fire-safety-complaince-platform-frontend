@@ -70,6 +70,10 @@ export function AnalysisModal(props: AnalysisModalProps) {
   });
 
   const [showConfirm, setShowConfirm] = useState(false);
+  const initialImage = initialState?.image;
+  const initialAiResults = initialState?.aiResults;
+  const initialSelectedRectifications = initialState?.selectedRectifications;
+  const initialSelectedSOR = initialState?.selectedSOR;
 
   const STEPS = [
     {
@@ -102,18 +106,25 @@ export function AnalysisModal(props: AnalysisModalProps) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const hasExisting = !!initialState?.aiResults;
+    const hasExisting = !!initialAiResults;
     setState({
-      image: hasExisting ? initialState?.image : null,
-      aiResults: hasExisting ? initialState?.aiResults : null,
+      image: hasExisting ? initialImage : null,
+      aiResults: hasExisting ? initialAiResults : null,
       selectedRectifications: hasExisting
-        ? initialState?.selectedRectifications || []
+        ? initialSelectedRectifications || []
         : [],
-      selectedSOR: hasExisting ? initialState?.selectedSOR || [] : [],
+      selectedSOR: hasExisting ? initialSelectedSOR || [] : [],
     });
     setCurrentStep(hasExisting ? 1 : 0);
     setCompletedSteps(hasExisting ? new Set([0]) : new Set());
-  }, [isOpen, checklistItem?.id]);
+  }, [
+    isOpen,
+    checklistItem?.id,
+    initialImage,
+    initialAiResults,
+    initialSelectedRectifications,
+    initialSelectedSOR,
+  ]);
 
   const updateState = (updates: Partial<AnalysisModalState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -444,6 +455,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
+                <Button onClick={handleAnalyze}>Analyze with AI</Button>
                 <Button
                   onClick={() => {
                     if (!state?.image) {
@@ -453,9 +465,8 @@ export function AnalysisModal(props: AnalysisModalProps) {
                     setStep(1);
                   }}
                 >
-                  Skip AI & Add Manually
+                  Skip Analyzing
                 </Button>
-                <Button onClick={handleAnalyze}>Analyze with AI</Button>
               </>
             )}
             {currentStep === 1 && (
@@ -466,13 +477,16 @@ export function AnalysisModal(props: AnalysisModalProps) {
                 <Button
                   onClick={() => {
                     if (!state?.selectedRectifications?.length) {
-                      toast.error("Select at least one item");
+                      toast.error("Add at least one rectification item");
                       return;
                     }
                     handleSorAnalyze();
                   }}
                 >
                   Get SOR with AI
+                </Button>
+                <Button onClick={handleAnalyze}>
+                  Get Reactifications with AI
                 </Button>
                 <Button
                   onClick={() => {
@@ -496,7 +510,7 @@ export function AnalysisModal(props: AnalysisModalProps) {
                     setStep(2);
                   }}
                 >
-                  Next
+                  Skip Analyzing
                 </Button>
               </>
             )}
@@ -504,6 +518,20 @@ export function AnalysisModal(props: AnalysisModalProps) {
               <>
                 <Button variant="outline" onClick={() => setStep(1)}>
                   Back
+                </Button>
+                <Button onClick={handleAnalyze}>
+                  Get Rectifications with AI
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (!state?.selectedRectifications?.length) {
+                      toast.error("Add at least one rectification item");
+                      return;
+                    }
+                    handleSorAnalyze();
+                  }}
+                >
+                  Get SOR with AI
                 </Button>
                 <Button
                   onClick={() => {

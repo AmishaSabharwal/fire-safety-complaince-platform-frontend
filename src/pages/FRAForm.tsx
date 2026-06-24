@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +17,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { createFRA, updateFRA, getFRA, getJobNumber } from "@/services/fra";
 import { useToast } from "@/hooks/use-toast";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Loader2,
-  Target,
-  FileEdit,
-  UserCheck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, UserCheck } from "lucide-react";
 import { ProjectCustomerStep } from "@/components/fra/form/ProjectCustomerStep";
 import { ProjectBuildingFloorStep } from "@/components/fra/form/ProjectBuildingFloorStep";
 import { ProjectDetailsAssetsStep } from "@/components/fra/form/ProjectDetailsAssetsStep";
@@ -178,6 +171,32 @@ const FRAForm = () => {
       e.preventDefault();
       e.stopPropagation();
     }
+
+    if (currentStep === 2) {
+      const assetsScope = form.getValues("assets_scope") || [];
+      if (assetsScope.length === 0) {
+        const assets =
+          queryClient.getQueryData<any[]>([
+            "assets",
+            form.getValues("building"),
+            form.getValues("floors"),
+            form.getValues("fra_type"),
+          ]) || [];
+
+        if (assets.length > 0) {
+          const dueDate =
+            form.getValues("due_date") ||
+            new Date().toISOString().split("T")[0];
+          const newScope = assets.map((a: any) => ({
+            asset: a.id,
+            status: "draft",
+            due_date: dueDate,
+          }));
+          form.setValue("assets_scope", newScope, { shouldValidate: true });
+        }
+      }
+    }
+
     const isValid = await validateCurrentStep();
     if (isValid) {
       setCurrentStep((prev) => prev + 1);
@@ -211,7 +230,7 @@ const FRAForm = () => {
         survey_date: data.survey_date
           ? format(new Date(data.survey_date), "yyyy-MM-dd")
           : null,
-        status: currentStep === 4 ? "assigned" : "draft",
+        status: currentStep === 4 ? "assigned" : "in_progress",
       };
 
       // Clean up UI-only fields
@@ -471,7 +490,7 @@ const FRAForm = () => {
                     {loading && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Confirm Assignment
+                    {loading ? "Confirming Assignment" : "Confirm Assignment"}
                   </Button>
                 ) : (
                   <Button type="button" onClick={handleNext}>

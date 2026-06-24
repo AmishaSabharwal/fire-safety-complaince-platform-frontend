@@ -64,7 +64,7 @@ export default function BuildingSurveySession() {
     containerLeft: number;
     containerWidth: number;
   } | null>(null);
-  const { canCreate } = useAuth();
+  const { canCreate, user } = useAuth();
   const canCreateSurveys = canCreate("surveys");
 
   const beginSplitDrag = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -320,46 +320,46 @@ export default function BuildingSurveySession() {
     const { total, completed, started } = getProgressFromBreakdown(latest);
     let currentStatus = latest.status;
 
-    if (currentStatus === "draft" && started > 0) {
-      await updateBuildingSurveyStatus(id, "in_progress");
-      currentStatus = "in_progress";
+    if (currentStatus === "in_progress" && started > 0) {
+      await updateBuildingSurveyStatus(id, "draft");
+      currentStatus = "draft";
     }
 
-    if (currentStatus === "in_progress" && total > 0 && completed === total) {
+    if (currentStatus === "draft" && total > 0 && completed === total) {
       await updateBuildingSurveyStatus(id, "completed");
       currentStatus = "completed";
     }
 
     if (currentStatus === "completed" && completed < total) {
-      await updateBuildingSurveyStatus(id, "in_progress");
-      currentStatus = "in_progress";
+      await updateBuildingSurveyStatus(id, "draft");
+      currentStatus = "draft";
     }
   };
 
   const submitMutation = useMutation({
-    mutationFn: async (signature?: string) => {
+    mutationFn: async ({
+      signature,
+      notes,
+    }: {
+      signature?: string;
+      notes?: string;
+    }) => {
       const latest = await getBuildingSurvey(id!);
-      const { total, completed, started } = getProgressFromBreakdown(latest);
-      let currentStatus = latest.status;
+      const currentStatus = latest.status;
 
-      if (currentStatus === "draft" && started > 0) {
-        await updateBuildingSurveyStatus(id!, "in_progress");
-        currentStatus = "in_progress";
-      }
-
-      if (currentStatus === "in_progress" && total > 0 && completed === total) {
-        await updateBuildingSurveyStatus(id!, "completed");
-        currentStatus = "completed";
-      }
-
+      // If already submitted, do nothing
       if (currentStatus === "submitted") return;
 
+      // Status should already be "completed" from syncBuildingSurveyStatus.
+      // If it's not, throw a clear error instead of re-running transition logic.
       if (currentStatus !== "completed") {
         throw new Error(
           "Complete all asset surveys before submitting the building survey.",
         );
       }
-      await updateBuildingSurveyStatus(id!, "submitted", { signature });
+
+      // Single API call — move from "completed" → "submitted"
+      await updateBuildingSurveyStatus(id!, "submitted", { signature, notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["building-survey", id] });
@@ -412,7 +412,7 @@ export default function BuildingSurveySession() {
     if (asset?.surveys?.length === 0) return "not_started" as const;
     const survey = asset?.surveys[0];
     if (survey.status === "draft" || survey.status === "in_progress")
-      return "in_progress" as const;
+      return "draft" as const;
     return "completed" as const;
   };
 
@@ -431,7 +431,7 @@ export default function BuildingSurveySession() {
           value:
             status === "completed"
               ? ("pass" as const)
-              : status === "in_progress"
+              : status === "draft"
                 ? ("na" as const)
                 : ("" as const),
         };
@@ -640,7 +640,7 @@ export default function BuildingSurveySession() {
                                   variant={
                                     status === "completed"
                                       ? "default"
-                                      : status === "in_progress"
+                                      : status === "draft"
                                         ? "secondary"
                                         : "outline"
                                   }
@@ -648,7 +648,7 @@ export default function BuildingSurveySession() {
                                   {status === "completed" && (
                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                   )}
-                                  {status === "in_progress" && (
+                                  {status === "draft" && (
                                     <Clock className="h-3 w-3 mr-1" />
                                   )}
                                   {status.replace("_", " ")}
@@ -853,8 +853,8 @@ export default function BuildingSurveySession() {
       <SubmitSurveyDialog
         isOpen={showSubmitDialog}
         onClose={() => setShowSubmitDialog(false)}
-        onConfirm={(signatureDataUrl) => {
-          submitMutation.mutate(signatureDataUrl);
+        onConfirm={(signatureDataUrl, notes) => {
+          submitMutation.mutate({ signature: signatureDataUrl, notes });
           setShowSubmitDialog(false);
         }}
         isSubmitting={submitMutation.isPending}

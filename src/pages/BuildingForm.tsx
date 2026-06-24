@@ -20,7 +20,7 @@ import {
   updateBuilding,
   getReferenceCode,
 } from "@/services/buildings";
-import { listFloors, createFloor } from "@/services/floors";
+import { listFloors, createFloor, updateFloor } from "@/services/floors";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft,
@@ -194,9 +194,9 @@ const BuildingForm = () => {
       setFloors(
         existingFloors?.map((f) => ({
           id: f.id,
-          floor_name: f?.floor_name,
+          floor_name: (f as any).name || f?.floor_name || "",
           floor_number: f?.floor_number,
-          floor_block: (f as any).floor_block || "",
+          floor_block: (f as any).block || (f as any).floor_block || "",
           notes: f?.notes || "",
           floor_plan_url: f?.floor_plan_url || undefined,
         })),
@@ -218,13 +218,14 @@ const BuildingForm = () => {
       }
       setFloors(defaultFloors);
     }
-  }, [totalFloors, isEditing]);
+  }, [totalFloors, isEditing, floors.length]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: BuildingFormValues) => {
       const payload = {
         name: data?.name,
         address: data?.address,
+        customer: resolvedCustomerId,
         reference_code: data?.reference_code || null,
         building_type: data?.building_type || null,
         total_floors: data?.total_floors,
@@ -272,8 +273,6 @@ const BuildingForm = () => {
         await updateMutation.mutateAsync(data);
         buildingId = id!;
       } else if (currentStep === 2) {
-        const buildingId = form.getValues("building_id" as any);
-
         if (floors.length === 0) {
           toast({
             title: "Floors required",
@@ -283,50 +282,28 @@ const BuildingForm = () => {
           return false;
         }
 
-        try {
-          await createFloor(
-            floors.map((f) => ({
-              building: buildingId,
-              floor_name: f.floor_name,
-              floor_number: f.floor_number,
-              floor_block: f.floor_block,
-              notes: f.notes ?? "",
-              floor_plan_url: f.floor_plan_url ?? "",
-            })),
-          );
-        } catch (floorError: any) {
-          const fieldErrors = floorError?.data;
-
-          if (fieldErrors && Array.isArray(fieldErrors)) {
-            fieldErrors.forEach((floorErrors: any, index: number) => {
-              if (!floorErrors) return;
-              Object.entries(floorErrors).forEach(([field, messages]) => {
-                // sets error directly on the form field — highlights it in UI
-                form.setError(`floors.${index}.${field}` as any, {
-                  type: "server",
-                  message: (messages as string[])[0],
-                });
-              });
+        let hasErrors = false;
+        floors.forEach((f, index) => {
+          if (!f.floor_name || f.floor_name.trim() === "") {
+            form?.setError(`floors.${index}.floor_name` as any, {
+              type: "manual",
+              message: "Floor name cannot be empty.",
             });
-
-            // show a general toast too
-            toast({
-              title: "Please fix floor errors",
-              description:
-                "Some floors have validation errors. Please review them.",
-              variant: "destructive",
-            });
-          } else {
-            toast({
-              title: "Error",
-              description: floorError?.message ?? "Failed to save floors.",
-              variant: "destructive",
-            });
+            hasErrors = true;
           }
+        });
+
+        if (hasErrors) {
+          toast({
+            title: "Validation Error",
+            description: "Please provide a name for all floors.",
+            variant: "destructive",
+          });
           return false;
         }
       } else {
-        const newBuilding = await createBuilding({
+        const existingBuildingId = form.getValues("building_id" as any);
+        const payload = {
           name: data?.name,
           address: data?.address,
           customer: resolvedCustomerId,
@@ -338,9 +315,16 @@ const BuildingForm = () => {
           responsible_person_phone: data?.responsible_person_phone || null,
           access_instructions: data?.access_instructions || null,
           notes: data?.notes || null,
-        });
-        buildingId = newBuilding?.id;
-        form.setValue("building_id" as any, buildingId);
+        };
+
+        if (existingBuildingId) {
+          await updateBuilding(existingBuildingId, payload);
+          buildingId = existingBuildingId;
+        } else {
+          const newBuilding = await createBuilding(payload);
+          buildingId = newBuilding?.id;
+          form.setValue("building_id" as any, buildingId);
+        }
       }
 
       form?.clearErrors();
@@ -390,7 +374,7 @@ const BuildingForm = () => {
 
   useEffect(() => {
     form?.clearErrors();
-  }, [currentStep]);
+  }, [currentStep, form]);
 
   const handleBack = () => {
     if (currentStep > 0) transitionTo(currentStep - 1, "left");
@@ -434,25 +418,44 @@ const BuildingForm = () => {
       };
 
       let buildingId: string;
+      const existingBuildingId = form.getValues("building_id" as any);
 
       if (isEditing) {
         await updateBuilding(id!, payload);
         buildingId = id!;
+      } else if (existingBuildingId) {
+        await updateBuilding(existingBuildingId, payload);
+        buildingId = existingBuildingId;
       } else {
         const newBuilding = await createBuilding(payload);
         buildingId = newBuilding?.id;
+        form.setValue("building_id" as any, buildingId);
       }
 
       if (floors.length > 0) {
         for (const f of floors) {
-          await createFloor({
-            building: buildingId,
-            floor_name: f.floor_name,
-            floor_number: f?.floor_number,
-            block: f.floor_block,
-            notes: f?.notes,
-            floor_plan_url: f?.floor_plan_url,
-          });
+          if (f.id) {
+            await updateFloor(f.id, {
+              name: f.floor_name,
+              floor_number: f?.floor_number,
+              block: f.floor_block,
+              notes: f?.notes,
+              floor_plan_url: f?.floor_plan_url,
+            });
+          } else {
+            const newFloorData = await createFloor({
+              building: buildingId,
+              floor_name: f.floor_name,
+              floor_number: f?.floor_number,
+              floor_block: f.floor_block,
+              notes: f?.notes,
+              floor_plan_url: f?.floor_plan_url,
+            });
+            // Update local ID so subsequent retries don't recreate it
+            if (newFloorData && newFloorData.id) {
+              f.id = newFloorData.id;
+            }
+          }
         }
       }
 

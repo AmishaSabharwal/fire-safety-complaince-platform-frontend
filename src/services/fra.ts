@@ -7,7 +7,7 @@ export interface FRA {
   customer_name: string;
   building_name: string;
   due_date: string;
-  status: "draft" | "assigned" | "in_progress" | "completed" | "on_hold";
+  status: "in_progress" | "assigned" | "draft" | "completed" | "on_hold";
   progress_percentage: number;
   created_at: string;
   documents?: any[];

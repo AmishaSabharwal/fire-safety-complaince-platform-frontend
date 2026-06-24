@@ -382,7 +382,7 @@ const BuildingDetail = () => {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="floors" className="mt-4">
-            <FloorsList buildingId={building?.id} floors={floors || []} />
+            <FloorsList building={building} floors={floors || []} />
           </TabsContent>
           <TabsContent value="surveys" className="mt-4">
             <BuildingSurveysTab buildingId={building?.id} />

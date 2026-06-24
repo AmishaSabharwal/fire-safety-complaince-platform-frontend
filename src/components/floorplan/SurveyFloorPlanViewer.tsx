@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -8,7 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getAssetTypeIcon, getAssetTypeLabel } from "@/lib/assetTypes";
 
-type SurveyAssetStatus = "not_started" | "in_progress" | "completed";
+type SurveyAssetStatus = "not_started" | "draft" | "completed";
 
 interface FloorPlanAsset {
   id: string;
@@ -36,13 +36,13 @@ const ZOOM_STEP = 0.25;
 
 const statusColors: Record<SurveyAssetStatus, string> = {
   not_started: "bg-muted border-muted-foreground/50",
-  in_progress: "bg-blue-500 border-blue-600",
+  draft: "bg-blue-500 border-blue-600",
   completed: "bg-green-500 border-green-600",
 };
 
 const statusTextColors: Record<SurveyAssetStatus, string> = {
   not_started: "text-muted-foreground",
-  in_progress: "text-white",
+  draft: "text-white",
   completed: "text-white",
 };
 
@@ -58,7 +58,7 @@ type PinchState = { startDistance: number; startZoom: number };
 const clampZoom = (value: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-const getTouchDistance = (touches: React.TouchList) => {
+const getTouchDistance = (touches: TouchList | React.TouchList) => {
   if (touches.length < 2) return 0;
   const [first, second] = [touches[0], touches[1]];
   return Math.hypot(
@@ -218,31 +218,34 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
   const assetMarkerSizeClass =
     "h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 [&_svg]:h-2.5 [&_svg]:w-2.5 sm:[&_svg]:h-3 sm:[&_svg]:w-3 lg:[&_svg]:h-4 lg:[&_svg]:w-4";
 
-  const applyZoom = (nextZoom: number) => {
-    const clampedZoom = clampZoom(nextZoom);
-    setZoom(clampedZoom);
-    setOffset((current) => clampOffset(current, clampedZoom, dimensions));
-  };
+  const applyZoom = useCallback(
+    (nextZoom: number) => {
+      const clampedZoom = clampZoom(nextZoom);
+      setZoom(clampedZoom);
+      setOffset((current) => clampOffset(current, clampedZoom, dimensions));
+    },
+    [dimensions],
+  );
 
-  const applyZoomAtPoint = (
-    nextZoom: number,
-    point: { x: number; y: number },
-  ) => {
-    const clampedZoom = clampZoom(nextZoom);
-    if (clampedZoom === zoom) return;
+  const applyZoomAtPoint = useCallback(
+    (nextZoom: number, point: { x: number; y: number }) => {
+      const clampedZoom = clampZoom(nextZoom);
+      if (clampedZoom === zoom) return;
 
-    const center = { x: dimensions.width / 2, y: dimensions.height / 2 };
-    const ratio = clampedZoom / zoom;
+      const center = { x: dimensions.width / 2, y: dimensions.height / 2 };
+      const ratio = clampedZoom / zoom;
 
-    setZoom(clampedZoom);
-    setOffset((current) => {
-      const nextOffset = {
-        x: ratio * current.x + (1 - ratio) * (point.x - center.x),
-        y: ratio * current.y + (1 - ratio) * (point.y - center.y),
-      };
-      return clampOffset(nextOffset, clampedZoom, dimensions);
-    });
-  };
+      setZoom(clampedZoom);
+      setOffset((current) => {
+        const nextOffset = {
+          x: ratio * current.x + (1 - ratio) * (point.x - center.x),
+          y: ratio * current.y + (1 - ratio) * (point.y - center.y),
+        };
+        return clampOffset(nextOffset, clampedZoom, dimensions);
+      });
+    },
+    [dimensions, zoom],
+  );
 
   const isMarkerTarget = (target: EventTarget | null) => {
     return (
@@ -322,7 +325,7 @@ export function SurveyFloorPlanViewer<TAsset extends FloorPlanAsset>({
       element.removeEventListener("wheel", handleWheelRaw);
       element.removeEventListener("touchmove", handleTouchMoveRaw);
     };
-  }, [zoom, dimensions]);
+  }, [zoom, dimensions, applyZoom]);
 
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
     if (!containerRef.current) return;

@@ -66,11 +66,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const EMPTY_ARRAY: any[] = [];
+
 export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
   const selectedCustomer = form?.watch("customer");
   const selectedBuilding = form?.watch("building");
-  const selectedFloorIds = form?.watch("floors") || [];
-  const assetsScope = form?.watch("assets_scope") || [];
+  const selectedFloorIds = form?.watch("floors") ?? EMPTY_ARRAY;
+  const assetsScope = form?.watch("assets_scope") ?? EMPTY_ARRAY;
 
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["users", "surveyor"],
@@ -395,7 +397,7 @@ export const FRAAssignmentsStep = ({ form }: { form: UseFormReturn<any> }) => {
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal h-10 px-3",
+                          "w-full flex items-center text-left font-normal h-10 px-3",
                           !field?.value && "text-muted-foreground",
                         )}
                       >

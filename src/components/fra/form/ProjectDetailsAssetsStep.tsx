@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,10 +40,20 @@ import {
   Upload,
   X,
   FileIcon,
+  Calendar,
 } from "lucide-react";
 import { AssetDrawer } from "./FRAScopeStep";
 import { uploadFRADocument } from "@/services/fra";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
+
+const EMPTY_ARRAY: any[] = [];
 
 export const ProjectDetailsAssetsStep = ({
   form,
@@ -57,11 +66,11 @@ export const ProjectDetailsAssetsStep = ({
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
-  const documents = form?.watch("documents") || [];
+  const documents = form?.watch("documents") ?? EMPTY_ARRAY;
 
   const selectedBuilding = form?.watch("building");
-  const selectedFloors = form?.watch("floors") || [];
-  const assetsScope = form?.watch("assets_scope") || [];
+  const selectedFloors = form?.watch("floors") ?? EMPTY_ARRAY;
+  const assetsScope = form?.watch("assets_scope") ?? EMPTY_ARRAY;
   const fraType = form?.watch("fra_type");
 
   // NEW ADDITION: Force clear the default value ONLY on the "New" project route
@@ -143,9 +152,11 @@ export const ProjectDetailsAssetsStep = ({
   };
 
   const handleSaveSelection = async (ids: Set<string>) => {
+    const effectiveIds =
+      ids.size === 0 ? new Set(assets.map((a: any) => a.id)) : ids;
     const dueDate =
       form?.getValues("due_date") || new Date().toISOString().split("T")[0];
-    const newScope = Array.from(ids).map((assetId) => ({
+    const newScope = Array.from(effectiveIds).map((assetId) => ({
       asset: assetId,
       status: "draft",
       due_date: dueDate,
@@ -265,16 +276,37 @@ export const ProjectDetailsAssetsStep = ({
                     Due Date <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      className="shadow-sm"
-                      {...field}
-                      onChange={(e) => {
-                        field?.onChange(e);
-                        form?.clearErrors("due_date");
-                      }}
-                      min={new Date().toISOString().split("T")[0]}
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal"
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {field.value
+                            ? format(new Date(field.value), "PPP")
+                            : "Pick a due date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={
+                            field.value ? new Date(field.value) : undefined
+                          }
+                          onSelect={(date) => {
+                            if (date) {
+                              field.onChange(format(date, "yyyy-MM-dd"));
+                              form?.clearErrors("due_date");
+                            }
+                          }}
+                          disabled={(date) =>
+                            date < new Date(new Date().setHours(0, 0, 0, 0))
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

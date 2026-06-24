@@ -176,7 +176,7 @@ const SurveyExecution = () => {
       setAutoFillApplied(true);
     };
     fetchPrevious();
-  }, [survey, autoFillApplied]);
+  }, [survey, autoFillApplied, formData]);
 
   const { data: surveyDefects } = useQuery({
     queryKey: ["survey-defects", id],

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   listQuotations,
+  downloadQuotationPdf,
   Quotation as QuotationService,
 } from "@/services/quotations";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -31,6 +32,7 @@ import {
   useSort,
 } from "@/components/ui/sortable-table-head";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 type Quotation = QuotationService & {
   total?: number;
@@ -49,6 +51,7 @@ export default function Quotations() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [customerFilter, setCustomerFilter] = useState<string>("all");
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const { sortColumn, sortDirection, handleSort } = useSort("created");
 
   const { data: quotations, isLoading } = useQuery({
@@ -58,6 +61,8 @@ export default function Quotations() {
       if (statusFilter !== "all") params.status = statusFilter;
       return listQuotations(params) as Promise<Quotation[]>;
     },
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const customers =
@@ -118,6 +123,18 @@ export default function Quotations() {
       style: "currency",
       currency: "GBP",
     }).format(amount);
+  };
+
+  const handleDownloadPdf = async (quotationId: string) => {
+    setDownloadingId(quotationId);
+    try {
+      await downloadQuotationPdf(quotationId);
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to download quotation PDF");
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
@@ -249,8 +266,17 @@ export default function Quotations() {
                             View
                           </Link>
                         </Button>
-                        <Button variant="outline" size="sm">
-                          <Download className="h-4 w-4 mr-2" />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDownloadPdf(quotation.id)}
+                          disabled={downloadingId === quotation.id}
+                        >
+                          {downloadingId === quotation.id ? (
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4 mr-2" />
+                          )}
                           PDF
                         </Button>
                       </div>
@@ -359,8 +385,17 @@ export default function Quotations() {
                                   <Eye className="h-4 w-4" />
                                 </Link>
                               </Button>
-                              <Button variant="ghost" size="icon">
-                                <Download className="h-4 w-4" />
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDownloadPdf(quotation.id)}
+                                disabled={downloadingId === quotation.id}
+                              >
+                                {downloadingId === quotation.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Download className="h-4 w-4" />
+                                )}
                               </Button>
                             </div>
                           </TableCell>

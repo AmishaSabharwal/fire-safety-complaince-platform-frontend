@@ -1,60 +1,69 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/hooks/useAuth";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useParams,
+} from "react-router-dom";
+
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import Dashboard from "./pages/Dashboard";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Customers from "./pages/Customers";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/useAuth";
+import AnalyticsDashboard from "./pages/AnalyticsDashboard";
+import AssignTeam from "./pages/AssignTeam";
+import AssetDetail from "./pages/AssetDetail";
+import AssetQrDetail from "./pages/AssetQrDetail";
+import Assets from "./pages/Assets";
+import AuditTrail from "./pages/AuditTrail";
+import BuildingDetail from "./pages/BuildingDetail";
+import BuildingDigitalTwin from "./pages/BuildingDigitalTwin";
+import BuildingForm from "./pages/BuildingForm";
+import BuildingSurvey from "./pages/BuildingSurvey";
+import BuildingSurveyReport from "./pages/BuildingSurveyReport";
+import BuildingSurveySession from "./pages/BuildingSurveySession";
+import Buildings from "./pages/Buildings";
+import ComplianceDashboard from "./pages/ComplianceDashboard";
 import CustomerDetail from "./pages/CustomerDetail";
 import CustomerForm from "./pages/CustomerForm";
-import Buildings from "./pages/Buildings";
-import BuildingDetail from "./pages/BuildingDetail";
-import BuildingForm from "./pages/BuildingForm";
-import FloorDetail from "./pages/FloorDetail";
-import Assets from "./pages/Assets";
-import AssetDetail from "./pages/AssetDetail";
-import SurveysPage from "./pages/Surveys";
-import SurveyExecution from "./pages/SurveyExecution";
-import BuildingSurvey from "./pages/BuildingSurvey";
-import BuildingSurveySession from "./pages/BuildingSurveySession";
-import BuildingSurveyReport from "./pages/BuildingSurveyReport";
-import BuildingDigitalTwin from "./pages/BuildingDigitalTwin";
-import Quotations from "./pages/Quotations";
-import QuotationDetail from "./pages/QuotationDetail";
-import GenerateQuotation from "./pages/GenerateQuotation";
-import AuditTrail from "./pages/AuditTrail";
-import Users from "./pages/Users";
-import WorkOrders from "./pages/WorkOrders";
-import WorkOrdersList from "./pages/WorkOrdersList";
-import WorkOrderDetail from "./pages/WorkOrderDetail";
-import Teams from "./pages/Teams";
-import Reports from "./pages/Reports";
-import ComplianceDashboard from "./pages/ComplianceDashboard";
-import AnalyticsDashboard from "./pages/AnalyticsDashboard";
-import Settings from "./pages/Settings";
-import Profile from "./pages/Profile";
-import PartsLibrary from "./pages/PartsLibrary";
-import PartDetail from "./pages/PartDetail";
-import Timesheets from "./pages/Timesheets";
-import SORs from "./pages/SORs";
-import FRAs from "./pages/FRAs";
+import Customers from "./pages/Customers";
+import Dashboard from "./pages/Dashboard";
 import FRADetail from "./pages/FRADetail";
 import FRAForm from "./pages/FRAForm";
-
+import FRAs from "./pages/FRAs";
+import FloorDetail from "./pages/FloorDetail";
 import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import NotFound from "./pages/NotFound";
-import PlanWorkOrder from "./pages/PlanWorkOrder";
-import AssignTeam from "./pages/AssignTeam";
-import JobsList from "./pages/JobsList";
-import JobDetails from "./pages/JobDetails";
+import GenerateQuotation from "./pages/GenerateQuotation";
 import JobAssets from "./pages/JobAssets";
-import JobTasks from "./pages/JobTasks";
+import JobDetails from "./pages/JobDetails";
 import JobDocuments from "./pages/JobDocuments";
+import JobsList from "./pages/JobsList";
+import JobTasks from "./pages/JobTasks";
+import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
+import PartDetail from "./pages/PartDetail";
+import PartsLibrary from "./pages/PartsLibrary";
+import PlanWorkOrder from "./pages/PlanWorkOrder";
+import Profile from "./pages/Profile";
+import Quotations from "./pages/Quotations";
+import QuotationDetail from "./pages/QuotationDetail";
+import Register from "./pages/Register";
+import Reports from "./pages/Reports";
+import ResetPassword from "./pages/ResetPassword";
+import Settings from "./pages/Settings";
+import SORDetail from "./pages/SORDetail";
+import SORForm from "./pages/SORForm";
+import SORs from "./pages/SORs";
+import SurveyExecution from "./pages/SurveyExecution";
+import SurveysPage from "./pages/Surveys";
+import Teams from "./pages/Teams";
+import Timesheets from "./pages/Timesheets";
+import Users from "./pages/Users";
+import WorkOrderDetail from "./pages/WorkOrderDetail";
+import WorkOrders from "./pages/WorkOrders";
+import WorkOrdersList from "./pages/WorkOrdersList";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -65,6 +74,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const LegacyAssetQrRedirect = () => {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`/asset-qr/${id}`} replace />;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -78,6 +92,11 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/asset-qr/:id" element={<AssetQrDetail />} />
+            <Route
+              path="/assets/:id/detail"
+              element={<LegacyAssetQrRedirect />}
+            />
             <Route
               path="/"
               element={
@@ -179,6 +198,22 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AssetDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/sor/:id"
+              element={
+                <ProtectedRoute>
+                  <SORDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/sor/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <SORForm />
                 </ProtectedRoute>
               }
             />

@@ -12,7 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, Wrench, DollarSign } from "lucide-react";
-import { exportToCsv } from "@/lib/exportCsv";
+
 import { format } from "date-fns";
 import {
   BarChart,
@@ -91,30 +91,6 @@ export function WorkOrderReport({ dateFrom, dateTo }: WorkOrderReportProps) {
     { name: "Estimated", value: totalEstimated },
     { name: "Actual", value: totalActual },
   ];
-
-  const handleExport = () => {
-    exportToCsv(
-      "work-order-report",
-      orders.map((o) => ({
-        id: o.id.slice(0, 8),
-        building: o.building_name || "—",
-        priority: o.priority,
-        status: o.status,
-        estimated_cost: o.estimated_cost || 0,
-        actual_cost: o.actual_cost || 0,
-        date: format(new Date(o.created_at), "yyyy-MM-dd"),
-      })),
-      [
-        { key: "id", label: "ID" },
-        { key: "building", label: "Building" },
-        { key: "priority", label: "Priority" },
-        { key: "status", label: "Status" },
-        { key: "estimated_cost", label: "Est. Cost" },
-        { key: "actual_cost", label: "Actual Cost" },
-        { key: "date", label: "Date" },
-      ],
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -231,13 +207,6 @@ export function WorkOrderReport({ dateFrom, dateTo }: WorkOrderReportProps) {
           </Card>
         </div>
       )}
-
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" onClick={handleExport}>
-          <Download className="h-4 w-4 mr-1" />
-          Export CSV
-        </Button>
-      </div>
 
       <Card>
         <Table>

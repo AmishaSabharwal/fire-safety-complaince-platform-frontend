@@ -1,27 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getAssetSurveyHistory } from "@/services/assets";
-import { listParts, listPartVersions } from "@/services/parts";
-import { api, extractResults } from "@/lib/api";
 import { format, isValid } from "date-fns";
-import { Badge } from "@/components/ui/badge";
 import {
-  Loader2,
-  Wrench,
-  ClipboardCheck,
   AlertTriangle,
-  PackageOpen,
   ChevronRight,
-  RefreshCw,
+  ClipboardCheck,
+  Loader2,
   Package,
+  PackageOpen,
+  Wrench,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { api, extractResults } from "@/lib/api";
+import { getAssetSurveyHistory } from "@/services/assets";
+import { listParts } from "@/services/parts";
+import { getSurvey } from "@/services/surveys";
 
 /** Returns formatted date string, or a fallback if the value is missing / invalid */
 function safeFormat(
@@ -42,7 +43,6 @@ interface TimelineEvent {
     | "survey"
     | "defect"
     | "work_order"
-    | "spec_change"
     | "materials_summary";
   title: string;
   description?: string;
@@ -69,11 +69,6 @@ const typeConfig: Record<
   survey: { icon: ClipboardCheck, color: "bg-blue-500", label: "Survey" },
   defect: { icon: AlertTriangle, color: "bg-amber-500", label: "Defect" },
   work_order: { icon: Wrench, color: "bg-purple-500", label: "Work Order" },
-  spec_change: {
-    icon: RefreshCw,
-    color: "bg-orange-500",
-    label: "Spec Update",
-  },
 };
 
 const severityBadge = (severity: string) => {
@@ -126,11 +121,24 @@ export const AssetPassportTimeline = ({
   const { data: defects } = useQuery({
     queryKey: ["asset-passport-defects", assetId],
     queryFn: async () => {
-      const surveyIds = (surveys || []).map((s: any) => s?.id).join(",");
-      const res = await api.get("/api/survey-defects/", {
-        survey_id__in: surveyIds,
-      });
-      return extractResults(res);
+      const surveyDetails = await Promise.all(
+        (surveys || []).map((survey: any) =>
+          getSurvey(survey.id).catch(() => null),
+        ),
+      );
+
+      return surveyDetails.flatMap((survey: any) =>
+        (survey?.defects || []).map((defect: any, index: number) => ({
+          ...defect,
+          id:
+            defect.id ||
+            `${survey.id}-${defect.checklist || "checklist"}-${
+              defect.item || index
+            }`,
+          survey_id: survey.id,
+          created_at: survey.survey_date || survey.created_at,
+        })),
+      );
     },
     enabled: !!surveys && surveys.length > 0,
   });
@@ -141,6 +149,7 @@ export const AssetPassportTimeline = ({
       const res = await api.get("/api/work-orders/", { asset_id: assetId });
       return extractResults(res);
     },
+    enabled: !!assetId,
   });
 
   // Query asset-specific linked parts first
@@ -170,31 +179,6 @@ export const AssetPassportTimeline = ({
         ?.map((lp: any) => lp?.parts_library || lp?.part || lp)
         .filter(Boolean)
     : categoryParts;
-
-  const { data: specChanges } = useQuery({
-    queryKey: [
-      "asset-passport-spec-changes",
-      materials?.map((m: any) => m?.id),
-    ],
-    queryFn: async () => {
-      const partIds = (materials || [])?.map((m: any) => m?.id);
-      const allVersions: any[] = [];
-      for (const partId of partIds) {
-        try {
-          const versions = await listPartVersions(partId);
-          allVersions.push(
-            ...versions.map((v: any) => ({ ...v, part_id: partId })),
-          );
-        } catch {}
-      }
-      return allVersions.sort(
-        (a: any, b: any) =>
-          new Date(b?.effective_date || b?.created_at).getTime() -
-          new Date(a?.effective_date || a?.created_at).getTime(),
-      );
-    },
-    enabled: !!materials && materials.length > 0,
-  });
 
   const isLoading = !surveys && !workOrders;
 
@@ -246,18 +230,6 @@ export const AssetPassportTimeline = ({
     });
   }
 
-  // Spec change events (kept as individual entries)
-  specChanges?.forEach((sc: any) => {
-    events?.push({
-      id: `spec-${sc?.id}`,
-      date: sc?.effective_date || sc?.created_at,
-      type: "spec_change",
-      title: `${sc?.parts_library?.part_name || "Part"} updated to ${sc?.version_label}`,
-      description: sc?.change_summary || undefined,
-      linkTo: `/parts/${sc?.part_id}`,
-    });
-  });
-
   surveys?.forEach((s) => {
     events?.push({
       id: `survey-${s?.id}`,
@@ -271,12 +243,24 @@ export const AssetPassportTimeline = ({
 
   defects?.forEach((d: any) => {
     const lib = d.defect_library;
+    const defectTitle =
+      lib?.defect_name ||
+      d.defect_name ||
+      d.item?.replace(/_/g, " ") ||
+      "Defect Found";
+    const defectDescription =
+      lib?.component ||
+      d.component ||
+      d.checklist?.replace(/_/g, " ") ||
+      undefined;
     events?.push({
       id: `defect-${d.id}`,
       date: d.created_at,
       type: "defect",
-      title: lib?.defect_name || "Defect Found",
-      description: lib?.component ? `Component: ${lib.component}` : undefined,
+      title: defectTitle,
+      description: defectDescription
+        ? `Component: ${defectDescription}`
+        : undefined,
       severity: lib?.severity,
     });
   });

@@ -21,7 +21,6 @@ type Props = {
   viewMode: "list" | "calendar";
   onViewModeChange: (v: "list" | "calendar") => void;
   customers: { id: string; name: string }[];
-  onExport: () => void;
 };
 
 export function WorkOrderFilters({
@@ -36,7 +35,6 @@ export function WorkOrderFilters({
   viewMode,
   onViewModeChange,
   customers,
-  onExport,
 }: Props) {
   return (
     <div className="flex flex-col sm:flex-row gap-4 flex-wrap">
@@ -99,14 +97,6 @@ export function WorkOrderFilters({
           onClick={() => onViewModeChange("calendar")}
         >
           <CalendarDays className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onExport}
-          title="Export CSV"
-        >
-          <Download className="h-4 w-4" />
         </Button>
       </div>
     </div>
